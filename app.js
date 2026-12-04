@@ -247,10 +247,10 @@ V.partidos = () => {
    <label>Resultado<select data-f="res"><option value="">Todos</option>${[['1', 'Gana local'], ['X', 'Empate'], ['2', 'Gana visitante']].map(([v, t]) => `<option value="${v}" ${F.res === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
    <label>Cuota local mín.<input type="number" step="0.05" min="1" data-f="cmin" value="${esc(F.cmin || '')}"></label><label>Cuota local máx.<input type="number" step="0.05" min="1" data-f="cmax" value="${esc(F.cmax || '')}"></label>
    <label>Cuota real<select data-f="conCuota"><option value="">Con o sin cuota</option><option value="1" ${F.conCuota ? 'selected' : ''}>Solo con cuota</option></select></label></div>${filtrosGuardados()}</details>
-  <div class="fila-btn" style="margin:8px 0"><span class="sub" style="margin:0">Selección rápida de los filtrados:</span>${[[5, 'Prueba'], [10, 'Pequeño'], [20, 'Corto'], [50, 'Mediano'], [100, 'Largo']].map(([n, t]) => `<button class="btn" data-rapido="${n}" title="${t} plazo">${n} al azar</button>`).join('')}<button class="btn" data-ultimos="10">Últimos 10</button><button class="btn" data-todos="1">Marcar visibles</button><button class="btn" data-limpiar="1">Limpiar (${S.sel.size})</button></div>
+  <div class="fila-btn rapidos" style="margin:8px 0"><span class="sub" style="margin:0">Selección rápida de los filtrados:</span>${[[5, 'Prueba'], [10, 'Pequeño'], [20, 'Corto'], [50, 'Mediano'], [100, 'Largo']].map(([n, t]) => `<button class="btn" data-rapido="${n}" title="${t} plazo">${n} al azar</button>`).join('')}<button class="btn" data-ultimos="10">Últimos 10</button><button class="btn" data-todos="1">Marcar visibles</button><button class="btn" data-limpiar="1">Limpiar (${S.sel.size})</button></div>
   <div class="lista">${L.slice(-lim).reverse().map(p => tarjeta(p)).join('') || '<div class="vacio">Ningún partido cumple los filtros.</div>'}</div>
   ${L.length > lim ? `<div style="text-align:center;margin:14px"><button class="btn" data-vermas="1">Ver más (${lim} de ${L.length})</button></div>` : ''}
-  <p class="sub" style="margin-top:14px">* Cuota estimada a partir del 1X2 real (solo en modo demostración). Cuotas: ${esc(S.cfg.cuota === 'cie' ? 'cierre' : 'previa')} de la fuente indicada en cada partido.</p>`;
+  ${S.cfg.modo === 'demo' ? '<p class="sub" style="margin-top:14px">* Cuota estimada a partir del 1X2 real (solo en modo demostración).</p>' : ''}<p class="sub" style="margin-top:6px">Cuotas: ${esc(S.cfg.cuota === 'cie' ? 'cierre' : 'previa')} de la fuente indicada en cada partido.</p>`;
 };
 
 V.intuicion = () => {
@@ -419,7 +419,7 @@ function labCalc() {
   const brierL = (L, f) => L.reduce((s, p) => { const q = f(p), r = res(p); return s + q.reduce((t, x, i) => t + (x - (i === r ? 1 : 0)) ** 2, 0); }, 0) / (L.length || 1);
   const mix = w => p => [0, 1, 2].map(i => w * PO(p)[i] + (1 - w) * eloP(p)[i]);
   let wB = 1, bB = Infinity; for (const w of [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1]) { const v = brierL(trc, mix(w)); if (v < bB) { bB = v; wB = w; } }
-  const MOD = [['poisson', 'Poisson (modelo anterior)', p => PO(p)], ['dc', 'Dixon-Coles', p => p.m.lh != null ? dc(p.m.lh, p.m.la, rho) : PO(p)], ['mix', `Combinado (${Math.round(100 * wB)}% Poisson + ${Math.round(100 - 100 * wB)}% Elo) · modelo actual`, mix(wB)], ['elo', 'Elo calibrado', p => norm(T[bin(pre.get(p.id).d)] || [1, 1, 1])],
+  const MOD = [['poisson', 'Poisson (modelo anterior)', p => PO(p)], ['dc', 'Dixon-Coles', p => p.m.lh != null ? dc(p.m.lh, p.m.la, rho) : PO(p)], ...(F.some(p => p.m && p.m.e) ? [['v2', 'Modelo v2: Dixon-Coles + Elo + momento, calibrado · modelo actual', p => p.m.e || mix(wB)(p)]] : []), ['mix', `Combinado (${Math.round(100 * wB)}% Poisson + ${Math.round(100 - 100 * wB)}% Elo)${F.some(p => p.m && p.m.e) ? ' · modelo anterior' : ' · modelo actual'}`, mix(wB)], ['elo', 'Elo calibrado', p => norm(T[bin(pre.get(p.id).d)] || [1, 1, 1])],
     ['base', 'Frecuencia de la liga', p => B[p.c] ? norm(B[p.c]) : tot], ['azar', 'Azar (1/3 cada uno)', () => [1 / 3, 1 / 3, 1 / 3]]];
   const evalua = (L, f) => { let br = 0, ll = 0, ac = 0; for (const p of L) { const q = f(p), r = res(p); br += q.reduce((s, x, i) => s + (x - (i === r ? 1 : 0)) ** 2, 0); ll -= Math.log(Math.max(1e-6, q[r])); ac += q.indexOf(Math.max(...q)) === r ? 1 : 0; } const n = L.length || 1; return {n: L.length, brier: br / n, ll: ll / n, ac: ac / n}; };
   const tabla = MOD.map(([k, t, f]) => ({k, ...evalua(va, f), t}));
@@ -450,7 +450,7 @@ V.modelos = () => { const L = labCalc(), best = [...L.tabla].sort((a, b) => a.br
    El Poisson original queda guardado en p.m.pois; los goles esperados (lh, la) y los mercados de goles siguen siendo del Poisson. */
 function aplicarCombinado() { try { const L = labCalc();
   for (const p of S.P) { if (!p.m || p.m.pois || p.f < LAB_CORTE) continue; const e = L.pre.get(p.id); if (!e || e.nl < 10 || e.nv < 10) continue;
-    const q = L.mixW(p); p.m.pois = [p.m.p1, p.m.px, p.m.p2]; [p.m.p1, p.m.px, p.m.p2] = q.map(v => +v.toFixed(4)); p.m.mod = 'comb'; }
+    const q = p.m.e || L.mixW(p); p.m.pois = [p.m.p1, p.m.px, p.m.p2]; [p.m.p1, p.m.px, p.m.p2] = q.map(v => +v.toFixed(4)); p.m.mod = p.m.e ? 'v2' : 'comb'; }
   } catch (e) { console.error('modelo combinado', e); } }
 /* ---------- Champions League: Elo entre ligas (backlog "Modelo para Champions League", 2026-12-03) ----------
    El Poisson por liga no sirve para la Champions porque mezcla equipos de ligas de distinto nivel. Se usa el Elo del laboratorio,
@@ -1742,7 +1742,7 @@ V.cuenta = arg => { const reg = arg === 'registro', se = sesion();
   <label class="chk18"><input type="checkbox" id="mayor18" ${S.cfg.mayor18 ? 'checked' : ''}> Confirmo que tengo 18 años o más</label>${S.ui.falta18 ? '<p class="alerta err" role="alert">Para crear una cuenta tenés que tener 18 años o más.</p>' : ''}
   <button class="btn pri" data-entrar="1">${reg ? 'Crear cuenta de demostración' : 'Entrar en modo demostración'}</button>
   <p class="nota">Cuando existan las cuentas: una sola cuenta para AD Analytics, AD Tactical y AD Creator Studio, con privacidad (Ley 25.326), mayores de 18 y opción de exportar o borrar tus datos.</p></section>`; };
-const PRODR = {modelos: 'analytics', buscar: 'analytics', inicio: 'analytics', partidos: 'analytics', hoy: 'analytics', partido: 'analytics', selecciones: 'analytics', ligas: 'analytics', simulador: 'analytics', estadisticas: 'analytics', tactical: 'tactical', creator: 'creator'};
+const PRODR = {modelos: 'analytics', buscar: 'analytics', inicio: 'analytics', partidos: 'analytics', hoy: 'analytics', jugar: 'analytics', partido: 'analytics', selecciones: 'analytics', ligas: 'analytics', simulador: 'analytics', estadisticas: 'analytics', tactical: 'tactical', creator: 'creator'};
 V.panel = () => { const se = sesion(); if (!se) return `<nav class="migas"><a href="#portada">AnalyticData</a><span>›</span><span>Panel</span></nav><h1>Panel central</h1><div class="vacio">Iniciá sesión (modo demostración) para ver tu panel. <a href="#cuenta">Iniciar sesión</a></div>`;
   const rec = (S.cfg.recientes || []).slice(0, 6);
   return `<nav class="migas"><a href="#portada">AnalyticData</a><span>›</span><span>Panel</span></nav><h1>Hola, ${esc(se.alias)}</h1><p class="sub">Tu identificador público: <b>${esc(fanId())}</b>. Tu nombre privado solo lo ves vos. Panel central de AnalyticData. Una sola cuenta para los tres productos: cambiás de producto sin volver a iniciar sesión. Cuenta de demostración.</p>
@@ -2013,7 +2013,7 @@ V.ayuda = () => `<h1>Ayuda</h1>${[
 function render() {
   const h = (location.hash.slice(1) || 'portada'), [v, arg] = h.split(/-(.+)/);
   const fn = V[v] || V.inicio;
-  const MENU = {registro: 'analisis', estrategias: 'analisis', fuentes: 'estadisticas', modelos: 'estadisticas', buscar: 'inicio', cuenta: 'inicio', panel: 'inicio', portada: 'inicio', tactical: 'inicio', creator: 'inicio', seleccion: 'estadisticas', confederacion: 'estadisticas', internacionales: 'estadisticas', ligas: 'partidos', favoritos: 'partidos', envivo: 'partidos', hoy: 'partidos', partido: 'partidos', calendario: 'partidos', planes: 'perfil', ayuda: 'perfil', mercados: 'estadisticas', equipo: 'estadisticas', equipos: 'estadisticas', competicion: 'estadisticas', competiciones: 'estadisticas', intuicion: 'analisis', pronosticos: 'analisis', rendimiento: 'analisis', configuracion: 'perfil'};
+  const MENU = {registro: 'analisis', estrategias: 'analisis', fuentes: 'estadisticas', modelos: 'estadisticas', buscar: 'inicio', cuenta: 'inicio', panel: 'inicio', portada: 'inicio', tactical: 'inicio', creator: 'inicio', seleccion: 'estadisticas', confederacion: 'estadisticas', internacionales: 'estadisticas', ligas: 'partidos', favoritos: 'partidos', envivo: 'partidos', hoy: 'partidos', jugar: 'simulador', partido: 'partidos', calendario: 'partidos', planes: 'perfil', ayuda: 'perfil', mercados: 'estadisticas', equipo: 'estadisticas', equipos: 'estadisticas', competicion: 'estadisticas', competiciones: 'estadisticas', intuicion: 'analisis', pronosticos: 'analisis', rendimiento: 'analisis', configuracion: 'perfil'};
   const SIDE = {seleccion: 'selecciones', confederacion: 'selecciones', internacionales: 'selecciones', competicion: 'competiciones', partido: 'partidos', equipo: 'estadisticas', equipos: 'estadisticas'};
   document.querySelectorAll('[data-nav]').forEach(n => { const hs = [...n.querySelectorAll('a')].map(a => a.getAttribute('href').slice(1)), k = [v, SIDE[v], MENU[v]].find(x => x && hs.includes(x));
     n.querySelectorAll('a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href').slice(1) === k ? 'page' : 'false')); });
@@ -2022,7 +2022,7 @@ function render() {
   if (PRODR[v] && S.cfg.sesion) { const R = (S.cfg.recientes ||= []), t = {analytics: 'AD Analytics', tactical: 'AD Tactical', creator: 'AD Creator Studio'}[PRODR[v]] + ' · ' + (v === 'partido' ? 'partido' : v); if (!R[0] || R[0][0] !== h) R.unshift([h, t, new Date().toISOString()]); R.length = Math.min(R.length, 10); }
   document.body.classList.toggle('sin-anim', !!S.cfg.sinAnim); document.body.classList.toggle('corp', CORP.includes(v));
   $('#app').innerHTML = fn(arg); if (S.cfg.sinAnim || matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll('#app svg').forEach(s => s.pauseAnimations && s.pauseAnimations());
-  $('#btnModo').innerHTML = S.cfg.modo === 'demo' ? '<span class="lg">Modo: </span>DEMOSTRACIÓN' : '<span class="lg">Modo: </span>datos reales'; $('#btnModo').classList.toggle('demo', S.cfg.modo === 'demo');
+  $('#btnModo').innerHTML = S.cfg.modo === 'demo' ? '<span class="lg">Modo: </span>DEMOSTRACIÓN' : '<span class="lg">Modo: </span>producción'; $('#btnModo').title = S.cfg.modo === 'demo' ? 'Datos de demostración, separados de los de producción' : 'Producción: datos verificados de las fuentes, estadísticas calculadas y estimaciones del modelo, cada una rotulada'; $('#btnModo').classList.toggle('demo', S.cfg.modo === 'demo');
   const b = $('#barraSel'); b.hidden = !S.sel.size || v === 'partidos'; document.body.classList.toggle('con-barra', !b.hidden);
   if (S.sel.size && S.cfg.ciegas && !S.revelado) b.innerHTML = `<span>${S.sel.size} seleccionados · resultados ocultos</span><a class="btn pri" href="#partidos" style="text-decoration:none;display:inline-flex;align-items:center">Ir a la jugada</a>`;
   else if (S.sel.size) { const sel = S.P.filter(p => S.sel.has(p.id)), a = simular(sel, () => '1X'), c = simular(sel, () => 'X2');
@@ -2085,7 +2085,7 @@ document.addEventListener('click', e => {
   if (d.dest) { S.ui.dest = +d.dest; rerender(); if (innerWidth < 900) $('#anal')?.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if (d.calc !== undefined) { S.filtro.calc = d.calc; rerender(); return; }
   if (d.mtab) { S.ui.mtab = d.mtab; rerender(); return; }
-  if (d.vent !== undefined) { S.filtro.vent = d.vent; S.filtro.solosel = false; S.filtro.ver = 60; rerender(); return; }
+  if (d.vent !== undefined) { S.filtro.vent = d.vent; if (d.vent && S.filtro.estado === 'FINISHED') S.filtro.estado = ''; S.filtro.solosel = false; S.filtro.ver = 60; rerender(); return; }
   if (d.abrirctx) { S.ui.ctxopen = true; rerender(); document.querySelector('.ctxbox')?.scrollIntoView({behavior: 'smooth'}); return; }
   if (d.gmas !== undefined) { S.ui.gmas = d.gmas === '1'; rerender(); return; }
   if (d.cv) { S.ui.cv = +d.cv; S.ui.ctxopen = true; rerender(); return; }
@@ -2188,6 +2188,6 @@ if (/[?&]qa=1/.test(location.search)) { const t = setInterval(() => { if (S.P &&
 @media (max-width:899px),(pointer:coarse){#app .chip,#app .lnk,#app [data-mtab],#app [data-moneda],#app [data-reparto],#app [data-modojuego],#app .seg>button,#app .hgl a{min-height:44px}#app .drow{min-height:46px}#app td a{min-height:44px;display:inline-flex;align-items:center}#app .lnk{display:inline-flex;align-items:center}}
 `; document.head.appendChild(st); }
 window.ADX = Object.assign(window.ADX || {}, {S, V, render, rerender, esc, fecha, lpLogo, xTiles, SEC, PROTO_TACTICAL});
-window.ADX = Object.assign(window.ADX, {lpTop, cargarSel, selNom});
+window.ADX = Object.assign(window.ADX, {lpTop, cargarSel, selNom, selectorHub, flag, pais});
 window.ADX = Object.assign(window.ADX, {gana, fanId, prob}); /* registro único (registro.js) e identificador FAN compartido con Tactical */ /* AD Tactical (tactical.js) */
 }

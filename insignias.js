@@ -1,16 +1,17 @@
 /* =====================================================================
    INSIGNIAS PROPIAS · AnalyticData (decisión de FAVIO, 2026-12-04)
-   Los escudos de clubes y los logos de ligas son marcas de sus dueños. Por eso la web muestra
-   insignias propias: una forma única con la sigla del equipo (o de la liga) y colores de la paleta
-   de AnalyticData, asignados siempre igual para cada equipo.
-   - No se borra ningún dato: la ruta original queda guardada en .escudo de cada equipo y liga.
-     Las imágenes de web/img/ siguen en la carpeta, pero la web ya no las pide.
+   Cambio de FAVIO (4-dic, 17:01): mientras sea prototipo que no se vende, se usan los escudos reales.
+   Esta capa queda como REEMPLAZO: si un equipo o una liga no tiene imagen (e: null), se dibuja una insignia
+   propia con su sigla y colores de la paleta de AnalyticData. Antes del lanzamiento comercial se revisan
+   los permisos; para volver a insignias en todo, cambiar MODO a 'insignias'.
+   - No se borra ningún dato. En modo 'insignias' la ruta original queda guardada en .escudo.
    - Se carga ANTES de app.js y cambia solo la respuesta de data/catalogo.json, así que funciona igual
      en Analytics, Tactical, Creator y en cualquier tamaño (las insignias usan el mismo lugar que los escudos).
    - Para volver atrás alcanza con quitar el <script src="insignias.js"> de index.html.
    ===================================================================== */
 (function () {
   'use strict';
+  const MODO = 'reemplazo'; /* 'reemplazo' = escudos reales y la insignia solo si falta · 'insignias' = insignias propias en todo */
   /* fondos oscuros (texto blanco con contraste ≥ 4,5:1) y franjas claras */
   const FONDO = ['#1E3A8A', '#9F1239', '#166534', '#7C2D12', '#581C87', '#0F766E', '#92400E', '#334155', '#BE123C', '#075985', '#3F6212', '#6D28D9', '#0E7490', '#A21CAF', '#B45309', '#1D4ED8'];
   const FRANJA = ['#F8FAFC', '#FACC15', '#38BDF8', '#F87171', '#4ADE80', '#FDBA74', '#C4B5FD', '#00E5FF'];
@@ -41,9 +42,9 @@
   function transformar(d) {
     try {
       const E = d && d.equipos;
-      if (E) for (const id of Object.keys(E)) { const e = E[id]; if (!e) continue; if (e.e && !e.escudo) e.escudo = e.e; e.e = insigniaEquipo(id, e); }
+      if (E) for (const id of Object.keys(E)) { const e = E[id]; if (!e) continue; if (MODO === 'insignias' && e.e && !e.escudo) e.escudo = e.e; if (MODO === 'insignias' || !e.e) e.e = insigniaEquipo(id, e); }
       const C = d && d.competiciones;
-      if (Array.isArray(C)) for (const c of C) { if (!c) continue; if (c.e && !c.escudo) c.escudo = c.e; c.e = insigniaLiga(c); } /* siempre: aunque el catálogo venga sin imagen (e: null) */
+      if (Array.isArray(C)) for (const c of C) { if (!c) continue; if (c.e && !c.escudo) c.escudo = c.e; if (MODO === 'insignias' && c.e && !c.escudo) c.escudo = c.e; if (MODO === 'insignias' || !c.e) c.e = insigniaLiga(c); }
     } catch (e) { /* si algo falla, quedan los datos como vinieron */ }
     return d;
   }
@@ -55,12 +56,6 @@
     if (!/(^|\/)data\/catalogo\.json(\?|$)/.test(url)) return p;
     return p.then(r => !r.ok ? r : r.clone().json().then(d => new Response(JSON.stringify(transformar(d)), {status: r.status, statusText: r.statusText, headers: {'content-type': 'application/json'}})).catch(() => r));
   };
-
-  /* texto de créditos: los escudos ya no vienen de football-data.org */
-  const credito = () => document.querySelectorAll('p.sub').forEach(p => {
-    for (const n of p.childNodes) if (n.nodeType === 3 && n.nodeValue.includes('Escudos: football-data.org')) n.nodeValue = n.nodeValue.replace('Escudos: football-data.org.', 'Insignias propias de AnalyticData; los escudos oficiales son de cada club.');
-  });
-  try { new MutationObserver(credito).observe(document.documentElement, {childList: true, subtree: true}); } catch (e) { }
 
   /* las ligas se mostraban sobre un círculo blanco: la insignia propia no lo necesita */
   try { const st = document.createElement('style'); st.textContent = '.crest.ce[src^="data:"]{background:none!important;padding:0!important;border-radius:0!important}'; (document.head || document.documentElement).appendChild(st); } catch (e) { }

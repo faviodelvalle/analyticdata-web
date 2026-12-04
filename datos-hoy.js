@@ -99,12 +99,6 @@
     try { const n = partidosDe(new Date()).length; return `<a class="hy-ban" href="#hoy"><b>Hoy: ${nf(n)} ${n === 1 ? 'partido' : 'partidos'}</b><span>Ver todos los partidos del día →</span></a>` + h; } catch (e) { return h; }
   };
 
-  const vP = V.partidos;
-  if (typeof vP === 'function') V.partidos = (...a) => {
-    const h = vP(...a);
-    try { const n = partidosDe(new Date()).length; return `<a class="hy-ban" href="#hoy"><b>Hoy: ${nf(n)} ${n === 1 ? 'partido' : 'partidos'}</b><span>Ver todos los partidos del día →</span></a>` + h; } catch (e) { return h; }
-  };
-
   /* inglés (sistema común i18n.js) */
   const I = window.ADI18N;
   if (I && I.frases) {

@@ -108,3 +108,56 @@ h1,h2,h3,.hero2 h1,.vsx,.kpi b,.pan h2,.ph h2,.oc b,.kst .kv,.cta b,.panel .neto
 /* choque de nombres: la clase .cs de Creator Studio (min-height:100vh) estiraba la celda de resultado
    del "Calendario competitivo" de Analytics hasta una pantalla entera */
 .crow>.cs{min-height:0!important;background:none!important;font:inherit!important;color:inherit!important}
+
+/* ---------------- tablas compactas (pedido de FAVIO, 4-dic: "mucho desfasaje" en la tabla de la Bundesliga) ----------------
+   Filas de ~34 px en lugar de 57, insignia o escudo junto al equipo, números alineados con cifras de ancho fijo.
+   El enlace del equipo mide 32 px de alto (WCAG 2.2 AA pide 24 px): se gana densidad sin perder el toque cómodo. */
+table.t td,table.t th{font-variant-numeric:tabular-nums}
+.tpos td a,.t td a.tl{text-decoration:none}
+.tpos td a:hover,.tpos td a:focus-visible{text-decoration:underline}
+@media(max-width:600px){
+ table.t{font-size:var(--t3)}
+ .t th{font-size:var(--t2);padding:6px 4px;border-bottom-width:1px;color:#B6C3DE}
+ .t td{padding:4px}
+ table.tpos{table-layout:auto}
+ table.tpos td,table.tpos th{text-align:center;padding:2px 3px}
+ table.tpos td:nth-child(2),table.tpos th:nth-child(2){text-align:left;width:100%}
+ table.tpos td:nth-child(n+3),table.tpos th:nth-child(n+3){min-width:24px;padding:2px 5px}
+ table.tpos td:last-child,table.tpos th:last-child{padding-right:8px}
+ table.tpos td:first-child{width:26px;text-align:center;font-weight:700;color:#B6C3DE}
+ table.tpos td a{min-height:32px!important;padding:0!important;gap:6px!important;max-width:100%}
+ table.tpos td a{display:flex!important;overflow:hidden}
+ table.tpos td a>:not(.crest){overflow:hidden;text-overflow:ellipsis}
+ .tpos .crest{display:inline-block!important;width:18px!important;height:18px!important;flex:none}
+ .tpos .crest.ph{display:inline-grid!important;font-size:7px}
+ table.tpos .opc{display:table-cell!important}
+ table.tpos td:last-child b{font-size:var(--t4)}
+ /* tabla de clasificación dentro del partido (muchas columnas): más baja y con escudo */
+ .scroll.tpos table{min-width:540px}
+ .scroll.tpos td,.scroll.tpos th{padding:4px 5px}
+}
+@media(max-width:374px){table.tpos .opc{display:none!important}}
+/* choque de nombres: la regla global .hl{display:flex} (otra pantalla) rompía la fila resaltada de la clasificación del partido */
+table tr.hl{display:table-row!important}
+.scroll.tpos td:first-child{width:28px}
+.t td .crest{vertical-align:middle}
+
+/* tablas "apiladas" (.stack): en celular cada fila se convertía en una tarjeta de 200 a 370 px de alto
+   (la proyección de la Bundesliga medía 6.700 px). Ahora siguen siendo tablas: filas bajas, números alineados,
+   primera columna fija y desplazamiento horizontal dentro de la tabla para las columnas que no entran. */
+.scroll>table.t.stack{display:table}
+.scroll>table.t.stack thead{display:table-header-group}
+.scroll>table.t.stack tbody{display:table-row-group}
+.scroll>table.t.stack tr{display:table-row;padding:0}
+.scroll>table.t.stack td{display:table-cell;padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.scroll>table.t.stack td::before{content:none;display:none}
+.scroll>table.t.stack td:empty{display:table-cell}
+.scroll>table.t.stack td:first-child,.scroll>table.t.stack th:first-child{text-align:left}
+@media(max-width:600px){
+ .scroll{-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#2E4A78 transparent}
+ .scroll>table.t{width:max-content;min-width:100%}
+ .scroll>table.t.stack td:first-child,.scroll>table.t.stack th:first-child{position:sticky;left:0;z-index:1;background:#111A2E;white-space:normal;min-width:110px;max-width:150px;box-shadow:1px 0 0 var(--line)}
+ .scroll>table.t td,.scroll>table.t th{padding:4px 6px}
+ .scroll>table.t td .crest{width:18px;height:18px}
+ .scroll>table.t td a{min-height:28px!important}
+}
