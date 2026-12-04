@@ -36,9 +36,9 @@
    "nombre": "AD Creator Studio",
    "color": "#8B5CF6",
    "peso": 25,
-   "pct": 47,
-   "nota": "Editor en el navegador que exporta video MP4: guion con dictado por voz, escenas con datos reales rotulados, pizarra 2D, encuesta ficticia rotulada, narración importada, subtítulos .srt, logo e intro de marca, prototipo post-partido de Champions, y botón \"Crear video con estos datos\" en cada partido de Analytic (abre el proyecto con el partido y la plantilla ya elegidos). Nuevo: 4 plantillas de concepto táctico (entre líneas, carriles, presión alta, cuadrado en el medio) con capas en la pizarra, guion por actos con títulos-pregunta y respaldo de cada parte, tarjetas de dato animadas con fuente y muestra, exportación 16:9 y 9:16 en una pasada, y recepción de escenas desde Tactical. Nuevo: teleprompter con el guion al ritmo del video, puntos clave automáticos desde los datos, exportación por red social con texto para publicar (título, descripción, créditos de datos y hashtags) y escenas con video propio del creador con dibujos encima (sin links ni transmisiones de terceros). Nuevo: inicio de tres preguntas (qué querés crear, con qué datos y cómo lo presentás) y pedido escrito o dictado que arma un borrador editable por reglas, sin IA paga, avisando cuando el pedido contradice el resultado real o pide datos que la fuente gratuita no trae. El motor general quedó separado del módulo de fútbol para sumar otras temáticas más adelante. Nuevo: guion en 7 pasos del criterio táctico (gancho, contexto, mecanismo, evidencia, matiz, alternativa y conclusión propia) que se ajusta a la duración, aviso de título que promete lo que el guion no cumple, marcador de afirmaciones frase por frase con fuente, variante y muestra, y rótulo en pantalla de 6 niveles (hecho, estadística verificada, interpretación, hipótesis, recomendación o simulación) en la vista previa y en los videos. Nuevo: glosario en español e inglés que lee el Knowledge Bank (conceptos, patrones y casos con sus fuentes; un término nuevo aparece sin tocar código), tarjetas de dato con la definición del banco y la ficha de métrica que manda Tactical, y primer paso de la interfaz de Creator en inglés (menú, inicio de tres preguntas y guion). Nuevo: recorrido guiado de 4 pasos la primera vez que se abre el editor (guion, vista previa, línea de tiempo y exportar), en español e inglés, que se puede repetir con el botón «Recorrido».",
-   "siguiente": "Escenario alternativo (H5, espera aprobación), más textos de Creator en inglés y validación con creadores reales."
+   "pct": 66,
+   "nota": "Editor en el navegador que exporta video MP4: guion con dictado por voz, escenas con datos reales rotulados, pizarra 2D, encuesta ficticia rotulada, narración importada, subtítulos .srt, logo e intro de marca, prototipo post-partido de Champions, y botón \"Crear video con estos datos\" en cada partido de Analytic (abre el proyecto con el partido y la plantilla ya elegidos). Nuevo: 4 plantillas de concepto táctico (entre líneas, carriles, presión alta, cuadrado en el medio) con capas en la pizarra, guion por actos con títulos-pregunta y respaldo de cada parte, tarjetas de dato animadas con fuente y muestra, exportación 16:9 y 9:16 en una pasada, y recepción de escenas desde Tactical. Nuevo: teleprompter con el guion al ritmo del video, puntos clave automáticos desde los datos, exportación por red social con texto para publicar (título, descripción, créditos de datos y hashtags) y escenas con video propio del creador con dibujos encima (sin links ni transmisiones de terceros). Nuevo: inicio de tres preguntas (qué querés crear, con qué datos y cómo lo presentás) y pedido escrito o dictado que arma un borrador editable por reglas, sin IA paga, avisando cuando el pedido contradice el resultado real o pide datos que la fuente gratuita no trae. El motor general quedó separado del módulo de fútbol para sumar otras temáticas más adelante. Nuevo: guion en 7 pasos del criterio táctico (gancho, contexto, mecanismo, evidencia, matiz, alternativa y conclusión propia) que se ajusta a la duración, aviso de título que promete lo que el guion no cumple, marcador de afirmaciones frase por frase con fuente, variante y muestra, y rótulo en pantalla de 6 niveles (hecho, estadística verificada, interpretación, hipótesis, recomendación o simulación) en la vista previa y en los videos. Nuevo: glosario en español e inglés que lee el Knowledge Bank (conceptos, patrones y casos con sus fuentes; un término nuevo aparece sin tocar código), tarjetas de dato con la definición del banco y la ficha de métrica que manda Tactical, y primer paso de la interfaz de Creator en inglés (menú, inicio de tres preguntas y guion). Nuevo: recorrido guiado de 4 pasos la primera vez que se abre el editor (guion, vista previa, línea de tiempo y exportar), en español e inglés, que se puede repetir con el botón «Recorrido». Nuevo (INC-005, Creator para todos): inicio \"¿Qué querés crear hoy?\" con tu idea escrita o dictada y tus fotos o videos (desde el celular también), que arma un borrador editable sin saber editar; modos Easy, Pro y Football sobre el mismo motor; escenas con fotos propias con movimiento suave; y plantillas generales (publicidad de un producto, clase en 1 minuto, presentá tu emprendimiento y contá una historia). Nuevo (P1 y P2 aprobados): \"Analizar mi video\" (AD Video Intelligence, versión técnica) mide sonido e imagen en el navegador y marca al minuto y segundo silencios, volumen bajo o saturado, pantalla negra, imagen quieta, tomas largas, arranque lento y versión corta; cada propuesta se acepta, rechaza o edita, y lo aceptado arma un proyecto nuevo sin tocar el original. El armado desde archivos ordena con criterio (como pasó, informativo o dinámico), quita fotos repetidas y suma una nota de voz como narración. Accesibilidad: tamaño de texto, saltar al contenido, nombres para lectores de pantalla y descripción del video por escenas en texto. Aviso de derechos para videos de TV en modo Football con botón para cambiar la escena por pizarra. Ficha de procedencia de cada proyecto (id, huella, versiones y ediciones del usuario) y cronómetro local hasta el primer video. Nuevo: reconstrucción 3D de las jugadas de la pizarra con Three.js (gratis, licencia MIT), con 4 cámaras y rótulo de reconstrucción. AD Rights Intelligence: cada foto o video tiene su estado de derechos (procedencia, titular, licencia, vencimiento, países, redes y monetización) y antes de exportar se controla según el destino (solo para mí, publicar o monetizar), con reemplazo por pizarra 3D de lo restringido. Nuevo: \"Fútbol por etapas\" (partido, momento, pizarra 3D, tu voz y exportar) con los datos ya cargados y rotulados, e \"Ideas para esta semana\" sacadas del calendario de partidos. Ajustes de derechos según la investigación: grabaciones dentro de estadios y Creative Commons NC o ND con sus límites.",
+   "siguiente": "Probar en tu iPhone desde la versión web HTTPS (Safari), música con licencia verificada y entender lo que se dice en el video (transcripción con IA: decisión de FAVIO)."
   },
   {
    "id": "infra",
@@ -464,6 +464,51 @@
    "creator": 47,
    "infra": 5,
    "nota": "AD Analytics, A4 del camino al 100 %: los párrafos largos con números también en inglés. 86 → 87 %."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 87,
+   "tactical": 49,
+   "creator": 50,
+   "infra": 5,
+   "nota": "Creator: INC-005, Creator para todos: inicio \"¿Qué querés crear hoy?\", modos Easy/Pro/Football, fotos propias y 4 plantillas generales."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 87,
+   "tactical": 49,
+   "creator": 54,
+   "infra": 5,
+   "nota": "Creator: P1 y P2 gratis: Analizar mi video, armado con criterio, accesibilidad, aviso de TV y ficha de procedencia."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 87,
+   "tactical": 49,
+   "creator": 57,
+   "infra": 5,
+   "nota": "Creator: reconstrucción 3D con Three.js y control de derechos antes de exportar."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 87,
+   "tactical": 49,
+   "creator": 60,
+   "infra": 5,
+   "nota": "Creator: fútbol por etapas e ideas desde el calendario."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 87,
+   "tactical": 49,
+   "creator": 66,
+   "infra": 5,
+   "nota": "Creator: grabar video, fotos, mi idea y mi narración dentro de la página, materiales guardados en el dispositivo y armado del video desde ellos."
   }
  ]
 }

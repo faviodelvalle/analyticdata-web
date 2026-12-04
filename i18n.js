@@ -83,7 +83,8 @@
   function tradAtr(el, m) {
     for (const a of ATR) {
       const v = el.getAttribute(a); if (!v) continue;
-      const r = m.get(norm(v)); if (r == null) continue;
+      let r = m.get(norm(v)); if (r == null) r = porPatron(norm(v), lang()); /* 2026-12-04: patrones también en atributos */
+      if (r == null || r === norm(v)) continue;
       const o = ORIGA.get(el) || {}; if (!(a in o)) { o[a] = v; ORIGA.set(el, o); tocados.add(el); }
       el.setAttribute(a, r);
     }
@@ -108,7 +109,7 @@
     const s = document.createElement('div');
     s.className = 'plang adi-sel ' + clase; s.dataset.claves = Object.keys(IDIOMAS).join(',');
     s.setAttribute('role', 'group'); s.setAttribute('aria-label', 'Idioma / Language'); s.setAttribute('data-no-traducir', '');
-    s.innerHTML = Object.entries(IDIOMAS).map(([k, v]) => `<button type="button" data-adi-lang="${k}" lang="${k}" title="${v.nombre}${v.estado === 'completo' ? '' : ' · traducción parcial'}">${v.corto}</button>`).join('');
+    s.innerHTML = Object.entries(IDIOMAS).map(([k, v]) => `<button type="button" data-adi-lang="${k}" lang="${k}" title="${v.nombre}${v.estado === 'completo' ? '' : ' · ' + ({es: 'traducción parcial', en: 'partial translation', de: 'Teilübersetzung'}[lang()] || 'traducción parcial')}">${v.corto}</button>`).join('');
     s.addEventListener('click', e => { const b = e.target.closest('[data-adi-lang]'); if (!b) return; e.stopPropagation(); cambiar(b.dataset.adiLang); });
     return s;
   }

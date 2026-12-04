@@ -1,0 +1,110 @@
+/* =====================================================================
+   DENSIDAD Y ESCALA TIPOGRÁFICA ÚNICA · AnalyticData (2026-12-04, pedido de FAVIO)
+   "En el celular no toda la fuente tiene que ser grande: más datos a la vista, misma fuente,
+   mismos tamaños y sin superposiciones." Regla permanente (docs/ESTANDAR_DISENO_RESPONSIVE.md §Densidad).
+   - Una sola escala para toda la web: 6 tamaños (--t1 … --t6) y 2 familias (títulos y cifras: Manrope;
+     texto: Inter). Celular compacto, tablet intermedio, computadora sin cambios de fondo.
+   - Capa aparte, se carga al final: no toca app.js, tactical.js ni creator.js. Quitarla = volver atrás.
+   ===================================================================== */
+:root{
+ --t1:11px;   /* rótulos mínimos, leyendas, puntos de forma */
+ --t2:12px;   /* notas, fuentes, texto secundario */
+ --t3:13px;   /* texto de tarjetas, pestañas, chips, filas */
+ --t4:14px;   /* texto corrido, nombres de equipos */
+ --t5:16px;   /* títulos de panel y cifras principales */
+ --t6:22px;   /* título de página */
+ --f-tit:var(--dv-titulo,Manrope),Inter,system-ui,sans-serif;
+ --f-txt:Inter,system-ui,sans-serif;
+}
+@media(min-width:601px){:root{--t1:11.5px;--t2:12.5px;--t3:13.5px;--t4:15px;--t5:18px;--t6:28px}}
+@media(min-width:1024px){:root{--t1:12px;--t2:13px;--t3:14px;--t4:15px;--t5:19px;--t6:32px}}
+
+/* misma familia en todos los títulos y cifras (Montserrat no se carga: caía en Inter sin aviso) */
+h1,h2,h3,.hero2 h1,.vsx,.kpi b,.pan h2,.ph h2,.oc b,.kst .kv,.cta b,.panel .neto{font-family:var(--f-tit)}
+.home .grid .card b.grad{font-family:var(--f-tit)!important}
+/* nombre de la liga en las filas de destacados: nunca por debajo de 9,5 px (bajaba a 8,3 px) */
+.drow .dc small{font-size:max(9.5px,1em)!important}
+
+/* ---------------- celular (≤600 px): compacto y con más datos por pantalla ---------------- */
+@media(max-width:600px){
+ /* títulos */
+ .hero2 h1{font-size:var(--t6)!important;line-height:1.15}
+ .hero2 p{font-size:var(--t3);line-height:1.5}
+ .pan h2,.ph h2{font-size:var(--t5);line-height:1.25}
+ .pan h2 small,.ph small{font-size:var(--t2)}
+ .pan{padding:12px}
+ .nota{font-size:var(--t2)}
+ .sub{font-size:var(--t3)}
+
+ /* accesos del encabezado */
+ .feats a{font-size:var(--t1);gap:4px}
+ .feats .ic{width:22px;height:22px}
+ .qicons{gap:6px}
+ .qicons a{flex-direction:row;justify-content:center;gap:6px;padding:8px 4px;min-height:44px;font-size:var(--t2)}
+ .qicons a .ic{width:18px;height:18px;flex:none}
+ .chip{font-size:var(--t3);padding:6px 11px;min-height:40px}
+
+ /* duelo del análisis del partido: escudos y VS más chicos */
+ .duelo{margin:4px 0 8px;gap:6px}
+ .duelo .lado{gap:4px;font-size:var(--t4)}
+ .duelo .lado b{font-size:var(--t4);line-height:1.2}
+ .duelo .crest.xl{width:44px;height:44px}
+ .duelo .crest.ph.xl{font-size:12px}
+ .duelo small{font-size:var(--t2)}
+ .vsx{font-size:20px!important}
+ .fd span{width:16px;height:16px;font-size:9px}
+ .fd{gap:2px}
+ /* centro del duelo: la fecha larga ya no invade el lado de los equipos */
+ .duelo{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr)}
+ .duelo .centro,.duelo .lado{min-width:0}
+ .duelo .centro small{flex-wrap:wrap;justify-content:center;text-align:center;min-width:0;max-width:100%}
+ .duelo .centro .calq,.duelo .centro .tag{max-width:100%;white-space:normal;text-align:center}
+ .acab .vsx{font-size:24px!important}
+ .acab .crest.xxl{width:50px;height:50px}
+ .duelo .lado b{overflow-wrap:anywhere;text-align:center}
+
+ /* pestañas: las cuatro entran enteras ("H2H" ya no se corta) */
+ .tabs{gap:2px}
+ .tabs button{flex:1 0 auto;justify-content:center;font-size:var(--t3);padding:8px 8px;min-height:44px}
+ .h-anal .tabs button{padding:8px 4px}
+
+ /* tarjetas de probabilidad: cifra más baja, mismo tamaño en todos los mercados */
+ .mg-t{font-size:var(--t3);margin:0 0 4px}
+ .oc{min-height:46px;padding:5px 3px;border-radius:9px}
+ .oc b{font-size:var(--t5);line-height:1.2}
+ .oc small{font-size:var(--t1)}
+
+ /* arquitectura de Analytics: módulos compactos, sin perder ningún dato */
+ .arq{padding:10px}
+ .arq-top,.arq-bot{padding:10px}
+ .arq-top b,.arq-bot b{font-size:var(--t5)!important}
+ .arq-top span,.arq-bot span{font-size:var(--t2)!important}
+ .arq-top .ic{width:28px;height:28px}
+ .arq-flow{height:16px}
+ .arq-g{gap:6px;margin-top:8px}
+ .arq-m{display:grid!important;grid-template-columns:auto minmax(0,1fr);column-gap:6px;row-gap:2px;padding:8px 9px!important;align-items:center}
+ .arq-m .ic{width:18px;height:18px}
+ .arq-m b{font-size:var(--t3)!important;line-height:1.2}
+ .arq-m span,.arq-m small{grid-column:1/-1}
+ .arq-m span{font-size:var(--t2)!important;line-height:1.35}
+ .arq-m small{font-size:var(--t1)!important;padding-top:2px}
+
+ /* cifras de resumen */
+ .kpi b,.ak>b{font-size:18px!important}
+ .cfc>b{font-size:var(--t5)!important}
+ .av-st>b{font-size:24px!important}
+ .crow .cr{white-space:normal;overflow:visible;text-overflow:clip;flex-wrap:wrap;line-height:1.2}
+ .acab .fd span,.fd span{font-size:9px!important;width:16px;height:16px}
+ .kpi span{font-size:var(--t2)}
+ .home .grid .card b.grad{font-size:18px!important}
+}
+/* celulares chicos (≤374 px) */
+@media(max-width:374px){
+ .duelo .crest.xl{width:38px;height:38px}
+ .tabs button,.h-anal .tabs button{padding:8px 3px;font-size:12.5px}
+ .oc small{font-size:10.5px}
+}
+
+/* choque de nombres: la clase .cs de Creator Studio (min-height:100vh) estiraba la celda de resultado
+   del "Calendario competitivo" de Analytics hasta una pantalla entera */
+.crow>.cs{min-height:0!important;background:none!important;font:inherit!important;color:inherit!important}

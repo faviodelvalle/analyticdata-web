@@ -4,6 +4,7 @@
    No toca app.js, creator.js ni tactical.js: escucha los cambios de ruta y de contenido. Se carga al final. */
 (function () {
   'use strict';
+  const prod = () => { const l = (document.documentElement.lang || 'es').slice(0, 2); return l === 'en' ? 'Products' : l === 'de' ? 'Produkte' : 'Productos'; }; /* 2026-12-04: también alemán */
   const en = () => { try { return (document.documentElement.lang || '').startsWith('en'); } catch (e) { return false; } };
   const producto = () => {
     const h = (location.hash.slice(1) || 'portada').split('/')[0];
@@ -18,7 +19,7 @@
     ['tactical', '#tactical', 'Tactical', 'Tactical', '#2EE6A6', ''],
     ['creator', '#creator', 'Creator', 'Creator', '#A98BFF', ' Studio']
   ];
-  const html = (act) => `<nav class="dv2-sel" aria-label="${en() ? 'Products' : 'Productos'}">${ITEMS.map(([k, href, es, eng, c, extra]) =>
+  const html = (act) => `<nav class="dv2-sel" aria-label="${prod()}">${ITEMS.map(([k, href, es, eng, c, extra]) =>
     `<a class="${k}" href="${href}" style="--c:${c}"${k === act ? ' aria-current="page"' : ''}><i aria-hidden="true"></i>${en() ? eng : es}${extra ? `<span class="lg">${extra}</span>` : ''}</a>`).join('')}</nav>`;
   /* la capa v2 tiene que quedar última en el orden del documento para ganar a los estilos que inyectan los módulos */
   function alFinal() { const l = document.querySelector('link[href="diseno-v2.css"]'); if (!l) return; const todas = document.querySelectorAll('style,link[rel="stylesheet"]'); const ult = todas[todas.length - 1]; if (ult && ult !== l) ult.after(l); }
@@ -49,7 +50,7 @@
     const b = document.body; const usar = act !== 'analytic'; b.classList.toggle('dv2-conbar', usar);
     let n = document.querySelector('nav.dv2-bar');
     if (!n) { n = document.createElement('nav'); n.className = 'dv2-bar'; b.appendChild(n); }
-    n.setAttribute('aria-label', en() ? 'Products' : 'Productos');
+    n.setAttribute('aria-label', prod());
     const h = ITEMS.map(([k, href, es, eng, c]) => `<a href="${href}" style="--c:${c}"${k === act ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${en() ? eng : es}</a>`).join('');
     if (n.dataset.k !== act + en()) { n.innerHTML = h; n.dataset.k = act + en(); }
   }

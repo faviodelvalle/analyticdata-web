@@ -23,7 +23,7 @@
     const q = (location.search + '&' + location.hash).match(/[?&]idiomas=(prueba|publico)/);
     if (q) { if (q[1] === 'prueba') localStorage.setItem(CLAVE, '1'); else localStorage.removeItem(CLAVE); }
   } catch (e) { }
-  const prueba = leer();
+  let prueba = leer();
   const publicos = () => Object.keys(I.IDIOMAS).filter(k => k === I.BASE || I.IDIOMAS[k].estado === 'completo');
   const visibles = () => prueba ? Object.keys(I.IDIOMAS) : publicos();
   document.documentElement.classList.toggle('idi-prueba', prueba);
@@ -77,6 +77,29 @@
     if (!visibles().includes(l)) return;
     I.cambiar(l);
   }
+  /* acceso oculto (2026-12-04): tocar 5 veces seguidas el logo enciende o apaga el modo prueba.
+     Sirve donde la dirección no llega (visor de la app de Claude, celular) y no necesita recargar. */
+  function alternarPrueba() {
+    prueba = !prueba;
+    try { if (prueba) localStorage.setItem(CLAVE, '1'); else localStorage.removeItem(CLAVE); } catch (e) { }
+    document.documentElement.classList.toggle('idi-prueba', prueba);
+    if (A) A.idiomas = Object.assign(A.idiomas || {}, {prueba});
+    if (!prueba && I.lang() !== I.BASE) I.cambiar(I.BASE);
+    aviso(prueba ? 'Modo prueba de idiomas activado: elegí ES, EN o DE arriba.' : 'Modo prueba de idiomas desactivado: solo español.');
+    programar();
+  }
+  function aviso(t) {
+    let d = document.getElementById('idi-aviso');
+    if (!d) { d = document.createElement('div'); d.id = 'idi-aviso'; d.setAttribute('role', 'status'); d.setAttribute('data-no-traducir', ''); document.body.appendChild(d); }
+    d.textContent = t; d.hidden = false; clearTimeout(d._t); d._t = setTimeout(() => { d.hidden = true; }, 5000);
+  }
+  let toques = [];
+  document.addEventListener('click', e => {
+    if (!(e.target.closest && e.target.closest('.lp-logo,.lp-brand,.plogo,header.top .logo,.cs-brand'))) return;
+    const ahora = Date.now(); toques = toques.filter(x => ahora - x < 4000); toques.push(ahora);
+    if (toques.length >= 5) { toques = []; e.preventDefault(); alternarPrueba(); }
+  }, true);
+
   /* clics en los botones agregados (Creator Studio no pasa por el manejador de app.js) */
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('.idi-cs [data-lang]');
@@ -99,9 +122,10 @@
     '.idi-sel{display:none;flex:none;width:auto!important;min-height:44px;min-width:68px;padding:0 28px 0 10px;border:1px solid #273449;border-radius:10px;background:#0F172A url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%2712%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%2394A3B8%27 stroke-width=%272.5%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E") no-repeat right 9px center;color:#F1F5F9;font:600 14px Inter,system-ui,sans-serif;-webkit-appearance:none;appearance:none;cursor:pointer}',
     '.idi-sel:focus-visible{outline:2px solid #00E5FF;outline-offset:2px}',
     '@media(max-width:600px){html:not(.idi-uno) .plang:not(.adi-side){display:none!important}html:not(.idi-uno) .idi-sel{display:inline-block}}',
-    '.plang button{min-width:40px}'
+    '.plang button{min-width:40px}',
+    '#idi-aviso{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:calc(100vw - 32px);padding:12px 16px;border-radius:12px;background:#0F172A;border:1px solid #00E5FF;color:#F1F5F9;font:600 14px/1.4 Inter,system-ui,sans-serif;box-shadow:0 8px 30px #0008;text-align:center}'
   ].join('');
   (document.head || document.documentElement).appendChild(st);
 
-  window.ADX = Object.assign(window.ADX || {}, {idiomas: {prueba, visibles, publicos, cambiar}});
+  window.ADX = Object.assign(window.ADX || {}, {idiomas: {prueba, visibles, publicos, cambiar, alternarPrueba}});
 })();
