@@ -677,6 +677,7 @@ function simTemporada(cod, t, ps) { try {
   ${tabla}${grilla}
   <p class="nota">${Lg(`Cómo se calcula: cada partido que falta se juega al azar con las probabilidades de local, empate y visita del modelo AnalyticData. ${nCal ? `${nCal} partidos están en el calendario de la base${nMod ? ` (${nMod} con la probabilidad del modelo principal)` : ''}` : 'Ningún partido pendiente está en el calendario de la base'}${nDed ? `; ${nDed} se deducen del formato ida y vuelta (cada equipo recibe una vez a cada rival) y usan el Elo calibrado del laboratorio de modelos con el Elo actual` : ''}. Como la fuerza real de cada equipo no se conoce con exactitud, en cada simulación se corre un poco al azar (desvío de 40 puntos Elo); así el rango del 90 % contuvo los puntos reales el 90 % de las veces en 15 temporadas terminadas. “Pts proyectados”: promedio y rango donde cae el 90 % de las simulaciones. Desempate simplificado: diferencia de gol actual y, si sigue igual, sorteo; el reglamento real puede usar otros criterios. Las zonas son las de la tabla de arriba (referencia del formato). Semilla fija: con los mismos datos el resultado se repite. Calculado en ${ms} ms en este dispositivo.`,
     `How it works: each remaining match is played at random with the AnalyticData model's home, draw and away probabilities. ${nCal ? `${nCal} matches are in the database fixture list${nMod ? ` (${nMod} with the main model's probability)` : ''}` : 'No pending match is in the database fixture list'}${nDed ? `; ${nDed} are deduced from the double round-robin format (each team hosts every rival once) and use the model lab's calibrated Elo with the current Elo` : ''}. Since each team's true strength is not known exactly, it is shifted slightly at random in every simulation (40 Elo points standard deviation); this way the 90% range contained the actual points 90% of the time in 15 finished seasons. “Projected pts”: mean and the range covering 90% of simulations. Simplified tie-break: current goal difference, then a draw; the real rules may differ. Zones are those of the table above (format reference). Fixed seed: same data, same result. Computed in ${ms} ms on this device.`)}</p>`;
+  (S._simTit ||= {})[cod + t] = Object.fromEntries(ids.map((id, i) => [id, pos[i][0] / SIM_N]));   /* % de campeón, para la cabecera del centro por partido (centro.js) */
   (S._simT ||= {})[clave] = html; return html;
   } catch (e) { console.error('proyección de la temporada', e); return ''; } }
 V.competicion = (arg) => {
@@ -1235,7 +1236,7 @@ const TAB = {
   vivo: p => `<section class="pan"><h2>Seguimiento en vivo</h2>${vivo(p)}</section>`};
 function analisisCompleto(p) {
   const t = TAB[S.ui.tab] ? S.ui.tab : 'general';
-  return `<nav class="migas"><a href="#partidos">Partidos</a><span>›</span><a href="#competicion-${esc(p.c)}">${esc(comp(p.c).n)}</a><span>›</span><span>Análisis del partido</span></nav>${cabecera(p)}${contextoCaja(p)}
+  return `<nav class="migas"><a href="#partidos">Partidos</a><span>›</span><a href="#competicion-${esc(p.c)}">${esc(comp(p.c).n)}</a><span>›</span><span>Análisis del partido</span></nav>${cabecera(p)}${window.ADX && window.ADX.trasCabecera ? window.ADX.trasCabecera(p) : ''}${contextoCaja(p)}
   <div class="tabs" role="tablist" style="margin-top:12px">${TABS.map(([k, n, i]) => `<button role="tab" data-tab="${k}" aria-selected="${t === k}" class="${['alineaciones', 'noticias'].includes(k) ? 'nd' : ''}">${ic(i, 16)} ${n}</button>`).join('')}</div>${TAB[t](p)}`;
 }
 V.partido = arg => { const [id, tb, cx] = String(arg).split('/'); if (tb && TAB[tb]) S.ui.tab = tb; if (cx === 'contexto') S.ui.ctxopen = true; const p = S.byId.get(+id); return p ? analisisCompleto(p) : '<div class="vacio">Partido no encontrado.</div>'; };
@@ -1936,7 +1937,7 @@ function registrarJugada() {
 }
 const NAVTOP = [['inicio', 'Inicio', 'home'], ['partidos', 'Partidos', 'ball'], ['simulador', 'Simulador', 'target'], ['estadisticas', 'Estadísticas', 'bars'], ['analisis', 'Mis análisis', 'doc']];
 const NAVSIDE = [['portada', 'AnalyticData', 'layers'], ['inicio', 'Inicio', 'home'], ['buscar', 'Buscar', 'search'], ['partidos', 'Partidos', 'ball'], ['calendario', 'Calendario', 'cal'], ['competiciones', 'Ligas y países', 'trophy'], ['selecciones', 'Selecciones', 'globe'], ['analizador', 'Analizar partido', 'compare'], ['estadisticas', 'Estadísticas', 'bars'], ['simulador', 'Simulador histórico', 'target'], ['desafio', 'Desafío del finde', 'trophy'], ['analisis', 'Mis análisis', 'layers'], ['rendimiento', 'Mi rendimiento', 'chart'], ['mercados', 'Mercados', 'grid'], ['perfil', 'Perfil y ajustes', 'cog'], ['planes', 'Suscripciones', 'star'], ['ayuda', 'Ayuda', 'info']];
-const NAVTAB = [['inicio', 'Inicio', 'home'], ['competiciones', 'Ligas', 'trophy'], ['partidos', 'Partidos', 'ball'], ['simulador', 'Simulador', 'target'], ['analisis', 'Mis análisis', 'doc']];
+const NAVTAB = [['inicio', 'Inicio', 'home'], ['envivo', 'En vivo', 'play'], ['partidos', 'Partidos', 'ball'], ['competiciones', 'Ligas', 'trophy'], ['simulador', 'Simulador', 'target'], ['analisis', 'Mis análisis', 'doc']];   /* orden del boceto de FAVIO (P2, 2026-12-04) */
 function armarMarco() {
   $('#menu').innerHTML = NAVTOP.map(([h, t, i]) => `<a href="#${h}">${ic(i, 20)}<span>${t}</span></a>`).join('');
   $('#side').innerHTML = `<nav data-nav aria-label="Secciones" style="display:flex;flex-direction:column;gap:3px">${NAVSIDE.map(([h, t, i]) => `<a class="it" href="#${h}">${ic(i, 20)}<span>${t}</span></a>`).join('')}</nav><hr>
@@ -2189,5 +2190,6 @@ if (/[?&]qa=1/.test(location.search)) { const t = setInterval(() => { if (S.P &&
 `; document.head.appendChild(st); }
 window.ADX = Object.assign(window.ADX || {}, {S, V, render, rerender, esc, fecha, lpLogo, xTiles, SEC, PROTO_TACTICAL});
 window.ADX = Object.assign(window.ADX, {lpTop, cargarSel, selNom, selectorHub, flag, pais});
-window.ADX = Object.assign(window.ADX, {gana, fanId, prob}); /* registro único (registro.js) e identificador FAN compartido con Tactical */ /* AD Tactical (tactical.js) */
+window.ADX = Object.assign(window.ADX, {gana, fanId, prob});
+window.ADX = Object.assign(window.ADX, {TAB, CP: {nf, Lg, comp, fin, ultimosDe, ldj, nom, h2h, ic, simTemporada}}); /* centro por partido (centro.js, P2) */ /* registro único (registro.js) e identificador FAN compartido con Tactical */ /* AD Tactical (tactical.js) */
 }

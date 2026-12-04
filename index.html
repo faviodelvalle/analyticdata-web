@@ -181,7 +181,7 @@ nav.menu a[aria-current=page],.side a.it[aria-current=page]{border-color:var(--c
 .plan b{display:flex;gap:8px;align-items:center;font:800 16px Inter}.plan p{margin:6px 0 0;font-size:13px;color:#b9c6e2}
 main{max-width:none;margin:0;padding:16px 18px 90px}
 .velo{position:fixed;inset:0;background:#000a;z-index:39}
-.tabbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:25;grid-template-columns:repeat(5,1fr);background:#0B1220f5;border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+.tabbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:25;grid-template-columns:repeat(6,minmax(0,1fr));background:#0B1220f5;border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 11px Inter;color:#9fb0d0;text-decoration:none;min-height:52px}
 .tabbar a[aria-current=page]{color:var(--cy)}
 .tabbar a[aria-current=page] .ic{filter:drop-shadow(0 0 6px #00E5FFaa)}
@@ -652,6 +652,22 @@ body.corp main{width:100%}
 /* barra superior de Analytic en celulares chicos: el botón de modo quedaba sin lugar */
 @media(max-width:420px){.marca .logo .lt small{display:none}.marca .logo .lt b{font-size:18px}.marca .modo{flex:none;padding:6px 10px}.marca{gap:8px}}
 @media(max-width:400px){.marca .modo{font-size:11px;padding:6px 7px;letter-spacing:-.01em}.marca{gap:6px}.marca .idi-sel{min-width:54px!important;max-width:58px;font-size:12px;padding:0 20px 0 6px;background-position:right 5px center}}
+/* centro por partido (P2, centro.js) */
+.tabbar a span{max-width:100%;text-align:center;line-height:1.1;padding:0 1px}@media(max-width:360px){.tabbar a{font-size:10px}}
+
+.cp-franja{padding:10px 12px}.cp-fila{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:start}
+.cp-lado ul{list-style:none;margin:0;padding:0;font-size:13px;line-height:1.45}.cp-lado.v{text-align:right}
+.cp-tit{display:flex;align-items:baseline;gap:6px;margin-bottom:4px}.cp-lado.v .cp-tit{justify-content:flex-end}.cp-tit b{font-size:20px;color:var(--cy,#22d3ee)}.cp-tit small{color:var(--mut,#94a3b8)}
+.cp-mid{align-self:center;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut,#94a3b8);writing-mode:horizontal-tb;text-align:center;max-width:5.5em}
+.cp-top{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:12px 0}@media(min-width:900px){.cp-top{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.cp-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cp-c{display:flex;flex-direction:column;gap:4px;min-width:0}.cp-c b{font-size:22px}.cp-c small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut,#94a3b8)}
+.cp-c .tr{display:block;height:6px;border-radius:3px;background:rgba(148,163,184,.18);overflow:hidden}.cp-c .tr i{display:block;height:100%;border-radius:3px}
+.cp-c.l .tr i{background:#22d3ee}.cp-c.x .tr i{background:#94a3b8}.cp-c.v .tr i{background:#a78bfa}.cp-c.max b{color:#fff}
+.cp-cmp td,.cp-cmp th{padding:5px 7px}
+.cp-car{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;-webkit-overflow-scrolling:touch}
+.cp-it{flex:0 0 min(78%,300px);scroll-snap-align:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:rgba(15,23,42,.6)}
+.cp-it p{margin:0;font-size:13.5px;line-height:1.4}.cp-it a{font-size:12.5px;margin-top:auto;min-height:24px;display:inline-flex;align-items:center}.cp-n{font-size:11px;color:var(--mut,#94a3b8)}
+@media(max-width:420px){.cp-lado ul{font-size:12px}.cp-tit b{font-size:17px}.cp-mid{display:none}.cp-fila{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cp-c b{font-size:18px}}
 /* proyección de temporada: tabla comparable con la primera columna fija */
 .proyt td,.proyt th{padding:6px 7px}.proyt .pfix{position:sticky;left:0;z-index:1;background:#111827;box-shadow:1px 0 0 var(--line)}.proyt thead .pfix{background:#0f172a}@media(max-width:600px){.proyt{font-size:12.5px}.proyt .pfix a{max-width:9.5em}.proyt .pfix .crest{width:18px;height:18px}}
 @media(max-width:359px){.marca .logo svg{display:none}}
@@ -699,6 +715,7 @@ body.corp main{width:100%}
 <script src="datos-hoy.js"></script>
 <script src="agenda.js"></script>
 <script src="motor.js"></script>
+<script src="centro.js"></script>
 <script src="creator.js"></script>
 <script src="tactical.js"></script>
 <script src="avance.js"></script>
