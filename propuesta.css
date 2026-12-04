@@ -1,0 +1,101 @@
+/* PROPUESTA DE VALOR · AnalyticData (2026-12-04). Usa los tokens del sistema v2 (diseno-v2.css, Figma aprobado).
+   Mobile first: 1 columna en celular, 2 en tablet, 3 en computadora. */
+.pv{display:flex;flex-direction:column;gap:clamp(18px,3vw,28px);scroll-margin-top:150px;color:var(--dv-tx,#EEF3FF)}
+.pv-head{text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.pv-kick{font:600 12px Inter,system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--dv-cian,#00E5FF)}
+.pv-head h2{margin:0;font:800 clamp(24px,3.4vw,40px)/1.15 var(--dv-titulo,Manrope,Inter,sans-serif);letter-spacing:-.015em;max-width:24ch;color:#F8FAFC}
+.pv-head p{margin:0;max-width:60ch;color:var(--dv-tx2,#B6C3DE);font-size:clamp(15px,1.5vw,17px);line-height:1.6}
+.pv-sub{display:flex;flex-direction:column;gap:6px;margin-top:clamp(6px,1.5vw,14px)}
+.pv-sub h2{margin:0;font:700 clamp(20px,2.4vw,28px)/1.2 var(--dv-titulo,Manrope,Inter,sans-serif);color:#F8FAFC}
+.pv-sub p{margin:0;color:var(--dv-tx2,#B6C3DE);font-size:15px}
+.pv-ic{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* 1. del dato al video */
+.pv-flujo{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:0}
+.pv-flujo li{--c:#00E5FF;display:flex;flex-direction:column}
+.pv-flujo a{position:relative;display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:2px;align-items:start;padding:18px;border:1px solid var(--dv-borde,#2A3A5A);border-radius:var(--dv-r-l,16px);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 10%,#0E1628),#0E1628 80%);color:inherit;text-decoration:none;transition:border-color .2s}
+.pv-flujo a::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--c)}
+.pv-flujo a:hover,.pv-flujo a:focus-visible{border-color:color-mix(in srgb,var(--c) 60%,#2A3A5A)}
+.pv-num{grid-row:span 3;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font:800 16px var(--dv-titulo,Manrope,Inter,sans-serif)}
+.pv-pn{font:700 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--c)}
+.pv-flujo b{font:700 18px/1.3 var(--dv-titulo,Manrope,Inter,sans-serif);color:#F8FAFC}
+.pv-flujo small{font-size:14.5px;line-height:1.5;color:var(--dv-tx2,#B6C3DE)}
+.pv-pasa{display:flex;align-items:center;gap:10px;padding:6px 0 6px 34px;min-height:40px}
+.pv-pasa i{width:2px;height:28px;background:linear-gradient(var(--c),color-mix(in srgb,var(--c) 10%,transparent));border-radius:2px}
+.pv-pasa em{font:italic 500 13px Inter,sans-serif;color:var(--dv-tx3,#8796B5)}
+
+/* 2. razones */
+.pv-raz{display:grid;grid-template-columns:1fr;gap:14px}
+.pv-r{display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid var(--dv-borde-suave,#22304D);border-radius:var(--dv-r-l,16px);background:var(--dv-s1,#111A2E)}
+.pv-rh{display:flex;align-items:center;justify-content:space-between}
+.pv-ri{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--dv-cian-suave,#0B3346);color:var(--dv-cian,#00E5FF)}
+.pv-p .pv-ri{background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.pv-rn{font:500 13px var(--dv-mono,'JetBrains Mono',monospace);color:var(--dv-tx3,#8796B5)}
+.pv-r h3,.pv-p h3{margin:0;font:700 18px/1.3 var(--dv-titulo,Manrope,Inter,sans-serif);color:#F8FAFC}
+.pv-r p,.pv-p p{margin:0;font-size:14.5px;line-height:1.6;color:var(--dv-tx2,#B6C3DE);flex:1}
+.pv-rf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-top:4px}
+.pv-rf a{display:inline-flex;align-items:center;gap:6px;min-height:44px;font:600 14.5px Inter,sans-serif;color:var(--dv-cian,#00E5FF);text-decoration:none;border-radius:8px}
+.pv-rf a:hover{text-decoration:underline;text-underline-offset:3px}
+.pv-est{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 10px;border-radius:999px;font:600 12px Inter,sans-serif;border:1px solid}
+.pv-est::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pv-est.ok{color:#4ADE80;border-color:#22C55E55;background:#22C55E14}
+.pv-est.mid{color:#FBBF24;border-color:#F5A52455;background:#F5A52414}
+.pv-est.plan{color:#B6C3DE;border-color:#3B4F77;background:transparent}
+
+/* 3. para quién */
+.pv-pub{display:grid;grid-template-columns:1fr;gap:14px}
+.pv-p{--c:#00E5FF;position:relative;display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid var(--dv-borde-suave,#22304D);border-radius:var(--dv-r-l,16px);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 7%,#111A2E),#111A2E 60%);overflow:hidden}
+.pv-p::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--c)}
+.pv-p ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pv-p li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.45;color:var(--dv-tx,#EEF3FF)}
+.pv-p li .pv-ic{color:var(--c);margin-top:2px}
+.pv-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border:1px solid color-mix(in srgb,var(--c,#00E5FF) 60%,transparent);border-radius:10px;font:600 14.5px Inter,sans-serif;color:#F1F5F9;text-decoration:none;transition:background .2s}
+.pv-btn:hover,.pv-btn:focus-visible{background:color-mix(in srgb,var(--c,#00E5FF) 18%,transparent)}
+.pv-btn .pv-ic{color:var(--c,#00E5FF)}
+.pv-btn.pri{background:var(--dv-cian,#00E5FF);border-color:var(--dv-cian,#00E5FF);color:var(--dv-sobre-cian,#04121F)}
+.pv-btn.pri:hover,.pv-btn.pri:focus-visible{background:#5CEEFF}
+.pv-mas{margin:0;text-align:center}.pv-mas a{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--dv-cian,#00E5FF);font:600 15px Inter,sans-serif;text-decoration:none}.pv-mas a:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* encabezado de la portada */
+.pv-hcta{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}
+.pv-hcta .pv-btn{min-width:min(100%,200px)}
+
+/* 4. comparación */
+.pv-cmp{display:flex;flex-direction:column;border:1px solid var(--dv-borde-suave,#22304D);border-radius:var(--dv-r-l,16px);overflow:hidden;background:var(--dv-s1,#111A2E)}
+.pv-cr{display:grid;grid-template-columns:1fr;gap:6px;padding:14px 16px;border-top:1px solid var(--dv-borde-suave,#22304D)}
+.pv-cr:first-child{border-top:0}
+.pv-ch{display:none}
+.pv-cr>span{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.5}
+.pv-no{color:var(--dv-tx3,#8796B5)}.pv-no .pv-ic{color:#F87171;margin-top:2px}
+.pv-si{color:var(--dv-tx,#EEF3FF);font-weight:500}.pv-si .pv-ic{color:#4ADE80;margin-top:2px}
+.pv-nota{margin:0;font-size:13px;line-height:1.55;color:var(--dv-tx3,#8796B5);max-width:80ch}
+
+/* enlace extra en la barra: en celular queda el botón del encabezado */
+.lp-nav .pv-navl{display:none}
+
+/* tablet: 2 columnas */
+@media(min-width:700px){
+ .pv-raz,.pv-pub{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pv-cr{grid-template-columns:1fr 1fr;gap:20px}
+ .pv-ch{display:grid;background:var(--dv-s2,#18233B);font:700 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dv-tx2,#B6C3DE)}
+}
+@media(min-width:900px){.lp-nav .pv-navl{display:inline-flex}}
+/* computadora: panel ampliado, 3 columnas y flujo horizontal */
+@media(min-width:1024px){
+ .pv-raz,.pv-pub{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .pv-flujo{grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+ .pv-flujo li{flex-direction:row;align-items:stretch}
+ .pv-flujo a{flex:1;grid-template-columns:1fr;row-gap:6px;padding:22px}
+ .pv-num{grid-row:auto}
+ .pv-pasa{flex:none;width:0;padding:0;position:relative;z-index:1}
+ .pv-pasa i{position:absolute;left:-14px;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:50%;background:#0A1020;border:1px solid var(--dv-borde,#2A3A5A)}
+ .pv-pasa i::after{content:"›";position:absolute;inset:0;display:grid;place-items:center;color:var(--c);font:700 18px/1 Inter,sans-serif}
+ .pv-pasa em{display:none}
+ .pv-flujo li+li a{margin-left:14px}
+ .pv-flujo li:not(:last-child) a{margin-right:14px}
+}
+@media(prefers-reduced-motion:reduce){.pv-flujo a,.pv-btn{transition:none}}
+/* correcciones WCAG 2.2 AA encontradas en "La empresa" al auditar esta capa (contraste y objetivo táctil) */
+.x-feat small{color:#94A3B8}
+.om>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer}
+.x-ej{color:#94A3B8}

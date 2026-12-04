@@ -1,0 +1,1779 @@
+{
+ "$schema": "./schema.json",
+ "nombre": "AD Tactical Knowledge Bank",
+ "version": "0.4.0",
+ "fecha": "2026-12-04",
+ "idiomas": [
+  "es",
+  "en"
+ ],
+ "fuentes": {
+  "S001": {
+   "titulo": "Passes per defensive action: explained",
+   "autor": "Ali Tweedale (Coaches' Voice)",
+   "org": "Premier League",
+   "fecha": "2025-02-19",
+   "url": "https://www.premierleague.com/en/news/4250153/passes-per-defensive-action-explained",
+   "tipo": "artículo profesional",
+   "licencia": "© Premier League; citar, no reproducir"
+  },
+  "S002": {
+   "titulo": "PPDA (Passes per defensive action)",
+   "autor": "Wyscout",
+   "org": "Hudl Wyscout",
+   "fecha": null,
+   "url": "https://dataglossary.wyscout.com/ppda/",
+   "tipo": "glosario",
+   "licencia": "Sin texto de licencia; citar, no reproducir"
+  },
+  "S003": {
+   "titulo": "How we measure pressure",
+   "autor": "Stats Perform",
+   "org": "Stats Perform",
+   "fecha": null,
+   "url": "https://www.statsperform.com/insights/how-we-measure-pressure/",
+   "tipo": "artículo de proveedor",
+   "licencia": "© Stats Perform; citar, no reproducir"
+  },
+  "S004": {
+   "titulo": "Champions League Performance Insights: The Arsenal plan that almost stopped Paris",
+   "autor": "UEFA game insights + Technical Observer Group",
+   "org": "UEFA",
+   "fecha": "2026-06-01",
+   "url": "https://www.uefa.com/uefachampionsleague/news/02a6-20c41e4fd671-1e117c841bab-1000--champions-league-performance-insights-the-arsenal-plan-that-/",
+   "tipo": "informe técnico oficial",
+   "licencia": "© UEFA, uso comercial de marcas prohibido; citar, no reproducir"
+  },
+  "S005": {
+   "titulo": "Champions League Performance Insights: Drifting wingers and deep defences",
+   "autor": "UEFA con Erik ten Hag y Edin Terzić",
+   "org": "UEFA",
+   "fecha": "2026-05-04",
+   "url": "https://www.uefa.com/uefachampionsleague/news/02a5-208b92a22823-9521a1d11d35-1000--champions-league-performance-insights-drifting-wingers-an/",
+   "tipo": "informe técnico oficial",
+   "licencia": "© UEFA; citar, no reproducir"
+  },
+  "S006": {
+   "titulo": "Champions League Performance Insights: Unlocking the central corridor",
+   "autor": "UEFA con Ernesto Valverde y Steve Cooper",
+   "org": "UEFA",
+   "fecha": "2026-11-23",
+   "url": "https://www.uefa.com/uefachampionsleague/news/02ab-222392aed279-483f242b8f47-1000--champions-league-performance-insights-unlocking-the-centra/",
+   "tipo": "informe técnico oficial",
+   "licencia": "© UEFA; citar, no reproducir"
+  },
+  "S007": {
+   "titulo": "Champions League Performance Insights: Full-backs showcase attacking fluidity",
+   "autor": "UEFA con Kieran McKenna",
+   "org": "UEFA",
+   "fecha": "2026-10-12",
+   "url": "https://www.uefa.com/uefachampionsleague/news/02aa-21cec89a929a-1e5ff57b6650-1000--champions-league-performance-insights-full-backs-showcas/",
+   "tipo": "informe técnico oficial",
+   "licencia": "© UEFA; citar, no reproducir"
+  },
+  "S008": {
+   "titulo": "Coaching insights from the 2026 club competition finals",
+   "autor": "UEFA coach development (Häuptle, Van Der Haegen, Záhorský, Church)",
+   "org": "UEFA",
+   "fecha": "2026-06-08",
+   "url": "https://www.uefa.com/news-media/news/02a6-20d1afe2ba1d-6052cde75702-1000--coaching-insights-from-the-2026-club-competition-finals/",
+   "tipo": "formación de entrenadores",
+   "licencia": "© UEFA; citar, no reproducir"
+  },
+  "S009": {
+   "titulo": "Explaining Expected Threat (xT)… Part I",
+   "autor": "Gaurav Krishnan",
+   "org": "Substack personal",
+   "fecha": "2022-03-12",
+   "url": "https://gauravkrishnan.substack.com/p/explaining-expected-threat-xt-in-football-analytics-using-markov-models-its-history-part-i-20d4d31e2ea9",
+   "tipo": "divulgación (secundaria)",
+   "licencia": "© autor; citar"
+  },
+  "S010": {
+   "titulo": "Advanced stats explained",
+   "autor": "Sky Sports",
+   "org": "Sky Sports",
+   "fecha": "2024-05-23",
+   "url": "https://www.skysports.com/football/news/11095/12829539/expected-goals-expected-assists-pressures-carries-high-turnovers-and-more-advanced-stats-explained",
+   "tipo": "divulgación (lectura parcial)",
+   "licencia": "© Sky; citar"
+  },
+  "S011": {
+   "titulo": "Coachcast ep. 17: Mastering the ten principles of play",
+   "autor": "Luke Saunders (Game Insights Analyst, FA Education)",
+   "org": "The FA / England Football Learning",
+   "fecha": null,
+   "url": "https://community.thefa.com/coaching/podcasts/w/coachcast-transcripts/1569/episode-seventeen-mastering-the-ten-principles-of-play-with-luke-saunders",
+   "tipo": "formación de entrenadores (federación)",
+   "licencia": "© The FA; citar"
+  },
+  "S012": {
+   "titulo": "Pedro el Ingeniero: títulos de 19 videos (oEmbed), newsletter La Zona 14, prensa",
+   "autor": "Pedro Sáez",
+   "org": "YouTube / Substack",
+   "fecha": "2026",
+   "url": "https://www.youtube.com/@PedroElIngeniero",
+   "tipo": "creador (acceso parcial: sin ver videos)",
+   "licencia": "© autor; solo método, nunca contenido"
+  },
+  "S013": {
+   "titulo": "Así juega el Bodo Glimt",
+   "autor": "Pedro el Ingeniero",
+   "org": "Substack",
+   "fecha": "2026-03-13",
+   "url": "https://pedroelingeniero.substack.com/p/asi-juega-el-bodo-glimt",
+   "tipo": "creador (leído completo)",
+   "licencia": "© autor; solo método"
+  },
+  "S014": {
+   "titulo": "Dataset abierto de eventos Wyscout (Pappalardo et al. 2019)",
+   "autor": "Pappalardo et al.",
+   "org": "figshare / Scientific Data",
+   "fecha": "2019",
+   "url": "ver ad-tactical/docs/TACTICAL_DATOS_WYSCOUT.md",
+   "tipo": "datos abiertos",
+   "licencia": "CC BY 4.0 (uso comercial con atribución)"
+  },
+  "S015": {
+   "titulo": "Champions League Performance Insights: How semi-finalists showcase the key phases",
+   "autor": "UEFA game analysis unit; observadores Erik ten Hag y Gaizka Mendieta",
+   "org": "UEFA",
+   "fecha": "2026-04-27",
+   "url": "https://www.uefa.com/uefachampionsleague/news/02a4-207d3e47819e-f92d393cfd51-1000--champions-league-performance-insights-how-semi-finalists-sho/",
+   "tipo": "informe técnico",
+   "licencia": "© UEFA; citar, no reproducir"
+  },
+  "S016": {
+   "titulo": "Champions League Performance Insights: Paris pressing and mobility inspire historic final victory",
+   "autor": "UEFA game analysis unit + Technical Observer Group de la final (Benítez, Grant, Southgate, O'Neill, Hodgson)",
+   "org": "UEFA",
+   "fecha": "2025-06-03",
+   "url": "https://www.uefa.com/uefachampionsleague/news/029a-1de9d126962d-87e708b9adaf-1000--in-the-zone-how-paris-movement-bewildered-inter/",
+   "tipo": "informe técnico",
+   "licencia": "© UEFA; citar, no reproducir"
+  },
+  "S017": {
+   "titulo": "Champions League performance insights: Setting the press",
+   "autor": "UEFA game analysis unit; citados Southgate, Martínez, Solskjær; anexo de T. Broch Brantsæter (federación noruega)",
+   "org": "UEFA",
+   "fecha": "2024-02-05",
+   "url": "https://www.uefa.com/uefachampionsleague/news/028a-1a1bf5c2d303-4a5106d81f09-1000--champions-league-performance-insights-setting-the-press/",
+   "tipo": "informe técnico + ejercicios",
+   "licencia": "© UEFA; citar, no reproducir"
+  },
+  "S018": {
+   "titulo": "Champions League performance insights: Inter's effective pressing vs Atlético de Madrid",
+   "autor": "UEFA game analysis unit",
+   "org": "UEFA",
+   "fecha": "2024-02-23",
+   "url": "https://www.uefa.com/uefachampionsleague/news/028a-1a3ff4bbce0b-2e94fa110758-1000--champions-league-performance-insights-inter-s-effective-/",
+   "tipo": "informe técnico con datos",
+   "licencia": "© UEFA; citar, no reproducir"
+  },
+  "S019": {
+   "titulo": "Europa League performance insights: Roma's pressing pays off",
+   "autor": "UEFA game analysis unit",
+   "org": "UEFA",
+   "fecha": "2024-02-26",
+   "url": "https://www.uefa.com/uefaeuropaleague/news/028a-1a461da684c3-2d2ad4500a0c-1000--europa-league-performance-insights-roma-s-pressing-pays-off",
+   "tipo": "informe técnico con datos",
+   "licencia": "© UEFA; citar, no reproducir"
+  },
+  "S020": {
+   "titulo": "Read the official 2025/26 technical reports",
+   "autor": "UEFA.com",
+   "org": "UEFA",
+   "fecha": "2026-06-12",
+   "url": "https://www.uefa.com/uefachampionsleague/news/02a6-20d7f1dee946-a9e92820d7fc-1000--read-the-official-2025-26-technical-reports/",
+   "tipo": "índice de informes técnicos (PDF en uefatechnicalreports.com, no leídos)",
+   "licencia": "© UEFA"
+  },
+  "S021": {
+   "titulo": "Pressing strategies: Investigating the increased use of the high press (Mundial de Clubes 2025)",
+   "autor": "FIFA Football Performance Insights",
+   "org": "FIFA Training Centre",
+   "fecha": "2025-11-11",
+   "url": "https://www.fifatrainingcentre.com/en/game/tournaments/fcwc/2025/team-analyses/increased-use-of-high-press-and-pressing-strategies.php",
+   "tipo": "informe técnico con datos",
+   "licencia": "FIFA: NO comercial (X03). Solo aprendizaje de método; sus cifras NO se muestran en productos"
+  },
+  "S022": {
+   "titulo": "EURO 2024 group stage: UEFA technical observers' tactical review",
+   "autor": "UEFA; observadores O'Neill, Benítez, Moyes, Grant, Bonner, Karanka; Doglia, Lupescu",
+   "org": "UEFA",
+   "fecha": "2024-06-29",
+   "url": "https://www.uefa.com/uefaeuro/history/news/028e-1b3f9d965e00-3ec1a6f8adb9-1000--euro-2024-group-stage-uefa-technical-observers-tactical-r/",
+   "tipo": "informe técnico",
+   "licencia": "© UEFA; citar, no reproducir"
+  },
+  "S023": {
+   "titulo": "Three at the back and what it meant for No9s at EURO 2020",
+   "autor": "UEFA (informe técnico EURO 2020); Moyes, Meléndez, Hoek, Cambiasso, Rudbæk y otros",
+   "org": "UEFA",
+   "fecha": "2021-10-14",
+   "url": "https://www.uefa.com/uefaeuro/history/news/026e-1379b5a2c19e-b6c8e52830da-1000--three-at-the-back-and-what-it-meant-for-no9s-at-euro-2020/",
+   "tipo": "informe técnico",
+   "licencia": "© UEFA; citar, no reproducir"
+  },
+  "S024": {
+   "titulo": "How to defend like England: roles and responsibilities",
+   "autor": "England Football Learning",
+   "org": "The FA",
+   "fecha": "2021-04-01",
+   "url": "https://learn.englandfootball.com/articles/resources/2022/how-to-defend-like-england-roles-and-responsibilities",
+   "tipo": "formación de entrenadores",
+   "licencia": "© The FA; citar"
+  },
+  "S025": {
+   "titulo": "Spotlight on: pressing",
+   "autor": "The Boot Room",
+   "org": "The FA",
+   "fecha": "2022-02-01",
+   "url": "https://www.thefa.com/bootroom/resources/coaching/spotlight-on-pressing",
+   "tipo": "formación de entrenadores",
+   "licencia": "© The FA; citar"
+  },
+  "S026": {
+   "titulo": "Lionel Scaloni habla de la campaña de la Copa Mundial en el Foro de Entrenadores",
+   "autor": "FIFA, Grupo de Estudio Técnico (cita a Scaloni)",
+   "org": "Inside FIFA",
+   "fecha": "2023-05-09",
+   "url": "https://inside.fifa.com/es/news/lionel-scaloni-habla-de-la-campana-de-la-copa-mundial-de-la-fifatm-en-el-foro-de-entrenadores",
+   "tipo": "declaración de entrenador",
+   "licencia": "FIFA: no comercial (X03). Solo aprendizaje; no reproducir"
+  },
+  "S027": {
+   "titulo": "La 'masterclass' táctica de Scaloni sobre la final Argentina vs. Francia",
+   "autor": "ESPN (cita video de FIFA)",
+   "org": "ESPN Deportes",
+   "fecha": "2025-12-18",
+   "url": "https://espndeportes.espn.com/futbol/mundial/nota/_/id/12069424/mundial-qatar-2022-lionel-scaloni-seleccion-argentina-vs-francia-tactica-final",
+   "tipo": "prensa con declaración de entrenador",
+   "licencia": "© ESPN; citar"
+  },
+  "S028": {
+   "titulo": "El Mundial táctico que ganó Scaloni",
+   "autor": "Roberto Parrottino",
+   "org": "Tiempo Argentino",
+   "fecha": "2022-12-31",
+   "url": "https://www.tiempoar.com.ar/deportes/el-mundial-tactico-que-gano-scaloni/",
+   "tipo": "prensa de análisis (datos de Big Data Sports, secundarios)",
+   "licencia": "© Tiempo Argentino; citar"
+  },
+  "S029": {
+   "titulo": "El otro Lionel que es clave para que Argentina esté en la final: Scaloni",
+   "autor": "EFE",
+   "org": "ESPN Deportes",
+   "fecha": "2022-12-14",
+   "url": "https://espndeportes.espn.com/futbol/mundial/nota/_/id/11366104/seleccion-argentina-lionel-scaloni-triunfo-dt-esquemas-cambios-croacia-semifinal-finalista-mundial-qatar-2022",
+   "tipo": "prensa con datos de partido",
+   "licencia": "© EFE/ESPN; citar"
+  },
+  "S030": {
+   "titulo": "Big Data: El River Plate de Marcelo Gallardo",
+   "autor": "Redacción Coaches' Voice (datos de Wyscout)",
+   "org": "Coaches' Voice",
+   "fecha": "2022-11-11",
+   "url": "https://es.coachesvoice.com/cv/big-data-river-plate-de-marcelo-gallardo/",
+   "tipo": "análisis con datos",
+   "licencia": "© Coaches' Voice / Wyscout; citar, no reproducir"
+  },
+  "S031": {
+   "titulo": "Por qué no funcionó el plan de River ante Inter: razones de una derrota dolorosa",
+   "autor": "Damián Didonato",
+   "org": "ESPN Deportes",
+   "fecha": "2025-06-26",
+   "url": "https://espndeportes.espn.com/futbol/mundial-clubes/nota/_/id/15357389/por-que-no-funciono-el-plan-de-river-ante-inter-razones-de-una-derrota-dolorosa",
+   "tipo": "prensa de análisis",
+   "licencia": "© ESPN; citar"
+  },
+  "S032": {
+   "titulo": "Qué le pasó al River de Gallardo: las diferencias estructurales entre el mejor equipo del ciclo y el de 2025",
+   "autor": "Facundo Iribarren",
+   "org": "La Página Millonaria (sitio de hinchas, no oficial)",
+   "fecha": "2025-12-01",
+   "url": "https://lapaginamillonaria.com/river-plate/que-le-paso-al-river-de-gallardo-las-diferencias-estructurales-entre-el-mejor-equipo-del-ciclo-y-el-de-2025",
+   "tipo": "opinión de hincha (cualitativa)",
+   "licencia": "© autor; citar"
+  },
+  "S033": {
+   "titulo": "River Plate vs. Boca Juniors: Virtudes y falencias, el Superclásico en el espejo",
+   "autor": "ESPN.com",
+   "org": "ESPN Deportes",
+   "fecha": "2025-04-22",
+   "url": "https://espndeportes.espn.com/futbol/argentina/nota/_/id/15084656/river-plate-vs-boca-juniors-virtudes-y-falencias-el-superclasico-en-el-espejo-monumental",
+   "tipo": "prensa previa (cualitativa)",
+   "licencia": "© ESPN; citar"
+  },
+  "S034": {
+   "titulo": "Libertadores: Palmeiras superou o Flamengo taticamente e mereceu o título",
+   "autor": "Filipe Souza",
+   "org": "A Gazeta (Brasil)",
+   "fecha": "2021-11-28",
+   "url": "https://www.agazeta.com.br/colunas/filipe-souza/libertadores-palmeiras-superou-o-flamengo-taticamente-e-mereceu-o-titulo-1121",
+   "tipo": "columna de análisis (portugués)",
+   "licencia": "© A Gazeta; citar"
+  },
+  "S035": {
+   "titulo": "How to beat Bielsa: Why Leeds United's biggest weakness lies in their 'spare man' system",
+   "autor": "Richard Jolly",
+   "org": "FourFourTwo",
+   "fecha": "2021-09-17",
+   "url": "https://www.fourfourtwo.com/features/how-to-beat-bielsa-why-leeds-uniteds-weakness-lies-in-their-spare-man-system",
+   "tipo": "análisis táctico",
+   "licencia": "© FourFourTwo; citar"
+  },
+  "S036": {
+   "titulo": "Jamie Carragher: Breaking down Leeds' man-marking system",
+   "autor": "Jamie Carragher",
+   "org": "Sky Sports",
+   "fecha": "2020-09-15",
+   "url": "https://www.skysports.com/football/news/11661/12072320/carra-breaking-down-leeds-man-marking-system",
+   "tipo": "análisis táctico (LECTURA PARCIAL: solo resumen, texto bloqueado en parte)",
+   "licencia": "© Sky; citar"
+  }
+ },
+ "entradas": [
+  {
+   "id": "KB-C-0001",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "PPDA (pases permitidos por acción defensiva)",
+    "en": "Passes per defensive action"
+   },
+   "categoria": "Presión",
+   "definicion": "Pases del rival dentro de una zona alta del campo divididos por las acciones defensivas del equipo que presiona en esa zona. Más bajo = presión más intensa.",
+   "explicacion": "Métrica de intensidad de presión, atribuida por Wyscout a Colin Trainor (2014). Mide frecuencia de intervención, no éxito.",
+   "fuentes": [
+    "S001",
+    "S002",
+    "S003",
+    "S010"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Opponent passes in a high zone of the pitch divided by the pressing team's defensive actions in that zone. Lower = more intense pressing."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0002",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Limitación de la PPDA por territorio",
+    "en": "PPDA territory limitation"
+   },
+   "categoria": "Presión",
+   "definicion": "Un equipo que domina la pelota en campo rival obtiene PPDA baja aunque no presione mucho, porque el rival casi no hace pases en esa zona.",
+   "explicacion": "Advertencia metodológica necesaria cada vez que se muestra PPDA.",
+   "fuentes": [
+    "S001",
+    "S003"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "A team that dominates the ball in the opponent's half gets a low PPDA even without pressing much, because the opponent barely passes in that zone."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0003",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Eficiencia de la presión (residuo)",
+    "en": "Pressing efficiency (residual)"
+   },
+   "categoria": "Presión",
+   "definicion": "Diferencia entre el porcentaje de pases que el rival completa realmente y el que se esperaría según la PPDA del equipo.",
+   "explicacion": "Separa 'presionar mucho' de 'presionar bien'.",
+   "fuentes": [
+    "S003"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Difference between the pass completion the opponent actually achieves and the one expected from the team's PPDA."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0004",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Inclinación territorial (field tilt)",
+    "en": "Field tilt"
+   },
+   "categoria": "Control",
+   "definicion": "Pases en el último tercio de un equipo sobre el total de pases en último tercio de ambos equipos.",
+   "explicacion": "Indica quién juega más cerca del arco rival.",
+   "fuentes": [
+    "S003",
+    "S010"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "A team's final-third passes divided by both teams' final-third passes."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0005",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Directness (verticalidad de pases)",
+    "en": "Directness"
+   },
+   "categoria": "Construcción",
+   "definicion": "Proporción del largo de los pases que avanza hacia el arco rival (pases hacia atrás restan).",
+   "explicacion": "Distingue juego directo de juego elaborado.",
+   "fuentes": [
+    "S003",
+    "S010"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Share of pass length that moves toward the opponent's goal (backward passes subtract)."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0006",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Expected Threat (xT)",
+    "en": "Expected threat"
+   },
+   "categoria": "Progresión",
+   "definicion": "Valor de cada zona del campo según la probabilidad de terminar en gol desde ahí; una acción vale la diferencia entre la zona de llegada y la de salida.",
+   "explicacion": "Premia pases y conducciones que mejoran la posición, aunque no terminen en remate.",
+   "fuentes": [
+    "S009"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente secundaria; falta primaria",
+   "traducciones": {
+    "en": {
+     "definicion": "Value of each pitch zone by the probability of ending in a goal from there; an action is worth the difference between its end zone and start zone."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0007",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Goles esperados (xG) y xGOT",
+    "en": "Expected goals"
+   },
+   "categoria": "Finalización",
+   "definicion": "xG: probabilidad de que un remate sea gol antes de patear. xGOT: agrega dónde fue el remate dentro del arco.",
+   "explicacion": "Calidad de ocasiones; xGOT evalúa además definición y arquero.",
+   "fuentes": [
+    "S010"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "xG: probability that a shot becomes a goal before it is struck. xGOT adds where the shot went inside the goal frame."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0008",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Contrapresión",
+    "en": "Counter-press"
+   },
+   "categoria": "Transición",
+   "definicion": "Presión dentro de los primeros segundos después de perder la pelota (Sky Sports usa 2 segundos), sin contar reanudaciones.",
+   "explicacion": "Recuperar rápido antes de que el rival se organice.",
+   "fuentes": [
+    "S010",
+    "S018",
+    "S019",
+    "S025",
+    "S026"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Pressure within the first seconds after losing the ball (thresholds vary by source: 2, 5 or 10 seconds), excluding restarts."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0009",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Recuperación alta (high turnover)",
+    "en": "High turnover"
+   },
+   "categoria": "Presión",
+   "definicion": "Secuencia que empieza con una recuperación a menos de 40 m del arco rival.",
+   "explicacion": "Mide el fruto de la presión, no solo la intensidad.",
+   "fuentes": [
+    "S010"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "A sequence that starts with a ball recovery within 40 m of the opponent's goal."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0010",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Defensa zonal vs al hombre",
+    "en": "Zonal vs man-to-man marking"
+   },
+   "categoria": "Sin balón",
+   "definicion": "Zonal: cada defensor protege un espacio. Al hombre: cada defensor sigue a un rival.",
+   "explicacion": "Cambia qué movimientos del rival hacen daño.",
+   "fuentes": [
+    "S004",
+    "S005"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Zonal: each defender protects a space. Man-to-man: each defender follows an opponent."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0011",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Corredor central y jugador 'flotante' entre líneas",
+    "en": "Central corridor and the 'floating' player between the lines"
+   },
+   "categoria": "Con balón",
+   "definicion": "Atacar por el centro, la zona más poblada, con un mediapunta que recibe detrás del mediocampo rival.",
+   "explicacion": "S006: 46 % de las asistencias en jugada abierta de la ronda previa llegaron por el centro.",
+   "fuentes": [
+    "S006"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Attacking through the centre, the most crowded zone, with an attacking midfielder receiving behind the opponent's midfield."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0012",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Fluidez ofensiva",
+    "en": "Attacking fluidity"
+   },
+   "categoria": "Con balón",
+   "definicion": "Libertad de movimiento dentro del sistema para ser impredecible, sobre todo contra presión alta y marca al hombre.",
+   "explicacion": "Exige definir la defensa de resguardo.",
+   "fuentes": [
+    "S007"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Freedom of movement within the system to be unpredictable, especially against high pressing and man-marking."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0013",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Defensa de resguardo (rest defence)",
+    "en": "Rest defence"
+   },
+   "categoria": "Transición",
+   "definicion": "Jugadores que quedan detrás de la pelota mientras el equipo ataca, preparados para la pérdida.",
+   "explicacion": "Condición para atacar con muchos.",
+   "fuentes": [
+    "S007",
+    "S022"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Players who stay behind the ball while the team attacks, ready for a turnover."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0014",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Verticalidad y 'de espacio chico a espacio grande'",
+    "en": "Verticality: from small space to big space"
+   },
+   "categoria": "Salida de presión",
+   "definicion": "Superar el bloque o la presión jugando hacia adelante; salir de una zona apretada para encontrar una amplia.",
+   "explicacion": "UEFA lista tres salidas de la presión: pase vertical, pase diagonal o conducción.",
+   "fuentes": [
+    "S008"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Beating the block or the press by playing forward; escaping a tight zone to find an open one."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0015",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Delantero conector",
+    "en": "Connector striker"
+   },
+   "categoria": "Roles",
+   "definicion": "Delantero que baja a asociarse y habilitar, no solo a definir.",
+   "explicacion": "Ej. Harry Kane en S005: único de seis delanteros de Bayern con pases filtrados (3).",
+   "fuentes": [
+    "S005"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "A striker who drops to combine and create, not only to finish."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0016",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Diez principios de juego (FA)",
+    "en": "The FA's ten principles of play"
+   },
+   "categoria": "Marco",
+   "definicion": "Con balón: penetración, crear espacio, movimiento, apoyo, creatividad. Sin balón: retrasar, compactar, cobertura y equilibrio, presionar, control y contención.",
+   "explicacion": "Marco de federación para leer y entrenar el juego.",
+   "fuentes": [
+    "S011"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "In possession: penetration, creating space, movement, support, creativity. Out of possession: delay, compactness, cover and balance, pressure, control and restraint."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0001",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Cómo superar una presión al hombre",
+    "en": "Beating a man-to-man press"
+   },
+   "categoria": "Con balón · salida",
+   "definicion": "Patrón reproducible: (1) ambos extremos se cargan en el mismo lado para confundir referencias; (2) juego vertical con desmarques a la espalda; (3) paredes con tercer hombre; (4) ganar duelos 1v1.",
+   "explicacion": "Al perder las referencias, el marcador al hombre deja 2v1.",
+   "fuentes": [
+    "S005"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Reproducible pattern: (1) both wingers load the same side to confuse references; (2) vertical play with runs in behind; (3) third-man combinations; (4) winning 1v1 duels."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0002",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Arrastrar hacia adentro para atacar afuera",
+    "en": "Drag inside to attack outside"
+   },
+   "categoria": "Con balón · progresión",
+   "definicion": "Un jugador conduce o se mueve hacia el centro, la defensa se cierra y queda espacio por fuera para otro.",
+   "explicacion": "Usa la tendencia defensiva a proteger el centro.",
+   "fuentes": [
+    "S006",
+    "S007"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "A player carries or moves toward the centre, the defence narrows, and space opens wide for a teammate."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0003",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Lateral o carrilero que ataca por dentro",
+    "en": "Inverted full-back / wing-back attacking inside"
+   },
+   "categoria": "Con balón · finalización",
+   "definicion": "El lateral entra al centro y rompe detrás de los centrales mientras un compañero ocupa su carril.",
+   "explicacion": "Genera un atacante extra no marcado.",
+   "fuentes": [
+    "S007",
+    "S022"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "The full-back moves inside and runs beyond the centre-backs while a teammate occupies their lane."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0004",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Bloque bajo con cinco atrás o cuatro con mediocampistas que saltan",
+    "en": "Low block with a back five, or a back four with tracking midfielders"
+   },
+   "categoria": "Sin balón · bloque bajo",
+   "definicion": "Dos formas de defender cerca del área: línea de cinco, o cuatro con volantes que acompañan a los que llegan.",
+   "explicacion": "Claves de Terzić: visión de tres puntos, comunicación constante, apoyo del mediocampo.",
+   "fuentes": [
+    "S005"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Two ways to defend near the box: a line of five, or four with midfielders tracking late runners."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0005",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Extremos que ayudan al lateral (doblar)",
+    "en": "Wingers doubling up on the full-back"
+   },
+   "categoria": "Sin balón · bandas",
+   "definicion": "Los extremos bajan a ayudar a los laterales; un extremo puede formar línea de cinco.",
+   "explicacion": "Cierra las bandas al rival que domina la pelota.",
+   "fuentes": [
+    "S004"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Wingers drop to help the full-backs; one winger can form a back five."
+    }
+   }
+  },
+  {
+   "id": "KB-K-0001",
+   "tipo": "caso",
+   "concepto": {
+    "es": "Arsenal vs PSG · final Champions 2025/26 (Budapest)",
+    "en": "Arsenal v PSG, 2025/26 Champions League final"
+   },
+   "categoria": "Caso de estudio",
+   "definicion": "Arsenal defendió zonal y compacto por dentro; PSG atacó con 75 % de posesión y marcó al hombre. PSG ganó por penales.",
+   "explicacion": "PSG tuvo su menor xG sin penales (0,8) y ningún remate al arco en jugada abierta de toda la campaña (S004). Havertz como falso 9 marcó a los 6'.",
+   "fuentes": [
+    "S004",
+    "S008"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Arsenal defended zonally and compact centrally; PSG attacked with 75% possession and marked man-to-man. PSG won on penalties."
+    }
+   }
+  },
+  {
+   "id": "KB-K-0002",
+   "tipo": "caso",
+   "concepto": {
+    "es": "Como de Fàbregas · Champions 2026/27 (fase liga)",
+    "en": "Fàbregas's Como, 2026/27 Champions League"
+   },
+   "categoria": "Caso de estudio",
+   "definicion": "Como atrae al rival a zonas, cambia de frente y acelera al romper la línea; ataque por el corredor central con Nico Paz entre líneas.",
+   "explicacion": "9-1 a Lens; Nico Paz líder de asistencias tras 4 fechas (5), según S006.",
+   "fuentes": [
+    "S006"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Falta segunda fuente",
+   "traducciones": {
+    "en": {
+     "definicion": "Como lures the opponent into zones, switches play and accelerates after breaking the line; attacks the central corridor with Nico Paz between the lines."
+    }
+   }
+  },
+  {
+   "id": "KB-K-0003",
+   "tipo": "caso",
+   "concepto": {
+    "es": "Bodø/Glimt de Mannsverk · 2025/26",
+    "en": "Mannsverk's Bodø/Glimt, 2025/26"
+   },
+   "categoria": "Caso de estudio",
+   "definicion": "Presión alta en 4-4-2 rombo, repliegue 4-4-2 en línea, ataque 4-3-3 con lateral falso; debilidad en juego aéreo.",
+   "explicacion": "Descripción del creador Pedro el Ingeniero (S013), con gráficos de FotMob.",
+   "fuentes": [
+    "S013"
+   ],
+   "confianza": "Baja",
+   "estado_validacion": "Hipótesis de creador",
+   "traducciones": {
+    "en": {
+     "definicion": "High press in a 4-4-2 diamond, flat 4-4-2 retreat, 4-3-3 attack with an inverted full-back; weak in the air."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0017",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Cuatro fases del juego (modelo UEFA)",
+    "en": "Four key phases"
+   },
+   "categoria": "Marco",
+   "definicion": "Organización ofensiva, transición defensiva, organización defensiva y transición ofensiva; cada una con objetivos propios.",
+   "explicacion": "Ten Hag fija objetivos por fase: en transición ofensiva, ir al gol o conservar; en transición defensiva, reacción inmediata de todos y presionar o replegar como unidad.",
+   "fuentes": [
+    "S015"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Attacking organisation, defensive transition, defensive organisation and attacking transition, each with its own objectives."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0018",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Momento de la presión (pases del rival antes de presionar)",
+    "en": "Press timing (0–2 / 3–5 passes)"
+   },
+   "categoria": "Presión",
+   "definicion": "Clasifica cada presión por cuántos pases dio el rival antes: 0–2 (inmediata), 3–5, más de 5.",
+   "explicacion": "Presionar en 0–2 pases indica intención de cortar la posesión antes de que se organice.",
+   "fuentes": [
+    "S018",
+    "S019"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Classifies each press by how many passes the opponent made before it: 0–2 (immediate), 3–5, more than 5."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0019",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Tipos de presión por cantidad de jugadores",
+    "en": "Individual / group / team press"
+   },
+   "categoria": "Presión",
+   "definicion": "Presión individual (1), de grupo (2–4) y de equipo (5 o más, o en bloque alto); más la contrapresión tras pérdida.",
+   "explicacion": "Permite saber si un equipo presiona coordinado o con esfuerzos aislados.",
+   "fuentes": [
+    "S018",
+    "S019"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Individual press (1 player), group press (2–4) and team press (5 or more, or in a high block), plus counter-pressing after a turnover."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0020",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Doble presión",
+    "en": "Double press / recovery press"
+   },
+   "categoria": "Presión",
+   "definicion": "El defensor superado gira 180° y vuelve a presionar al poseedor desde atrás junto a un compañero.",
+   "explicacion": "Convierte un duelo perdido en una segunda oportunidad de robo.",
+   "fuentes": [
+    "S017"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "The beaten defender turns 180° and presses the ball carrier again from behind together with a teammate."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0021",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Compacidad del equipo en presión",
+    "en": "Team compactness (m²)"
+   },
+   "categoria": "Sin balón",
+   "definicion": "Superficie que ocupa el equipo sin balón (largo × ancho).",
+   "explicacion": "Menos superficie = menos espacios entre líneas para el rival.",
+   "fuentes": [
+    "S021"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Area the team occupies out of possession (length × width)."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0022",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Presión al saque de puerta corto",
+    "en": "Pressing short goal kicks"
+   },
+   "categoria": "Presión",
+   "definicion": "Presionar la salida corta del arquero con varios jugadores cerca del área rival.",
+   "explicacion": "Desde el cambio de regla de 2019 (saque dentro del área) muchos equipos salen corto y el rival presiona más arriba.",
+   "fuentes": [
+    "S021",
+    "S017"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Pressing the goalkeeper's short restart with several players near the opponent's box."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0023",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Progresión a través de la presión",
+    "en": "Progression through the press"
+   },
+   "categoria": "Con balón",
+   "definicion": "Posesiones que superan la presión rival y llegan a campo contrario.",
+   "explicacion": "Mide la capacidad de salida, la otra cara de la presión del rival.",
+   "fuentes": [
+    "S018",
+    "S019"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Possessions that beat the opponent's press and reach the opponent's half."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0024",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Fundamentos brillantes (recepción, pase, escaneo)",
+    "en": "Brilliant basics"
+   },
+   "categoria": "Técnica",
+   "definicion": "La base de cualquier modelo: recibir orientado, pasar con precisión y mirar antes de recibir.",
+   "explicacion": "Phil Church (FA) lo destaca en la final 2024/25.",
+   "fuentes": [
+    "S016"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "The base of any game model: receiving on the half-turn, passing accurately and scanning before receiving."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0025",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Sombra de cobertura",
+    "en": "Cover shadow"
+   },
+   "categoria": "Sin balón",
+   "definicion": "Presionar de forma que el propio cuerpo tape la línea de pase hacia un rival.",
+   "explicacion": "Permite presionar a uno y anular a otro a la vez.",
+   "fuentes": [
+    "S017"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Pressing so that one's own body blocks the passing lane to an opponent."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0006",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Falso 9 que baja y crea 3 contra 2 en el centro",
+    "en": "Dropping 9 creates central 3v2"
+   },
+   "categoria": "Con balón · progresión",
+   "definicion": "El delantero baja a recibir; si los centrales no lo siguen, se forma superioridad con los mediocampistas contra los delanteros rivales, y queda espacio a la espalda.",
+   "explicacion": "Si el central lo sigue, se abre la espalda para extremos o laterales rápidos; si no lo sigue, hay superioridad central.",
+   "fuentes": [
+    "S016",
+    "S015"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "The striker drops to receive; if the centre-backs don't follow, a central overload forms with the midfielders against the opposing forwards, and space opens in behind."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0007",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Presión zonal que se desplaza en bloque al lado de la pelota",
+    "en": "Zonal press shifting as a unit"
+   },
+   "categoria": "Sin balón · presión alta",
+   "definicion": "El equipo mantiene distancias y se corre junto hacia el lado del balón para cerrar opciones, en rombo o en 4-3-3.",
+   "explicacion": "Defender espacios y no hombres reduce el riesgo de quedar 1 contra 1 atrás.",
+   "fuentes": [
+    "S017"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "The team keeps its distances and shifts together toward the ball side to close options, in a diamond or a 4-3-3."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0008",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Presión al hombre arriba con 1 contra 1 atrás",
+    "en": "High man-to-man press"
+   },
+   "categoria": "Sin balón · presión alta",
+   "definicion": "Cada jugador toma a uno en campo rival y los defensores quedan 1 contra 1 con los delanteros.",
+   "explicacion": "Southgate: la única manera de presionar de verdad arriba es ir hombre a hombre atrás. Exige velocidad para recuperar.",
+   "fuentes": [
+    "S017"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Each player picks up an opponent in the opposition half, leaving the defenders 1v1 with the forwards."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0009",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Repliegue total inmediato tras pérdida",
+    "en": "Immediate full recovery run"
+   },
+   "categoria": "Transición defensiva",
+   "definicion": "Al perder, casi todo el equipo corre hacia atrás de inmediato para reorganizarse.",
+   "explicacion": "Alternativa a la contrapresión cuando el riesgo de contraataque es alto.",
+   "fuentes": [
+    "S015"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "After losing the ball, almost the whole team immediately runs back to reorganise."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0010",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Presionar para forzar el pase atrás, no para robar",
+    "en": "Press to force backwards play"
+   },
+   "categoria": "Sin balón · bloque bajo",
+   "definicion": "Desde bloque bajo, presión de orientación que busca error o pase hacia atrás, cerrando el centro y llevando el juego afuera.",
+   "explicacion": "Atlético de Simeone; complementa KB-P-0004.",
+   "fuentes": [
+    "S015"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "From a low block, pressing that aims to force an error or a backward pass, closing the centre and pushing play wide."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0011",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Bloquear la salida corta del arquero",
+    "en": "Blocking the short goal kick"
+   },
+   "categoria": "Sin balón · presión alta",
+   "definicion": "Dos jugadores a cada lado del área chica, líneas de pase interiores tapadas y presión sobre el receptor.",
+   "explicacion": "Obliga al pase largo, que el equipo que presiona está preparado para disputar.",
+   "fuentes": [
+    "S021"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Two players on each side of the six-yard box, inside passing lanes blocked and pressure on the receiver."
+    }
+   }
+  },
+  {
+   "id": "KB-K-0004",
+   "tipo": "caso",
+   "concepto": {
+    "es": "PSG vs Inter · final Champions 2024/25",
+    "en": "PSG v Inter, 2025 final"
+   },
+   "categoria": "Caso de estudio",
+   "definicion": "Final ganada por PSG con margen récord de cinco goles.",
+   "explicacion": "Presión liderada por Dembélé, falso 9 que baja, sobrecarga de un lado y contrapresión.",
+   "fuentes": [
+    "S016"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Final won by PSG with a record five-goal margin."
+    }
+   }
+  },
+  {
+   "id": "KB-K-0005",
+   "tipo": "caso",
+   "concepto": {
+    "es": "Inter vs Atlético · octavos Champions 2023/24 (ida)",
+    "en": "Inter v Atlético, 2023/24 Champions League round of 16 (first leg)"
+   },
+   "categoria": "Caso de estudio",
+   "definicion": "Duelo de estilos de presión: Inter alto e inmediato, Atlético en equipo.",
+   "explicacion": "Inter en bloque alto 66 % del tiempo; ambos ~56–57 presiones; Inter presiona en 0–2 pases el 82 %.",
+   "fuentes": [
+    "S018"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "A clash of pressing styles: Inter high and immediate, Atlético as a team."
+    }
+   }
+  },
+  {
+   "id": "KB-K-0006",
+   "tipo": "caso",
+   "concepto": {
+    "es": "Roma vs Feyenoord · Europa League 2023/24 (ida play-off)",
+    "en": "Roma v Feyenoord 2024"
+   },
+   "categoria": "Caso de estudio",
+   "definicion": "Feyenoord presionó más; Roma progresó más contra la presión.",
+   "explicacion": "Feyenoord 84 presiones en campo rival vs 65 de Roma; Roma progresó 28 veces vs 15 (S019). Roma ganó la serie por penales.",
+   "fuentes": [
+    "S019"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Feyenoord pressed more; Roma progressed more against the press."
+    }
+   }
+  },
+  {
+   "id": "KB-K-0007",
+   "tipo": "caso",
+   "concepto": {
+    "es": "Bayern vs Real Madrid · cuartos Champions 2025/26 (vuelta)",
+    "en": "Bayern v Real Madrid, 2025/26 Champions League quarter-final (second leg)"
+   },
+   "categoria": "Caso de estudio",
+   "definicion": "Ataque organizado paciente del Bayern de Kompany.",
+   "explicacion": "Progresión con carreras a la espalda, cambios de orientación, overlaps y underlaps.",
+   "fuentes": [
+    "S015"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Patient attacking organisation of Kompany's Bayern."
+    }
+   }
+  },
+  {
+   "id": "KB-K-0008",
+   "tipo": "caso",
+   "concepto": {
+    "es": "Mundial de Clubes 2025 · auge de la presión alta",
+    "en": "Club World Cup 2025 high press"
+   },
+   "categoria": "Caso de estudio",
+   "definicion": "Más tiempo en presión alta que en Qatar 2022 y más presión a saques cortos.",
+   "explicacion": "Man City, Bayern y PSG lideraron el tiempo en presión alta; también Flamengo, River y Mamelodi Sundowns se destacaron.",
+   "fuentes": [
+    "S021"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "More time in a high press than at Qatar 2022 and more pressure on short goal kicks."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0026",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Mediocampo en caja (3-2-2-3)",
+    "en": "Box midfield"
+   },
+   "categoria": "Con balón · salida",
+   "definicion": "Cuatro jugadores en el centro durante la construcción (dos pivotes y dos interiores o mediapuntas), a menudo en 3-2-2-3.",
+   "explicacion": "Busca superioridad central para progresar por dentro.",
+   "fuentes": [
+    "S022"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Four players in the centre during build-up (two pivots and two interiors or attacking midfielders), often in a 3-2-2-3."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0027",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Jugar por encima de la presión y ganar la segunda pelota",
+    "en": "Playing over the press"
+   },
+   "categoria": "Con balón · salida",
+   "definicion": "Ante presión alta, pase largo a delanteros con mediocampistas cerca para disputar el rebote.",
+   "explicacion": "Evita perder en zona propia y traslada el juego al campo rival.",
+   "fuentes": [
+    "S022",
+    "S021"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Against a high press, a long pass to the forwards with midfielders close by to contest the second ball."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0028",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Presionar, cubrir y equilibrar",
+    "en": "Pressure, cover, balance"
+   },
+   "categoria": "Sin balón",
+   "definicion": "Tres roles defensivos simultáneos: el más cercano presiona, otros cubren su espalda y los lejanos equilibran para impedir el cambio de frente.",
+   "explicacion": "Los roles cambian según dónde está la pelota; base de la formación de entrenadores en Inglaterra.",
+   "fuentes": [
+    "S024",
+    "S025",
+    "S011"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Three simultaneous defensive roles: the nearest player presses, others cover behind them and the far-side players balance to stop the switch."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0029",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Disparadores de presión",
+    "en": "Pressing triggers"
+   },
+   "categoria": "Presión",
+   "definicion": "Señales que indican que se puede robar: mal primer control, pase malo o lento, rival de espaldas, pase atrás.",
+   "explicacion": "La presión coordinada sale de que todos lean la misma señal ('uno va, van todos').",
+   "fuentes": [
+    "S025",
+    "S027"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Signals that the ball can be won: poor first touch, bad or slow pass, opponent facing their own goal, backward pass."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0030",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Electrón libre",
+    "en": "Free electron"
+   },
+   "categoria": "Roles",
+   "definicion": "Jugador sin posición fija que aparece en varias zonas y desordena las marcas.",
+   "explicacion": "Útil contra rivales con marcas claras; Rudbæk lo usa para De Bruyne en la Euro 2020.",
+   "fuentes": [
+    "S023"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "A player with no fixed position who appears in several zones and disrupts the marking."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0031",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Marcar al que recibe de espaldas",
+    "en": "Pressing the receiver with back to goal"
+   },
+   "categoria": "Sin balón",
+   "definicion": "Presionar de inmediato al atacante que recibe de espaldas para que no pueda girar.",
+   "explicacion": "Clave para anular a un jugador desequilibrante sin marcarlo todo el partido.",
+   "fuentes": [
+    "S027"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Pressing the attacker who receives with their back to goal immediately so they cannot turn."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0012",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Línea de tres con carrileros: 3-2-5 y superioridad en banda",
+    "en": "Back three with wing-backs"
+   },
+   "categoria": "Sistema",
+   "definicion": "Tres centrales y carrileros altos atacan en 3-2-5; contra una línea de cuatro generan 2 contra 1 por fuera o 3 contra 2 en el medio.",
+   "explicacion": "Los laterales del 4-2-3-1 o 4-3-3 no pueden cubrir al carrilero y al extremo a la vez.",
+   "fuentes": [
+    "S023"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Three centre-backs and high wing-backs attack in a 3-2-5; against a back four they create 2v1 wide or 3v2 centrally."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0013",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Cargar un lado para aislar un 1 contra 1 en el otro",
+    "en": "Overload to isolate"
+   },
+   "categoria": "Con balón · progresión",
+   "definicion": "El equipo acumula jugadores en un costado para atraer al rival y cambia rápido al lado débil, donde su mejor regateador queda solo contra un defensor.",
+   "explicacion": "Usa el lado débil (criterio §3.2) y una superioridad cualitativa (§3.3).",
+   "fuentes": [
+    "S028",
+    "S027"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "The team crowds one side to draw the opponent, then switches quickly to the weak side, where its best dribbler is isolated against one defender."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0014",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Pasar a línea de cinco para cerrar el partido o espejar al rival",
+    "en": "Switch to a back five"
+   },
+   "categoria": "Sistema · gestión del marcador",
+   "definicion": "Entrar un central para defender con cinco, ya sea para emparejar a un rival con tres centrales y carrileros o para proteger una ventaja.",
+   "explicacion": "Iguala las bandas y libera a los centrales para salir al cruce.",
+   "fuentes": [
+    "S029",
+    "S023"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Bringing on a centre-back to defend with five, either to mirror an opponent with three centre-backs and wing-backs or to protect a lead."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0015",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Regla mixta: recuperar en 3 a 5 segundos o replegar al medio",
+    "en": "Counter-press or retreat rule"
+   },
+   "categoria": "Transición defensiva",
+   "definicion": "Tras perder, el equipo intenta recuperar en los primeros segundos; si no lo logra, se repliega en el mediocampo.",
+   "explicacion": "Combina contrapresión (KB-C-0008) y repliegue (KB-P-0009) con un límite de tiempo.",
+   "fuentes": [
+    "S026",
+    "S025"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "After losing the ball, the team tries to win it back within the first seconds; if it fails, it drops into midfield."
+    }
+   }
+  },
+  {
+   "id": "KB-K-0009",
+   "tipo": "caso",
+   "concepto": {
+    "es": "Argentina de Scaloni · Mundial 2022",
+    "en": "Scaloni's Argentina 2022"
+   },
+   "categoria": "Caso de estudio",
+   "definicion": "Campeona con un plan que cambia según el rival: cuatro atrás, cinco atrás y distintos mediocampos.",
+   "explicacion": "Scaloni compara el cambio de sistema con el ajedrez y pide adaptar el plan a Messi (S026). Plan de marcas de la final sobre Mbappé (S028).",
+   "fuentes": [
+    "S026",
+    "S027",
+    "S028",
+    "S029"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente secundaria; falta primaria con licencia",
+   "traducciones": {
+    "en": {
+     "definicion": "World champion with a plan that changes by opponent: back four, back five and different midfields."
+    }
+   }
+  },
+  {
+   "id": "KB-K-0010",
+   "tipo": "caso",
+   "concepto": {
+    "es": "Argentina vs Croacia · semifinal Mundial 2022",
+    "en": "Argentina v Croatia 2022"
+   },
+   "categoria": "Caso de estudio",
+   "definicion": "Argentina ganó con 3 goles teniendo 34,4 % de la pelota.",
+   "explicacion": "Recuperar y correr: transiciones verticales contra un rival desordenado; paso a cinco en el segundo tiempo.",
+   "fuentes": [
+    "S029"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Argentina won with 3 goals while having 34.4% of the ball."
+    }
+   }
+  },
+  {
+   "id": "KB-K-0011",
+   "tipo": "caso",
+   "concepto": {
+    "es": "Euro 2020 · auge de la línea de tres",
+    "en": "EURO 2020 back three trend"
+   },
+   "categoria": "Caso de estudio",
+   "definicion": "15 equipos usaron tres atrás en algún momento contra 5 en la Euro 2016.",
+   "explicacion": "Cuatro de los cinco equipos que más presionaron en su grupo jugaron con tres centrales.",
+   "fuentes": [
+    "S023"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "15 teams used a back three at some point, against 5 at EURO 2016."
+    }
+   }
+  },
+  {
+   "id": "KB-K-0012",
+   "tipo": "caso",
+   "concepto": {
+    "es": "Italia vs España · semifinal Euro 2020 (falso 9)",
+    "en": "Italy v Spain EURO 2020"
+   },
+   "categoria": "Caso de estudio",
+   "definicion": "España jugó con Olmo de falso 9 y cortó el circuito Jorginho-Verratti.",
+   "explicacion": "Pedri tomó a Jorginho y Koke a Verratti; España no marcó hasta que entró Morata.",
+   "fuentes": [
+    "S023"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Spain played Olmo as a false 9 and cut the Jorginho–Verratti circuit."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0032",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Defensor libre (hombre de más atrás)",
+    "en": "Spare man"
+   },
+   "categoria": "Sin balón",
+   "definicion": "En un sistema de marcaje individual, el central que no marca a nadie y queda de cobertura: dos centrales contra un delantero o tres contra dos.",
+   "explicacion": "Es el seguro del marcaje al hombre: si alguien pierde su duelo, el libre cubre.",
+   "fuentes": [
+    "S035",
+    "S036"
+   ],
+   "confianza": "Alta",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "In a man-marking system, the centre-back who marks no one and provides cover: two centre-backs against one striker, or three against two."
+    }
+   }
+  },
+  {
+   "id": "KB-C-0033",
+   "tipo": "concepto",
+   "concepto": {
+    "es": "Triangulaciones con el volante opuesto que entra libre",
+    "en": "Triangles and the far-side midfielder arriving free"
+   },
+   "categoria": "Con balón · progresión",
+   "definicion": "Combinaciones de tres jugadores (central–lateral–interior, interior–enganche–delantero) mientras el volante del lado contrario se cierra y aparece sin marca.",
+   "explicacion": "Necesita un bloque corto y mucha gente cerca de la pelota.",
+   "fuentes": [
+    "S032"
+   ],
+   "confianza": "Baja",
+   "estado_validacion": "Hipótesis: fuente de hincha, falta confirmar",
+   "traducciones": {
+    "en": {
+     "definicion": "Three-player combinations (centre-back–full-back–interior, interior–playmaker–striker) while the far-side midfielder tucks in and arrives unmarked."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0016",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Marcaje individual en todo el campo con un defensor libre",
+    "en": "Full-pitch man-marking with a spare man"
+   },
+   "categoria": "Sin balón · sistema",
+   "definicion": "Cada jugador sigue a su rival en toda la cancha y un central queda libre atrás.",
+   "explicacion": "Permite presionar muy arriba y ganar duelos; si un jugador pierde su duelo, todo el sistema queda expuesto hasta el libre.",
+   "fuentes": [
+    "S035",
+    "S036"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Each player follows an opponent all over the pitch while one centre-back stays free behind."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0017",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Contra el marcaje individual: central que conduce al espacio",
+    "en": "Beating man-marking: the carrying centre-back"
+   },
+   "categoria": "Con balón · salida",
+   "definicion": "Un central rival, que nadie marca, conduce hacia adelante y llega a tres cuartos con superioridad.",
+   "explicacion": "En el marcaje individual el central rival suele quedar sin dueño; si conduce, obliga a un mediocampista a salir y libera a otro.",
+   "fuentes": [
+    "S035"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "An unmarked opposition centre-back carries the ball forward and reaches the final third with an extra player."
+    }
+   }
+  },
+  {
+   "id": "KB-P-0018",
+   "tipo": "patron",
+   "concepto": {
+    "es": "Bloque bajo con salida rápida al espacio",
+    "en": "Low block and fast break"
+   },
+   "categoria": "Sin balón · bloque bajo",
+   "definicion": "El equipo espera atrás con marcas fuertes en el medio y, al recuperar, lanza rápido a la espalda de la defensa rival.",
+   "explicacion": "Deja al rival sin progresión y aprovecha que tiene muchos jugadores adelante.",
+   "fuentes": [
+    "S034"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "The team waits deep with tight marking in midfield and, on winning the ball, plays quickly in behind the opponent's defence."
+    }
+   }
+  },
+  {
+   "id": "KB-K-0013",
+   "tipo": "caso",
+   "concepto": {
+    "es": "River de Gallardo · 2014–2022",
+    "en": "Gallardo's River Plate 2014–2022"
+   },
+   "categoria": "Caso de estudio",
+   "definicion": "Ciclo de 424 partidos con un modelo de posesión y ataque posicional y sistemas que cambiaban cada temporada.",
+   "explicacion": "Gallardo en 2014: un equipo debe tener la pelota y atacar para ganar (S030).",
+   "fuentes": [
+    "S030",
+    "S032"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "A 424-match cycle with a possession and positional-attack model and systems that changed every season."
+    }
+   }
+  },
+  {
+   "id": "KB-K-0014",
+   "tipo": "caso",
+   "concepto": {
+    "es": "River vs Inter · Mundial de Clubes 2025",
+    "en": "River Plate v Inter, Club World Cup 2025"
+   },
+   "categoria": "Caso de estudio",
+   "definicion": "Plan de presión alta en 4-3-3 ofensivo que funcionó un rato y se cayó: Inter atacó la espalda del volante y River terminó con un expulsado.",
+   "explicacion": "Inter ganó 2-0. Se suma un factor no táctico: el resultado del otro partido en la pantalla.",
+   "fuentes": [
+    "S031"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "A high-pressing plan in an attacking 4-3-3 that worked for a while and then broke down: Inter attacked the space behind the holding midfielder and River finished with a man sent off."
+    }
+   }
+  },
+  {
+   "id": "KB-K-0015",
+   "tipo": "caso",
+   "concepto": {
+    "es": "Leeds de Bielsa · Premier League 2020/21",
+    "en": "Bielsa's Leeds 2020/21"
+   },
+   "categoria": "Caso de estudio",
+   "definicion": "Recién ascendido, jugó con marcaje individual en todo el campo y terminó noveno.",
+   "explicacion": "Partidos muy abiertos: 3-4 en Anfield, 2-6 en Old Trafford.",
+   "fuentes": [
+    "S035",
+    "S036"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Newly promoted, played full-pitch man-marking and finished ninth."
+    }
+   }
+  },
+  {
+   "id": "KB-K-0016",
+   "tipo": "caso",
+   "concepto": {
+    "es": "Palmeiras vs Flamengo · final Libertadores 2021",
+    "en": "Palmeiras v Flamengo, 2021 Libertadores final"
+   },
+   "categoria": "Caso de estudio",
+   "definicion": "Palmeiras de Abel Ferreira ganó 2-1 en la prórroga en Montevideo con bloque bajo y salidas rápidas.",
+   "explicacion": "Gol de Veiga a los 6 minutos tras un pase largo; Gabigol empató y Deyverson ganó en la prórroga tras un error de Andreas Pereira.",
+   "fuentes": [
+    "S034"
+   ],
+   "confianza": "Media",
+   "estado_validacion": "Fuente leída; interpretación propia sin validar con analista",
+   "traducciones": {
+    "en": {
+     "definicion": "Abel Ferreira's Palmeiras won 2-1 after extra time in Montevideo with a low block and quick breaks."
+    }
+   }
+  }
+ ]
+}

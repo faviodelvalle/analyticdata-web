@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "actualizado": "2026-12-03",
+  "tipo": "estimacion",
+  "metodo": "Porcentaje estimado del camino hasta la versión 1.0 pública de cada parte. El total es el promedio ponderado por el tamaño de cada parte (columna peso). Lo actualizan las mejoras nocturnas y se revisa a mano cuando cambia el plan.",
+  "partes": [
+    {
+      "id": "portada",
+      "nombre": "Portada y empresa",
+      "color": "#22D3EE",
+      "peso": 5,
+      "pct": 65,
+      "nota": "Portada con los tres productos, página de la empresa, panel central y cuenta de demostración.",
+      "siguiente": "Contacto real, privacidad y términos publicados."
+    },
+    {
+      "id": "analytic",
+      "nombre": "AD Analytic",
+      "color": "#3B82F6",
+      "peso": 30,
+      "pct": 66,
+      "nota": "Prototipo funcional: 10 ligas con 3 temporadas reales, selecciones, simulador, probabilidades y estadísticas.",
+      "siguiente": "Datos que se actualicen solos y backtesting más completo."
+    },
+    {
+      "id": "tactical",
+      "nombre": "AD Tactical",
+      "color": "#22C55E",
+      "peso": 25,
+      "pct": 31,
+      "nota": "Pizarra 2D con 5 jugadas preparadas rotuladas, control territorial aproximado, red de los pases dibujados y vista 3D inclinada; registro de partido con dorsal, mapa de zonas, calor 2D, intensidad 3D, remates, comparación de equipos, filtro por minutos y reproducción; disponibilidad real de cada dato en fichas de equipo, partido y jugador; matriz de proveedores y estado de cada función; 14 consultas periodísticas, informe previo descargable y casi todo en inglés. Red de analistas y consenso: prototipo con ejemplo ficticio.",
+      "siguiente": "Probar el Registro en un partido real, red de pases con datos abiertos (StatsBomb, uso no comercial) solo para demostración interna y cámara libre 3D."
+    },
+    {
+      "id": "creator",
+      "nombre": "AD Creator Studio",
+      "color": "#8B5CF6",
+      "peso": 25,
+      "pct": 24,
+      "nota": "Editor en el navegador que exporta video MP4: guion con dictado por voz, escenas con datos reales rotulados, pizarra 2D, encuesta ficticia rotulada, narración importada, subtítulos .srt, logo e intro de marca, y prototipo post-partido de Champions con informe preliminar y storyboard.",
+      "siguiente": "Presets de exportación por red social, biblioteca de recursos propios, plantillas por formato y botón \"Crear video\" desde Analytic."
+    },
+    {
+      "id": "infra",
+      "nombre": "Infraestructura",
+      "color": "#F59E0B",
+      "peso": 15,
+      "pct": 5,
+      "nota": "Web estática, datos generados por scripts y respaldos en la carpeta del proyecto.",
+      "siguiente": "Repositorio con historial, versión de pruebas separada y base de datos en línea."
+    }
+  ],
+  "historial": [
+    {
+      "fecha": "2026-12-02",
+      "portada": 65,
+      "analytic": 55,
+      "tactical": 15,
+      "creator": 15,
+      "infra": 5,
+      "nota": "Primera medición (estimación inicial)."
+    },
+    {
+      "fecha": "2026-12-02",
+      "portada": 65,
+      "analytic": 57,
+      "tactical": 15,
+      "creator": 15,
+      "infra": 5,
+      "nota": "Analytic: evolución de la temporada por liga y respaldo de datos (exportar e importar)."
+    },
+    {
+      "fecha": "2026-12-02",
+      "portada": 65,
+      "analytic": 57,
+      "tactical": 18,
+      "creator": 15,
+      "infra": 5,
+      "nota": "Tactical: informe previo del rival (datos reales, descarga para PDF), 3 consultas nuevas y dibujos por fotograma en la pizarra."
+    },
+    {
+      "fecha": "2026-12-02",
+      "portada": 65,
+      "analytic": 59,
+      "tactical": 18,
+      "creator": 15,
+      "infra": 5,
+      "nota": "Analytic: zonas de la tabla (copas, ascenso y descenso, rotuladas como referencia) y evolución por equipo (posición y puntos por jornada)."
+    },
+    {
+      "fecha": "2026-12-02",
+      "portada": 65,
+      "analytic": 59,
+      "tactical": 20,
+      "creator": 15,
+      "infra": 5,
+      "nota": "Tactical: torneos en español, consultas descargables (HTML/PDF) y primera fase en inglés (menú, modos, inicio y pizarra)."
+    },
+    {
+      "fecha": "2026-12-02",
+      "portada": 65,
+      "analytic": 62,
+      "tactical": 20,
+      "creator": 15,
+      "infra": 5,
+      "nota": "Analytic: buscador global, filtros guardados y laboratorio de modelos (Poisson contra Elo con entrenamiento y validación separados)."
+    },
+    {
+      "fecha": "2026-12-02",
+      "portada": 65,
+      "analytic": 63,
+      "tactical": 20,
+      "creator": 15,
+      "infra": 5,
+      "nota": "Analytic: laboratorio con Dixon-Coles y modelo combinado Poisson + Elo (mejor Brier en validación)."
+    },
+    {
+      "fecha": "2026-12-02",
+      "portada": 65,
+      "analytic": 64,
+      "tactical": 20,
+      "creator": 15,
+      "infra": 5,
+      "nota": "Analytic: el modelo combinado (40 % Poisson + 60 % Elo) pasa a ser la probabilidad principal desde 07/2025 y en los próximos partidos."
+    },
+    {
+      "fecha": "2026-12-02",
+      "portada": 65,
+      "analytic": 64,
+      "tactical": 22,
+      "creator": 15,
+      "infra": 5,
+      "nota": "Tactical: pizarra abierta desde la ficha de un partido real (nombres, fecha y resultado reales; posiciones rotuladas como ilustrativas), escena 2D verificada en celular, tablet y escritorio, y zonas táctiles de 44 px."
+    },
+    {
+      "fecha": "2026-12-02",
+      "portada": 65,
+      "analytic": 66,
+      "tactical": 22,
+      "creator": 15,
+      "infra": 5,
+      "nota": "Analytic: temporadas anteriores en cada liga, partidos por jornada y competiciones ordenadas por continente y país."
+    },
+    {
+      "fecha": "2026-12-02",
+      "portada": 65,
+      "analytic": 66,
+      "tactical": 23,
+      "creator": 15,
+      "infra": 5,
+      "nota": "Tactical: fichas de equipo, fichas de partido e informe previo en inglés (también el archivo descargable), y tablas que ya no se desbordan en celulares de 320 px."
+    },
+    {
+      "fecha": "2026-12-02",
+      "portada": 65,
+      "analytic": 66,
+      "tactical": 24,
+      "creator": 15,
+      "infra": 5,
+      "nota": "Tactical: las 11 consultas periodísticas (respuesta, explicación, fuente y descarga) y las fichas de jugador en inglés; se puede preguntar escribiendo en inglés."
+    },
+    {
+      "fecha": "2026-12-02",
+      "portada": 65,
+      "analytic": 66,
+      "tactical": 25,
+      "creator": 15,
+      "infra": 5,
+      "nota": "Tactical: 3 consultas periodísticas nuevas en español e inglés (mayor victoria y peor derrota, ventajas al descanso que se escaparon y puntos ganados o perdidos con goles desde el minuto 80)."
+    },
+    {
+      "fecha": "2026-12-03",
+      "portada": 65,
+      "analytic": 66,
+      "tactical": 25,
+      "creator": 24,
+      "infra": 5,
+      "nota": "Creator: post-partido Champions (informe, guion, storyboard), dictado del guion, subtítulos .srt, logo e intro de marca, y ajustes responsive."
+    },
+    {
+      "fecha": "2026-12-03",
+      "portada": 65,
+      "analytic": 66,
+      "tactical": 27,
+      "creator": 24,
+      "infra": 5,
+      "nota": "Tactical: estructura definida (mapa por momento del partido) y nueva sección Registro de partido: eventos cargados por el analista con minuto y zona, resumen por tiempo, mapa de zonas, CSV/JSON y vínculo con partidos reales."
+    },
+    {
+      "fecha": "2026-12-03",
+      "portada": 65,
+      "analytic": 66,
+      "tactical": 31,
+      "creator": 24,
+      "infra": 5,
+      "nota": "Tactical: mapas de calor 2D e intensidad 3D del Registro con comparación de equipos, filtro por minutos y dorsal y reproducción; pizarra con control territorial, red de pases dibujados y vista 3D; panel de disponibilidad de datos; matriz de proveedores; ficha de consenso de ejemplo; encabezado del celular corregido."
+    }
+  ]
+}

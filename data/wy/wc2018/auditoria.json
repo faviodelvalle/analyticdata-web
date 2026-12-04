@@ -1,0 +1,1766 @@
+{
+ "meta": {
+  "fuente": "Wyscout, dataset abierto publicado por Pappalardo y Massucco en Figshare",
+  "cita": "Pappalardo, L. et al. (2019). A public data set of spatio-temporal match events in soccer competitions. Scientific Data, 6, 236.",
+  "doi": "10.1038/s41597-019-0247-7",
+  "coleccion": "10.6084/m9.figshare.c.4415000.v5",
+  "licencia": "CC BY 4.0",
+  "licencia_url": "https://creativecommons.org/licenses/by/4.0/",
+  "cambios": "AnalyticData separó los eventos por partido, tradujo nombres de selecciones al español, convirtió coordenadas para dibujar y calcula métricas propias (red de pases con receptor inferido, PPDA). No se agregaron datos.",
+  "naturaleza": "A · Datos históricos reales registrados (eventos con balón). No es tracking.",
+  "competicion": "World_Cup",
+  "ingesta": "2026-12-03",
+  "md5_ok": {
+   "matches.zip": true,
+   "teams.json": true,
+   "players.json": true,
+   "eventid2name.csv": true,
+   "tags2name.csv": true,
+   "competitions.json": true,
+   "coaches.json": true,
+   "events.zip": true
+  },
+  "auditoria": {
+   "eventos_originales": 101759,
+   "duplicados": 0,
+   "coord_fuera_de_rango": 2,
+   "coord_relleno": 4917,
+   "sin_jugador": 0
+  },
+  "goles_coinciden": 64,
+  "partidos_total": 64,
+  "muestra_validada": "192/192"
+ },
+ "goles_por_partido": [
+  {
+   "id": 2057954,
+   "goles_eventos": [
+    5,
+    0
+   ],
+   "goles_resultado": [
+    5,
+    0
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057955,
+   "goles_eventos": [
+    0,
+    1
+   ],
+   "goles_resultado": [
+    0,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057961,
+   "goles_eventos": [
+    0,
+    1
+   ],
+   "goles_resultado": [
+    0,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057960,
+   "goles_eventos": [
+    3,
+    3
+   ],
+   "goles_resultado": [
+    3,
+    3
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057966,
+   "goles_eventos": [
+    2,
+    1
+   ],
+   "goles_resultado": [
+    2,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057972,
+   "goles_eventos": [
+    1,
+    1
+   ],
+   "goles_resultado": [
+    1,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057967,
+   "goles_eventos": [
+    0,
+    1
+   ],
+   "goles_resultado": [
+    0,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057973,
+   "goles_eventos": [
+    2,
+    0
+   ],
+   "goles_resultado": [
+    2,
+    0
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057979,
+   "goles_eventos": [
+    0,
+    1
+   ],
+   "goles_resultado": [
+    0,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057984,
+   "goles_eventos": [
+    0,
+    1
+   ],
+   "goles_resultado": [
+    0,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057978,
+   "goles_eventos": [
+    1,
+    1
+   ],
+   "goles_resultado": [
+    1,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057985,
+   "goles_eventos": [
+    1,
+    0
+   ],
+   "goles_resultado": [
+    1,
+    0
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057990,
+   "goles_eventos": [
+    3,
+    0
+   ],
+   "goles_resultado": [
+    3,
+    0
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057991,
+   "goles_eventos": [
+    1,
+    2
+   ],
+   "goles_resultado": [
+    1,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057997,
+   "goles_eventos": [
+    1,
+    2
+   ],
+   "goles_resultado": [
+    1,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057996,
+   "goles_eventos": [
+    1,
+    2
+   ],
+   "goles_resultado": [
+    1,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057956,
+   "goles_eventos": [
+    3,
+    1
+   ],
+   "goles_resultado": [
+    3,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057962,
+   "goles_eventos": [
+    1,
+    0
+   ],
+   "goles_resultado": [
+    1,
+    0
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057957,
+   "goles_eventos": [
+    1,
+    0
+   ],
+   "goles_resultado": [
+    1,
+    0
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057963,
+   "goles_eventos": [
+    0,
+    1
+   ],
+   "goles_resultado": [
+    0,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057969,
+   "goles_eventos": [
+    1,
+    1
+   ],
+   "goles_resultado": [
+    1,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057968,
+   "goles_eventos": [
+    1,
+    0
+   ],
+   "goles_resultado": [
+    1,
+    0
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057974,
+   "goles_eventos": [
+    0,
+    3
+   ],
+   "goles_resultado": [
+    0,
+    3
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057980,
+   "goles_eventos": [
+    2,
+    0
+   ],
+   "goles_resultado": [
+    2,
+    0
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057975,
+   "goles_eventos": [
+    2,
+    0
+   ],
+   "goles_resultado": [
+    2,
+    0
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057981,
+   "goles_eventos": [
+    1,
+    2
+   ],
+   "goles_resultado": [
+    1,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057992,
+   "goles_eventos": [
+    5,
+    2
+   ],
+   "goles_resultado": [
+    5,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057987,
+   "goles_eventos": [
+    1,
+    2
+   ],
+   "goles_resultado": [
+    1,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057986,
+   "goles_eventos": [
+    2,
+    1
+   ],
+   "goles_resultado": [
+    2,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057993,
+   "goles_eventos": [
+    6,
+    1
+   ],
+   "goles_resultado": [
+    6,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057999,
+   "goles_eventos": [
+    2,
+    2
+   ],
+   "goles_resultado": [
+    2,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057998,
+   "goles_eventos": [
+    0,
+    3
+   ],
+   "goles_resultado": [
+    0,
+    3
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057959,
+   "goles_eventos": [
+    2,
+    1
+   ],
+   "goles_resultado": [
+    2,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057958,
+   "goles_eventos": [
+    3,
+    0
+   ],
+   "goles_resultado": [
+    3,
+    0
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057965,
+   "goles_eventos": [
+    2,
+    2
+   ],
+   "goles_resultado": [
+    2,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057964,
+   "goles_eventos": [
+    1,
+    1
+   ],
+   "goles_resultado": [
+    1,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057971,
+   "goles_eventos": [
+    0,
+    2
+   ],
+   "goles_resultado": [
+    0,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057970,
+   "goles_eventos": [
+    0,
+    0
+   ],
+   "goles_resultado": [
+    0,
+    0
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057976,
+   "goles_eventos": [
+    1,
+    2
+   ],
+   "goles_resultado": [
+    1,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057977,
+   "goles_eventos": [
+    1,
+    2
+   ],
+   "goles_resultado": [
+    1,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057989,
+   "goles_eventos": [
+    0,
+    3
+   ],
+   "goles_resultado": [
+    0,
+    3
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057988,
+   "goles_eventos": [
+    2,
+    0
+   ],
+   "goles_resultado": [
+    2,
+    0
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057982,
+   "goles_eventos": [
+    0,
+    2
+   ],
+   "goles_resultado": [
+    0,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057983,
+   "goles_eventos": [
+    2,
+    2
+   ],
+   "goles_resultado": [
+    2,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058000,
+   "goles_eventos": [
+    0,
+    1
+   ],
+   "goles_resultado": [
+    0,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058001,
+   "goles_eventos": [
+    0,
+    1
+   ],
+   "goles_resultado": [
+    0,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057994,
+   "goles_eventos": [
+    0,
+    1
+   ],
+   "goles_resultado": [
+    0,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2057995,
+   "goles_eventos": [
+    1,
+    2
+   ],
+   "goles_resultado": [
+    1,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058003,
+   "goles_eventos": [
+    4,
+    3
+   ],
+   "goles_resultado": [
+    4,
+    3
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058002,
+   "goles_eventos": [
+    2,
+    1
+   ],
+   "goles_resultado": [
+    2,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058004,
+   "goles_eventos": [
+    1,
+    1
+   ],
+   "goles_resultado": [
+    1,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058005,
+   "goles_eventos": [
+    1,
+    1
+   ],
+   "goles_resultado": [
+    1,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058006,
+   "goles_eventos": [
+    2,
+    0
+   ],
+   "goles_resultado": [
+    2,
+    0
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058007,
+   "goles_eventos": [
+    3,
+    2
+   ],
+   "goles_resultado": [
+    3,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058008,
+   "goles_eventos": [
+    1,
+    0
+   ],
+   "goles_resultado": [
+    1,
+    0
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058009,
+   "goles_eventos": [
+    1,
+    1
+   ],
+   "goles_resultado": [
+    1,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058010,
+   "goles_eventos": [
+    0,
+    2
+   ],
+   "goles_resultado": [
+    0,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058011,
+   "goles_eventos": [
+    1,
+    2
+   ],
+   "goles_resultado": [
+    1,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058013,
+   "goles_eventos": [
+    0,
+    2
+   ],
+   "goles_resultado": [
+    0,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058012,
+   "goles_eventos": [
+    2,
+    2
+   ],
+   "goles_resultado": [
+    2,
+    2
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058014,
+   "goles_eventos": [
+    1,
+    0
+   ],
+   "goles_resultado": [
+    1,
+    0
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058015,
+   "goles_eventos": [
+    2,
+    1
+   ],
+   "goles_resultado": [
+    2,
+    1
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058016,
+   "goles_eventos": [
+    2,
+    0
+   ],
+   "goles_resultado": [
+    2,
+    0
+   ],
+   "coinciden": true
+  },
+  {
+   "id": 2058017,
+   "goles_eventos": [
+    4,
+    2
+   ],
+   "goles_resultado": [
+    4,
+    2
+   ],
+   "coinciden": true
+  }
+ ],
+ "muestra": [
+  {
+   "partido": 2057954,
+   "evento": 258613314,
+   "coincide": true
+  },
+  {
+   "partido": 2057954,
+   "evento": 258612461,
+   "coincide": true
+  },
+  {
+   "partido": 2057954,
+   "evento": 258612170,
+   "coincide": true
+  },
+  {
+   "partido": 2057955,
+   "evento": 258687152,
+   "coincide": true
+  },
+  {
+   "partido": 2057955,
+   "evento": 258687715,
+   "coincide": true
+  },
+  {
+   "partido": 2057955,
+   "evento": 258687814,
+   "coincide": true
+  },
+  {
+   "partido": 2057961,
+   "evento": 258695812,
+   "coincide": true
+  },
+  {
+   "partido": 2057961,
+   "evento": 258695282,
+   "coincide": true
+  },
+  {
+   "partido": 2057961,
+   "evento": 258694835,
+   "coincide": true
+  },
+  {
+   "partido": 2057960,
+   "evento": 258701895,
+   "coincide": true
+  },
+  {
+   "partido": 2057960,
+   "evento": 258702083,
+   "coincide": true
+  },
+  {
+   "partido": 2057960,
+   "evento": 258702217,
+   "coincide": true
+  },
+  {
+   "partido": 2057966,
+   "evento": 258745529,
+   "coincide": true
+  },
+  {
+   "partido": 2057966,
+   "evento": 258745066,
+   "coincide": true
+  },
+  {
+   "partido": 2057966,
+   "evento": 258745110,
+   "coincide": true
+  },
+  {
+   "partido": 2057972,
+   "evento": 258757754,
+   "coincide": true
+  },
+  {
+   "partido": 2057972,
+   "evento": 258758588,
+   "coincide": true
+  },
+  {
+   "partido": 2057972,
+   "evento": 258759025,
+   "coincide": true
+  },
+  {
+   "partido": 2057967,
+   "evento": 258767276,
+   "coincide": true
+  },
+  {
+   "partido": 2057967,
+   "evento": 258765980,
+   "coincide": true
+  },
+  {
+   "partido": 2057967,
+   "evento": 258766991,
+   "coincide": true
+  },
+  {
+   "partido": 2057973,
+   "evento": 258794398,
+   "coincide": true
+  },
+  {
+   "partido": 2057973,
+   "evento": 258794243,
+   "coincide": true
+  },
+  {
+   "partido": 2057973,
+   "evento": 258792891,
+   "coincide": true
+  },
+  {
+   "partido": 2057979,
+   "evento": 258927292,
+   "coincide": true
+  },
+  {
+   "partido": 2057979,
+   "evento": 258928912,
+   "coincide": true
+  },
+  {
+   "partido": 2057979,
+   "evento": 258927488,
+   "coincide": true
+  },
+  {
+   "partido": 2057984,
+   "evento": 258948423,
+   "coincide": true
+  },
+  {
+   "partido": 2057984,
+   "evento": 258948316,
+   "coincide": true
+  },
+  {
+   "partido": 2057984,
+   "evento": 258996324,
+   "coincide": true
+  },
+  {
+   "partido": 2057978,
+   "evento": 258974621,
+   "coincide": true
+  },
+  {
+   "partido": 2057978,
+   "evento": 258974417,
+   "coincide": true
+  },
+  {
+   "partido": 2057978,
+   "evento": 258974476,
+   "coincide": true
+  },
+  {
+   "partido": 2057985,
+   "evento": 259099261,
+   "coincide": true
+  },
+  {
+   "partido": 2057985,
+   "evento": 259100003,
+   "coincide": true
+  },
+  {
+   "partido": 2057985,
+   "evento": 259098892,
+   "coincide": true
+  },
+  {
+   "partido": 2057990,
+   "evento": 259196845,
+   "coincide": true
+  },
+  {
+   "partido": 2057990,
+   "evento": 259196426,
+   "coincide": true
+  },
+  {
+   "partido": 2057990,
+   "evento": 259196743,
+   "coincide": true
+  },
+  {
+   "partido": 2057991,
+   "evento": 259210928,
+   "coincide": true
+  },
+  {
+   "partido": 2057991,
+   "evento": 259210975,
+   "coincide": true
+  },
+  {
+   "partido": 2057991,
+   "evento": 259210359,
+   "coincide": true
+  },
+  {
+   "partido": 2057997,
+   "evento": 259351412,
+   "coincide": true
+  },
+  {
+   "partido": 2057997,
+   "evento": 259350962,
+   "coincide": true
+  },
+  {
+   "partido": 2057997,
+   "evento": 259350378,
+   "coincide": true
+  },
+  {
+   "partido": 2057996,
+   "evento": 259375508,
+   "coincide": true
+  },
+  {
+   "partido": 2057996,
+   "evento": 259375772,
+   "coincide": true
+  },
+  {
+   "partido": 2057996,
+   "evento": 259375687,
+   "coincide": true
+  },
+  {
+   "partido": 2057956,
+   "evento": 259402585,
+   "coincide": true
+  },
+  {
+   "partido": 2057956,
+   "evento": 259402873,
+   "coincide": true
+  },
+  {
+   "partido": 2057956,
+   "evento": 259402201,
+   "coincide": true
+  },
+  {
+   "partido": 2057962,
+   "evento": 259478048,
+   "coincide": true
+  },
+  {
+   "partido": 2057962,
+   "evento": 259477764,
+   "coincide": true
+  },
+  {
+   "partido": 2057962,
+   "evento": 259477292,
+   "coincide": true
+  },
+  {
+   "partido": 2057957,
+   "evento": 259527599,
+   "coincide": true
+  },
+  {
+   "partido": 2057957,
+   "evento": 259528455,
+   "coincide": true
+  },
+  {
+   "partido": 2057957,
+   "evento": 259527372,
+   "coincide": true
+  },
+  {
+   "partido": 2057963,
+   "evento": 259578946,
+   "coincide": true
+  },
+  {
+   "partido": 2057963,
+   "evento": 259578913,
+   "coincide": true
+  },
+  {
+   "partido": 2057963,
+   "evento": 259579069,
+   "coincide": true
+  },
+  {
+   "partido": 2057969,
+   "evento": 259686407,
+   "coincide": true
+  },
+  {
+   "partido": 2057969,
+   "evento": 259686724,
+   "coincide": true
+  },
+  {
+   "partido": 2057969,
+   "evento": 259687162,
+   "coincide": true
+  },
+  {
+   "partido": 2057968,
+   "evento": 259728946,
+   "coincide": true
+  },
+  {
+   "partido": 2057968,
+   "evento": 259728188,
+   "coincide": true
+  },
+  {
+   "partido": 2057968,
+   "evento": 259727389,
+   "coincide": true
+  },
+  {
+   "partido": 2057974,
+   "evento": 259751285,
+   "coincide": true
+  },
+  {
+   "partido": 2057974,
+   "evento": 259750799,
+   "coincide": true
+  },
+  {
+   "partido": 2057974,
+   "evento": 259750278,
+   "coincide": true
+  },
+  {
+   "partido": 2057980,
+   "evento": 259862968,
+   "coincide": true
+  },
+  {
+   "partido": 2057980,
+   "evento": 259863050,
+   "coincide": true
+  },
+  {
+   "partido": 2057980,
+   "evento": 259862972,
+   "coincide": true
+  },
+  {
+   "partido": 2057975,
+   "evento": 259858397,
+   "coincide": true
+  },
+  {
+   "partido": 2057975,
+   "evento": 259858409,
+   "coincide": true
+  },
+  {
+   "partido": 2057975,
+   "evento": 259858612,
+   "coincide": true
+  },
+  {
+   "partido": 2057981,
+   "evento": 259873645,
+   "coincide": true
+  },
+  {
+   "partido": 2057981,
+   "evento": 259875237,
+   "coincide": true
+  },
+  {
+   "partido": 2057981,
+   "evento": 259874113,
+   "coincide": true
+  },
+  {
+   "partido": 2057992,
+   "evento": 259924315,
+   "coincide": true
+  },
+  {
+   "partido": 2057992,
+   "evento": 259924470,
+   "coincide": true
+  },
+  {
+   "partido": 2057992,
+   "evento": 259924378,
+   "coincide": true
+  },
+  {
+   "partido": 2057987,
+   "evento": 259956936,
+   "coincide": true
+  },
+  {
+   "partido": 2057987,
+   "evento": 259958553,
+   "coincide": true
+  },
+  {
+   "partido": 2057987,
+   "evento": 259957851,
+   "coincide": true
+  },
+  {
+   "partido": 2057986,
+   "evento": 259966155,
+   "coincide": true
+  },
+  {
+   "partido": 2057986,
+   "evento": 259966500,
+   "coincide": true
+  },
+  {
+   "partido": 2057986,
+   "evento": 259966806,
+   "coincide": true
+  },
+  {
+   "partido": 2057993,
+   "evento": 260087721,
+   "coincide": true
+  },
+  {
+   "partido": 2057993,
+   "evento": 260087986,
+   "coincide": true
+  },
+  {
+   "partido": 2057993,
+   "evento": 260087798,
+   "coincide": true
+  },
+  {
+   "partido": 2057999,
+   "evento": 260114469,
+   "coincide": true
+  },
+  {
+   "partido": 2057999,
+   "evento": 260114509,
+   "coincide": true
+  },
+  {
+   "partido": 2057999,
+   "evento": 260114622,
+   "coincide": true
+  },
+  {
+   "partido": 2057998,
+   "evento": 260125366,
+   "coincide": true
+  },
+  {
+   "partido": 2057998,
+   "evento": 260125702,
+   "coincide": true
+  },
+  {
+   "partido": 2057998,
+   "evento": 260126490,
+   "coincide": true
+  },
+  {
+   "partido": 2057959,
+   "evento": 260309795,
+   "coincide": true
+  },
+  {
+   "partido": 2057959,
+   "evento": 260309182,
+   "coincide": true
+  },
+  {
+   "partido": 2057959,
+   "evento": 260308975,
+   "coincide": true
+  },
+  {
+   "partido": 2057958,
+   "evento": 260303902,
+   "coincide": true
+  },
+  {
+   "partido": 2057958,
+   "evento": 260304476,
+   "coincide": true
+  },
+  {
+   "partido": 2057958,
+   "evento": 260304434,
+   "coincide": true
+  },
+  {
+   "partido": 2057965,
+   "evento": 260339493,
+   "coincide": true
+  },
+  {
+   "partido": 2057965,
+   "evento": 260340372,
+   "coincide": true
+  },
+  {
+   "partido": 2057965,
+   "evento": 260340589,
+   "coincide": true
+  },
+  {
+   "partido": 2057964,
+   "evento": 260341608,
+   "coincide": true
+  },
+  {
+   "partido": 2057964,
+   "evento": 260341844,
+   "coincide": true
+  },
+  {
+   "partido": 2057964,
+   "evento": 260341385,
+   "coincide": true
+  },
+  {
+   "partido": 2057971,
+   "evento": 260516043,
+   "coincide": true
+  },
+  {
+   "partido": 2057971,
+   "evento": 260514882,
+   "coincide": true
+  },
+  {
+   "partido": 2057971,
+   "evento": 260515972,
+   "coincide": true
+  },
+  {
+   "partido": 2057970,
+   "evento": 260506479,
+   "coincide": true
+  },
+  {
+   "partido": 2057970,
+   "evento": 260507742,
+   "coincide": true
+  },
+  {
+   "partido": 2057970,
+   "evento": 260507011,
+   "coincide": true
+  },
+  {
+   "partido": 2057976,
+   "evento": 260554504,
+   "coincide": true
+  },
+  {
+   "partido": 2057976,
+   "evento": 260554758,
+   "coincide": true
+  },
+  {
+   "partido": 2057976,
+   "evento": 260554042,
+   "coincide": true
+  },
+  {
+   "partido": 2057977,
+   "evento": 260552804,
+   "coincide": true
+  },
+  {
+   "partido": 2057977,
+   "evento": 260552000,
+   "coincide": true
+  },
+  {
+   "partido": 2057977,
+   "evento": 260551953,
+   "coincide": true
+  },
+  {
+   "partido": 2057989,
+   "evento": 260677739,
+   "coincide": true
+  },
+  {
+   "partido": 2057989,
+   "evento": 260677585,
+   "coincide": true
+  },
+  {
+   "partido": 2057989,
+   "evento": 260677117,
+   "coincide": true
+  },
+  {
+   "partido": 2057988,
+   "evento": 260663045,
+   "coincide": true
+  },
+  {
+   "partido": 2057988,
+   "evento": 260663247,
+   "coincide": true
+  },
+  {
+   "partido": 2057988,
+   "evento": 260663154,
+   "coincide": true
+  },
+  {
+   "partido": 2057982,
+   "evento": 260714863,
+   "coincide": true
+  },
+  {
+   "partido": 2057982,
+   "evento": 260715787,
+   "coincide": true
+  },
+  {
+   "partido": 2057982,
+   "evento": 260715292,
+   "coincide": true
+  },
+  {
+   "partido": 2057983,
+   "evento": 260718551,
+   "coincide": true
+  },
+  {
+   "partido": 2057983,
+   "evento": 260719891,
+   "coincide": true
+  },
+  {
+   "partido": 2057983,
+   "evento": 260720026,
+   "coincide": true
+  },
+  {
+   "partido": 2058000,
+   "evento": 260841272,
+   "coincide": true
+  },
+  {
+   "partido": 2058000,
+   "evento": 260946465,
+   "coincide": true
+  },
+  {
+   "partido": 2058000,
+   "evento": 260840117,
+   "coincide": true
+  },
+  {
+   "partido": 2058001,
+   "evento": 260849668,
+   "coincide": true
+  },
+  {
+   "partido": 2058001,
+   "evento": 260849299,
+   "coincide": true
+  },
+  {
+   "partido": 2058001,
+   "evento": 260849690,
+   "coincide": true
+  },
+  {
+   "partido": 2057994,
+   "evento": 260872742,
+   "coincide": true
+  },
+  {
+   "partido": 2057994,
+   "evento": 260871942,
+   "coincide": true
+  },
+  {
+   "partido": 2057994,
+   "evento": 260871841,
+   "coincide": true
+  },
+  {
+   "partido": 2057995,
+   "evento": 260873631,
+   "coincide": true
+  },
+  {
+   "partido": 2057995,
+   "evento": 260873809,
+   "coincide": true
+  },
+  {
+   "partido": 2057995,
+   "evento": 260873963,
+   "coincide": true
+  },
+  {
+   "partido": 2058003,
+   "evento": 261066434,
+   "coincide": true
+  },
+  {
+   "partido": 2058003,
+   "evento": 261065152,
+   "coincide": true
+  },
+  {
+   "partido": 2058003,
+   "evento": 261066020,
+   "coincide": true
+  },
+  {
+   "partido": 2058002,
+   "evento": 261094803,
+   "coincide": true
+  },
+  {
+   "partido": 2058002,
+   "evento": 261095884,
+   "coincide": true
+  },
+  {
+   "partido": 2058002,
+   "evento": 261094678,
+   "coincide": true
+  },
+  {
+   "partido": 2058004,
+   "evento": 280216254,
+   "coincide": true
+  },
+  {
+   "partido": 2058004,
+   "evento": 280216346,
+   "coincide": true
+  },
+  {
+   "partido": 2058004,
+   "evento": 280215311,
+   "coincide": true
+  },
+  {
+   "partido": 2058005,
+   "evento": 261268405,
+   "coincide": true
+  },
+  {
+   "partido": 2058005,
+   "evento": 261267955,
+   "coincide": true
+  },
+  {
+   "partido": 2058005,
+   "evento": 261268076,
+   "coincide": true
+  },
+  {
+   "partido": 2058006,
+   "evento": 261385759,
+   "coincide": true
+  },
+  {
+   "partido": 2058006,
+   "evento": 261386500,
+   "coincide": true
+  },
+  {
+   "partido": 2058006,
+   "evento": 261385794,
+   "coincide": true
+  },
+  {
+   "partido": 2058007,
+   "evento": 261445871,
+   "coincide": true
+  },
+  {
+   "partido": 2058007,
+   "evento": 261447173,
+   "coincide": true
+  },
+  {
+   "partido": 2058007,
+   "evento": 261446486,
+   "coincide": true
+  },
+  {
+   "partido": 2058008,
+   "evento": 261605603,
+   "coincide": true
+  },
+  {
+   "partido": 2058008,
+   "evento": 261606194,
+   "coincide": true
+  },
+  {
+   "partido": 2058008,
+   "evento": 261605348,
+   "coincide": true
+  },
+  {
+   "partido": 2058009,
+   "evento": 261667041,
+   "coincide": true
+  },
+  {
+   "partido": 2058009,
+   "evento": 261667335,
+   "coincide": true
+  },
+  {
+   "partido": 2058009,
+   "evento": 261666931,
+   "coincide": true
+  },
+  {
+   "partido": 2058010,
+   "evento": 262103484,
+   "coincide": true
+  },
+  {
+   "partido": 2058010,
+   "evento": 262102931,
+   "coincide": true
+  },
+  {
+   "partido": 2058010,
+   "evento": 262103281,
+   "coincide": true
+  },
+  {
+   "partido": 2058011,
+   "evento": 262118774,
+   "coincide": true
+  },
+  {
+   "partido": 2058011,
+   "evento": 262119788,
+   "coincide": true
+  },
+  {
+   "partido": 2058011,
+   "evento": 262118976,
+   "coincide": true
+  },
+  {
+   "partido": 2058013,
+   "evento": 262217293,
+   "coincide": true
+  },
+  {
+   "partido": 2058013,
+   "evento": 262217722,
+   "coincide": true
+  },
+  {
+   "partido": 2058013,
+   "evento": 262217379,
+   "coincide": true
+  },
+  {
+   "partido": 2058012,
+   "evento": 279011924,
+   "coincide": true
+  },
+  {
+   "partido": 2058012,
+   "evento": 279010976,
+   "coincide": true
+  },
+  {
+   "partido": 2058012,
+   "evento": 279011303,
+   "coincide": true
+  },
+  {
+   "partido": 2058014,
+   "evento": 262919028,
+   "coincide": true
+  },
+  {
+   "partido": 2058014,
+   "evento": 262918927,
+   "coincide": true
+  },
+  {
+   "partido": 2058014,
+   "evento": 262919501,
+   "coincide": true
+  },
+  {
+   "partido": 2058015,
+   "evento": 263154486,
+   "coincide": true
+  },
+  {
+   "partido": 2058015,
+   "evento": 263155595,
+   "coincide": true
+  },
+  {
+   "partido": 2058015,
+   "evento": 263154695,
+   "coincide": true
+  },
+  {
+   "partido": 2058016,
+   "evento": 263648697,
+   "coincide": true
+  },
+  {
+   "partido": 2058016,
+   "evento": 263648321,
+   "coincide": true
+  },
+  {
+   "partido": 2058016,
+   "evento": 263647805,
+   "coincide": true
+  },
+  {
+   "partido": 2058017,
+   "evento": 263884480,
+   "coincide": true
+  },
+  {
+   "partido": 2058017,
+   "evento": 263884655,
+   "coincide": true
+  },
+  {
+   "partido": 2058017,
+   "evento": 263885003,
+   "coincide": true
+  }
+ ]
+}

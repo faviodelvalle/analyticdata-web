@@ -1,0 +1,97 @@
+{
+ "nombre": "Escala única de rótulos AnalyticData",
+ "version": "1.0.1",
+ "fecha": "2026-12-04",
+ "regla": "Dos ejes que no se mezclan: 'origen' para todo número, gráfico o dibujo; 'afirmacion' para toda frase de un informe o guion. Una estadística siempre lleva además un origen.",
+ "origen": [
+  {
+   "id": "medido",
+   "es": "Medido",
+   "en": "Measured",
+   "definicion": "Calculado directamente de datos de eventos con licencia, con fuente y muestra visibles."
+  },
+  {
+   "id": "aproximado",
+   "es": "Aproximado",
+   "en": "Approximate",
+   "definicion": "Calculado con eventos para algo que en rigor necesita tracking o video (ej. contrapresión, compacidad); se declara la variante."
+  },
+  {
+   "id": "modelo",
+   "es": "Modelo",
+   "en": "Model",
+   "definicion": "Salida de un modelo estadístico propio (ej. xG AD v0, Elo, Poisson); se declara el modelo y su versión."
+  },
+  {
+   "id": "ilustrativo",
+   "es": "Ilustrativo",
+   "en": "Illustrative",
+   "definicion": "Dibujo, plantilla, animación o escenario alternativo hecho a mano. No es una reconstrucción real. Reemplaza a 'Simulación'."
+  },
+  {
+   "id": "sin_datos",
+   "es": "Sin datos",
+   "en": "No data",
+   "definicion": "No hay datos con licencia para mostrarlo; se deja el lugar vacío o con nota."
+  }
+ ],
+ "afirmacion": [
+  {
+   "id": "hecho",
+   "es": "Hecho",
+   "en": "Fact",
+   "definicion": "Algo observable y verificable (resultado, alineación, quién hizo el gol)."
+  },
+  {
+   "id": "estadistica",
+   "es": "Estadística",
+   "en": "Statistic",
+   "definicion": "Una cifra. Lleva siempre origen (medido, aproximado o modelo), fuente y muestra."
+  },
+  {
+   "id": "interpretacion",
+   "es": "Interpretación",
+   "en": "Interpretation",
+   "definicion": "Lectura del analista sobre por qué pasó algo. Firmada."
+  },
+  {
+   "id": "hipotesis",
+   "es": "Hipótesis",
+   "en": "Hypothesis",
+   "definicion": "Explicación posible que todavía no se comprobó con un patrón repetido."
+  },
+  {
+   "id": "recomendacion",
+   "es": "Recomendación",
+   "en": "Recommendation",
+   "definicion": "Qué se podría hacer distinto y a qué costo."
+  }
+ ],
+ "equivalencias": {
+  "tactical_informes": {
+   "medida": "origen=medido",
+   "aproximada": "origen=aproximado",
+   "modelo": "origen=modelo",
+   "sin datos": "origen=sin_datos"
+  },
+  "creator_6_niveles": {
+   "hecho observado": "afirmacion=hecho",
+   "estadística verificada": "afirmacion=estadistica (+ origen)",
+   "interpretación": "afirmacion=interpretacion",
+   "hipótesis": "afirmacion=hipotesis",
+   "recomendación": "afirmacion=recomendacion",
+   "simulación": "origen=ilustrativo"
+  },
+  "pizarra_A_C": {
+   "A (Datos históricos reales registrados)": "origen=medido",
+   "C (Métrica calculada por AnalyticData: red de pases con receptor inferido, PPDA AD v1, pérdidas aproximadas)": "origen=aproximado",
+   "H (Información no disponible)": "origen=sin_datos",
+   "plantillas y dibujos": "origen=ilustrativo"
+  },
+  "kb_confianza": "El campo 'confianza' del banco (Alta/Media/Baja/Hipótesis) mide la solidez de la fuente; es interno y NO se muestra con esta escala."
+ },
+ "estado": {
+  "tactical": "Eje origen aplicado en Tactical v61 (2026-12-04); eje afirmación pendiente en las frases de los informes",
+  "creator": "Pedido 2026-12-04, pendiente de confirmación"
+ }
+}

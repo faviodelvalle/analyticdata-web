@@ -1,0 +1,118 @@
+/* PORTADA v3 · AnalyticData (2026-12-04). Tokens del sistema v2 (diseno-v2.css, Figma aprobado).
+   Mobile first: celular 1 columna, tablet 2, computadora panel ampliado. */
+
+/* arreglo del selector de producto: ".lg" choca con otra regla y "Studio" se dibujaba como una caja */
+.dv2-sel a .lg{display:inline;padding:0;margin:0;border:0;background:none;border-radius:0;font:inherit;color:inherit;min-height:0;box-shadow:none;margin-left:.28em}
+
+.p3{gap:clamp(36px,6vw,80px)}
+
+/* ---------- encabezado ---------- */
+.p3-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-items:center;text-align:left;padding:clamp(28px,6vw,72px) 0 0}
+.p3-hl{display:flex;flex-direction:column;align-items:flex-start;gap:16px;min-width:0}
+.p3-chip{display:inline-flex;align-items:center;gap:8px;min-height:30px;padding:4px 12px;border:1px solid #1E3A4F;border-radius:999px;background:#0B1B2B;color:#B6C3DE;font:600 12.5px/1.3 Inter,system-ui,sans-serif;max-width:100%}
+.p3-chip i{flex:none;width:8px;height:8px;border-radius:50%;background:#00E5FF;box-shadow:0 0 0 4px #00E5FF22}
+.p3-hero h1{margin:0;max-width:18ch;font:800 clamp(30px,5.2vw,58px)/1.06 var(--dv-titulo,Manrope,Inter,sans-serif);letter-spacing:-.025em;color:#F8FAFC;text-wrap:balance}
+.p3-hero h1 span{display:inline;color:#00E5FF;font-weight:800}
+.p3-hero .p3-hl>p{margin:0;max-width:54ch;color:#B6C3DE;font-size:clamp(15.5px,1.5vw,18px);line-height:1.6}
+.p3-hero .p3-hl>p b{color:#EEF3FF;font-weight:600}
+.p3-cta{justify-content:flex-start;margin-top:4px}
+.p3-cta .pv-btn{min-height:48px;padding:0 22px;font-size:15px}
+.p3-cta .pv-btn.pri .pv-ic{color:inherit}
+.p3-conf{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px}
+.p3-conf li{display:flex;align-items:center;gap:7px;color:#B6C3DE;font-size:14px}
+.p3-conf .pv-ic{color:#4ADE80}
+
+/* vista técnica: dato → pizarra → video */
+.p3-vis{margin:0;position:relative;border:1px solid #22304D;border-radius:18px;background:linear-gradient(180deg,#0F1A2F,#0B1222);padding:12px;box-shadow:0 30px 80px -40px #00E5FF40;min-width:0}
+.p3-vis::before{content:"";position:absolute;inset:-1px;border-radius:18px;padding:1px;background:linear-gradient(135deg,#00E5FF66,transparent 35%,transparent 65%,#A98BFF66);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.p3-vbar{display:flex;align-items:center;gap:6px;padding:2px 4px 10px}
+.p3-vbar span{width:9px;height:9px;border-radius:50%;background:#22304D}
+.p3-vbar b{margin-left:8px;font:500 12px var(--dv-mono,'JetBrains Mono',monospace);color:#8796B5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p3-pipe{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.p3-pipe li{--c:#00E5FF;position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px;border:1px solid #1C2944;border-radius:12px;background:color-mix(in srgb,var(--c) 6%,#0D1526)}
+.p3-ph{display:flex;flex-direction:column;gap:1px;min-width:0}
+.p3-pn{font:600 11px var(--dv-mono,'JetBrains Mono',monospace);color:var(--c)}
+.p3-ph b{font:700 12.5px/1.25 Inter,sans-serif;color:#EEF3FF}
+.p3-ph em{font:normal 500 12px Inter,sans-serif;color:#8796B5}
+.p3-pi svg{display:block;width:100%;height:auto}
+.p3-vis figcaption{margin-top:8px;text-align:right;font-size:12px;color:#8796B5}
+
+/* ---------- cifras ---------- */
+.p3-cif{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;border:1px solid #1E293B;border-radius:16px;overflow:hidden;background:#1E293B}
+.p3-vh{grid-column:1/-1;margin:0;padding:10px 16px;background:#0C1322;font:600 12px Inter,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#00E5FF}
+.p3-cif div{display:flex;flex-direction:column;gap:2px;padding:16px;background:#0C1322;min-width:0}
+.p3-cif b{font:800 clamp(24px,3.2vw,36px)/1.1 var(--dv-titulo,Manrope,Inter,sans-serif);color:#F8FAFC;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.p3-cif span{font:600 14px/1.35 Inter,sans-serif;color:#EEF3FF}
+.p3-cif small{font-size:12.5px;line-height:1.4;color:#8796B5}
+
+/* ---------- encabezados de sección ---------- */
+.p3-sh{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left}
+.p3-sh h2{margin:0;font:800 clamp(24px,3vw,36px)/1.15 var(--dv-titulo,Manrope,Inter,sans-serif);letter-spacing:-.015em;color:#F8FAFC;max-width:26ch}
+.p3-sh p{margin:0;color:#B6C3DE;font-size:clamp(15px,1.4vw,16.5px);line-height:1.6;max-width:62ch}
+.p3 .pv-head.p3-sh{align-items:flex-start;text-align:left}
+.p3-prod{display:flex;flex-direction:column;gap:clamp(16px,2.4vw,24px);scroll-margin-top:150px}
+
+/* ---------- tarjetas de producto ---------- */
+.p3-cards.lp-cards{max-width:none;margin:0;grid-template-columns:minmax(0,1fr)}
+.p3-cards .lp-card{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:start}
+.p3-cards .lp-ilu{padding:16px 0 16px 14px;display:flex;align-items:center;height:100%}
+.p3-cards .lp-ilu svg{max-height:none}
+.p3-cards .lp-cb{padding:16px 16px 16px 14px;gap:6px}
+.p3-cards .lp-cb h3{margin:0;font:700 clamp(19px,2vw,24px)/1.2 var(--dv-titulo,Manrope,Inter,sans-serif);color:#F8FAFC}
+.p3-cards .lp-cb p{font-size:14.5px;color:#B6C3DE}
+.p3-cards .lp-n{color:#EEF3FF}
+.p3-cards .lp-btn{align-self:flex-start;min-height:44px;padding:0 14px}
+
+/* ---------- seis razones plegables ---------- */
+.p3-acc{padding:0;gap:0}
+.p3-acc>summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 16px;min-height:56px;cursor:pointer;border-radius:16px}
+.p3-acc>summary::-webkit-details-marker{display:none}
+.p3-acc>summary:focus-visible{outline:2px solid #00E5FF;outline-offset:2px}
+.p3-acc .pv-rh{display:contents}
+.p3-acc .pv-rn{display:none!important}
+.p3-st{font:700 16.5px/1.3 var(--dv-titulo,Manrope,Inter,sans-serif);color:#F8FAFC}
+.p3-chev{display:grid;place-items:center;width:32px;height:32px;color:#8796B5;transition:transform .2s}
+.p3-acc[open] .p3-chev{transform:rotate(180deg)}
+.p3-ab{display:flex;flex-direction:column;gap:10px;padding:0 16px 16px;flex:1}
+
+/* ---------- celular: barra superior más baja ---------- */
+@media(max-width:760px){
+ .p3 .lp-top{padding:8px 0 0;row-gap:4px}
+ .p3 .lp-nav{overflow-x:auto;scrollbar-width:none;justify-content:flex-start;gap:2px;padding-top:2px}
+ .p3 .lp-nav::-webkit-scrollbar{display:none}
+ .p3 .lp-nav a{flex:none}
+}
+@media(max-width:420px){
+ .p3-cta{width:100%}.p3-cta .pv-btn{flex:1 1 100%}
+ .p3-pipe{gap:6px}.p3-pipe li{padding:8px 6px}.p3-ph b{font-size:11.5px}
+}
+@media(max-width:359px){.p3-ph em{display:none}.p3-cards .lp-card{grid-template-columns:minmax(0,1fr)}.p3-cards .lp-ilu{padding:14px 14px 0;max-width:160px}}
+
+/* ---------- tablet: 2 columnas ---------- */
+@media(min-width:700px){
+ .p3-cif{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .p3-cards.lp-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .p3-cards .lp-card{display:flex;flex-direction:column}
+ .p3-cards .lp-ilu{padding:20px 20px 0;height:auto}
+ .p3-cards .lp-cb{padding:16px 20px 20px}
+ .p3-cards .lp-card:last-child{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center}
+ .p3-cards .lp-card:last-child .lp-ilu{padding:20px}
+ .p3-acc>summary{cursor:default}
+}
+
+/* ---------- computadora: panel ampliado ---------- */
+@media(min-width:1024px){
+ .p3-hero{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(32px,4vw,64px);padding-top:clamp(24px,3vw,48px)}
+ .p3-pipe{grid-template-columns:minmax(0,1fr);gap:10px}
+ .p3-pipe li{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);align-items:center;gap:14px;padding:12px 14px}
+ .p3-pipe li+li::before{content:"";position:absolute;left:28px;top:-11px;width:2px;height:10px;background:linear-gradient(var(--c),transparent)}
+ .p3-ph b{font-size:15px}.p3-ph em{font-size:13px}
+ .p3-pi svg{max-height:96px}
+ .p3-cards.lp-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .p3-cards .lp-card:last-child{grid-column:auto;display:flex;flex-direction:column}
+ .p3-cards .lp-card:last-child .lp-ilu{padding:20px 20px 0}
+ .p3-sh h2{max-width:30ch}
+}
+@media(min-width:1800px){.p3-hero h1{font-size:64px}}
+
+@media(prefers-reduced-motion:reduce){.p3-chev{transition:none}}
