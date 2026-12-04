@@ -237,7 +237,12 @@
   }
 
   if (AD.analytics && AD.analytics.version === '1.0') {
-    AD.analytics = Object.freeze(Object.assign({}, AD.analytics, {version: '1.1', indiceRival, reaccion, estadoPartido}));
+    let he = null;
+    /* historial de entretiempos del DataBank (build/databank, LIC-008, atribución obligatoria). Validado contra reaccion(): 60 de 60 equipos iguales. */
+    const historialEntretiempo = (equipo) => (he ||= fetch('data/historial_entretiempo.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).catch(() => null))
+      .then((H) => { if (!H) return SIN('El historial de entretiempos no está disponible.'); if (equipo == null) return H; const x = H.equipos && H.equipos[String(equipo)];
+        return x ? Object.assign({disponible: true, equipo: Number(equipo)}, x, {claves: H.claves, licencia: H.licencia_ref, atribucion: H.atribucion, rotulo: H.rotulo, generado: H.generado}) : SIN('Ese equipo no juega una competición de la temporada actual en la base.'); });
+    AD.analytics = Object.freeze(Object.assign({}, AD.analytics, {version: '1.1', indiceRival, reaccion, estadoPartido, historialEntretiempo}));
   }
 
   AD.trasCabecera = franja;
