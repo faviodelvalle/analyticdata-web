@@ -137,6 +137,45 @@
       <p class="nota">${Lg('Calculado con los resultados reales anteriores a este partido (football-data.org). Cada dato tiene su link para comprobarlo.', 'Computed from real results before this match (football-data.org). Each fact links to its evidence.')}</p></section>`;
   }
 
+  /* Resultado más probable (referencia de FAVIO, centro Bolonia-Roma): marcadores exactos con los goles esperados del modelo */
+  function marcadores(p) {
+    const m = p.m; if (!m) return '';
+    const a = m.eh ?? m.lh, b = m.ea ?? m.la; if (a == null || b == null) return '';
+    const po = (l, k) => { let f = 1; for (let i = 2; i <= k; i++) f *= i; return Math.exp(-l) * Math.pow(l, k) / f; };
+    const L = []; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) L.push([i, j, po(a, i) * po(b, j)]);
+    L.sort((x, y) => y[2] - x[2]);
+    const top = L.slice(0, 5), real = fin(p) ? `${p.gl}-${p.gv}` : null;
+    return `<section class="pan cp-mar"><h3>${Lg('Resultado más probable', 'Most likely score')}</h3>
+      <div class="cp-marl">${top.map(([i, j, q], k) => `<div class="${k === 0 ? 'top' : ''}${real === i + '-' + j ? ' real' : ''}"><b>${i} – ${j}</b><span class="tr"><i style="width:${(100 * q / top[0][2]).toFixed(0)}%"></i></span><span>${nf(100 * q, 0)}%</span></div>`).join('')}</div>
+      <p class="nota">${Lg(`Goles esperados del modelo: ${nf(a, 2)} y ${nf(b, 2)} (Poisson). Ningún marcador exacto es muy probable: el más alto suele estar entre el 8 y el 15 %.`, `Model expected goals: ${nf(a, 2)} and ${nf(b, 2)} (Poisson). No exact score is very likely: the top one is usually between 8% and 15%.`)}${real ? ' ' + Lg(`Resultado real: ${real}.`, `Actual result: ${real}.`) : ''}</p></section>`;
+  }
+
+  /* Fuerza comparada 0–100: percentil de cada equipo dentro de su liga, con partidos jugados antes de este */
+  function fuerza(p) {
+    const C = comp(p.c); if (C.tipo !== 'liga') return '';
+    const tb = tablaAntes(p), eqs = Object.values(tb.de).filter((x) => x.pj >= 3);
+    if (eqs.length < 8 || !tb.de[p.l] || !tb.de[p.v] || tb.de[p.l].pj < 3 || tb.de[p.v].pj < 3) return '';
+    const ps = S.P.filter((q) => q.c === p.c && q.t === p.t && fin(q) && q.f < p.f);
+    const ppg = (id, loc) => { const L = ps.filter((q) => (loc ? q.l : q.v) === id); if (!L.length) return null; return L.reduce((s, q) => { const r = ldj(q, id).r; return s + (r === 'V' ? 3 : r === 'E' ? 1 : 0); }, 0) / L.length; };
+    const f5 = (id) => { const L = ultimosDe(id, p.f, 5); return L.length ? L.reduce((s, q) => { const r = ldj(q, id).r; return s + (r === 'V' ? 3 : r === 'E' ? 1 : 0); }, 0) / L.length : null; };
+    const M = [
+      [Lg('Ataque', 'Attack'), (x) => x.gf / x.pj, Lg('goles a favor por partido', 'goals scored per match')],
+      [Lg('Defensa', 'Defence'), (x) => -x.gc / x.pj, Lg('goles en contra por partido (menos es mejor)', 'goals conceded per match (fewer is better)')],
+      [Lg('Forma actual', 'Current form'), (x) => f5(x.id), Lg('puntos por partido en los últimos 5', 'points per match in the last 5')],
+      [Lg('Local / visitante', 'Home / away'), (x, lado) => ppg(x.id, lado === 'l'), Lg('el local de local y el visitante de visitante', 'home side at home, away side away')]];
+    const perc = (v, vals) => { if (v == null) return null; const ok = vals.filter((y) => y != null); const menos = ok.filter((y) => y < v).length, igual = ok.filter((y) => y === v).length; return Math.round(100 * (menos + igual / 2) / ok.length); };
+    const fila = M.map(([n, fn, d]) => { const a = perc(fn(tb.de[p.l], 'l'), eqs.map((x) => fn(x, 'l'))), b = perc(fn(tb.de[p.v], 'v'), eqs.map((x) => fn(x, 'v'))); return {n, d, a, b}; });
+    const prom = (k) => { const v = fila.map((f) => f[k]).filter((x) => x != null); return v.length ? Math.round(v.reduce((s, x) => s + x, 0) / v.length) : null; };
+    const H = h2h(p), hn = H.length, [hg, he, hd] = H.reduce((r, q) => { const x = ldj(q, p.l).r; r[x === 'V' ? 0 : x === 'E' ? 1 : 2]++; return r; }, [0, 0, 0]);
+    return `<section class="pan cp-fz"><h3>${Lg('Fuerza comparada', 'Strength compared')} <small>(0–100)</small></h3>
+      <div class="cp-fzc"><div><b>${prom('a') ?? '—'}</b><small>${nom(p.l)}</small></div><span class="vsx">VS</span><div><b>${prom('b') ?? '—'}</b><small>${nom(p.v)}</small></div></div>
+      ${fila.map((f) => `<div class="cp-fzr" title="${f.d}"><span>${f.a ?? '—'}</span><span class="tr l"><i style="width:${f.a ?? 0}%"></i></span><small>${f.n}</small><span class="tr v"><i style="width:${f.b ?? 0}%"></i></span><span>${f.b ?? '—'}</span></div>`).join('')}
+      ${hn ? `<h4 style="margin:12px 0 4px">${Lg(`Historial entre ellos (${hn} ${hn === 1 ? 'partido' : 'partidos'} en la base)`, `Head to head (${hn} ${hn === 1 ? 'match' : 'matches'} in the database)`)}</h4>
+      <div class="cp-h2h"><i class="l" style="flex:${hg || 0.001}">${hg ? Math.round(100 * hg / hn) + '%' : ''}</i><i class="x" style="flex:${he || 0.001}">${he ? Math.round(100 * he / hn) + '%' : ''}</i><i class="v" style="flex:${hd || 0.001}">${hd ? Math.round(100 * hd / hn) + '%' : ''}</i></div>
+      <div class="cp-h2hl"><span>${nom(p.l)} ${hg}</span><span>${Lg('Empates', 'Draws')} ${he}</span><span>${nom(p.v)} ${hd}</span></div>` : ''}
+      <p class="nota">${Lg(`Percentil dentro de ${C.n} esta temporada, entre ${eqs.length} equipos: 100 = el mejor de la liga, 50 = la mitad. Ataque y defensa por goles, forma por puntos de los últimos 5, y localía por puntos del local en casa y del visitante fuera. Promedio simple de los cuatro. No es una probabilidad.`, `Percentile within ${C.n} this season among ${eqs.length} teams: 100 = best in the league, 50 = middle. Attack and defence from goals, form from points in the last 5, home/away from the home side's home points and the away side's away points. Simple average of the four. Not a probability.`)}</p></section>`;
+  }
+
   AD.trasCabecera = franja;
-  TAB.general = function (p) { setTimeout(() => simulacro(p), 0); return `<div class="cp-top">${resultado(p)}${destacados(p)}</div>` + resOrig(p); };
+  TAB.general = function (p) { setTimeout(() => simulacro(p), 0); return `<div class="cp-top">${resultado(p)}${destacados(p)}${fuerza(p)}${marcadores(p)}</div>` + resOrig(p); };
 })();
