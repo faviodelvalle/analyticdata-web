@@ -233,6 +233,7 @@
     return {disponible: true, partido: p.id, minuto: 45, marcador: [a, b], p1: P[0], px: P[1], p2: P[2],
       mantener: lider == null ? null : P[lider], remontar: lider == null ? null : P[2 - lider], empate: P[1], proximo_gol: SIN('Hace falta el minuto de cada gol.'),
       muestra: k, criterio: pre == null ? 'Mismo marcador al descanso.' : 'Mismo marcador al descanso y favoritismo previo parecido (diferencia 1−2 del modelo ±15 puntos).',
+      criterio_en: pre == null ? 'Same half-time score.' : 'Same half-time score and similar pre-match favouritism (model home−away gap ±15 points).',
       tipo: 'Frecuencia histórica condicionada (no es un modelo validado)', fuente: FUENTE, licencia: 'Cálculo propio sobre resultados'};
   }
 
