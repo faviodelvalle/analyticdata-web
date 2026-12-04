@@ -27,6 +27,7 @@
       <div class="card" style="padding:8px 12px"><b>${ev.brier != null ? n4(ev.brier) : '—'}</b><div class="sub">Brier ${L('(0,667 al azar)', '(0.667 random)')}</div></div>
       <div class="card" style="padding:8px 12px"><b>${ev.acierto != null ? pc(ev.acierto) : '—'}</b><div class="sub">${L('acierto del favorito', 'favourite hit rate')}</div></div>
     </div>
+    <div class="sub" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><span class="pill">1 · ${L('Previa (activa)', 'Pre-match (active)')}</span><span class="pill" style="opacity:.6">2 · ${L('Alineación probable (con API-Football)', 'Probable line-up (with API-Football)')}</span><span class="pill" style="opacity:.6">3 · ${L('Alineación confirmada (con API-Football)', 'Confirmed line-up (with API-Football)')}</span></div>
     ${ev.n ? '' : `<p class="sub">${L('Todavía no terminó ningún partido registrado antes de empezar: la evaluación aparece sola a medida que se juegan.', 'No logged match has finished yet: scores appear as matches are played.')}</p>`}
     ${cal ? `<div class="scroll"><table class="t" style="font-size:12px"><thead><tr><th>${L('Probabilidad dicha', 'Stated probability')}</th><th>n</th><th>${L('Promedio dicho', 'Mean stated')}</th><th>${L('Pasó de verdad', 'Actually happened')}</th></tr></thead><tbody>${cal}</tbody></table></div>` : ''}
     <p class="sub"><span class="dtag dtag-calc">${L('Estadística calculada', 'Calculated statistic')}</span> ${L('Actualizado', 'Updated')} ${esc((R.actualizado || '').replace('T', ' ').replace('Z', ' UTC'))} · <a href="data/registro_modelo.json" target="_blank" rel="noopener">${L('registro completo (JSON)', 'full log (JSON)')}</a></p>`;
@@ -62,7 +63,27 @@
       <text x="10" y="${Y(.5)}" text-anchor="middle" font-size="11" fill="var(--mute)" transform="rotate(-90 10 ${Y(.5)})">${L('Pasó de verdad (%)', 'Actually happened (%)')}</text></svg>`;
   }
 
-  function vistaMotor(M, R, Fx) {
+
+  function bloqueVentanas(Vx) {
+    if (!Vx) return `<p class="sub">${L('El experimento todavía no está disponible.', 'The experiment is not available yet.')}</p>`;
+    const sel = Vx.ventanas.filter((v) => v.grupo === 'ventana' || v.grupo === 'decaimiento');
+    const lo = 0.595, hi = 0.645, w = (b) => Math.max(2, Math.min(100, 100 * (b - lo) / (hi - lo)));
+    const best = Math.min(...sel.map((v) => v.brier_sola));
+    const et = (v) => (v.grupo === 'ventana' ? L(`Últimos ${v.n}`, `Last ${v.n}`) : L(`Con decaimiento, vida media ${v.n}`, `Decay, half-life ${v.n}`));
+    const barras = sel.map((v) => `<div style="display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.2em;gap:8px;align-items:center;margin:5px 0;font-size:12.5px">
+      <span>${esc(et(v))}</span><div class="b2" style="height:9px"><i style="width:${w(v.brier_sola).toFixed(1)}%;background:${v.brier_sola === best ? 'var(--cy)' : v.grupo === 'ventana' ? '#3B82F6' : '#8B5CF6'}"></i></div><b style="text-align:right;font-variant-numeric:tabular-nums">${n4(v.brier_sola)}</b></div>`).join('');
+    const ver = (x) => ({mejora: L('Mejora', 'Improves'), empeora: L('Empeora', 'Worsens'), 'sin efecto comprobado': L('Sin efecto', 'No effect')}[x] || x);
+    const fil = Vx.ventanas.map((v) => `<tr><td style="text-align:left">${esc(v.factor)}</td><td>${n4(v.brier_sola)}</td><td>${(v.dif > 0 ? '+' : '') + n4(v.dif)}</td><td style="color:${v.veredicto === 'mejora' ? 'var(--pos)' : v.veredicto === 'empeora' ? 'var(--neg)' : 'inherit'}">${esc(ver(v.veredicto))}</td></tr>`).join('');
+    const nm = Vx.ventanas.filter((v) => v.veredicto === 'mejora').length;
+    const np = Object.entries(Vx.no_probados || {}).map(([k, v]) => `<li><b>${esc(k.replace(/_/g, ' '))}:</b> ${esc(v)}</li>`).join('');
+    return `<p class="sub">${L('Pregunta de FAVIO: ¿conviene mirar los últimos 5, 10 o 20 partidos? Cada barra es un modelo que usa SOLO esa ventana (más corta = mejor). Como referencia, el modelo v2 completo da', 'FAVIO\'s question: should we look at the last 5, 10 or 20 matches? Each bar is a model using ONLY that window (shorter = better). For reference, the full v2 model scores')} <b>${n4(Vx.base.brier)}</b> ${L('y el azar 0,667.', 'and random 0.667.')}</p>
+      ${barras}
+      <p class="sub" style="margin-top:8px"><b>${L('Respuesta:', 'Answer:')}</b> ${L('5 partidos es poco: se equivoca bastante más (0,630). Mejora hasta 20–50 partidos (0,605–0,608), y lo mejor es usar muchos partidos dando más peso a los recientes (decaimiento con vida media de 20: 0,604). Pero ninguna ventana mejora al modelo v2, que ya usa toda la historia con ese criterio (Elo y Dixon-Coles). Sumarle la forma de 5, 10 o 20 partidos no cambia el error.', '5 matches is too few: it errs clearly more (0.630). It improves up to 20–50 matches (0.605–0.608), and the best is to use many matches giving more weight to recent ones (decay, half-life 20: 0.604). But no window improves the v2 model, which already uses the whole history that way (Elo and Dixon-Coles). Adding 5, 10 or 20-match form does not change the error.')}${nm ? '' : ''}</p>
+      <details><summary>${L('Detalle de las 20 pruebas (ventanas, goles, sobre lo esperado, local y visitante)', 'Detail of the 20 tests (windows, goals, above expectation, home and away)')}</summary><div class="scroll"><table class="t" style="font-size:12px"><thead><tr><th style="text-align:left">${L('Variable', 'Variable')}</th><th>${L('Sola', 'Alone')}</th><th>${L('Sumada al v2', 'Added to v2')}</th><th>${L('Resultado', 'Result')}</th></tr></thead><tbody>${fil}</tbody></table></div></details>
+      <details><summary>${L('Lo que falta probar y por qué', 'What is still to test, and why')}</summary><ul class="sub">${np}</ul></details>`;
+  }
+
+  function vistaMotor(M, R, Fx, Vx) {
     if (!M) return `<div class="vacio">${L('No se pudo cargar el rendimiento del modelo.', 'Model performance could not be loaded.')}</div>`;
     const T = Object.fromEntries(M.tabla.map((t) => [t.k, t]));
     const vers = [
@@ -97,6 +118,7 @@
         <section class="pan"><h2>${L('3. Por liga', '3. By league')}</h2><div class="scroll"><table class="t" style="font-size:12.5px"><thead><tr><th style="text-align:left">${L('Liga', 'League')}</th><th>n</th><th>v1</th><th>v2</th><th>${L('Cambio', 'Change')}</th></tr></thead><tbody>${ligas}</tbody></table></div><p class="nota">${L('Verde: la versión nueva se equivoca menos en esa liga.', 'Green: the new version errs less in that league.')}</p></section>
       </div>
       <section class="pan" style="margin:12px 0"><h2>${L('4. Aporte de cada factor probado', '4. Contribution of each tested factor')}</h2><div>${bloqueFactores(Fx)}</div></section>
+      <section class="pan" style="margin:12px 0"><h2>${L('¿Últimos 5, 10 o 20 partidos? (experimento)', 'Last 5, 10 or 20 matches? (experiment)')}</h2><div>${bloqueVentanas(Vx)}</div></section>
       <section class="pan" style="margin:12px 0"><h2>${L('5. Simulacros: predicciones congeladas antes de cada partido', '5. Drills: predictions frozen before each match')}</h2><div>${bloqueRegistro(R)}</div></section>
       <section class="pan" style="margin:12px 0"><h2>${L('6. Cómo se busca la próxima mejora', '6. How the next improvement is found')}</h2>
         <ol class="sub" style="max-width:none">
@@ -110,8 +132,8 @@
 
   V.motor = function () {
     setTimeout(() => {
-      Promise.all(['data/modelo_v2.json', 'data/registro_modelo.json', 'data/factores.json'].map(carga)).then(([M, R, Fx]) => {
-        const el = document.getElementById('motor-vista'); if (el) el.innerHTML = vistaMotor(M, R, Fx);
+      Promise.all(['data/modelo_v2.json', 'data/registro_modelo.json', 'data/factores.json', 'data/ventanas.json'].map(carga)).then(([M, R, Fx, Vx]) => {
+        const el = document.getElementById('motor-vista'); if (el) el.innerHTML = vistaMotor(M, R, Fx, Vx);
       });
     }, 0);
     return `<div id="motor-vista"><h1>${L('Rendimiento del modelo', 'Model performance')}</h1><p class="carga">${L('Cargando…', 'Loading…')}</p></div>`;
