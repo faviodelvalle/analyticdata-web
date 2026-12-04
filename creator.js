@@ -175,11 +175,11 @@ function dibujar(c, p, t, W, H, op = {}) {
  /* entrada de escena */
  const tin = easeOut(lt / .6);
  c.save(); c.globalAlpha = clamp(lt / .35, 0, 1);
- ({portada: escPortada, datos: escDatos, racha: escRacha, pizarra: e.vista3d ? escPizarra3D : escPizarra, texto: escTexto, cierre: escCierre, encuesta: escEncuesta, intro: escIntro, tarjeta: escTarjeta, video: escVideo, foto: escFoto}[e.tipo] || escTexto)(c, p, e, lt, k, box, u, tin, vert);
+ ({portada: escPortada, datos: escDatos, racha: escRacha, pizarra: e.vista3d ? escPizarra3D : escPizarra, texto: escTexto, cierre: escCierre, encuesta: escEncuesta, intro: escIntro, tarjeta: escTarjeta, video: escVideo, foto: escFoto, calor: escCalor, serie: escSerie, ficha: escFicha}[e.tipo] || escTexto)(c, p, e, lt, k, box, u, tin, vert);
  c.restore(); if (e.tipo !== 'intro') dibRotulo(c, p, e, W, box, u, vert);
  /* rótulo de origen del dato (punto 17) */
- const rot = e.tipo === 'pizarra' ? (e.vista3d ? 'Reconstrucción 3D · ' : '') + (e.piz?.fuente && /no tracking/i.test(e.piz.fuente) ? 'Posiciones de eventos registrados · no tracking · ' + e.piz.fuente.split('·')[0].trim() : 'Ilustrativo · ' + (e.piz?.fuente ? 'base: ' + e.piz.fuente : 'no reproduce posiciones reales')) : e.tipo === 'tarjeta' ? rotTarjeta(p, e) : e.tipo === 'video' ? (e.vid ? 'Video propio del creador · sin audio original' : '') : e.tipo === 'encuesta' ? (p.encuesta?.etiqueta || ENC_ROT) : (e.tipo === 'datos' || e.tipo === 'racha' || e.tipo === 'portada') && d ? d.etiqueta : '';
- if (rot) { let fs = 14 * u; c.font = F(600, fs); while (c.measureText(rot).width + 22 * u > W - 2 * pad && fs > 9 * u) { fs -= .5 * u; c.font = F(600, fs); } const tw = c.measureText(rot).width + 22 * u, rx = W / 2 - tw / 2, ry = box.y + box.h + 10 * u; const amb = e.tipo === 'pizarra' || e.tipo === 'encuesta' || (e.tipo === 'tarjeta' && /sin fuente|creador/.test(rot)); c.fillStyle = amb ? 'rgba(245,158,11,.14)' : 'rgba(148,163,184,.12)'; rr(c, rx, ry, tw, 26 * u, 13 * u); c.fill();
+ const rot = e.paq?.rot ? e.paq.rot : e.tipo === 'pizarra' ? (e.vista3d ? 'Reconstrucción 3D · ' : '') + (e.piz?.fuente && /no tracking/i.test(e.piz.fuente) ? 'Posiciones de eventos registrados · no tracking · ' + e.piz.fuente.split('·')[0].trim() : 'Ilustrativo · ' + (e.piz?.fuente ? 'base: ' + e.piz.fuente : 'no reproduce posiciones reales')) : e.tipo === 'tarjeta' ? rotTarjeta(p, e) : e.tipo === 'video' ? (e.vid ? 'Video propio del creador · sin audio original' : '') : e.tipo === 'encuesta' ? (p.encuesta?.etiqueta || ENC_ROT) : (e.tipo === 'datos' || e.tipo === 'racha' || e.tipo === 'portada') && d ? d.etiqueta : '';
+ if (rot) { let fs = 14 * u; c.font = F(600, fs); while (c.measureText(rot).width + 22 * u > W - 2 * pad && fs > 9 * u) { fs -= .5 * u; c.font = F(600, fs); } const tw = c.measureText(rot).width + 22 * u, rx = W / 2 - tw / 2, ry = box.y + box.h + 10 * u; const amb = (e.paq && /ilustrativo|sin_datos/.test(e.paq.o)) || e.tipo === 'pizarra' || e.tipo === 'encuesta' || (e.tipo === 'tarjeta' && /sin fuente|creador/.test(rot)); c.fillStyle = amb ? 'rgba(245,158,11,.14)' : 'rgba(148,163,184,.12)'; rr(c, rx, ry, tw, 26 * u, 13 * u); c.fill();
   c.fillStyle = amb ? '#FBBF24' : '#94A3B8'; c.textAlign = 'center'; c.fillText(rot, W / 2, ry + 18 * u); }
  /* subtítulos sincronizados con la escena */
  if (p.subt && e.texto) { const W8 = e.texto.split(/\s+/), n = Math.max(1, Math.ceil(W8.length / 7)), per = Math.ceil(W8.length / n), i = Math.min(n - 1, Math.floor(k * n)), frase = W8.slice(i * per, i * per + per).join(' ');
@@ -264,7 +264,7 @@ function escPizarra(c, p, e, lt, k, b, u, tin, vert, op) {
   c.fillStyle = '#0D1117'; c.font = F(800, 13 * u); c.textAlign = 'center'; c.fillText(n, px, py + 4.5 * u);
   if (dest && z.rotulo) { c.font = F(700, 16 * u); const tw = c.measureText(z.rotulo).width + 18 * u; c.fillStyle = 'rgba(13,17,23,.9)'; rr(c, px - tw / 2, py - r - 40 * u, tw, 28 * u, 6 * u); c.fill(); c.strokeStyle = col; c.lineWidth = 1.5 * u; c.stroke(); c.fillStyle = '#F8FAFC'; c.fillText(z.rotulo, px, py - r - 20 * u); } c.restore(); }));
  const [bx, by] = K.P(...cur.ball); c.fillStyle = '#fff'; c.beginPath(); c.arc(bx, by, 6.5 * u, 0, 7); c.fill(); c.strokeStyle = '#0D1117'; c.lineWidth = 1.5 * u; c.stroke();
- c.font = F(600, 15 * u); c.fillStyle = '#AAB4C3'; c.textAlign = 'left'; c.fillText(`Momento ${Math.min(z.kf.length, (cur.seg || 0) + (cur.e > .5 ? 2 : 1))} de ${z.kf.length}`, b.x, b.y + 62 * u); }
+ c.font = F(600, 15 * u); c.fillStyle = '#AAB4C3'; c.textAlign = 'left'; if (!z.fijo) c.fillText(`Momento ${Math.min(z.kf.length, (cur.seg || 0) + (cur.e > .5 ? 2 : 1))} de ${z.kf.length}`, b.x, b.y + 62 * u); }
 
 /* ---------- estado de la interfaz ---------- */
 const UI = {sel: 0, t: 0, playing: false, zoom: 1, kf: 0, pick: null, pf: {comp: '', temp: '', eq: '', est: 'jug'}, msg: '', hist: [], fut: [], ultT: 0, exp: null, wiz: {plantilla: 'jugada', formato: '9:16', tono: 'tactico', partido: null}};
@@ -2066,6 +2066,143 @@ const css11 = document.createElement('style'); css11.textContent = `
 .ed-x{min-width:0;display:flex;flex-direction:column;gap:12px}.ed-tr{flex-wrap:wrap;row-gap:6px}.ed-tr #cs-scrub{flex:1 1 120px;min-width:100px}
 @media(min-width:1500px){.ed-grid.ed-4{grid-template-columns:250px minmax(0,1fr) 320px 280px!important}}
 @media(min-width:1180px) and (max-width:1499px){.ed-grid.ed-4 .ed-x{grid-column:1/-1}.ed-grid.ed-4 .ed-expo{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px 16px;align-items:start}.ed-grid.ed-4 .ed-expo>h3,.ed-grid.ed-4 .ed-expo>.ex-pv{grid-column:1}.ed-grid.ed-4 .ed-expo>:not(h3):not(.ex-pv){grid-column:2}}`; document.head.appendChild(css11);
+
+/* ---------- §18 orden 4D (4-dic): todo análisis puede convertirse en contenido. Paquete común v1 por ADX ----------
+   window.ADX.creatorPaquete(pkg) recibe datos estructurados (no imágenes ni video) y arma un proyecto editable.
+   pkg = {v:1, tipo, titulo, fuente:{nombre, licencia}, origen, formato:'16:9'|'9:16'|'1:1', narracion, datos}
+   tipos: partido · jugador · formacion · mapa_calor · evolucion · secuencia · comparacion · simulacion */
+const PAQ_T = {partido: ['Partido', 'Resumen de un partido con sus números'], jugador: ['Jugador', 'Ficha de un jugador, sin foto'], formacion: ['Formación', 'El dibujo táctico en la pizarra'], mapa_calor: ['Mapa de calor', 'Dónde jugó un equipo o un jugador'],
+ evolucion: ['Evolución estadística', 'Cómo cambió un número en el tiempo'], secuencia: ['Secuencia táctica', 'Una jugada paso a paso en la pizarra'], comparacion: ['Comparación', 'Dos equipos, jugadores o temporadas lado a lado'], simulacion: ['Simulación', 'Un escenario hipotético, siempre ilustrativo']};
+const PAQ_OR = ['medido', 'aproximado', 'modelo', 'ilustrativo'], PAQ_PROHIB = /foto|imagen|image|img|video|vid|url|stream|transmision|logo|escudo|crest|photo|src/i;
+TIPOS.calor = ['Mapa de calor', 'board', '#EF4444']; TIPOS.serie = ['Evolución (línea)', 'chart', '#3B82F6']; TIPOS.ficha = ['Ficha de jugador', 'chart', '#06B6D4'];
+const pqTx = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n), pqN = v => { const x = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : null; };
+function pqProhibidos(o, ruta = '', out = [], prof = 0) { if (!o || typeof o !== 'object' || prof > 4) return out; for (const k of Object.keys(o)) { if (PAQ_PROHIB.test(k)) out.push((ruta ? ruta + '.' : '') + k); else if (typeof o[k] === 'object') pqProhibidos(o[k], (ruta ? ruta + '.' : '') + k, out, prof + 1); } return out; }
+/* grilla de calor: acepta g (filas = ancho, columnas = largo, valores >= 0) o puntos [[x,y],...] en 0..1, atacando a la derecha */
+function pqGrilla(D) { const NX = 12, NY = 8; let g = null;
+ if (Array.isArray(D.g) && D.g.length && D.g.length <= 40 && D.g.every(r => Array.isArray(r) && r.length === D.g[0].length && r.length <= 60)) g = D.g.map(r => r.map(v => Math.max(0, pqN(v) || 0)));
+ else if (Array.isArray(D.puntos) && D.puntos.length) { g = Array.from({length: NY}, () => Array(NX).fill(0)); D.puntos.slice(0, 20000).forEach(q => { const x = n01(q?.[0]), y = n01(q?.[1]); if (x == null || y == null) return; g[Math.min(NY - 1, Math.floor(y * NY))][Math.min(NX - 1, Math.floor(x * NX))]++; });
+  g = g.map((r, i) => r.map((_, j) => { let s = 0, w = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const rr2 = g[i + a]?.[j + b]; if (rr2 == null) continue; const k = a || b ? .5 : 1; s += rr2 * k; w += k; } return s / w; })); }
+ if (!g) throw new Error('El mapa de calor necesita "g" (grilla) o "puntos".'); const mx = Math.max(...g.flat()); if (!(mx > 0)) throw new Error('El mapa de calor no tiene valores.'); return g.map(r => r.map(v => v / mx)); }
+function pqEquipos(D) { const E = Array.isArray(D.equipos) ? D.equipos : [D.A, D.B]; const eq = E.slice(0, 2).map((x, i) => ({n: pqTx(x?.nombre, 40) || (i ? 'B' : 'A'), t: (pqTx(x?.sigla, 4) || pqTx(x?.nombre, 3) || (i ? 'B' : 'A')).toUpperCase(), col: hexOk(x?.color)}));
+ if (eq.length < 2) throw new Error('Faltan los dos lados a comparar.'); return eq; }
+function pqMetricas(D, dos) { const M = (Array.isArray(D.metricas) ? D.metricas : []).slice(0, 12).map((m, i) => dos ? {k: 'pq' + i, n: pqTx(m?.nombre, 50), l: pqN(m?.a ?? m?.l), v: pqN(m?.b ?? m?.v), d: Math.max(0, Math.min(2, pqN(m?.decimales) ?? 0))} : {n: pqTx(m?.nombre, 50), v: pqN(m?.valor), u: pqTx(m?.unidad, 10), max: pqN(m?.max), d: Math.max(0, Math.min(2, pqN(m?.decimales) ?? 0))}).filter(m => m.n && (dos ? m.l != null && m.v != null : m.v != null));
+ if (!M.length) throw new Error('El paquete no trae métricas válidas.'); return M; }
+function pqSerie(D) { const et = (Array.isArray(D.etiquetas) ? D.etiquetas : []).slice(0, 40).map(x => pqTx(x, 14)); const S = (Array.isArray(D.series) ? D.series : []).slice(0, 3).map(s => ({n: pqTx(s?.nombre, 30), col: hexOk(s?.color), v: (Array.isArray(s?.valores) ? s.valores : []).slice(0, et.length).map(pqN)})).filter(s => s.n && s.v.length === et.length && s.v.every(x => x != null));
+ if (et.length < 2 || !S.length) throw new Error('La evolución necesita al menos 2 etiquetas y una serie con un valor por etiqueta.'); return {et, S, unidad: pqTx(D.unidad, 12)}; }
+/* validación y traducción a escenas */
+function paqueteAProyecto(pkg) { if (!pkg || typeof pkg !== 'object' || pkg.v !== 1) throw new Error('Formato de paquete desconocido (se espera v:1).'); if (!PAQ_T[pkg.tipo]) throw new Error('Tipo de paquete desconocido: ' + pqTx(pkg.tipo, 20));
+ const D = pkg.datos && typeof pkg.datos === 'object' ? pkg.datos : {}, ign = pqProhibidos(pkg), tipo = pkg.tipo, fte = pqTx(pkg.fuente?.nombre, 120), lic = pqTx(pkg.fuente?.licencia, 60);
+ let o = PAQ_OR.includes(pkg.origen) ? pkg.origen : null; if (tipo === 'simulacion') o = 'ilustrativo'; if (!fte && o !== 'ilustrativo') o = 'sin_datos'; if (!o) o = 'aproximado';
+ const rot = o === 'sin_datos' ? 'Sin fuente declarada · revisá antes de publicar' : (ESCALA.origen[o]?.[0] || o) + (fte ? ' · ' + fte : '') + (lic ? ' · ' + lic : ''), paq = {o, a: o === 'ilustrativo' ? 'hipotesis' : o === 'modelo' ? 'interpretacion' : 'estadistica', rot, tipo};
+ const titulo = pqTx(pkg.titulo, 80) || PAQ_T[tipo][0], fmt = ['16:9', '9:16', '1:1'].includes(pkg.formato) ? pkg.formato : '16:9', esc = [], col = {};
+ const mk = (t, extra) => { const e = escena(t); Object.assign(e, extra || {}, {paq: Object.assign({}, paq)}); return e; };
+ let partido = null;
+ if (tipo === 'partido' || tipo === 'comparacion') { const [A, B] = pqEquipos(D), M = pqMetricas(D, true), mar = Array.isArray(D.marcador) ? D.marcador.map(pqN) : null, jug = tipo === 'partido' && mar && mar[0] != null && mar[1] != null;
+  partido = {fuente: 'paquete', id: 'pq-' + uid(), etiqueta: rot, comp: pqTx(D.competicion, 40) || PAQ_T[tipo][0], fecha: pqTx(D.fecha, 30) || new Date().toISOString(), jugado: !!jug, L: {n: A.n, nl: A.n, t: A.t}, V: {n: B.n, nl: B.n, t: B.t}, gl: jug ? mar[0] : null, gv: jug ? mar[1] : null, metricas: M, cobertura: {eventos: false, tracking: false, resultado: !!jug, forma: false}, capturado: new Date().toISOString()};
+  if (A.col) col.a = A.col; if (B.col) col.b = B.col; esc.push(mk('datos', {titulo: tipo === 'partido' ? 'Los números del partido' : 'Cara a cara', metricas: M.map(m => m.k), dur: clamp(4 + M.length * 1.5, 6, 16)})); }
+ if (tipo === 'jugador') { const M = pqMetricas(D, false); esc.push(mk('ficha', {titulo: pqTx(D.nombre, 40) || titulo, ficha: {nombre: pqTx(D.nombre, 40) || titulo, sub: [pqTx(D.equipo, 40), pqTx(D.posicion, 20), pqTx(D.contexto, 60)].filter(Boolean).join(' · '), M}, dur: clamp(4 + M.length * 1.2, 6, 14)})); }
+ if (tipo === 'mapa_calor') { const g = pqGrilla(D); esc.push(mk('calor', {titulo: pqTx(D.nombre, 50) || titulo, calor: {g, de: pqTx(D.de, 50), que: pqTx(D.que, 60) || 'Acciones', col: hexOk(D.color)}, dur: 8})); }
+ if (tipo === 'evolucion') { const s = pqSerie(D); esc.push(mk('serie', {titulo, serie: s, dur: clamp(5 + s.et.length * .4, 7, 16)})); }
+ if (tipo === 'formacion' || tipo === 'secuencia' || tipo === 'simulacion') { let s = D;
+  if (tipo === 'formacion') { const fa = FORM[D.fa] ? D.fa : FORM[D.formacion] ? D.formacion : '4-3-3', fb = FORM[D.fb] ? D.fb : null, cmp = L => L.map(([x, y]) => [.03 + x * .75, y]), A = cmp(FORM[fa]), B = fb ? espejo(cmp(FORM[fb])) : [];
+   s = {v: 1, kf: [{a: A, b: B, ball: [.5, .5]}], fa, fb: fb || '4-4-2', nombres: D.nombres, rotulo: pqTx(D.rotulo, 40) || fa, colores: D.colores}; }
+  const r = escenaDesdeTactical(Object.assign({}, s, {v: 1, fuente: tipo === 'secuencia' && o !== 'ilustrativo' && /no tracking/i.test(fte) ? fte : (fte || (tipo === 'formacion' ? 'esquema de la formación' : 'escenario hipotético'))}));
+  if (r.colores.a) col.a = r.colores.a; if (r.colores.b) col.b = r.colores.b;
+  if (tipo === 'formacion') r.z.fijo = true; const e = mk('pizarra', {piz: r.z, titulo: tipo === 'formacion' ? 'El dibujo: ' + r.z.fa + (D.fb && FORM[D.fb] ? ' contra ' + D.fb : '') : titulo, dur: tipo === 'formacion' ? 7 : clamp(4 + r.z.kf.length * 3, 8, 24)});
+  if (tipo !== 'secuencia') { e.paq.o = 'ilustrativo'; e.paq.a = tipo === 'simulacion' ? 'hipotesis' : 'hecho'; e.paq.rot = 'Ilustrativo · ' + (tipo === 'simulacion' ? 'simulación, no es una jugada real' : 'posiciones de referencia de la formación') + (fte ? ' · ' + fte : ''); }
+  else if (!/no tracking/i.test(fte)) { e.paq.o = 'ilustrativo'; e.paq.rot = 'Ilustrativo · ' + (fte ? 'base: ' + fte : 'no reproduce posiciones reales'); }
+  esc.push(e); }
+ const narr = pqTx(pkg.narracion, 1200), P = nuevoProyecto({nombre: titulo, partido: null, plantilla: 'blanco', formato: fmt, tono: tipo === 'simulacion' || tipo === 'formacion' ? 'educativo' : 'tactico'});
+ if (partido) P.partido = partido; if (col.a) P.colA = col.a; if (col.b) P.colB = col.b;
+ const pt = P.escenas.find(x => x.tipo === 'portada'), ci = P.escenas.find(x => x.tipo === 'cierre'); pt.titulo = titulo; pt.tituloAuto = false;
+ P.escenas.splice(1, 0, ...esc, Object.assign(escena('texto'), {titulo: 'Mi lectura', dur: 6}));
+ const sec = ['[Introducción]\n' + PH, ...esc.map(e => `[${e.titulo || PAQ_T[tipo][0]}]\n` + (narr && e === esc[0] ? narr : PH)), '[Mi lectura]\n' + PH, '[Conclusión]\n' + PH]; P.guion = sec.join('\n\n');
+ repartirGuion(P, true); P.escenas.forEach(e => { if (esc.includes(e) || e === pt || e === ci) e.tituloAuto = false; }); pt.titulo = titulo; esc.forEach(e => { if (e.tipo === 'pizarra' && tipo === 'formacion') e.titulo = 'El dibujo: ' + e.piz.fa; });
+ P.objetivo = Math.round(total(P)); P.origen = {de: pqTx(pkg.desde, 20) || 'tactical', paquete: tipo, f: new Date().toISOString(), rot}; return {P, ign}; }
+window.ADX = window.ADX || {};
+window.ADX.creatorPaquete = (pkg, op = {}) => { try { const {P, ign} = paqueteAProyecto(pkg); guardarVersion(P, 'Paquete recibido: ' + PAQ_T[pkg.tipo][0]); guardarYa(); if (op.abrir !== false) irEditor();
+  if (ign.length) aviso('Se ignoraron campos de imagen o video (' + ign.slice(0, 3).join(', ') + '): Creator no usa imágenes ni transmisiones sin autorización.'); return {ok: true, id: P.id, ignorados: ign}; }
+ catch (err) { return {ok: false, error: err?.message || 'No se pudo leer el paquete.'}; } };
+window.ADX.creatorPaqueteTipos = () => Object.keys(PAQ_T);
+
+/* rótulos: una escena que vino en un paquete muestra el origen y la fuente que declaró el paquete */
+const _rotAutoPq = rotuloAuto; rotuloAuto = (p, e) => e && e.paq ? {a: e.paq.a, o: e.paq.o === 'sin_datos' ? null : e.paq.o} : _rotAutoPq(p, e);
+
+/* ---------- dibujo de escenas nuevas: calor, serie, ficha ---------- */
+function pqTitulo(c, e, b, u, vert, def) { c.fillStyle = '#F8FAFC'; c.font = FT(800, (vert ? 40 : 32) * u); c.textAlign = 'left'; const L = wrap(c, e.titulo || def, b.w).slice(0, 2); L.forEach((l, i) => c.fillText(l, b.x, b.y + 34 * u + i * 40 * u)); return b.y + 34 * u + (L.length - 1) * 40 * u; }
+const pqMezcla = (a, b, t) => { const A = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16)), B = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16)); return A.map((x, i) => Math.round(x + (B[i] - x) * t)); };
+const pqRampa = v => v < .5 ? pqMezcla('#22C55E', '#FACC15', v * 2) : pqMezcla('#FACC15', '#EF4444', (v - .5) * 2);
+function escCalor(c, p, e, lt, k, b, u, tin, vert) { const Z = e.calor; pqTitulo(c, e, b, u, vert, 'Mapa de calor');
+ const bb = {x: b.x, y: b.y + (vert ? 30 : 10) * u, w: b.w, h: b.h - (vert ? 70 : 40) * u}, K = cancha(bb, vert, u); dibCancha(c, K, vert, u);
+ if (!Z || !Array.isArray(Z.g) || !Z.g.length) { c.font = F(600, 20 * u); c.fillStyle = '#AAB4C3'; c.textAlign = 'center'; c.fillText('Llega desde AD Tactical o desde Nuevo análisis.', K.x + K.w / 2, K.y + K.hh / 2); return; }
+ const g = Z.g, ny = g.length, nx = g[0].length, a = easeOut((lt - .25) / .9);
+ c.save(); for (let i = 0; i < ny; i++) for (let j = 0; j < nx; j++) { const v = g[i][j]; if (v < .14) continue; const [x1, y1] = K.P(j / nx, i / ny), [x2, y2] = K.P((j + 1) / nx, (i + 1) / ny), [r, gg, bl] = pqRampa(v);
+  c.fillStyle = `rgba(${r},${gg},${bl},${((.1 + .72 * v * v) * a).toFixed(3)})`; c.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1) + .6, Math.abs(y2 - y1) + .6); } c.restore();
+ /* dirección de ataque y leyenda */
+ const [ax1, ay1] = K.P(.38, 1.06), [ax2, ay2] = K.P(.62, 1.06); c.save(); c.strokeStyle = 'rgba(241,245,249,.7)'; c.fillStyle = 'rgba(241,245,249,.7)'; c.lineWidth = 2 * u;
+ if (vert) { const x = K.x + K.w + 14 * u; c.beginPath(); c.moveTo(x, K.y + K.hh * .62); c.lineTo(x, K.y + K.hh * .38); c.stroke(); c.beginPath(); c.moveTo(x, K.y + K.hh * .38 - 8 * u); c.lineTo(x - 6 * u, K.y + K.hh * .38 + 2 * u); c.lineTo(x + 6 * u, K.y + K.hh * .38 + 2 * u); c.fill(); }
+ c.restore();
+ const lw = Math.min(vert ? 220 * u : 150 * u, b.w * (vert ? .5 : .28)), lx = b.x + b.w - lw, ly = Math.min(b.y + b.h - 6 * u, K.y + K.hh + (vert ? 34 : 40) * u), gr = c.createLinearGradient(lx, 0, lx + lw, 0); gr.addColorStop(0, 'rgba(34,197,94,.35)'); gr.addColorStop(.5, 'rgba(250,204,21,.7)'); gr.addColorStop(1, 'rgba(239,68,68,.85)');
+ c.fillStyle = gr; rr(c, lx, ly - 10 * u, lw, 10 * u, 5 * u); c.fill(); c.font = F(600, 13 * u); c.fillStyle = '#AAB4C3'; c.textAlign = 'left'; c.fillText('menos', lx, ly + 10 * u); c.textAlign = 'right'; c.fillText('más', lx + lw, ly + 10 * u);
+ c.textAlign = 'left'; c.font = F(700, 15 * u); c.fillStyle = Z.col || p.colA; const sub = [Z.de, Z.que].filter(Boolean).join(' · ') + (vert ? '' : ' · ataca →'); c.font = F(700, (vert ? 20 : 15) * u); const mxw = lx - b.x - 16 * u; let st = sub; while (st.length > 8 && c.measureText(st).width > mxw) st = st.slice(0, -2); if (st !== sub) st = st.trim() + '…'; c.fillText(st, b.x, ly + 4 * u); }
+function escSerie(c, p, e, lt, k, b, u, tin, vert) { const Z = e.serie; let y0 = pqTitulo(c, e, b, u, vert, 'Evolución') + 30 * u;
+ if (!Z || !Z.S?.length) { c.font = F(600, 20 * u); c.fillStyle = '#AAB4C3'; c.fillText('Llega desde AD Tactical o desde Nuevo análisis.', b.x, y0 + 30 * u); return; }
+ const cols = [p.colA, p.colB, '#A78BFA'], S = Z.S.map((s, i) => Object.assign({}, s, {col: s.col || cols[i]}));
+ /* leyenda */
+ c.font = F(700, 16 * u); let lx = b.x; S.forEach(s => { c.fillStyle = s.col; rr(c, lx, y0 - 10 * u, 16 * u, 6 * u, 3 * u); c.fill(); c.fillStyle = '#E2E8F0'; c.textAlign = 'left'; c.fillText(s.n, lx + 22 * u, y0); lx += c.measureText(s.n).width + 48 * u; });
+ const all = S.flatMap(s => s.v), mn = Math.min(0, ...all), mx0 = Math.max(...all), paso = (() => { const r = (mx0 - mn) || 1, m = Math.pow(10, Math.floor(Math.log10(r / 4))), q = r / 4 / m; return (q <= 1 ? 1 : q <= 2 ? 2 : q <= 5 ? 5 : 10) * m; })(), mx = Math.ceil(mx0 / paso) * paso || paso;
+ const gx = b.x + 56 * u, gy = y0 + 24 * u, gw = b.w - 70 * u, gh = b.y + b.h - gy - 40 * u, X = i => gx + (Z.et.length === 1 ? gw / 2 : i / (Z.et.length - 1) * gw), Y = v => gy + gh - (v - mn) / ((mx - mn) || 1) * gh;
+ c.font = F(500, 13 * u); c.textAlign = 'right'; for (let v = mn; v <= mx + 1e-9; v += paso) { const yy = Y(v); c.strokeStyle = 'rgba(148,163,184,.18)'; c.lineWidth = 1; c.beginPath(); c.moveTo(gx, yy); c.lineTo(gx + gw, yy); c.stroke(); c.fillStyle = '#8B95A5'; c.fillText(fmtN(v, paso < 1 ? 1 : 0), gx - 8 * u, yy + 4 * u); }
+ if (Z.unidad) { c.textAlign = 'right'; c.font = F(600, 15 * u); c.fillText(Z.unidad, b.x + b.w, y0); }
+ const salto = Math.ceil(Z.et.length / (vert ? 5 : 9)); c.textAlign = 'center'; Z.et.forEach((t, i) => { if (i % salto && i !== Z.et.length - 1) return; c.fillStyle = '#8B95A5'; c.fillText(t, X(i), gy + gh + 22 * u); });
+ const f = clamp((k - .08) / .7, 0, 1) * (Z.et.length - 1);
+ S.forEach(s => { c.save(); c.strokeStyle = s.col; c.lineWidth = 4 * u; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i <= Math.floor(f); i++) { i ? c.lineTo(X(i), Y(s.v[i])) : c.moveTo(X(i), Y(s.v[i])); } const fi = Math.floor(f), fr = f - fi;
+  if (fi < s.v.length - 1 && fr > 0) c.lineTo(X(fi) + (X(fi + 1) - X(fi)) * fr, Y(s.v[fi] + (s.v[fi + 1] - s.v[fi]) * fr)); c.stroke();
+  for (let i = 0; i <= fi; i++) { c.fillStyle = '#0D1117'; c.beginPath(); c.arc(X(i), Y(s.v[i]), 5 * u, 0, 7); c.fill(); c.strokeStyle = s.col; c.lineWidth = 2.5 * u; c.stroke(); }
+  if (f >= s.v.length - 1) { const v = s.v[s.v.length - 1]; c.font = FT(800, 22 * u); c.fillStyle = '#F8FAFC'; c.textAlign = 'right'; c.fillText(fmtN(v, v % 1 ? 1 : 0), X(s.v.length - 1) - 8 * u, Y(v) - 12 * u); } c.restore(); }); }
+function escFicha(c, p, e, lt, k, b, u, tin, vert) { const Z = e.ficha, acc = ST.marca.color || '#22C55E'; let y = b.y + 30 * u;
+ if (!Z) { pqTitulo(c, e, b, u, vert, 'Ficha'); return; }
+ /* avatar propio (iniciales), nunca foto */
+ const R = (vert ? 60 : 40) * u, ini = Z.nombre.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase(); c.fillStyle = '#161B22'; c.beginPath(); c.arc(b.x + R, y + R, R, 0, 7); c.fill(); c.strokeStyle = acc; c.lineWidth = 3 * u; c.stroke();
+ c.fillStyle = '#F8FAFC'; c.font = FT(800, R * .8); c.textAlign = 'center'; c.fillText(ini, b.x + R, y + R * 1.3);
+ c.textAlign = 'left'; c.font = FT(800, (vert ? 48 : 34) * u); c.fillText(Z.nombre, b.x + R * 2 + 18 * u, y + R * .9); if (Z.sub) { c.font = F(600, (vert ? 22 : 17) * u); c.fillStyle = '#8B95A5'; c.fillText(Z.sub.length > 56 ? Z.sub.slice(0, 55) + '…' : Z.sub, b.x + R * 2 + 18 * u, y + R * 1.55); }
+ y += R * 2 + 30 * u; const M = Z.M.slice(0, vert ? 8 : 6), rowH = Math.min((vert ? 112 : 70) * u, (b.y + b.h - y) / M.length), fl = (vert ? 26 : 18) * u, fv = (vert ? 38 : 26) * u;
+ M.forEach((m, i) => { const a = easeOut((lt - .3 - i * .15) / .8), ry = y + i * rowH; c.font = F(600, fl); c.fillStyle = '#AAB4C3'; c.textAlign = 'left'; c.fillText(m.n, b.x, ry + fl * 1.2);
+  c.font = FT(800, fv); c.fillStyle = '#F8FAFC'; c.textAlign = 'right'; c.fillText(fmtN(m.v * a, m.d) + (m.u ? ' ' + m.u : ''), b.x + b.w, ry + fl * 1.3);
+  if (m.max > 0) { const bw = b.w * clamp(m.v / m.max, 0, 1) * a; c.fillStyle = 'rgba(255,255,255,.07)'; rr(c, b.x, ry + fl * 1.9, b.w, 10 * u, 5 * u); c.fill(); c.fillStyle = acc; rr(c, b.x, ry + fl * 1.9, Math.max(10 * u, bw), 10 * u, 5 * u); c.fill(); } }); }
+
+/* ---------- Creator también arma paquetes desde Nuevo análisis (Mundial 2018, eventos reales) ---------- */
+function paquetesWC(M, A) { const E = M.ev, N = M.eq.map(x => x.n), F = 'Wyscout, dataset abierto (Pappalardo et al., 2019)', L = 'CC BY 4.0', base = {v: 1, fuente: {nombre: F, licencia: L}, desde: 'analisis'}, tit = A.titulo;
+ const tiro = e => e[5] === 10 || (e[5] === 3 && (e[6] === 33 || e[6] === 35)), mn = e => Math.floor(e[4] / 60) + (e[3] === 2 ? 45 : e[3] >= 3 ? 90 : 0) + 1, out = [];
+ out.push(Object.assign({}, base, {tipo: 'partido', titulo: tit, origen: 'medido', datos: {equipos: [{nombre: A.L}, {nombre: A.V}], marcador: [A.gl, A.gv], competicion: 'Mundial 2018', fecha: M.fecha, metricas: A.stats.filter(s => s[3] === 'medido').map(s => ({nombre: s[0], a: s[1], b: s[2], decimales: s[4]}))}}));
+ [0, 1].forEach(t => { const pts = E.filter(e => e[1] === t && e[7] != null && e[8] != null && e[5] !== 9).map(e => [e[7] / 100, e[8] / 100]); if (pts.length > 30) out.push(Object.assign({}, base, {tipo: 'mapa_calor', titulo: `Dónde jugó ${N[t]}`, origen: 'medido', datos: {puntos: pts, de: N[t], que: `${pts.length} acciones con pelota`}})); });
+ const et = ['15\'', '30\'', '45\'', '60\'', '75\'', '90\''], acum = t => { let s = 0; return et.map((_, i) => s += E.filter(e => e[1] === t && tiro(e) && e[3] <= 2 && Math.min(5, Math.floor((mn(e) - 1) / 15)) === i).length); };
+ out.push(Object.assign({}, base, {tipo: 'evolucion', titulo: 'Remates acumulados', origen: 'medido', datos: {etiquetas: et, unidad: 'remates', series: [{nombre: N[0], valores: acum(0)}, {nombre: N[1], valores: acum(1)}]}}));
+ const cuenta = {}; E.forEach(e => { if (e[2] == null) return; const c = cuenta[e[2]] ||= {r: 0, a: 0, g: 0, p: 0, pk: 0, t: e[1]}; if (tiro(e)) { c.r++; if ((e[11] || []).includes(1801) || (e[11] || []).includes(101)) c.a++; if ((e[11] || []).includes(101)) c.g++; } if (e[5] === 8) { c.p++; if ((e[11] || []).includes(1801)) c.pk++; } });
+ const top = Object.entries(cuenta).sort((a, b) => (b[1].g * 10 + b[1].r) - (a[1].g * 10 + a[1].r))[0];
+ if (top && M.jug[+top[0]]) { const j = M.jug[+top[0]], c = top[1]; out.push(Object.assign({}, base, {tipo: 'jugador', titulo: j[1], origen: 'medido', datos: {nombre: j[1], equipo: N[c.t], contexto: tit, metricas: [{nombre: 'Goles', valor: c.g}, {nombre: 'Remates', valor: c.r}, {nombre: 'Remates al arco', valor: c.a}, {nombre: 'Pases', valor: c.p}, {nombre: 'Pases precisos', valor: c.p ? Math.round(c.pk / c.p * 100) : 0, unidad: '%', max: 100}]}})); }
+ out.push(Object.assign({}, base, {tipo: 'formacion', titulo: 'El dibujo base', origen: 'ilustrativo', fuente: {nombre: ''}, datos: {fa: '4-3-3', fb: '4-4-2'}}));
+ return out; }
+function paquetesEj(A) { const base = {v: 1, fuente: {nombre: 'Ejemplo ficticio · no es un partido real'}, origen: 'ilustrativo', desde: 'analisis'};
+ return [Object.assign({}, base, {tipo: 'partido', titulo: A.titulo, datos: {equipos: [{nombre: A.L}, {nombre: A.V}], marcador: [A.gl, A.gv], competicion: 'Ejemplo', metricas: A.stats.map(s => ({nombre: s[0], a: s[1], b: s[2], decimales: s[4]}))}}),
+  Object.assign({}, base, {tipo: 'evolucion', titulo: 'Remates acumulados (ejemplo)', datos: {etiquetas: ['15\'', '30\'', '45\'', '60\'', '75\'', '90\''], unidad: 'remates', series: [{nombre: A.L, valores: [2, 5, 8, 11, 14, 17]}, {nombre: A.V, valores: [1, 2, 4, 5, 7, 9]}]}}),
+  Object.assign({}, base, {tipo: 'simulacion', titulo: 'Qué pasaría con un 3-5-2', datos: {kf: [{a: mueve(FORM['3-5-2'], .04), b: espejo(mueve(FORM['4-4-2'], -.04)), ball: [.5, .5]}, {a: mueve(FORM['3-5-2'], .16), b: espejo(mueve(FORM['4-4-2'], -.12)), ball: [.66, .42]}], fa: '3-5-2', fb: '4-4-2'}})]; }
+if (typeof anMundial === 'function') { const _anM = anMundial; anMundial = M => { const A = _anM(M); try { A.paquetes = paquetesWC(M, A); } catch (e) { A.paquetes = []; } return A; }; }
+if (typeof anEjemplo === 'function') { const _anE = anEjemplo; anEjemplo = () => { const A = _anE(); try { A.paquetes = paquetesEj(A); } catch (e) { A.paquetes = []; } return A; }; }
+UI.pqFmt = UI.pqFmt || '16:9';
+function pqBloque(A) { if (!A || !A.paquetes?.length) return ''; const FM = [['16:9', 'Horizontal 16:9', 'YouTube, TV, presentaciones'], ['9:16', 'Vertical 9:16', 'Shorts, Reels, TikTok'], ['1:1', 'Cuadrado 1:1', 'Instagram, X, LinkedIn']];
+ return `<section class="cs-box pq-b"><span class="cs-k">Pasar a video un solo dato</span><p class="cs-nota">Elegí qué querés mostrar y el formato. Creator arma un proyecto corto, editable, con el origen del dato a la vista. No usa imágenes ni video de terceros.</p>
+ <div class="an-src" role="group" aria-label="Formato">${FM.map(([k, t, d]) => `<button type="button" data-cs="pqfmt" data-k="${k}" aria-pressed="${UI.pqFmt === k}" title="${h(d)}">${t}</button>`).join('')}</div>
+ <div class="pq-g">${A.paquetes.map((q, i) => `<button type="button" class="pq-i" data-cs="pqir" data-i="${i}"><b>${h(PAQ_T[q.tipo][0])}</b><span>${h(q.titulo)}</span><em>${h(PAQ_T[q.tipo][1])}</em></button>`).join('')}</div></section>`; }
+if (typeof vAnalisis === 'function') { const _vA = vAnalisis; vAnalisis = () => { const html = _vA(), A = UI.an.A; if (!A || !A.paquetes?.length) return html; const blk = pqBloque(A), i = html.lastIndexOf('<section class="cs-box"><span class="cs-k">4');
+  return i > 0 ? html.slice(0, i) + blk + html.slice(i) : html.replace(/<\/div>\s*$/, blk + '</div>'); }; }
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-cs]'); if (!b || !b.closest('.cs')) return; const a = b.dataset.cs;
+ if (a === 'pqfmt') { UI.pqFmt = b.dataset.k; render(); return; }
+ if (a === 'pqir') { const q = UI.an.A?.paquetes?.[+b.dataset.i]; if (!q) return; const r = window.ADX.creatorPaquete(Object.assign({}, q, {formato: UI.pqFmt})); if (!r.ok) aviso(r.error); } });
+(function () { const s = document.createElement('style'); s.textContent = `.cs .pq-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:10px}
+.cs .pq-i{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:12px;border-radius:10px;border:1px solid var(--cs-line,#2A313C);background:var(--cs-card,#161B22);color:inherit;cursor:pointer;min-height:44px;max-width:100%;box-sizing:border-box;font:inherit}
+.cs .pq-i:hover,.cs .pq-i:focus-visible{border-color:#22C55E}.cs .pq-i b{font-size:.95rem}.cs .pq-i span{font-size:.85rem;overflow-wrap:anywhere}.cs .pq-i em{font-style:normal;font-size:.78rem;opacity:.7}
+@media (max-width:420px){.cs .pq-g{grid-template-columns:1fr}}`; document.head.appendChild(s); })();
 
 /* ---------- enrutador del módulo ---------- */
 const VISTAS = {'': vInicio, nuevo: vNuevo, proyectos: vProyectos, editor: vEditor, partidos: vPartidos, plantillas: vPlantillas, marca: vMarca, exportaciones: vExportaciones, glosario: vGlosario, estado: vEstado, analizar: vAnalizar, etapas: vEtapas, guia: vGuia, cuenta: vCuenta, admin: vAdminC, analisis: vAnalisis};
