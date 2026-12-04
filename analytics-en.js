@@ -101,7 +101,7 @@
     'Hoy': 'Today', 'Hoy AnalyticData es un prototipo gratuito.': 'Today AnalyticData is a free prototype.', 'Hándicap, marcador exacto, primer gol': 'Handicap, correct score, first goal',
     'Importe fijo por partido (u.)': 'Fixed stake per match (u.)', 'Importe virtual por partido (u.)': 'Virtual stake per match (u.)',
     'Jornada con menos goles': 'Lowest-scoring matchday', 'Jornada con más goles': 'Highest-scoring matchday', 'Juegos Olímpicos': 'Olympic Games',
-    'La cobertura por liga (partidos, descanso, modelo) está en': 'Coverage by league (matches, half-time, model) is in', 'Laboratorio de modelos': 'Model lab',
+    'La cobertura por liga (partidos, descanso, modelo) está en': 'Coverage by league (matches, half-time, model) is in', 'Laboratorio de modelos': 'Model lab', 'Rendimiento del modelo': 'Model performance',
     'Licencia o términos': 'Licence or terms', 'Liga': 'League',
     'Liga Argentina, MLS, Liga MX, Europa League, Conference League: no están en el plan gratuito de football-data.org.': 'Argentine league, MLS, Liga MX, Europa League, Conference League: not in the football-data.org free plan.',
     'Local o empate': 'Home or draw',

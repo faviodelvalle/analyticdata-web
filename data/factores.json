@@ -1,0 +1,174 @@
+{
+ "generado": "2026-12-04 17:26 UTC",
+ "corte": "2025-07-01",
+ "n_entrenamiento": 2498,
+ "n_validacion": 4228,
+ "base": {
+  "modelo": "Modelo v2 (Dixon-Coles + Elo + momento, calibrado)",
+  "brier": 0.59551
+ },
+ "factores": [
+  {
+   "k": "descanso",
+   "factor": "Días de descanso (Champions incluida)",
+   "brier": 0.59614,
+   "dif": 0.00063,
+   "ic95": [
+    -0.0002,
+    0.00144
+   ],
+   "veredicto": "sin efecto comprobado",
+   "cobertura": 0.73,
+   "coef": [
+    -0.479,
+    -0.138
+   ]
+  },
+  {
+   "k": "congestion",
+   "factor": "Partidos en los últimos 14 días",
+   "brier": 0.59636,
+   "dif": 0.00085,
+   "ic95": [
+    -1e-05,
+    0.00177
+   ],
+   "veredicto": "sin efecto comprobado",
+   "cobertura": 0.289,
+   "coef": [
+    0.367,
+    -0.124
+   ]
+  },
+  {
+   "k": "tabla_ppg",
+   "factor": "Puntos por partido en la tabla actual",
+   "brier": 0.59654,
+   "dif": 0.00103,
+   "ic95": [
+    7e-05,
+    0.00196
+   ],
+   "veredicto": "empeora",
+   "cobertura": 0.879,
+   "coef": [
+    0.28,
+    -0.098
+   ]
+  },
+  {
+   "k": "presion_desc",
+   "factor": "Pelea por no descender (mitad de temporada en adelante)",
+   "brier": 0.59546,
+   "dif": -5e-05,
+   "ic95": [
+    -0.00017,
+    6e-05
+   ],
+   "veredicto": "sin efecto comprobado",
+   "cobertura": 0.18,
+   "coef": [
+    0.019,
+    -0.145
+   ]
+  },
+  {
+   "k": "pelea_arriba",
+   "factor": "Pelea por el título (a 3 puntos o menos del líder)",
+   "brier": 0.59558,
+   "dif": 7e-05,
+   "ic95": [
+    -0.00024,
+    0.00039
+   ],
+   "veredicto": "sin efecto comprobado",
+   "cobertura": 0.049,
+   "coef": [
+    0.088,
+    -0.151
+   ]
+  },
+  {
+   "k": "sin_objetivo",
+   "factor": "Sin objetivo en juego (mitad de tabla, final de temporada)",
+   "brier": 0.59616,
+   "dif": 0.00065,
+   "ic95": [
+    8e-05,
+    0.00121
+   ],
+   "veredicto": "empeora",
+   "cobertura": 0.099,
+   "coef": [
+    0.106,
+    -0.148
+   ]
+  },
+  {
+   "k": "h2h",
+   "factor": "Enfrentamientos directos (últimos 6)",
+   "brier": 0.59593,
+   "dif": 0.00042,
+   "ic95": [
+    -0.00016,
+    0.00101
+   ],
+   "veredicto": "sin efecto comprobado",
+   "cobertura": 0.453,
+   "coef": [
+    0.092,
+    -0.145
+   ]
+  },
+  {
+   "k": "localia_propia",
+   "factor": "Localía propia de cada equipo (730 días)",
+   "brier": 0.59552,
+   "dif": 1e-05,
+   "ic95": [
+    -0.0005,
+    0.00051
+   ],
+   "veredicto": "sin efecto comprobado",
+   "cobertura": 0.999,
+   "coef": [
+    0.164,
+    -0.179
+   ]
+  },
+  {
+   "k": "racha_larga",
+   "factor": "Rendimiento en los últimos 20 y 50 partidos",
+   "brier": 0.59603,
+   "dif": 0.00052,
+   "ic95": [
+    -0.00027,
+    0.00131
+   ],
+   "veredicto": "sin efecto comprobado",
+   "cobertura": 0.999,
+   "coef": [
+    -0.174,
+    0.392,
+    -0.108
+   ]
+  }
+ ],
+ "todos_juntos": {
+  "brier": 0.59899,
+  "dif": 0.00348,
+  "ic95": [
+   0.00176,
+   0.00541
+  ]
+ },
+ "metodo": "Cada factor se suma solo al modelo v2, que se reentrena con los partidos anteriores al corte y se mide en los posteriores. Dif = Brier con el factor menos Brier sin él (negativo = mejora). IC 95 % con 1.000 remuestreos de los partidos de validación. \"Mejora\" solo si todo el intervalo queda por debajo de 0.",
+ "no_probados": {
+  "transferencias": "Sin fuente gratuita con licencia que permita uso (Transfermarkt prohíbe la extracción automática). Pendiente de aprobación de una fuente.",
+  "lesiones_y_sanciones": "Sin fuente gratuita con licencia. API-Football (plan gratis, con mail pendiente) o una fuente paga, a aprobar.",
+  "sentimiento": "Requiere IA paga o fuentes con permiso. Pendiente de aprobación.",
+  "arbitraje": "football-data.org gratis no trae árbitros. Pendiente.",
+  "viajes_y_clima": "Faltan coordenadas de estadios (posible con Wikidata, CC0) y clima histórico (Open-Meteo, gratis con atribución). Próximo paso.",
+  "entrenador": "Cambios de DT: posible con Wikidata (CC0). Próximo paso."
+ }
+}
