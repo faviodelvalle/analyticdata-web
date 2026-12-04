@@ -73,22 +73,22 @@
   function resultado(p) {
     const m = p.m;
     if (!m || m.p1 == null) return '';
-    const comb = [m.p1, m.px, m.p2], v2 = Array.isArray(m.e) && m.e.length === 3 ? m.e : null;
+    const comb = [m.p1, m.px, m.p2], alt = Array.isArray(m.pois) && m.pois.length === 3 ? m.pois : null, v2 = alt;
+    const nomV = m.mod === 'v2' ? Lg('v2 (vigente)', 'v2 (current)') : m.mod === 'comb' ? Lg('Combinado (vigente)', 'Combined (current)') : Lg('Poisson (vigente)', 'Poisson (current)');
     const k = comb.indexOf(Math.max(...comb)), etiq = [`${nom(p.l)}`, Lg('Empate', 'Draw'), `${nom(p.v)}`];
     const barras = (P) => `<div class="cp-3">${P.map((v, i) => `<div class="cp-c ${['l', 'x', 'v'][i]}${i === k ? ' max' : ''}"><b>${pct(v)}</b><span class="tr"><i style="width:${(100 * v).toFixed(1)}%"></i></span><small>${['1', 'X', '2'][i]} · ${etiq[i]}</small></div>`).join('')}</div>`;
-    const fila = (n, P, nota) => `<tr><th scope="row" style="text-align:left">${n}${nota ? `<small class="sub" style="display:block;margin:0">${nota}</small>` : ''}</th>${P.map((v) => `<td>${pct(v)}</td>`).join('')}</tr>`;
-    const dif = v2 ? Math.max(...v2.map((v, i) => Math.abs(v - comb[i]))) : null;
-    return `<section class="pan cp-res"><h3>${Lg('Resultado', 'Result')} <small>(${Lg('modelo AD', 'AD model')})</small></h3>
+    const fila = (n, P) => `<tr><th scope="row" style="text-align:left">${n}</th>${P.map((v) => `<td>${pct(v)}</td>`).join('')}</tr>`;
+    const dif = alt ? Math.max(...alt.map((v, i) => Math.abs(v - comb[i]))) : null;
+    return `<section class="pan cp-res"><h3>${Lg('Resultado', 'Result')} <small>(${Lg('modelo AD', 'AD model')} · ${nomV})</small></h3>
       ${barras(comb)}
-      ${v2 ? `<h4 style="margin:12px 0 4px">${Lg('Comparación de 2 modelos', 'Two models compared')}</h4>
+      ${alt ? `<h4 style="margin:12px 0 4px">${Lg('Comparación de 2 modelos', 'Two models compared')}</h4>
       <div class="scroll"><table class="t mini cp-cmp"><thead><tr><th style="text-align:left">${Lg('Modelo', 'Model')}</th><th>1</th><th>X</th><th>2</th></tr></thead><tbody>
-        ${fila(Lg('Combinado (principal)', 'Combined (main)'), comb)}
-        ${fila(Lg('v2 (en prueba)', 'v2 (testing)'), v2)}
+        ${fila(nomV, comb)}
+        ${fila(Lg('Poisson simple (anterior)', 'Simple Poisson (previous)'), alt)}
       </tbody></table></div>
-      <p class="nota">${Lg('Combinado = 40 % Poisson + 60 % Elo. v2 = Dixon-Coles + Elo + momento, calibrado. ', 'Combined = 40% Poisson + 60% Elo. v2 = Dixon-Coles + Elo + momentum, calibrated. ')}${dif < 0.03 ? Lg('Los dos modelos coinciden (menos de 3 puntos de diferencia).', 'Both models agree (under 3 points apart).') : Lg(`Los modelos difieren hasta ${nf(100 * dif, 0)} puntos.`, `The models differ by up to ${nf(100 * dif, 0)} points.`)}
-        ${Lg('En 4.228 partidos de validación, el v2 tuvo un Brier de 0,5955 y el combinado de 0,601 (menos es mejor).', 'On 4,228 validation matches, v2 scored a Brier of 0.5955 and the combined model 0.601 (lower is better).')}
-        <a href="#motor">${Lg('Ver el rendimiento del modelo', 'See model performance')} →</a></p>` : ''}
-      <p class="nota" id="cp-sim-${p.id}"></p></section>`;
+      <p class="nota">${Lg('v2 = Dixon-Coles + Elo + momento, calibrado. Poisson simple = goles esperados de cada equipo con sus partidos anteriores. ', 'v2 = Dixon-Coles + Elo + momentum, calibrated. Simple Poisson = each team\'s expected goals from earlier matches. ')}${dif < 0.03 ? Lg('Los dos modelos coinciden (menos de 3 puntos de diferencia).', 'Both models agree (under 3 points apart).') : Lg(`Los modelos difieren hasta ${nf(100 * dif, 0)} puntos.`, `The models differ by up to ${nf(100 * dif, 0)} points.`)}
+        ${Lg('Compará cómo le fue a cada uno con partidos ya jugados en el', 'Compare how each did on played matches in the')} <a href="#simulador">${Lg('laboratorio del Simulador', 'Simulator lab')}</a>.</p>` : ''}
+      <p class="nota" id="cp-sim-${p.id}"></p><div class="fila-btn"><a class="btn" href="#simulador-${p.id}">${ic('target', 16)} ${Lg('Enviar al Simulador', 'Send to the Simulator')}</a></div></section>`;
   }
 
   /* simulacro: si la predicción quedó congelada antes del partido, se muestra con su hora */

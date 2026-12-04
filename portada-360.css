@@ -1,0 +1,111 @@
+/* INTELIGENCIA FUTBOLÍSTICA 360° · portada (2026-12-04, referencia de FAVIO).
+   Solo datos reales: próximo partido con el modelo y la final del Mundial 2018 (eventos Wyscout).
+   Mobile first: celular 1 columna, tablet 2, computadora 3. Usa la escala --t* de densidad.css. */
+.q360{display:flex;flex-direction:column;gap:16px;min-width:0}
+.q-head{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:end}
+.q-eco{display:inline-block;font:600 var(--t1,11px)/1.3 var(--dv-mono,'JetBrains Mono',monospace);letter-spacing:.08em;text-transform:uppercase;color:#00E5FF}
+.q-head h2{margin:4px 0 6px;font:800 clamp(22px,3.4vw,36px)/1.12 var(--f-tit,Manrope,Inter,sans-serif);letter-spacing:-.02em;color:#F8FAFC;text-wrap:balance}
+.q-head p{margin:0;max-width:62ch;color:#B6C3DE;font-size:var(--t3,13px);line-height:1.55}
+.q-caps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.q-caps li{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 10px;border:1px solid #1C2944;border-radius:10px;background:#0D1526;color:#EEF3FF;font-size:var(--t2,12px);line-height:1.3}
+.q-caps .q-ic{flex:none;color:#00E5FF}
+.q-ic{display:inline-block;vertical-align:middle}
+
+.q-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.q-final{display:contents}
+.q-final.q-cargando{display:flex;align-items:center;justify-content:center;min-height:140px;border:1px dashed #22304D;border-radius:14px}
+
+.q-card{--c:#00E5FF;position:relative;display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px;border:1px solid #1C2944;border-radius:14px;background:linear-gradient(180deg,#0F1A2F,#0B1222)}
+.q-card::before{content:"";position:absolute;left:14px;right:14px;top:-1px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--c),transparent)}
+.q-ch{display:flex;flex-direction:column;gap:2px}
+.q-kick{font:600 var(--t1,11px)/1.3 var(--dv-mono,'JetBrains Mono',monospace);letter-spacing:.06em;text-transform:uppercase;color:var(--c)}
+.q-ch h3{margin:0;font:700 var(--t5,16px)/1.25 var(--f-tit,Manrope,Inter,sans-serif);color:#F8FAFC}
+.q-nota,.q-vacio{margin:0;color:#8796B5;font-size:var(--t2,12px);line-height:1.45}
+.q-pie{margin-top:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding-top:10px;border-top:1px solid #1C2944;color:#8796B5;font-size:var(--t2,12px);line-height:1.4}
+.q-pie a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;color:#00E5FF;font-weight:600;text-decoration:none}
+.q-pie a:hover,.q-pie a:focus-visible{text-decoration:underline}
+
+/* próximo partido */
+.q-duelo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:6px;text-align:center}
+.q-duelo>div{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.q-duelo b{font:700 var(--t4,14px)/1.2 var(--f-tit,Manrope,Inter,sans-serif);color:#F8FAFC;overflow-wrap:anywhere}
+.q-cr{width:40px;height:40px;object-fit:contain}
+.q-mid small{color:#8796B5;font-size:var(--t1,11px);line-height:1.3}
+.q-mid span{color:#EEF3FF;font-size:var(--t2,12px);font-variant-numeric:tabular-nums}
+.q-1x2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.q-p{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:8px 4px;border:1px solid #1C2944;border-radius:10px;background:#0D1526;text-align:center}
+.q-p b{font:800 var(--t5,16px)/1.2 var(--f-tit,Manrope,Inter,sans-serif);color:#EEF3FF;font-variant-numeric:tabular-nums}
+.q-p span{font-size:var(--t1,11px);line-height:1.25;color:#B6C3DE;overflow-wrap:anywhere}
+.q-p.on{border-color:#00E5FF;background:#00E5FF14}
+.q-p.on b{color:#00E5FF}
+.q-barras,.q-datos,.q-ctx-l{list-style:none;margin:0;padding:0}
+.q-barras{display:flex;flex-direction:column;gap:8px}
+.q-barras li{display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:"t v" "b b";gap:3px 8px;align-items:center}
+.q-barras span{grid-area:t;color:#B6C3DE;font-size:var(--t2,12px)}
+.q-barras b{grid-area:v;text-align:right;color:#EEF3FF;font-size:var(--t3,13px);font-variant-numeric:tabular-nums}
+.q-barras i{grid-area:b;position:relative;height:6px;border-radius:3px;background:#1C2944;overflow:hidden}
+.q-barras i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);border-radius:3px;background:linear-gradient(90deg,#0891B2,#00E5FF)}
+
+/* gráficos */
+.q-pitch,.q-chart{display:block;width:100%;height:auto}
+.q-pitch{border-radius:8px}
+.q-ley{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:var(--t2,12px);color:#EEF3FF}
+.q-ley span{display:inline-flex;align-items:center;gap:6px}
+.q-ley span::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+
+/* jugador */
+.q-jcab{display:flex;align-items:center;gap:10px;min-width:0}
+.q-jcab>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.q-jcab b{color:#F8FAFC;font-size:var(--t4,14px);line-height:1.25}
+.q-jcab small{color:#8796B5;font-size:var(--t2,12px);line-height:1.35}
+.q-av{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#2EE6A61F;border:1px solid #2EE6A6;color:#2EE6A6;font:800 var(--t3,13px) var(--f-tit,Manrope,Inter,sans-serif)}
+.q-jbody{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:center}
+.q-radar{display:block;width:100%;max-width:240px;height:auto;margin:0 auto}
+.q-datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+.q-datos li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #1C2944;font-size:var(--t2,12px);color:#B6C3DE}
+.q-datos li b{color:#EEF3FF;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* contexto del partido */
+.q-marc{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;text-align:center}
+.q-marc span{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:700 var(--t4,14px)/1.2 var(--f-tit,Manrope,Inter,sans-serif);color:#F8FAFC;min-width:0;overflow-wrap:anywhere}
+.q-marc span::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.q-marc b{font:800 22px/1 var(--f-tit,Manrope,Inter,sans-serif);color:#F8FAFC;font-variant-numeric:tabular-nums}
+.q-ctx-l{display:flex;flex-direction:column;gap:8px}
+.q-ctx-l li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"a t b" "i i i";gap:3px 8px;align-items:center;font-size:var(--t2,12px)}
+.q-ctx-l li>b:first-child{grid-area:a;color:#EEF3FF;font-variant-numeric:tabular-nums}
+.q-ctx-l li>span{grid-area:t;text-align:center;color:#B6C3DE}
+.q-ctx-l li>b:last-of-type{grid-area:b;color:#EEF3FF;font-variant-numeric:tabular-nums}
+.q-ctx-l li>i{grid-area:i;height:6px;border-radius:3px;background:#F87171;overflow:hidden;position:relative}
+.q-ctx-l li>i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w,50%);background:#38BDF8}
+
+/* tablet: 2 columnas */
+@media(min-width:700px){
+ .q-caps{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .q-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .q-final.q-cargando{grid-column:1/-1}
+ .q-card{padding:16px}
+ .q-cr{width:48px;height:48px}
+}
+/* computadora: panel ampliado de 3 columnas */
+@media(min-width:1100px){
+ .q-head{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px}
+ .q-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .q-final.q-cargando{grid-column:2/-1}
+ .q-jbody{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+ .q-datos{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:359px){.q-caps{grid-template-columns:minmax(0,1fr)}.q-datos{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.q-barras i::after,.q-ctx-l li>i::after{transition:width .6s ease}}
+.q-ic{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.q-pie a .q-ic{flex:none}
+@media(max-width:699px){.q-radar{max-width:200px}}
+/* franja AD DataBank */
+.q-db{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center;padding:12px 14px;border:1px solid #1E3A4F;border-radius:14px;background:linear-gradient(90deg,#00E5FF12,#0D1526 60%)}
+.q-db>.q-ic{color:#00E5FF}
+.q-db>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.q-db b{font:700 var(--t4,14px)/1.25 var(--f-tit,Manrope,Inter,sans-serif);color:#F8FAFC}
+.q-db span{color:#B6C3DE;font-size:var(--t2,12px);line-height:1.45}
+.q-db a{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:6px;min-height:44px;color:#00E5FF;font-weight:600;font-size:var(--t3,13px);text-decoration:none}
+.q-db a:hover,.q-db a:focus-visible{text-decoration:underline}
+@media(min-width:700px){.q-db{grid-template-columns:auto minmax(0,1fr) auto}.q-db a{grid-column:auto}}
+@media(max-width:600px){.q-marc b{font-size:18px}}
