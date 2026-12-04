@@ -43,7 +43,7 @@
       const E = d && d.equipos;
       if (E) for (const id of Object.keys(E)) { const e = E[id]; if (!e) continue; if (e.e && !e.escudo) e.escudo = e.e; e.e = insigniaEquipo(id, e); }
       const C = d && d.competiciones;
-      if (Array.isArray(C)) for (const c of C) { if (!c) continue; if (c.e && !c.escudo) c.escudo = c.e; if (c.escudo || c.e) c.e = insigniaLiga(c); }
+      if (Array.isArray(C)) for (const c of C) { if (!c) continue; if (c.e && !c.escudo) c.escudo = c.e; c.e = insigniaLiga(c); } /* siempre: aunque el catálogo venga sin imagen (e: null) */
     } catch (e) { /* si algo falla, quedan los datos como vinieron */ }
     return d;
   }

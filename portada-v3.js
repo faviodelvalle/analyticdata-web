@@ -51,14 +51,29 @@
    </figure>
   </section>`;
 
-  /* cifras reales: salen de lo que la web tiene cargado; si un dato no está, no se muestra */
+  /* cifras reales y exactas (pedido de FAVIO): se cuentan sobre los datos cargados con ADX.cifrasBase() (datos-hoy.js),
+     cada una con su período, su fecha y su fuente. Si un dato no está, se muestra "…" y nunca un número fijo. */
+  const fecha = iso => { try { return iso ? new Date(iso.length === 10 ? iso + 'T12:00:00Z' : iso).toLocaleDateString({en: 'en-GB', de: 'de-DE'}[LG()] || 'es-AR', {day: '2-digit', month: '2-digit', year: 'numeric'}) : ''; } catch (e) { return ''; } };
+  const anio = iso => (iso ? String(iso).slice(0, 4) : '');
   const cifras = () => {
+    let k = null;
+    try { k = A.cifrasBase ? A.cifrasBase() : null; } catch (e) { k = null; }
+    if (k && !k.selecciones && A.cargarSel) { try { A.cargarSel(); } catch (e) { } }
     const it = [];
-    if (S && Array.isArray(S.P) && S.P.length) it.push([nf(S.P.length), L('partidos de clubes', 'club matches', 'Vereinsspiele'), L(`${(S.C || []).length || 10} ligas y copas · 2024–2026 · football-data.org`, `${(S.C || []).length || 10} leagues and cups · 2024–2026 · football-data.org`, `${(S.C || []).length || 10} Ligen und Pokale · 2024–2026 · football-data.org`)]);
-    it.push(['+' + nf(50000), L('partidos de selecciones', 'national team matches', 'Länderspiele'), L('Historial internacional · base abierta CC0', 'International record · open CC0 dataset', 'Internationale Historie · offener CC0-Datensatz')]);
+    const c = k && k.clubes, sl = k && k.selecciones;
+    if (c && c.total) {
+      const t = c.temporadas || [], per = t.length ? (t.length > 1 ? `${t[0]}–${t.at(-1)}` : String(t[0])) : '';
+      it.push([nf(c.total), L('partidos de clubes', 'club matches', 'Vereinsspiele'),
+        L(`${c.competiciones} ligas y copas · temporadas ${per} · datos al ${fecha(c.datosAl)} · football-data.org`, `${c.competiciones} leagues and cups · seasons ${per} · data as of ${fecha(c.datosAl)} · football-data.org`, `${c.competiciones} Ligen und Pokale · Saisons ${per} · Datenstand ${fecha(c.datosAl)} · football-data.org`)]);
+    } else if (S && Array.isArray(S.P) && S.P.length) {
+      it.push([nf(S.P.length), L('partidos de clubes', 'club matches', 'Vereinsspiele'), 'football-data.org']);
+    }
+    it.push([sl ? nf(sl.enLaWeb) : '…', L('partidos de selecciones', 'national team matches', 'Länderspiele'),
+      sl ? L(`Del ${anio(sl.desde)} al ${fecha(sl.ultimo)} · todas las selecciones · base abierta CC0`, `${anio(sl.desde)} to ${fecha(sl.ultimo)} · all national teams · open CC0 dataset`, `${anio(sl.desde)} bis ${fecha(sl.ultimo)} · alle Nationalteams · offener CC0-Datensatz`)
+        : L('Cargando el período…', 'Loading the period…', 'Zeitraum wird geladen…')]);
     it.push(['64', L('partidos del Mundial 2018 con jugadas', 'World Cup 2018 matches with plays', 'WM-Spiele 2018 mit Spielzügen'), L('Eventos con coordenadas · Wyscout abierto, CC BY 4.0', 'Events with coordinates · open Wyscout, CC BY 4.0', 'Ereignisse mit Koordinaten · offenes Wyscout, CC BY 4.0')]);
     it.push(['3 · 1', L('productos · cuenta', 'products · account', 'Produkte · Konto'), L('Analytics, Tactical y Creator Studio', 'Analytics, Tactical and Creator Studio', 'Analytics, Tactical und Creator Studio')]);
-    return `<section class="p3-cif" aria-label="${L('La plataforma hoy', 'The platform today', 'Die Plattform heute')}"><h2 class="p3-vh">${L('La plataforma hoy', 'The platform today', 'Die Plattform heute')}</h2>${it.map(([n, t, f]) => `<div><b>${n}</b><span>${t}</span><small>${f}</small></div>`).join('')}</section>`;
+    return `<section class="p3-cif" aria-label="${L('La plataforma hoy', 'The platform today', 'Die Plattform heute')}"><h2 class="p3-vh">${L('La plataforma hoy', 'The platform today', 'Die Plattform heute')}</h2>${it.map(([n, t, f]) => `<div><b>${n}</b><span>${t}</span><small>${f}</small></div>`).join('')}<p class="p3-cifn">${L('Cantidades exactas, contadas sobre los datos cargados. Clubes y selecciones cubren períodos distintos.', 'Exact counts from the loaded data. Clubs and national teams cover different periods.', 'Exakte Zahlen aus den geladenen Daten. Vereine und Nationalteams decken unterschiedliche Zeiträume ab.')} <a href="#fuentes">${L('Ver el detalle', 'See the details', 'Details ansehen')}</a></p></section>`;
   };
 
   const cabSec = (kick, t, p, id) => `<div class="p3-sh"><span class="pv-kick">${kick}</span><h2${id ? ` id="${id}"` : ''}>${t}</h2>${p ? `<p>${p}</p>` : ''}</div>`;

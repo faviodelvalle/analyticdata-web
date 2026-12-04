@@ -116,3 +116,4 @@
 @media(min-width:1800px){.p3-hero h1{font-size:64px}}
 
 @media(prefers-reduced-motion:reduce){.p3-chev{transition:none}}
+.p3-cifn{grid-column:1/-1;margin:0;padding:10px 16px;background:#0C1322;font-size:12.5px;line-height:1.45;color:#8796B5}.p3-cifn a{color:#00E5FF;font-weight:600;text-underline-offset:2px}
