@@ -139,6 +139,35 @@
     return `<div id="motor-vista"><h1>${L('Rendimiento del modelo', 'Model performance')}</h1><p class="carga">${L('Cargando…', 'Loading…')}</p></div>`;
   };
 
+  /* ---------- API interna versionada de AD Analytics (orden de 55 puntos, §48; pedido de FAVIO del 2026-12-04:
+     Tactical y Creator se nutren de Analytics). Documentada en docs/API_INTERNA_ANALYTICS.md. Solo lectura. ---------- */
+  const S = A.S;
+  const pv = (p) => (p && p.m ? (p.m.e ? {p: p.m.e.slice(), modelo: 'v2'} : {p: [p.m.p1, p.m.px, p.m.p2], modelo: 'comb'}) : null);
+  A.analytics = Object.freeze({
+    version: '1.0',
+    /** Probabilidad 1/X/2 del modelo vigente para un partido de clubes (id de football-data.org). */
+    probabilidad(id) {
+      const p = S && S.byId && S.byId.get(Number(id)); const x = pv(p); if (!x) return null;
+      return {id: p.id, local: p.l, visitante: p.v, inicio: p.f, competicion: p.c, p1: x.p[0], px: x.p[1], p2: x.p[2],
+        modelo: x.modelo, goles_esperados: p.m.e ? [p.m.eh, p.m.ea] : [p.m.lh, p.m.la],
+        tipo: 'Estimación del modelo', fuente: 'Modelo AD Analytics sobre datos de football-data.org', datos_al: S.gen};
+    },
+    /** Partidos (con probabilidad) entre dos fechas ISO; por defecto, los próximos 7 días. */
+    partidos(desde, hasta) {
+      const d = desde || new Date().toISOString(), h = hasta || new Date(Date.now() + 7 * 864e5).toISOString();
+      return (S.P || []).filter((p) => p.f >= d && p.f <= h).map((p) => A.analytics.probabilidad(p.id) || {id: p.id, local: p.l, visitante: p.v, inicio: p.f, competicion: p.c, modelo: null});
+    },
+    /** Cómo llega un equipo (indicador de momento, momento.js). */
+    momento(equipoId) { return A.momentoEquipo ? A.momentoEquipo(equipoId) : null; },
+    /** Datos del motor (promesas): rendimiento por versión, simulacros, factores y ventanas probadas. */
+    rendimiento: () => carga('data/modelo_v2.json'),
+    simulacros: () => carga('data/registro_modelo.json'),
+    factores: () => carga('data/factores.json'),
+    ventanas: () => carga('data/ventanas.json'),
+    /** Cantidades exactas de datos con fuente y período (datos-hoy.js). */
+    cifras: () => (A.cifrasBase ? A.cifrasBase() : null),
+  });
+
   const prev = V.modelos;
   V.modelos = function () {
     const html = prev.apply(this, arguments);
