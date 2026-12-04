@@ -151,21 +151,31 @@
   }
 
   /* Fuerza comparada 0–100: percentil de cada equipo dentro de su liga, con partidos jugados antes de este */
-  function fuerza(p) {
-    const C = comp(p.c); if (C.tipo !== 'liga') return '';
-    const tb = tablaAntes(p), eqs = Object.values(tb.de).filter((x) => x.pj >= 3);
-    if (eqs.length < 8 || !tb.de[p.l] || !tb.de[p.v] || tb.de[p.l].pj < 3 || tb.de[p.v].pj < 3) return '';
-    const ps = S.P.filter((q) => q.c === p.c && q.t === p.t && fin(q) && q.f < p.f);
-    const ppg = (id, loc) => { const L = ps.filter((q) => (loc ? q.l : q.v) === id); if (!L.length) return null; return L.reduce((s, q) => { const r = ldj(q, id).r; return s + (r === 'V' ? 3 : r === 'E' ? 1 : 0); }, 0) / L.length; };
-    const f5 = (id) => { const L = ultimosDe(id, p.f, 5); return L.length ? L.reduce((s, q) => { const r = ldj(q, id).r; return s + (r === 'V' ? 3 : r === 'E' ? 1 : 0); }, 0) / L.length : null; };
+  /* datos del índice de fuerza de UN equipo (pp.l si lado 'l', pp.v si 'v') en la liga pp.c/pp.t antes de pp.f */
+  function fuerzaDatos(pp, lado) {
+    const C = comp(pp.c); if (C.tipo !== 'liga') return null;
+    const id = lado === 'v' ? pp.v : pp.l, tb = tablaAntes(pp), eqs = Object.values(tb.de).filter((x) => x.pj >= 3);
+    if (eqs.length < 8 || !tb.de[id] || tb.de[id].pj < 3) return null;
+    const ps = S.P.filter((q) => q.c === pp.c && q.t === pp.t && fin(q) && q.f < pp.f);
+    const pt = (q, t) => { const r = ldj(q, t).r; return r === 'V' ? 3 : r === 'E' ? 1 : 0; };
+    const ppg = (t) => { const L = ps.filter((q) => (lado === 'v' ? q.v : q.l) === t); return L.length ? L.reduce((s, q) => s + pt(q, t), 0) / L.length : null; };
+    const f5 = (t) => { const L = ultimosDe(t, pp.f, 5); return L.length ? L.reduce((s, q) => s + pt(q, t), 0) / L.length : null; };
     const M = [
-      [Lg('Ataque', 'Attack'), (x) => x.gf / x.pj, Lg('goles a favor por partido', 'goals scored per match')],
-      [Lg('Defensa', 'Defence'), (x) => -x.gc / x.pj, Lg('goles en contra por partido (menos es mejor)', 'goals conceded per match (fewer is better)')],
-      [Lg('Forma actual', 'Current form'), (x) => f5(x.id), Lg('puntos por partido en los últimos 5', 'points per match in the last 5')],
-      [Lg('Local / visitante', 'Home / away'), (x, lado) => ppg(x.id, lado === 'l'), Lg('el local de local y el visitante de visitante', 'home side at home, away side away')]];
+      ['ataque', Lg('Ataque', 'Attack'), (x) => x.gf / x.pj, Lg('goles a favor por partido', 'goals scored per match')],
+      ['defensa', Lg('Defensa', 'Defence'), (x) => -x.gc / x.pj, Lg('goles en contra por partido, con signo menos (menos goles es mejor)', 'goals conceded per match, negated (fewer is better)')],
+      ['forma', Lg('Forma actual', 'Current form'), (x) => f5(x.id), Lg('puntos por partido en los últimos 5', 'points per match in the last 5')],
+      ['localia', Lg('Local / visitante', 'Home / away'), (x) => ppg(x.id), lado === 'v' ? Lg('puntos por partido de visitante', 'points per away match') : Lg('puntos por partido de local', 'points per home match')]];
     const perc = (v, vals) => { if (v == null) return null; const ok = vals.filter((y) => y != null); const menos = ok.filter((y) => y < v).length, igual = ok.filter((y) => y === v).length; return Math.round(100 * (menos + igual / 2) / ok.length); };
-    const fila = M.map(([n, fn, d]) => { const a = perc(fn(tb.de[p.l], 'l'), eqs.map((x) => fn(x, 'l'))), b = perc(fn(tb.de[p.v], 'v'), eqs.map((x) => fn(x, 'v'))); return {n, d, a, b}; });
-    const prom = (k) => { const v = fila.map((f) => f[k]).filter((x) => x != null); return v.length ? Math.round(v.reduce((s, x) => s + x, 0) / v.length) : null; };
+    const vars = M.map(([k, n, fn, d]) => { const v = fn(tb.de[id]); return {k, n, d, v, p: perc(v, eqs.map(fn))}; });
+    const ok = vars.map((x) => x.p).filter((x) => x != null);
+    return {n: eqs.length, vars, total: ok.length ? Math.round(ok.reduce((s, x) => s + x, 0) / ok.length) : null};
+  }
+
+  /* Fuerza comparada 0–100: percentil de cada equipo dentro de su liga, con partidos jugados antes de este */
+  function fuerza(p) {
+    const C = comp(p.c), A = fuerzaDatos(p, 'l'), B = fuerzaDatos(p, 'v'); if (!A || !B) return '';
+    const fila = A.vars.map((x, i) => ({n: x.n, d: x.d, a: x.p, b: B.vars[i].p})), eqs = {length: A.n};
+    const prom = (k) => (k === 'a' ? A.total : B.total);
     const H = h2h(p), hn = H.length, [hg, he, hd] = H.reduce((r, q) => { const x = ldj(q, p.l).r; r[x === 'V' ? 0 : x === 'E' ? 1 : 2]++; return r; }, [0, 0, 0]);
     return `<section class="pan cp-fz"><h3>${Lg('Fuerza comparada', 'Strength compared')} <small>(0–100)</small></h3>
       <div class="cp-fzc"><div><b>${prom('a') ?? '—'}</b><small>${nom(p.l)}</small></div><span class="vsx">VS</span><div><b>${prom('b') ?? '—'}</b><small>${nom(p.v)}</small></div></div>
@@ -174,6 +184,60 @@
       <div class="cp-h2h"><i class="l" style="flex:${hg || 0.001}">${hg ? Math.round(100 * hg / hn) + '%' : ''}</i><i class="x" style="flex:${he || 0.001}">${he ? Math.round(100 * he / hn) + '%' : ''}</i><i class="v" style="flex:${hd || 0.001}">${hd ? Math.round(100 * hd / hn) + '%' : ''}</i></div>
       <div class="cp-h2hl"><span>${nom(p.l)} ${hg}</span><span>${Lg('Empates', 'Draws')} ${he}</span><span>${nom(p.v)} ${hd}</span></div>` : ''}
       <p class="nota">${Lg(`Percentil dentro de ${C.n} esta temporada, entre ${eqs.length} equipos: 100 = el mejor de la liga, 50 = la mitad. Ataque y defensa por goles, forma por puntos de los últimos 5, y localía por puntos del local en casa y del visitante fuera. Promedio simple de los cuatro. No es una probabilidad.`, `Percentile within ${C.n} this season among ${eqs.length} teams: 100 = best in the league, 50 = middle. Attack and defence from goals, form from points in the last 5, home/away from the home side's home points and the away side's away points. Simple average of the four. Not a probability.`)}</p></section>`;
+  }
+
+  /* ---------- ADX.analytics v1.1 (pedido de AD Tactical, orden 4D, O139: panel de entretiempo) ----------
+     Suma tres métodos sin cambiar los de la v1.0. Solo hay marcador al descanso (football-data.org): por eso el estado
+     del partido se calcula para el minuto 45. Otro minuto, rojas o próximo gol devuelven "Sin datos" hasta tener eventos
+     con minuto propios. Son FRECUENCIAS HISTÓRICAS, no un modelo validado: así lo dice el campo tipo. */
+  const FUENTE = 'football-data.org (resultados y marcador al descanso); cálculo propio de AnalyticData';
+  const SIN = (motivo) => ({disponible: false, texto: 'Sin datos', motivo});
+  const r3 = (x) => Math.round(1000 * x) / 1000;
+  const ligaDe = (id, hasta) => { const q = S.P.filter((x) => fin(x) && (x.l === id || x.v === id) && x.f < hasta && comp(x.c).tipo === 'liga').sort((a, b) => b.f.localeCompare(a.f))[0]; return q ? {c: q.c, t: q.t} : null; };
+
+  function indiceRival(equipo, opc) {
+    const id = Number(equipo), hasta = (opc && opc.hasta) || new Date().toISOString(), lado = (opc && opc.lado) || 'l';
+    const L = ligaDe(id, hasta); if (!L) return SIN('El equipo no tiene partidos de liga en la base.');
+    const f = fuerzaDatos({c: L.c, t: L.t, f: hasta, l: id, v: id}, lado === 'v' ? 'v' : 'l');
+    if (!f) return SIN('Menos de 3 partidos de liga esta temporada, o liga con menos de 8 equipos.');
+    return {disponible: true, equipo: id, competicion: L.c, temporada: L.t, total: f.total, escala: '0-100 (percentil dentro de la liga)', equipos_comparados: f.n,
+      variables: f.vars.map((v) => ({clave: v.k, nombre: v.n, valor: v.v == null ? null : r3(v.v), percentil: v.p, descripcion: v.d})),
+      tipo: 'Estadística calculada (percentil), no es una probabilidad', fuente: FUENTE, licencia: 'Cálculo propio sobre resultados'};
+  }
+
+  function reaccion(equipo, marcador, filtros) {
+    const id = Number(equipo), [a, b] = Array.isArray(marcador) ? marcador : [marcador && marcador.favor, marcador && marcador.contra];
+    if (a == null || b == null) return SIN('Falta el marcador [goles a favor, goles en contra] al descanso.');
+    const n = (filtros && filtros.n) || 100, hasta = (filtros && filtros.hasta) || new Date().toISOString(), dif = a - b;
+    const L = S.P.filter((q) => fin(q) && q.hl != null && (q.l === id || q.v === id) && q.f < hasta).sort((x, y) => y.f.localeCompare(x.f)).slice(0, n)
+      .map((q) => ldj(q, id)).filter((x) => Math.sign(x.hf - x.hc) === Math.sign(dif) && (dif === 0 || Math.abs(x.hf - x.hc) === Math.abs(dif) || Math.abs(dif) >= 2 && Math.abs(x.hf - x.hc) >= 2));
+    if (L.length < 5) return SIN(`Solo ${L.length} casos con ese marcador al descanso en sus últimos ${n} partidos (mínimo 5).`);
+    const k = L.length, g = L.filter((x) => x.gf > x.gc).length, e = L.filter((x) => x.gf === x.gc).length, amp = L.filter((x) => (x.gf - x.gc) > (x.hf - x.hc)).length;
+    const out = {disponible: true, equipo: id, marcador_descanso: [a, b], casos: k, de_ultimos: n, gana: r3(g / k), empata: r3(e / k), pierde: r3((k - g - e) / k), amplia: r3(amp / k)};
+    if (dif > 0) Object.assign(out, {mantener: out.gana, empate_rival: out.empata, remontada_rival: out.pierde});
+    if (dif < 0) Object.assign(out, {remontada: out.gana, empate: out.empata});
+    return Object.assign(out, {tipo: 'Frecuencia histórica del propio equipo (no es un modelo validado)', fuente: FUENTE, licencia: 'Cálculo propio sobre resultados'});
+  }
+
+  function estadoPartido(idp, est) {
+    const p = S.byId.get(Number(idp)); if (!p) return SIN('Partido no encontrado.');
+    const e = est || {}; const [a, b] = e.marcador || [];
+    if (e.minuto !== 45) return SIN('Solo hay marcador al descanso: por ahora se calcula para el minuto 45.');
+    if (a == null || b == null) return SIN('Falta el marcador [local, visitante] al descanso.');
+    if (e.rojas && (e.rojas[0] || e.rojas[1])) return SIN('Todavía no hay expulsiones por minuto en la base.');
+    const pre = p.m ? p.m.p1 - p.m.p2 : null, dif = a - b;
+    const L = S.P.filter((q) => fin(q) && q.hl != null && q.id !== p.id && q.f < (fin(p) ? p.f : '9999') && (q.hl - q.hv) === dif && (pre == null || (q.m && Math.abs((q.m.p1 - q.m.p2) - pre) <= 0.15)));
+    if (L.length < 30) return SIN(`Solo ${L.length} partidos parecidos en la base (mínimo 30).`);
+    const k = L.length, g = L.filter((q) => q.gl > q.gv).length, x = L.filter((q) => q.gl === q.gv).length;
+    const P = [r3(g / k), r3(x / k), r3((k - g - x) / k)], lider = dif > 0 ? 0 : dif < 0 ? 2 : null;
+    return {disponible: true, partido: p.id, minuto: 45, marcador: [a, b], p1: P[0], px: P[1], p2: P[2],
+      mantener: lider == null ? null : P[lider], remontar: lider == null ? null : P[2 - lider], empate: P[1], proximo_gol: SIN('Hace falta el minuto de cada gol.'),
+      muestra: k, criterio: pre == null ? 'Mismo marcador al descanso.' : 'Mismo marcador al descanso y favoritismo previo parecido (diferencia 1−2 del modelo ±15 puntos).',
+      tipo: 'Frecuencia histórica condicionada (no es un modelo validado)', fuente: FUENTE, licencia: 'Cálculo propio sobre resultados'};
+  }
+
+  if (AD.analytics && AD.analytics.version === '1.0') {
+    AD.analytics = Object.freeze(Object.assign({}, AD.analytics, {version: '1.1', indiceRival, reaccion, estadoPartido}));
   }
 
   AD.trasCabecera = franja;
