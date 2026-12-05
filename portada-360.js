@@ -206,10 +206,63 @@
       ['#creator', '#A98BFF', 'play', 'AD Creator Studio', L('Producción de video', 'Video production', 'Videoproduktion'), L('Para contarlo en video: guion, gráficos y edición con los mismos datos.', 'To tell it on video: script, graphics and editing with the same data.', 'Um es im Video zu erzählen: Skript, Grafiken und Schnitt mit denselben Daten.')]
     ];
     return `<section class="q-arbol" aria-labelledby="q-arbol-h">
-      <div class="q-raiz"><span class="q-eco">${L('La empresa', 'The company', 'Das Unternehmen')}</span><h2 id="q-arbol-h">AnalyticData</h2><p>${L('Un solo banco de datos reales y una sola cuenta para tres ramas.', 'One bank of real data and one account for three branches.', 'Eine echte Datenbank und ein Konto für drei Bereiche.')}</p></div>
-      <ul class="q-ramas">${R.map(([h, c, k, n, t, d]) => `<li style="--c:${c}"><a href="${h}"><span class="q-rico">${ic(k, 22)}</span><span class="q-rtx"><b>${n}</b><em>${t}</em><small>${d}</small></span><span class="q-ir">${L('Entrar', 'Enter', 'Öffnen')} ${ic('arrow', 14)}</span></a></li>`).join('')}</ul>
+      <div class="q-raiz"><div class="q-4d" aria-hidden="true"></div><span class="q-sim">4D · ${L('Simulación ilustrativa', 'Illustrative simulation', 'Illustrative Simulation')}</span><div class="q-rtit"><span class="q-eco">${L('La empresa', 'The company', 'Das Unternehmen')}</span><h2 id="q-arbol-h">AnalyticData</h2><p>${L('Un solo banco de datos reales y una sola cuenta para tres ramas.', 'One bank of real data and one account for three branches.', 'Eine echte Datenbank und ein Konto für drei Bereiche.')}</p></div></div>
+      <ul class="q-ramas">${R.map(([h, c, k, n, t, d]) => `<li style="--c:${c}"><a href="${h}"><span class="q-rico">${VIZ[k]}</span><span class="q-rtx"><b>${n}</b><em>${t}</em><small>${d}</small></span><span class="q-ir">${L('Entrar', 'Enter', 'Öffnen')} ${ic('arrow', 14)}</span></a></li>`).join('')}</ul>
     </section>`;
   }
+
+  /* mini escenas animadas de cada rama (SVG + CSS, sin 3D: livianas en celular) */
+  const VIZ = {
+    brain: `<svg class="q-viz" viewBox="0 0 64 64" aria-hidden="true"><path class="q-vz-g" d="M8 54h48M8 40h48M8 26h48"/><rect class="q-vz-b b1" x="12" y="20" width="8" height="34" rx="2"/><rect class="q-vz-b b2" x="28" y="20" width="8" height="34" rx="2"/><rect class="q-vz-b b3" x="44" y="20" width="8" height="34" rx="2"/><path class="q-vz-l" d="M10 44 L24 34 L34 38 L54 16"/><circle class="q-vz-d" cx="54" cy="16" r="3"/></svg>`,
+    pitch: `<svg class="q-viz" viewBox="0 0 64 64" aria-hidden="true"><rect class="q-vz-g" x="6" y="12" width="52" height="40" rx="3"/><path class="q-vz-g" d="M32 12v40"/><circle class="q-vz-g" cx="32" cy="32" r="7"/><path class="q-vz-l p" d="M16 24 L30 40 L46 26"/><circle class="q-vz-j a1" cx="16" cy="24" r="3"/><circle class="q-vz-j a2" cx="30" cy="40" r="3"/><circle class="q-vz-j a3" cx="46" cy="26" r="3"/><circle class="q-vz-r r1" cx="38" cy="34" r="2.6"/><circle class="q-vz-r r2" cx="24" cy="30" r="2.6"/></svg>`,
+    play: `<svg class="q-viz" viewBox="0 0 64 64" aria-hidden="true"><rect class="q-vz-g" x="8" y="8" width="48" height="30" rx="3"/><path class="q-vz-t" d="M28 16v14l11-7z"/><rect class="q-vz-c c1" x="8" y="44" width="16" height="6" rx="2"/><rect class="q-vz-c c2" x="26" y="44" width="12" height="6" rx="2"/><rect class="q-vz-c c3" x="40" y="44" width="16" height="6" rx="2"/><path class="q-vz-w" d="M8 57h4M14 55v4M18 54v6M22 56v2M26 55v4M30 53v8M34 56v2M38 55v4M42 54v6M46 56v2M50 55v4M54 57h2"/><path class="q-vz-h" d="M8 41v22"/></svg>`
+  };
+
+  /* escena 4D del encabezado: jugada simulada en bucle con el motor compartido ADX.visual (rotulada "Simulación ilustrativa") */
+  function escenaPortada() {
+    /* L ataca hacia x = 105. Cada pista: [t, x, y]. Pelota: [t, x, y, z, poseedor] */
+    const L = [['l1', 'def', [[0, 38, 52], [3, 44, 50], [12, 50, 48]]], ['l2', 'med', [[0, 46, 26], [2, 55, 20], [4, 60, 22], [12, 66, 26]]], ['l3', 'med', [[0, 58, 38], [2, 64, 40], [4, 70, 40], [6, 76, 38], [12, 80, 36]]],
+      ['l4', 'del', [[0, 70, 58], [4, 76, 58], [6.5, 82, 58], [8, 86, 56], [12, 88, 52]]], ['l5', 'del', [[0, 74, 30], [4, 82, 30], [6.5, 89, 31], [8.5, 95, 32], [12, 97, 33]]], ['l6', 'del', [[0, 72, 14], [5, 84, 16], [8, 92, 20], [12, 94, 22]]]];
+    const V = [['v1', 'def', [[0, 86, 40], [4, 88, 42], [6.5, 90, 48], [8.5, 94, 36], [12, 96, 35]]], ['v2', 'def', [[0, 86, 28], [4, 88, 30], [8.5, 92, 30], [12, 94, 30]]], ['v3', 'def', [[0, 84, 52], [6.5, 84, 56], [12, 88, 54]]],
+      ['v4', 'med', [[0, 72, 36], [3, 66, 38], [5, 72, 40], [12, 80, 40]]], ['v5', 'med', [[0, 66, 22], [2, 58, 22], [4, 62, 24], [12, 70, 28]]], ['vg', 'arq', [[0, 102, 34], [8.5, 102, 33], [9.2, 103, 35.5], [12, 102, 34]]]];
+    const jug = [...L.map(([id, linea, pista]) => ({id, eq: 'L', linea, pista})), ...V.map(([id, linea, pista]) => ({id, eq: 'V', linea, arquero: linea === 'arq', pista}))];
+    const balon = [[0, 38.6, 51.5, 0, 'l1'], [2, 55, 20.6, 0, 'l2'], [2.4, 55.5, 20.8, 0, 'l2'], [4, 69.4, 40, 0, 'l3'], [4.4, 70, 40, 0, 'l3'], [6.5, 81.4, 57.6, 0, 'l4'], [7, 82, 57, 0, 'l4'],
+      [8.5, 94.6, 32, 1.2, 'l5'], [9.3, 105.4, 35.2, 1.4, ''], [12, 105.6, 35.2, 0, '']];
+    return {duracion: 12, tipoDato: 'simulacion', fuente: 'AnalyticData', metodo: 'Jugada ilustrativa para la portada; no es un partido real.',
+      equipos: {L: {nombre: 'AD', sigla: 'AD', color: '#06B6D4', color2: '#0B1222', short: '#0B1222', medias: '#06B6D4'}, V: {nombre: 'Rival', sigla: 'RIV', color: '#E2E8F0', color2: '#94A3B8', short: '#334155', medias: '#E2E8F0'}},
+      jugadores: jug, balon};
+  }
+  function cargarMotor() {
+    if (A.visual && A.visual.crear) return Promise.resolve(A.visual);
+    return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'visual-engine.js?v=20261205b'; s.async = true;
+      s.onload = () => A.visual && A.visual.crear ? ok(A.visual) : mal(new Error('ADX.visual')); s.onerror = () => { s.remove(); mal(new Error('visual-engine')); }; document.head.appendChild(s); });
+  }
+  let motor4d = null, host4d = null, obs4d = null;
+  function webgl() { try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); } catch (e) { return false; } }
+  function montar4D() {
+    const host = document.querySelector('.q-4d');
+    if (!host || host === host4d) return;
+    if (motor4d) { try { motor4d.destruir(); } catch (e) { } motor4d = null; }
+    if (obs4d) { obs4d.disconnect(); obs4d = null; }
+    host4d = host;
+    const quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, ahorro = navigator.connection && navigator.connection.saveData;
+    if (quieto || ahorro || !webgl() || !('IntersectionObserver' in window)) return; /* queda el fondo estático */
+    const arrancar = () => {
+      if (!host.isConnected) return;
+      cargarMotor().then(V => V.crear(host, {camara: 'tv', marca: 'AnalyticData', etiqueta: 'Jugada 4D ilustrativa', escena: escenaPortada()})).then(m => {
+        if (!host.isConnected) { m.destruir(); return; }
+        motor4d = m; m.capa('etiquetas', false); m.capa('espacios', false); m.capa('presion', false);
+        m.on('play', on => { if (!on && host.isConnected) setTimeout(() => { if (motor4d === m) { m.tiempo(0); m.reproducir(true); } }, 1200); });
+        m.reproducir(true); host.classList.add('on');
+        const cv = host.querySelector('canvas'); if (cv) { cv.tabIndex = -1; cv.style.pointerEvents = 'none'; }
+        obs4d = new IntersectionObserver(E => E.forEach(e => m.pausa && m.pausa(!e.isIntersecting)), {rootMargin: '80px'}); obs4d.observe(host);
+      }).catch(e => { host.classList.add('sin3d'); if (window.console) console.warn('portada 4D:', e && e.message); });
+    };
+    /* el 3D se descarga después de mostrar la página, para que la portada cargue rápido */
+    if ('requestIdleCallback' in window) requestIdleCallback(arrancar, {timeout: 2500}); else setTimeout(arrancar, 900);
+  }
+  new MutationObserver(() => { if (host4d && !host4d.isConnected && motor4d) { try { motor4d.destruir(); } catch (e) { } motor4d = null; if (obs4d) obs4d.disconnect(); host4d = null; } const h = document.querySelector('.q-4d'); if (h && h !== host4d) montar4D(); })
+    .observe(document.body, {childList: true, subtree: true});
 
   function insertar(html) {
     try {

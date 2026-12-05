@@ -379,7 +379,7 @@
 
     function cuadro(ahora) {
       st.raf = requestAnimationFrame(cuadro); const dt = Math.min(.05, (ahora - (st.ult || ahora)) / 1000); st.ult = ahora;
-      if (document.hidden || !host.isConnected) return;
+      if (document.hidden || !host.isConnected || st.pausa) return;
       if (st.play && st.esc) { st.t += dt * st.vel; if (st.t >= st.dur) { st.t = st.dur; st.play = false; emitir('play', false); } emitir('t', st.t); actualizar(dt, false); }
       else if (st.esc) { for (const [, j] of J) animarJugador(j.obj, j.vel || 0, dt * .3, false); const por = J.get(poseedor(st.t)); if (por) por.aro.scale.setScalar(1.35 + Math.sin(ahora / 260) * .08); }
       moverCamara(dt, false); ren.render(scene, st.modo === '2d' ? cam2d : cam); etiquetas();
@@ -421,6 +421,7 @@
       captura() { ren.render(scene, st.modo === '2d' ? cam2d : cam); const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'); g.drawImage(cv, 0, 0);
         const r = ROTULOS[(st.esc && st.esc.tipoDato) || 'simulacion'], f = Math.round(c.width / 60); g.font = `600 ${f}px Inter, Arial, sans-serif`; g.fillStyle = 'rgba(7,16,31,.8)'; const tw = g.measureText(r.t).width; g.fillRect(f * .6, c.height - f * 2.4, tw + f * 1.2, f * 1.8); g.fillStyle = r.c; g.fillText(r.t, f * 1.2, c.height - f * 1.1); return c.toDataURL('image/png'); },
       canvas: cv,
+      pausa(on) { st.pausa = !!on; st.ult = 0; }, /* deja de dibujar (p. ej. fuera de pantalla) sin destruir la escena */
       on(ev, fn) { (st.oyentes[ev] = st.oyentes[ev] || []).push(fn); return api; },
       destruir() { cancelAnimationFrame(st.raf); ro.disconnect(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); ren.dispose(); cv.remove(); capaHTML.remove(); }
     };
