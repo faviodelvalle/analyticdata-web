@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AD Voto en vivo</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:dark;--bg:#0B1220;--card:#111827;--card2:#1E293B;--ink:#e9effc;--mute:#94a3b8;--line:#334155;--cy:#00E5FF;--acc:#0099FF;--ok:#22C55E;--err:#EF4444;--x:#94a3b8;--v:#a78bfa}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;padding:0 0 env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;background:#0B1220f2;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;backdrop-filter:blur(8px)}
+header b{font:800 17px Inter,system-ui,sans-serif}header b em{font-style:normal;color:var(--cy)}
+header small{color:var(--mute);font-size:12px}
+main{max-width:720px;margin:0 auto;padding:14px 16px 40px}
+main.ancho{max-width:1180px}
+h1{font:800 21px/1.2 Inter,system-ui,sans-serif;margin:4px 0 6px}h2{font:700 16px/1.25 Inter,system-ui,sans-serif;margin:0 0 8px}
+p{margin:0 0 10px}.mute{color:var(--mute);font-size:13px}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+label{display:block;font-size:13px;color:var(--mute);margin:0 0 4px}
+input[type=text],input[type=number],textarea,select{width:100%;font:16px Inter,system-ui,sans-serif;min-height:46px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#0f172a;color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+button{font:inherit;cursor:pointer}
+.btn{min-height:48px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-weight:700;font-size:16px}
+.btn.pri{background:linear-gradient(180deg,#33EBFF,#00C2E6);color:#03121f;border-color:transparent;width:100%}
+.btn:disabled{opacity:.5;cursor:default}
+.ops{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ops.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.op{min-height:54px;border-radius:12px;border:1px solid #2E4A78;background:#15203A;color:var(--ink);font-weight:700;font-size:14px;line-height:1.15;padding:6px 4px;overflow-wrap:anywhere}
+.op[aria-pressed=true]{background:linear-gradient(180deg,#33EBFF,#0aa5d8);color:#03121f;border-color:#7fe6ff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:38px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:#131D33;color:var(--ink);font-size:13px}
+.chip[aria-pressed=true]{border-color:var(--cy);box-shadow:inset 0 0 0 1px var(--cy);color:#fff}
+.marc{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;text-align:center}
+.eq{font:800 17px/1.2 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
+.step{display:inline-grid;grid-template-columns:44px 44px 44px;border:1px solid #2E4A78;border-radius:10px;overflow:hidden}
+.step button{background:#15203A;color:#fff;border:0;font:800 20px Inter,system-ui,sans-serif;min-height:44px}
+.step output{display:grid;place-items:center;font:800 22px Inter,system-ui,sans-serif;background:#08101f}
+.fila{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ok{color:var(--ok)}.err{color:#fca5a5}
+.aviso{border-left:3px solid var(--acc);background:#3B82F614;padding:8px 12px;border-radius:0 8px 8px 0;font-size:13px;margin:0 0 12px}
+.lista{list-style:none;padding:0;margin:0}.lista li{padding:6px 0;border-bottom:1px solid #22304d;font-size:13px}
+.partido{display:block;width:100%;text-align:left;margin:0 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:0 0 12px}
+.kpi{background:#131D33;border:1px solid var(--line);border-radius:12px;padding:10px}.kpi span{display:block;color:var(--mute);font-size:12px}.kpi b{font:800 22px Inter,system-ui,sans-serif}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:6px 7px;border-bottom:1px solid #22304d;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+svg.g{width:100%;height:auto;display:block}
+.ley{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mute);margin-top:6px}.ley i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
+.ley i.pt{width:8px;height:8px;border-radius:50%}
+.barra{display:flex;height:10px;border-radius:99px;overflow:hidden;background:#1E293B}.barra span{display:block;height:100%}
+@media(min-width:900px){.dos-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}}
+</style>
+</head><body>
+<header><b>Analytic<em>Data</em> · voto en vivo</b><small id="estadoRed">prueba cerrada</small></header>
+<main id="app"><p class="mute">Cargando…</p></main>
+<script src="cuentas-config.js"></script>
+<script>
+(() => {
+  'use strict';
+  const CFG = window.AD_CUENTAS_CONFIG || {};
+  const app = document.getElementById('app');
+  const ADMIN = /[?&#]admin\b/.test(location.search + location.hash);
+  /* partidos de la prueba; además se suman los que el modelo publica como "inicio" en vivo_momento */
+  const BASE = [
+    {partido: 560676, local: 'Chelsea', visita: 'Liverpool', inicio: '2026-12-05T12:30:00Z', liga: 'Premier League'},
+    {partido: 560672, local: 'Tottenham', visita: 'Arsenal', inicio: '2026-12-06T16:30:00Z', liga: 'Premier League'}
+  ];
+  const MOTIVOS = ['Superioridad táctica', 'Presión ofensiva', 'Falta de contundencia', 'Debilidad defensiva', 'Desgaste físico',
+    'Desorganización', 'Cambios y sustituciones', 'Expulsión', 'Arquero', 'Control del territorio', 'Calidad de las ocasiones',
+    'Tiempo que queda', 'Reacción tras el gol', 'Estado anímico (percepción)', 'Influencia del entrenador'];
+  const mem = {
+    get(k, d) { try { const v = localStorage.getItem('advoto_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('advoto_' + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento: sigue igual */ } }
+  };
+  const el = (tag, attrs, ...hijos) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === 'class') n.className = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v);
+    }
+    for (const h of hijos.flat()) if (h != null && h !== false) n.append(h.nodeType ? h : document.createTextNode(String(h)));
+    return n;
+  };
+  const pct = (x) => (x == null || isNaN(x) ? '—' : Math.round(x) + ' %');
+  const hora = (iso) => new Date(iso).toLocaleTimeString('es-AR', {hour: '2-digit', minute: '2-digit', hour12: false});
+
+  /* ---------- Supabase por REST (clave publicable; las reglas RLS mandan) ---------- */
+  async function api(ruta, opts = {}) {
+    if (!CFG.url || !CFG.clave) throw new Error('sin configuración');
+    const r = await fetch(CFG.url + '/rest/v1/' + ruta, {
+      method: opts.method || 'GET',
+      headers: Object.assign({apikey: CFG.clave, Authorization: 'Bearer ' + CFG.clave, 'Content-Type': 'application/json'}, opts.headers || {}),
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    });
+    if (!r.ok) { const t = await r.text(); const e = new Error(t.slice(0, 200)); e.status = r.status; throw e; }
+    return r.status === 204 || r.status === 201 && opts.method === 'POST' && !opts.leer ? null : r.json();
+  }
+  const codigoOk = (c) => api('rpc/vivo_codigo_ok', {method: 'POST', body: {c}, leer: true});
+  const momentos = (partido) => api('vivo_momento?select=*&partido=eq.' + Number(partido) + '&order=creado.asc');
+  const votos = (partido) => api('vivo_voto?select=*&partido=eq.' + Number(partido) + '&order=recibido.asc&limit=10000');
+  async function partidos() {
+    const L = BASE.map((p) => Object.assign({}, p));
+    try {
+      const ini = await api('vivo_momento?select=partido,info,creado&tipo=eq.inicio&order=creado.desc&limit=50');
+      for (const m of ini) if (m.info && !L.some((p) => p.partido === m.partido)) L.push(Object.assign({partido: m.partido}, m.info));
+    } catch (e) { /* sin red: quedan los de base */ }
+    return L.sort((a, b) => (a.inicio < b.inicio ? -1 : 1));
+  }
+  function minutoEstimado(inicio) {
+    const t = (Date.now() - Date.parse(inicio)) / 60000;
+    if (t < 0) return 0;
+    if (t <= 47) return Math.round(t);
+    if (t < 62) return 45;               // entretiempo
+    return Math.min(95, Math.round(t - 17));
+  }
+
+  /* ====================== VOTACIÓN ====================== */
+  async function pantallaCodigo(msg) {
+    app.className = '';
+    const inp = el('input', {type: 'text', id: 'cod', autocomplete: 'off', autocapitalize: 'characters', placeholder: 'AD-XXXX', value: mem.get('codigo', '')});
+    const err = el('p', {class: 'err', role: 'alert'}, msg || '');
+    const btn = el('button', {class: 'btn pri', type: 'submit'}, 'Entrar');
+    const f = el('form', {class: 'card', onsubmit: async (ev) => {
+      ev.preventDefault(); btn.disabled = true; err.textContent = '';
+      const c = inp.value.trim().toUpperCase();
+      try {
+        if (await codigoOk(c)) { mem.set('codigo', c); pantallaPartidos(); }
+        else err.textContent = 'Ese código no existe o no está activo. Revisalo con quien te invitó.';
+      } catch (e) { err.textContent = 'No se pudo comprobar el código. Probá de nuevo en un momento.'; }
+      btn.disabled = false;
+    }}, el('label', {for: 'cod'}, 'Tu código de invitación'), inp, el('p'), btn, err);
+    app.replaceChildren(
+      el('h1', {}, 'Votá cómo ves el partido'),
+      el('p', {class: 'mute'}, 'Prueba cerrada de AnalyticData. Tu voto es anónimo: solo se guarda tu código, la hora en que llega y lo que elegís. No hay dinero, cuotas ni premios.'),
+      f);
+    inp.focus();
+  }
+
+  async function pantallaPartidos() {
+    app.className = '';
+    app.replaceChildren(el('p', {class: 'mute'}, 'Buscando partidos…'));
+    const L = await partidos();
+    const ahora = Date.now();
+    const vis = L.filter((p) => Date.parse(p.inicio) > ahora - 3 * 3600e3);
+    app.replaceChildren(
+      el('h1', {}, 'Elegí el partido'),
+      el('p', {class: 'mute'}, 'Código ', el('b', {}, mem.get('codigo', '')), ' · ', el('button', {class: 'chip', onclick: () => { mem.set('codigo', ''); pantallaCodigo(); }}, 'Cambiar')),
+      ...(vis.length ? vis.map((p) => {
+        const t = Date.parse(p.inicio), enJuego = ahora >= t - 10 * 60e3 && ahora < t + 2.2 * 3600e3;
+        return el('button', {class: 'card partido', onclick: () => pantallaVoto(p)},
+          el('div', {class: 'eq'}, p.local + ' vs ' + p.visita),
+          el('div', {class: 'mute'}, (p.liga ? p.liga + ' · ' : '') + new Date(t).toLocaleString('es-AR', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'}) + (enJuego ? ' · EN JUEGO' : '')));
+      }) : [el('div', {class: 'card'}, 'No hay partidos de prueba abiertos ahora.')]));
+  }
+
+  async function pantallaVoto(p) {
+    app.className = '';
+    const codigo = mem.get('codigo', '');
+    const st = {marc: [0, 0], tocado: false, minuto: minutoEstimado(p.inicio), minTocado: false, resp: {}, conf: 2, motivos: new Set(), hincha: mem.get('hincha_' + p.partido, null)};
+    const out = [el('output', {}, '0'), el('output', {}, '0')];
+    const minIn = el('input', {type: 'number', id: 'min', min: 0, max: 130, inputmode: 'numeric', value: st.minuto, oninput: () => { st.minTocado = true; }});
+    const preguntas = el('div');
+    const msg = el('p', {role: 'status', class: 'mute'});
+    const mios = el('ul', {class: 'lista'});
+    const pintarMarc = () => { out[0].textContent = st.marc[0]; out[1].textContent = st.marc[1]; pintarPreguntas(); };
+    const paso = (i, d) => () => { st.marc[i] = Math.max(0, Math.min(15, st.marc[i] + d)); st.tocado = true; pintarMarc(); };
+    const grupo = (clave, titulo, opciones, cls) => el('div', {class: 'card'}, el('h2', {}, titulo),
+      el('div', {class: 'ops ' + (cls || '')}, opciones.map(([v, t]) => el('button', {class: 'op', type: 'button', 'aria-pressed': st.resp[clave] === v ? 'true' : 'false',
+        onclick: (ev) => { st.resp[clave] = st.resp[clave] === v ? undefined : v; ev.currentTarget.parentNode.querySelectorAll('.op').forEach((b) => b.setAttribute('aria-pressed', 'false')); if (st.resp[clave]) ev.currentTarget.setAttribute('aria-pressed', 'true'); }}, t))));
+    function pintarPreguntas() {
+      const [a, b] = st.marc, kids = [grupo('final', '¿Cómo termina el partido?', [['L', 'Gana ' + p.local], ['X', 'Empate'], ['V', 'Gana ' + p.visita]])];
+      if (a !== b) {
+        const pierde = a < b ? p.local : p.visita;
+        if (st.resp.reaccion && !['empata', 'da_vuelta', 'no'].includes(st.resp.reaccion)) st.resp.reaccion = undefined;
+        kids.push(grupo('reaccion', '¿' + pierde + ' reacciona?', [['da_vuelta', 'Lo da vuelta'], ['empata', 'Empata, no más'], ['no', 'No le alcanza']]));
+      } else st.resp.reaccion = undefined;
+      kids.push(grupo('proximo_gol', '¿Quién hace el próximo gol?', [['L', p.local], ['V', p.visita], ['nadie', 'Nadie más']]));
+      preguntas.replaceChildren(...kids);
+    }
+    const confBtns = [[1, 'Dudoso'], [2, 'Probable'], [3, 'Muy seguro']].map(([v, t]) => el('button', {class: 'op', type: 'button', 'aria-pressed': v === st.conf ? 'true' : 'false',
+      onclick: (ev) => { st.conf = v; confBtns.forEach((b) => b.setAttribute('aria-pressed', 'false')); ev.currentTarget.setAttribute('aria-pressed', 'true'); }}, t));
+    const hinchaBtns = [['L', p.local], ['V', p.visita], ['neutral', 'Ninguno']].map(([v, t]) => el('button', {class: 'chip', type: 'button', 'aria-pressed': st.hincha === v ? 'true' : 'false',
+      onclick: (ev) => { st.hincha = v; mem.set('hincha_' + p.partido, v); hinchaBtns.forEach((b) => b.setAttribute('aria-pressed', 'false')); ev.currentTarget.setAttribute('aria-pressed', 'true'); }}, t));
+    const motivosEl = el('div', {class: 'chips'}, MOTIVOS.map((m) => el('button', {class: 'chip', type: 'button', 'aria-pressed': 'false',
+      onclick: (ev) => { if (st.motivos.has(m)) st.motivos.delete(m); else if (st.motivos.size < 3) st.motivos.add(m); ev.currentTarget.setAttribute('aria-pressed', st.motivos.has(m) ? 'true' : 'false'); }}, m)));
+    const com = el('textarea', {id: 'com', maxlength: 280, placeholder: 'Opcional: qué estás viendo (máx. 280 caracteres)'});
+    const enviar = el('button', {class: 'btn pri', type: 'button', onclick: async () => {
+      const filas = Object.entries(st.resp).filter(([, v]) => v).map(([pregunta, opcion]) => ({
+        partido: p.partido, codigo, pregunta, opcion, minuto_visto: Number(minIn.value) || 0, minuto_estimado: minutoEstimado(p.inicio),
+        marcador_visto: st.marc.slice(), confianza: st.conf, motivos: [...st.motivos], comentario: com.value.trim().slice(0, 280) || null, hincha: st.hincha}));
+      if (!filas.length) { msg.className = 'err'; msg.textContent = 'Elegí al menos una respuesta.'; return; }
+      enviar.disabled = true; msg.className = 'mute'; msg.textContent = 'Enviando…';
+      try {
+        await api('vivo_voto', {method: 'POST', body: filas, headers: {Prefer: 'return=minimal'}});
+        const t = new Date();
+        msg.className = 'ok'; msg.textContent = 'Voto registrado a las ' + t.toLocaleTimeString('es-AR', {hour: '2-digit', minute: '2-digit', hour12: false}) + '. Cuando cambie algo en el partido, podés volver a votar.';
+        const h = mem.get('mios_' + p.partido, []); h.unshift({t: t.toISOString(), min: filas[0].minuto_visto, m: st.marc.join('-'), r: filas.map((f) => f.pregunta + ':' + f.opcion).join(' · ')}); mem.set('mios_' + p.partido, h.slice(0, 30));
+        pintarMios(); st.resp = {}; st.motivos.clear(); com.value = ''; motivosEl.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', 'false')); pintarPreguntas();
+      } catch (e) { msg.className = 'err'; msg.textContent = 'No se pudo guardar el voto. Revisá la conexión y probá otra vez.'; }
+      enviar.disabled = false;
+    }}, 'Enviar mi voto');
+    const NOMBRE = {final: 'final', reaccion: 'reacción', proximo_gol: 'próximo gol', L: p.local, V: p.visita, X: 'empate', empata: 'empata', da_vuelta: 'lo da vuelta', no: 'no le alcanza', nadie: 'nadie'};
+    function pintarMios() {
+      const h = mem.get('mios_' + p.partido, []);
+      mios.replaceChildren(...(h.length ? h.map((x) => el('li', {}, hora(x.t) + ' · min ' + x.min + ' · ' + x.m + ' · ' + x.r.split(' · ').map((s) => s.split(':').map((w) => NOMBRE[w] || w).join(': ')).join(' · '))) : [el('li', {class: 'mute'}, 'Todavía no votaste en este partido.')]));
+    }
+    app.replaceChildren(
+      el('p', {}, el('button', {class: 'chip', onclick: pantallaPartidos}, '← Partidos')),
+      el('div', {class: 'card'},
+        el('div', {class: 'marc'},
+          el('div', {}, el('div', {class: 'eq'}, p.local), el('div', {class: 'step'}, el('button', {type: 'button', 'aria-label': 'Restar gol local', onclick: paso(0, -1)}, '−'), out[0], el('button', {type: 'button', 'aria-label': 'Sumar gol local', onclick: paso(0, 1)}, '+'))),
+          el('div', {class: 'mute'}, 'vs'),
+          el('div', {}, el('div', {class: 'eq'}, p.visita), el('div', {class: 'step'}, el('button', {type: 'button', 'aria-label': 'Restar gol visitante', onclick: paso(1, -1)}, '−'), out[1], el('button', {type: 'button', 'aria-label': 'Sumar gol visitante', onclick: paso(1, 1)}, '+')))),
+        el('p'), el('div', {class: 'fila'}, el('div', {style: 'flex:0 0 110px'}, el('label', {for: 'min'}, 'Minuto que ves'), minIn),
+          el('p', {class: 'mute', style: 'flex:1 1 200px;margin:18px 0 0'}, 'Poné el marcador y el minuto que ves en tu pantalla. Se completan solos con los últimos datos, pero manda lo que ves.'))),
+      preguntas,
+      el('div', {class: 'card'}, el('h2', {}, '¿Qué tan seguro estás?'), el('div', {class: 'ops'}, confBtns)),
+      el('div', {class: 'card'}, el('h2', {}, '¿Por qué? (hasta 3)'), motivosEl, el('p'), el('label', {for: 'com'}, 'Comentario'), com),
+      el('div', {class: 'card'}, el('h2', {}, '¿Sos hincha de alguno?'), el('p', {class: 'mute'}, 'Sirve para separar la opinión neutral de la del hincha. Se pregunta una vez por partido.'), el('div', {class: 'chips'}, hinchaBtns)),
+      enviar, msg,
+      el('div', {class: 'card', style: 'margin-top:12px'}, el('h2', {}, 'Mis votos en este partido'), mios),
+      el('p', {class: 'mute'}, 'No mostramos lo que votan los demás mientras el partido se juega, para que cada opinión sea independiente.'));
+    pintarMarc(); pintarMios();
+    /* marcador y minuto: se actualizan con lo último que publica el modelo, salvo que la persona los haya tocado */
+    async function refrescar() {
+      try {
+        const M = await momentos(p.partido), u = M.filter((m) => m.tipo !== 'inicio').pop();
+        if (u && u.marcador && !st.tocado) { st.marc = u.marcador.slice(0, 2); pintarMarc(); }
+        document.getElementById('estadoRed').textContent = 'conectado';
+      } catch (e) { document.getElementById('estadoRed').textContent = 'sin conexión'; }
+      if (!st.minTocado) minIn.value = minutoEstimado(p.inicio);
+    }
+    refrescar(); clearInterval(window._advTimer); window._advTimer = setInterval(refrescar, 60000);
+  }
+
+  /* ====================== PANEL DE ADMINISTRACIÓN ====================== */
+  const COL = {L: '#00E5FF', X: '#94a3b8', V: '#a78bfa'};
+  async function panel(partidoSel) {
+    app.className = 'ancho';
+    const L = await partidos();
+    const p = L.find((x) => x.partido === Number(partidoSel)) || L.find((x) => Date.parse(x.inicio) > Date.now() - 3 * 3600e3) || L[L.length - 1];
+    const sel = el('select', {id: 'selp', onchange: () => panel(sel.value)}, L.map((x) => el('option', {value: x.partido, selected: x.partido === p.partido}, x.local + ' vs ' + x.visita + ' · ' + new Date(x.inicio).toLocaleDateString('es-AR', {day: 'numeric', month: 'short'}))));
+    app.replaceChildren(el('h1', {}, 'Panel de votos en vivo'), el('div', {class: 'card'}, el('label', {for: 'selp'}, 'Partido'), sel), el('p', {class: 'mute'}, 'Cargando votos…'));
+    let V = [], M = [];
+    try { [V, M] = await Promise.all([votos(p.partido), momentos(p.partido)]); }
+    catch (e) { app.append(el('div', {class: 'card err'}, 'No se pudieron leer los votos. ¿Ya se corrió el archivo 002_votos_en_vivo.sql en Supabase?')); return; }
+    const mom = M.filter((m) => m.tipo === 'momento' && m.p_modelo), fin = M.find((m) => m.tipo === 'final');
+    const res = fin && fin.marcador ? (fin.marcador[0] > fin.marcador[1] ? 'L' : fin.marcador[0] === fin.marcador[1] ? 'X' : 'V') : null;
+    const cods = new Set(V.map((v) => v.codigo));
+    const ult = V.length ? V[V.length - 1].recibido : null;
+    /* tramos de 5 minutos (minuto que vio cada persona); dentro de un tramo cuenta el último voto de cada código */
+    const tramo = (m) => Math.min(19, Math.floor((m || 0) / 5));
+    const T = Array.from({length: 20}, (_, i) => ({i, desde: i * 5, votos: 0, cods: new Set(), final: {}, reaccion: {}, proximo_gol: {}}));
+    const ultimoPor = {};
+    for (const v of V) { const t = T[tramo(v.minuto_visto)]; t.votos++; t.cods.add(v.codigo); ultimoPor[t.i + '|' + v.codigo + '|' + v.pregunta] = v; }
+    for (const v of Object.values(ultimoPor)) { const t = T[tramo(v.minuto_visto)]; t[v.pregunta][v.opcion] = (t[v.pregunta][v.opcion] || 0) + 1; }
+    const reparto = (o, ks) => { const n = ks.reduce((s, k) => s + (o[k] || 0), 0); return n ? ks.map((k) => 100 * (o[k] || 0) / n) : null; };
+    const modeloEn = (min) => { let u = null; for (const m of mom) if (m.minuto <= min + 4) u = m; return u; };
+    const brier = (q, r) => q ? ['L', 'X', 'V'].reduce((s, k, j) => s + Math.pow(q[j] / 100 - (k === r ? 1 : 0), 2), 0) : null;
+    const filas = T.filter((t) => t.votos).map((t) => {
+      const c = reparto(t.final, ['L', 'X', 'V']), m = modeloEn(t.desde);
+      return {t, c, m: m ? m.p_modelo.map(Number) : null, re: reparto(t.reaccion, ['da_vuelta', 'empata', 'no']), pg: reparto(t.proximo_gol, ['L', 'V', 'nadie']),
+        bc: res ? brier(c, res) : null, bm: res && m ? brier(m.p_modelo.map(Number), res) : null};
+    });
+    const prom = (a) => { const x = a.filter((v) => v != null); return x.length ? x.reduce((s, v) => s + v, 0) / x.length : null; };
+    const kpis = el('div', {class: 'kpis'},
+      [['Votos', V.length], ['Participantes', cods.size], ['Momentos del modelo', mom.length], ['Último voto', ult ? hora(ult) : '—'],
+        ['Resultado', fin ? fin.marcador.join('-') : 'en juego o sin cerrar'],
+        ['Brier comunidad / modelo', res ? (prom(filas.map((f) => f.bc)) ?? NaN).toFixed(3) + ' / ' + (prom(filas.map((f) => f.bm)) ?? NaN).toFixed(3) : '—']]
+        .map(([k, v]) => el('div', {class: 'kpi'}, el('span', {}, k), el('b', {}, String(v)))));
+    /* gráfico: modelo (líneas) y consenso crudo (puntos) de "cómo termina" */
+    const W = 640, H = 230, x = (m) => 34 + (m / 95) * (W - 44), y = (v) => 12 + (1 - v / 100) * (H - 40);
+    const ns = 'http://www.w3.org/2000/svg', S = (t, a) => { const n = document.createElementNS(ns, t); for (const k in a) n.setAttribute(k, a[k]); return n; };
+    const svg = S('svg', {viewBox: `0 0 ${W} ${H}`, class: 'g', role: 'img', 'aria-label': 'Evolución del modelo y del consenso'});
+    for (const v of [0, 50, 100]) { svg.append(S('line', {x1: 34, x2: W - 10, y1: y(v), y2: y(v), stroke: '#334155', 'stroke-width': 1})); const tx = S('text', {x: 4, y: y(v) + 4, fill: '#94a3b8', 'font-size': 11}); tx.textContent = v + '%'; svg.append(tx); }
+    for (const m of [0, 45, 90]) { const tx = S('text', {x: x(m) - 6, y: H - 8, fill: '#94a3b8', 'font-size': 11}); tx.textContent = m + "'"; svg.append(tx); }
+    ['L', 'X', 'V'].forEach((k, j) => {
+      if (mom.length) svg.append(S('polyline', {points: mom.map((m) => x(m.minuto) + ',' + y(Number(m.p_modelo[j]))).join(' '), fill: 'none', stroke: COL[k], 'stroke-width': 2.5}));
+      for (const f of filas) if (f.c) svg.append(S('circle', {cx: x(f.t.desde + 2.5), cy: y(f.c[j]), r: Math.min(9, 3 + f.t.cods.size), fill: 'none', stroke: COL[k], 'stroke-width': 2}));
+    });
+    const ley = el('div', {class: 'ley'}, ['L', 'X', 'V'].map((k) => el('span', {}, el('i', {style: 'background:' + COL[k]}), k === 'L' ? p.local : k === 'X' ? 'Empate' : p.visita)),
+      el('span', {}, 'Línea = modelo estadístico (A) · círculo = consenso crudo de la comunidad, más grande con más participantes'));
+    const tabla = el('div', {class: 'scroll'}, el('table', {},
+      el('thead', {}, el('tr', {}, ['Minuto', 'Votos', 'Personas', 'Comunidad ' + p.local + '/X/' + p.visita, 'Modelo L/X/V', 'Reacción vuelta/empata/no', 'Próx. gol L/V/nadie', 'Brier com.', 'Brier mod.'].map((h) => el('th', {}, h)))),
+      el('tbody', {}, filas.length ? filas.map((f) => el('tr', {},
+        el('td', {}, f.t.desde + "'–" + (f.t.desde + 4) + "'"), el('td', {}, f.t.votos), el('td', {}, f.t.cods.size),
+        el('td', {}, f.c ? f.c.map(pct).join(' · ') : '—'), el('td', {}, f.m ? f.m.map(pct).join(' · ') : '—'),
+        el('td', {}, f.re ? f.re.map(pct).join(' · ') : '—'), el('td', {}, f.pg ? f.pg.map(pct).join(' · ') : '—'),
+        el('td', {}, f.bc != null ? f.bc.toFixed(3) : '—'), el('td', {}, f.bm != null ? f.bm.toFixed(3) : '—'))) : el('tr', {}, el('td', {colspan: 9}, 'Todavía no hay votos en este partido.')))));
+    /* opciones elegidas en total, motivos y hinchas */
+    const cuenta = (pred) => { const o = {}; for (const v of V) if (pred(v)) for (const k of [].concat(v._k(v))) o[k] = (o[k] || 0) + 1; return o; };
+    V.forEach((v) => { v._k = (w) => w.pregunta + ':' + w.opcion; });
+    const opc = cuenta(() => true);
+    const mot = {}; for (const v of V) for (const m of v.motivos || []) mot[m] = (mot[m] || 0) + 1;
+    const grupoH = (h) => { const u = {}; for (const v of V) if (v.pregunta === 'final' && (v.hincha || 'neutral') === h) u[v.codigo] = v; return reparto(Object.values(u).reduce((o, v) => (o[v.opcion] = (o[v.opcion] || 0) + 1, o), {}), ['L', 'X', 'V']); };
+    const NOM = {final: 'Cómo termina', reaccion: 'Reacción', proximo_gol: 'Próximo gol', L: p.local, V: p.visita, X: 'Empate', empata: 'Empata', da_vuelta: 'Lo da vuelta', no: 'No le alcanza', nadie: 'Nadie'};
+    const lista = (o, f) => el('ul', {class: 'lista'}, Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, n]) => el('li', {}, f(k) + ' · ' + n)));
+    const comentarios = V.filter((v) => v.comentario).slice(-20).reverse();
+    const csv = () => {
+      const cols = ['recibido', 'codigo', 'minuto_visto', 'minuto_estimado', 'marcador_visto', 'pregunta', 'opcion', 'confianza', 'motivos', 'hincha', 'comentario'];
+      const q = (s) => '"' + String(s ?? '').replace(/"/g, '""') + '"';
+      const txt = [cols.join(',')].concat(V.map((v) => cols.map((c) => q(Array.isArray(v[c]) ? v[c].join('|') : v[c])).join(','))).join('\n');
+      const a = el('a', {href: URL.createObjectURL(new Blob([txt], {type: 'text/csv'})), download: 'votos_' + p.partido + '.csv'}); document.body.append(a); a.click(); a.remove();
+    };
+    app.replaceChildren(
+      el('h1', {}, 'Panel de votos en vivo'),
+      el('div', {class: 'card'}, el('label', {for: 'selp'}, 'Partido'), sel),
+      kpis,
+      el('div', {class: 'card'}, el('h2', {}, 'Cómo termina: modelo contra comunidad'), svg, ley),
+      el('div', {class: 'card'}, el('h2', {}, 'Por tramo de 5 minutos'), tabla, el('p', {class: 'mute'}, 'El consenso es la proporción de votos (último voto de cada persona por tramo) y todavía no está calibrado: 30 % de votos no equivale a 30 % de probabilidad. Brier: 0 es perfecto; se calcula cuando el partido se cierra.')),
+      el('div', {class: 'dos-col'},
+        el('div', {class: 'card'}, el('h2', {}, 'Opciones elegidas'), lista(opc, (k) => k.split(':').map((w) => NOM[w] || w).join(': '))),
+        el('div', {class: 'card'}, el('h2', {}, 'Motivos más citados'), Object.keys(mot).length ? lista(mot, (k) => k) : el('p', {class: 'mute'}, 'Sin motivos todavía.'))),
+      el('div', {class: 'dos-col'},
+        el('div', {class: 'card'}, el('h2', {}, 'Neutrales e hinchas (cómo termina)'), el('ul', {class: 'lista'}, [['neutral', 'Neutrales'], ['L', 'Hinchas de ' + p.local], ['V', 'Hinchas de ' + p.visita]].map(([h, t]) => { const r = grupoH(h); return el('li', {}, t + ': ' + (r ? r.map(pct).join(' · ') : 'sin votos')); }))),
+        el('div', {class: 'card'}, el('h2', {}, 'Últimos comentarios'), comentarios.length ? el('ul', {class: 'lista'}, comentarios.map((v) => el('li', {}, hora(v.recibido) + ' · min ' + v.minuto_visto + ' · ' + v.comentario))) : el('p', {class: 'mute'}, 'Sin comentarios.'))),
+      el('div', {class: 'fila'}, el('button', {class: 'btn', onclick: () => panel(p.partido)}, 'Actualizar'), el('button', {class: 'btn', onclick: csv, disabled: !V.length}, 'Descargar CSV')),
+      el('p', {class: 'mute'}, 'Los votos son anónimos (solo el código) y no se pueden cambiar ni borrar. El modelo estadístico publica sus % en los momentos 30, 60, 75 y 85.'));
+  }
+
+  if (ADMIN) panel(new URLSearchParams(location.search).get('p'));
+  else if (mem.get('codigo', '')) pantallaPartidos(); else pantallaCodigo();
+})();
+</script>
+</body></html>
