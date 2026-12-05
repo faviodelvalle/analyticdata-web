@@ -3,7 +3,7 @@
 <title>AD Voto en vivo</title>
 <meta name="robots" content="noindex">
 <style>
-:root{color-scheme:dark;--bg:#0B1220;--card:#111827;--card2:#1E293B;--ink:#e9effc;--mute:#94a3b8;--line:#334155;--cy:#00E5FF;--acc:#0099FF;--ok:#22C55E;--err:#EF4444;--x:#94a3b8;--v:#a78bfa}
+:root{color-scheme:dark;--bg:#0A1014;--card:#0F171C;--card2:#15212A;--ink:#e6eef2;--mute:#8aa0ad;--line:#22323c;--cy:#34D399;--acc:#10B981;--ok:#34D399;--err:#F87171;--x:#94a3b8;--v:#60A5FA}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;padding:0 0 env(safe-area-inset-bottom)}
 header{position:sticky;top:0;z-index:5;background:#0B1220f2;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;backdrop-filter:blur(8px)}
@@ -19,38 +19,74 @@ input[type=text],input[type=number],textarea,select{width:100%;font:16px Inter,s
 textarea{min-height:70px;resize:vertical}
 button{font:inherit;cursor:pointer}
 .btn{min-height:48px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-weight:700;font-size:16px}
-.btn.pri{background:linear-gradient(180deg,#33EBFF,#00C2E6);color:#03121f;border-color:transparent;width:100%}
+.btn.pri{background:linear-gradient(180deg,#34D399,#10B981);color:#03140d;border-color:transparent;width:100%}
 .btn:disabled{opacity:.5;cursor:default}
 .ops{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .ops.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
-.op{min-height:54px;border-radius:12px;border:1px solid #2E4A78;background:#15203A;color:var(--ink);font-weight:700;font-size:14px;line-height:1.15;padding:6px 4px;overflow-wrap:anywhere}
-.op[aria-pressed=true]{background:linear-gradient(180deg,#33EBFF,#0aa5d8);color:#03121f;border-color:#7fe6ff}
+.op{min-height:54px;border-radius:12px;border:1px solid #2a4250;background:#132029;color:var(--ink);font-weight:700;font-size:14px;line-height:1.15;padding:6px 4px;overflow-wrap:anywhere}
+.op[aria-pressed=true]{background:linear-gradient(180deg,#34D399,#0ea371);color:#03140d;border-color:#6ee7b7}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{min-height:38px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:#131D33;color:var(--ink);font-size:13px}
+.chip{min-height:38px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:#111c23;color:var(--ink);font-size:13px}
 .chip[aria-pressed=true]{border-color:var(--cy);box-shadow:inset 0 0 0 1px var(--cy);color:#fff}
 .marc{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;text-align:center}
 .eq{font:800 17px/1.2 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
-.step{display:inline-grid;grid-template-columns:44px 44px 44px;border:1px solid #2E4A78;border-radius:10px;overflow:hidden}
-.step button{background:#15203A;color:#fff;border:0;font:800 20px Inter,system-ui,sans-serif;min-height:44px}
+.step{display:inline-grid;grid-template-columns:44px 44px 44px;border:1px solid #2a4250;border-radius:10px;overflow:hidden}
+.step button{background:#132029;color:#fff;border:0;font:800 20px Inter,system-ui,sans-serif;min-height:44px}
 .step output{display:grid;place-items:center;font:800 22px Inter,system-ui,sans-serif;background:#08101f}
 .fila{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .ok{color:var(--ok)}.err{color:#fca5a5}
 .aviso{border-left:3px solid var(--acc);background:#3B82F614;padding:8px 12px;border-radius:0 8px 8px 0;font-size:13px;margin:0 0 12px}
-.lista{list-style:none;padding:0;margin:0}.lista li{padding:6px 0;border-bottom:1px solid #22304d;font-size:13px}
+.lista{list-style:none;padding:0;margin:0}.lista li{padding:6px 0;border-bottom:1px solid #1c2a33;font-size:13px}
 .partido{display:block;width:100%;text-align:left;margin:0 0 8px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:0 0 12px}
-.kpi{background:#131D33;border:1px solid var(--line);border-radius:12px;padding:10px}.kpi span{display:block;color:var(--mute);font-size:12px}.kpi b{font:800 22px Inter,system-ui,sans-serif}
+.kpi{background:#111c23;border:1px solid var(--line);border-radius:12px;padding:10px}.kpi span{display:block;color:var(--mute);font-size:12px}.kpi b{font:800 22px Inter,system-ui,sans-serif}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:6px 7px;border-bottom:1px solid #22304d;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:6px 7px;border-bottom:1px solid #1c2a33;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
 th{color:var(--mute);font-weight:600}
 svg.g{width:100%;height:auto;display:block}
 .ley{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mute);margin-top:6px}.ley i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
 .ley i.pt{width:8px;height:8px;border-radius:50%}
 .barra{display:flex;height:10px;border-radius:99px;overflow:hidden;background:#1E293B}.barra span{display:block;height:100%}
 @media(min-width:900px){.dos-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}}
+
+/* sala en vivo (guía de referencias 01-04) */
+@media(max-width:700px){nav.ad{order:3;flex-basis:100%}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+header{flex-wrap:wrap}nav.ad{flex:1 1 auto;max-width:100%;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}nav.ad a{flex:none;color:#b8c7cf;text-decoration:none;font-size:13px;padding:6px 10px;border-radius:99px;border:1px solid transparent}nav.ad a.on{border-color:#34D39966;color:#fff;background:#10B98118}
+.org{display:inline-flex;align-items:center;gap:5px;font:600 11px/1 Inter,system-ui,sans-serif;padding:4px 8px;border-radius:99px;white-space:nowrap}
+.org::before{content:'';width:7px;height:7px;border-radius:50%}
+.org.ver{background:#60A5FA1a;color:#bcd7fb}.org.ver::before{background:#60A5FA}
+.org.opi{background:#FBBF241a;color:#fde68a}.org.opi::before{background:#FBBF24}
+.org.pre{background:#34D3991a;color:#a7f3d0}.org.pre::before{background:#34D399}
+.origenes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
+.tit{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 10px}.tit h2{margin:0;flex:1 1 auto}
+h3{font:700 13px Inter,system-ui,sans-serif;color:#c9d6dd;margin:10px 0 6px}
+.sala-cab{position:relative;border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px;background:radial-gradient(600px 160px at 50% 0,#10B98126,transparent 70%),linear-gradient(180deg,#132029,#0c141a)}
+.sala-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mute);margin:0 0 8px}
+.vivo{font:800 11px Inter,system-ui,sans-serif;color:#fff;background:#DC2626;border-radius:6px;padding:3px 7px}.pill{font:700 11px Inter,system-ui,sans-serif;border:1px solid var(--line);border-radius:6px;padding:3px 7px}
+.sala-marc{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;text-align:center}
+.sala-eq{display:flex;flex-direction:column;align-items:center;gap:4px}.sala-eq b{font:800 clamp(15px,3.4vw,22px)/1.15 Inter,system-ui,sans-serif;overflow-wrap:anywhere}.sala-eq small{color:var(--mute);font-size:12px}
+.ini{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#10B98122;border:1px solid #34D39966;font:800 13px Inter,system-ui,sans-serif;color:#a7f3d0}.ini.v{background:#60A5FA22;border-color:#60A5FA66;color:#bcd7fb}
+.sala-res{display:flex;flex-direction:column;align-items:center;gap:4px}.sala-res .min{font:700 12px Inter,system-ui,sans-serif;color:#a7f3d0;border:1px solid #34D39966;border-radius:99px;padding:2px 10px}
+.sala-res strong{font:800 clamp(30px,7vw,46px)/1 Inter,system-ui,sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.sala-sel{margin-top:10px}
+.mods{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.mod{border:1px solid var(--line);border-radius:12px;padding:12px;background:#0d161b;display:flex;flex-direction:column;gap:8px}
+.mod.a{border-top:3px solid #34D399}.mod.b{border-top:3px solid #FBBF24}.mod.c{border-top:3px solid #64748b;border-style:dashed;border-top-style:solid}
+.mh b{display:block;font:800 15px Inter,system-ui,sans-serif}.mh small{color:var(--mute);font-size:12px}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}.tri small{display:block;color:var(--mute);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tri b{font:800 22px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.mod .org{align-self:flex-start}.pend{font-size:13px;color:#c9d6dd;margin:0}
+.bar-f{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3.9em;gap:8px;align-items:center;font-size:13px;margin:6px 0}.bar-f>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar-f b{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi small{display:block;color:var(--mute);font-size:11px}
+.tl{list-style:none;margin:0;padding:0;border-left:2px solid #22323c}.tl li{position:relative;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:6px 0 6px 14px;font-size:13px}
+.tl li::before{content:'';position:absolute;left:-6px;top:12px;width:10px;height:10px;border-radius:50%;background:#60A5FA}.tl li.pre::before{background:#34D399}
+.tl .tm{font-weight:800;min-width:2.6em;color:#c9d6dd}
+details.card>summary{cursor:pointer;list-style:none;min-height:40px;display:flex;align-items:center}details.card>summary::-webkit-details-marker{display:none}details.card>summary h2{margin:0}details.card>summary::after{content:'+';margin-left:auto;font-size:20px;color:var(--mute)}details.card[open]>summary::after{content:'−'}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+@media(min-width:900px){.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
 </style>
 </head><body>
-<header><b>Analytic<em>Data</em> · voto en vivo</b><small id="estadoRed">prueba cerrada</small></header>
+<header><b>Analytic<em>Data</em></b><nav class="ad" aria-label="AnalyticData"><a href="./#inicio">Inicio</a><a href="./#envivo">Analytics</a><a href="./#tactical">Tactical</a><a href="./#creator">Creator</a><a class="on" href="voto.html" aria-current="page">Comunidad</a></nav><small id="estadoRed">prueba cerrada</small></header>
 <main id="app"><p class="mute">Cargando…</p></main>
 <script src="cuentas-config.js"></script>
 <script>
@@ -231,26 +267,35 @@ svg.g{width:100%;height:auto;display:block}
     refrescar(); clearInterval(window._advTimer); window._advTimer = setInterval(refrescar, 60000);
   }
 
-  /* ====================== PANEL DE ADMINISTRACIÓN ====================== */
-  const COL = {L: '#00E5FF', X: '#94a3b8', V: '#a78bfa'};
+  /* ====================== SALA EN VIVO (panel de administración) ======================
+     Guía: referencias 01 a 04 de FAVIO (5-dic). Grafito + esmeralda. Sin escudos ni fotos (sin permiso).
+     Tres orígenes siempre distinguidos: VERIFICADO (marcador de la fuente), OPINIÓN (votos), PREDICCIÓN (modelo). */
+  const COL = {L: '#34D399', X: '#94a3b8', V: '#60A5FA'};
+  const MIN_HIBRIDO = 300;   // momentos con opiniones antes de entrenar el modelo híbrido
+  const origen = (k) => el('span', {class: 'org ' + k}, {ver: 'Dato verificado', opi: 'Opinión de la comunidad', pre: 'Predicción del modelo'}[k]);
+  const ns = 'http://www.w3.org/2000/svg', S = (t, a) => { const n = document.createElementNS(ns, t); for (const k in a) n.setAttribute(k, a[k]); return n; };
+  const iniciales = (n) => String(n || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 3).toUpperCase();
+
   async function panel(partidoSel) {
     app.className = 'ancho';
     const L = await partidos();
     const p = L.find((x) => x.partido === Number(partidoSel)) || L.find((x) => Date.parse(x.inicio) > Date.now() - 3 * 3600e3) || L[L.length - 1];
-    const sel = el('select', {id: 'selp', onchange: () => panel(sel.value)}, L.map((x) => el('option', {value: x.partido, selected: x.partido === p.partido}, x.local + ' vs ' + x.visita + ' · ' + new Date(x.inicio).toLocaleDateString('es-AR', {day: 'numeric', month: 'short'}))));
-    app.replaceChildren(el('h1', {}, 'Panel de votos en vivo'), el('div', {class: 'card'}, el('label', {for: 'selp'}, 'Partido'), sel), el('p', {class: 'mute'}, 'Cargando votos…'));
+    const sel = el('select', {id: 'selp', 'aria-label': 'Partido', onchange: () => panel(sel.value)}, L.map((x) => el('option', {value: x.partido, selected: x.partido === p.partido}, x.local + ' vs ' + x.visita + ' · ' + new Date(x.inicio).toLocaleDateString('es-AR', {day: 'numeric', month: 'short'}))));
+    app.replaceChildren(el('p', {class: 'mute'}, 'Cargando la sala…'));
     let V = [], M = [];
     try { [V, M] = await Promise.all([votos(p.partido), momentos(p.partido)]); }
-    catch (e) { app.append(el('div', {class: 'card err'}, 'No se pudieron leer los votos. ¿Ya se corrió el archivo 002_votos_en_vivo.sql en Supabase?')); return; }
+    catch (e) { app.replaceChildren(el('div', {class: 'card'}, sel), el('div', {class: 'card err'}, 'No se pudieron leer los votos. ¿Ya se corrió el archivo 002_votos_en_vivo.sql en Supabase?')); return; }
     const mom = M.filter((m) => m.tipo === 'momento' && m.p_modelo), fin = M.find((m) => m.tipo === 'final');
+    const ultM = M.filter((m) => m.tipo !== 'inicio' && m.marcador).pop();
+    const marc = ultM ? ultM.marcador : [0, 0], minuto = fin ? 90 : ultM ? ultM.minuto : minutoEstimado(p.inicio);
+    const enJuego = !fin && Date.now() >= Date.parse(p.inicio) && Date.now() < Date.parse(p.inicio) + 2.3 * 3600e3;
     const res = fin && fin.marcador ? (fin.marcador[0] > fin.marcador[1] ? 'L' : fin.marcador[0] === fin.marcador[1] ? 'X' : 'V') : null;
     const cods = new Set(V.map((v) => v.codigo));
-    const ult = V.length ? V[V.length - 1].recibido : null;
-    /* tramos de 5 minutos (minuto que vio cada persona); dentro de un tramo cuenta el último voto de cada código */
+    /* tramos de 5 minutos del minuto que vio cada persona; en cada tramo vale el último voto de cada código */
     const tramo = (m) => Math.min(19, Math.floor((m || 0) / 5));
-    const T = Array.from({length: 20}, (_, i) => ({i, desde: i * 5, votos: 0, cods: new Set(), final: {}, reaccion: {}, proximo_gol: {}}));
+    const T = Array.from({length: 20}, (_, i) => ({i, desde: i * 5, votos: 0, cods: new Set(), final: {}, reaccion: {}, proximo_gol: {}, conf: []}));
     const ultimoPor = {};
-    for (const v of V) { const t = T[tramo(v.minuto_visto)]; t.votos++; t.cods.add(v.codigo); ultimoPor[t.i + '|' + v.codigo + '|' + v.pregunta] = v; }
+    for (const v of V) { const t = T[tramo(v.minuto_visto)]; t.votos++; t.cods.add(v.codigo); if (v.confianza) t.conf.push(v.confianza); ultimoPor[t.i + '|' + v.codigo + '|' + v.pregunta] = v; }
     for (const v of Object.values(ultimoPor)) { const t = T[tramo(v.minuto_visto)]; t[v.pregunta][v.opcion] = (t[v.pregunta][v.opcion] || 0) + 1; }
     const reparto = (o, ks) => { const n = ks.reduce((s, k) => s + (o[k] || 0), 0); return n ? ks.map((k) => 100 * (o[k] || 0) / n) : null; };
     const modeloEn = (min) => { let u = null; for (const m of mom) if (m.minuto <= min + 4) u = m; return u; };
@@ -261,38 +306,103 @@ svg.g{width:100%;height:auto;display:block}
         bc: res ? brier(c, res) : null, bm: res && m ? brier(m.p_modelo.map(Number), res) : null};
     });
     const prom = (a) => { const x = a.filter((v) => v != null); return x.length ? x.reduce((s, v) => s + v, 0) / x.length : null; };
-    const kpis = el('div', {class: 'kpis'},
-      [['Votos', V.length], ['Participantes', cods.size], ['Momentos del modelo', mom.length], ['Último voto', ult ? hora(ult) : '—'],
-        ['Resultado', fin ? fin.marcador.join('-') : 'en juego o sin cerrar'],
-        ['Brier comunidad / modelo', res ? (prom(filas.map((f) => f.bc)) ?? NaN).toFixed(3) + ' / ' + (prom(filas.map((f) => f.bm)) ?? NaN).toFixed(3) : '—']]
-        .map(([k, v]) => el('div', {class: 'kpi'}, el('span', {}, k), el('b', {}, String(v)))));
-    /* gráfico: modelo (líneas) y consenso crudo (puntos) de "cómo termina" */
-    const W = 640, H = 230, x = (m) => 34 + (m / 95) * (W - 44), y = (v) => 12 + (1 - v / 100) * (H - 40);
-    const ns = 'http://www.w3.org/2000/svg', S = (t, a) => { const n = document.createElementNS(ns, t); for (const k in a) n.setAttribute(k, a[k]); return n; };
-    const svg = S('svg', {viewBox: `0 0 ${W} ${H}`, class: 'g', role: 'img', 'aria-label': 'Evolución del modelo y del consenso'});
-    for (const v of [0, 50, 100]) { svg.append(S('line', {x1: 34, x2: W - 10, y1: y(v), y2: y(v), stroke: '#334155', 'stroke-width': 1})); const tx = S('text', {x: 4, y: y(v) + 4, fill: '#94a3b8', 'font-size': 11}); tx.textContent = v + '%'; svg.append(tx); }
-    for (const m of [0, 45, 90]) { const tx = S('text', {x: x(m) - 6, y: H - 8, fill: '#94a3b8', 'font-size': 11}); tx.textContent = m + "'"; svg.append(tx); }
+    /* consenso actual: último voto de cada persona a "cómo termina" */
+    const ultFinal = {}; for (const v of V) if (v.pregunta === 'final') ultFinal[v.codigo] = v;
+    const conAct = reparto(Object.values(ultFinal).reduce((o, v) => (o[v.opcion] = (o[v.opcion] || 0) + 1, o), {}), ['L', 'X', 'V']);
+    const nAct = Object.keys(ultFinal).length;
+    const modAct = mom.length ? mom[mom.length - 1].p_modelo.map(Number) : null;
+    /* acuerdo: 1 − entropía normalizada del consenso actual */
+    const acuerdo = conAct ? 1 + conAct.filter((x) => x > 0).reduce((s, x) => s + (x / 100) * Math.log(x / 100), 0) / Math.log(3) : null;
+    const momentosConOpinion = filas.filter((f) => f.c).length;
+    const NOMO = {L: p.local, X: 'Empate', V: p.visita};
+
+    /* ---- cabecera del partido (dato verificado) ---- */
+    const cab = el('section', {class: 'sala-cab'},
+      el('div', {class: 'sala-meta'}, el('span', {}, p.liga || 'Partido'), enJuego ? el('span', {class: 'vivo'}, 'EN VIVO') : el('span', {class: 'pill'}, fin ? 'FINAL' : 'PROGRAMADO'), origen('ver')),
+      el('div', {class: 'sala-marc'},
+        el('div', {class: 'sala-eq'}, el('span', {class: 'ini', 'aria-hidden': 'true'}, iniciales(p.local)), el('b', {}, p.local), el('small', {}, 'Local')),
+        el('div', {class: 'sala-res'}, el('span', {class: 'min'}, fin ? 'Final' : "Min " + minuto + "'"), el('strong', {}, marc[0] + ' - ' + marc[1])),
+        el('div', {class: 'sala-eq'}, el('span', {class: 'ini v', 'aria-hidden': 'true'}, iniciales(p.visita)), el('b', {}, p.visita), el('small', {}, 'Visitante'))),
+      el('div', {class: 'sala-sel'}, sel));
+
+    /* ---- las 3 tarjetas de modelo (cómo termina) ---- */
+    const tri = (q) => q ? el('div', {class: 'tri'}, ['L', 'X', 'V'].map((k, j) => el('div', {}, el('small', {}, k === 'X' ? 'Empate' : k === 'L' ? p.local : p.visita), el('b', {}, pct(q[j]))))) : el('p', {class: 'mute'}, 'Sin datos todavía');
+    const modelos = el('section', {class: 'card'},
+      el('div', {class: 'tit'}, el('h2', {}, 'Modelos de predicción · cómo termina'), el('span', {class: 'mute'}, 'misma pregunta, tres fuentes')),
+      el('div', {class: 'mods'},
+        el('div', {class: 'mod a'}, el('div', {class: 'mh'}, el('b', {}, 'Estadístico'), el('small', {}, 'AD Statistical · modelo v2 + en vivo')), tri(modAct), origen('pre')),
+        el('div', {class: 'mod b'}, el('div', {class: 'mh'}, el('b', {}, 'Comunidad'), el('small', {}, 'AD Human · consenso crudo, ' + nAct + ' personas')), tri(conAct), origen('opi')),
+        el('div', {class: 'mod c'}, el('div', {class: 'mh'}, el('b', {}, 'Híbrido'), el('small', {}, 'AD Hybrid · se entrena con la historia')),
+          el('p', {class: 'pend'}, 'Todavía no se calcula. Necesita ' + MIN_HIBRIDO + ' momentos con opiniones y resultado para aprender cuánto pesa la comunidad; hoy hay ' + momentosConOpinion + '.'),
+          el('div', {class: 'barra', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': MIN_HIBRIDO, 'aria-valuenow': momentosConOpinion, 'aria-label': 'Avance hacia el modelo híbrido'}, el('span', {style: 'width:' + Math.min(100, 100 * momentosConOpinion / MIN_HIBRIDO) + '%;background:#34D399'})))),
+      modAct && conAct ? el('p', {class: 'mute'}, 'Diferencia comunidad − modelo para ' + p.local + ': ' + (conAct[0] - modAct[0] >= 0 ? '+' : '') + (conAct[0] - modAct[0]).toFixed(1) + ' pp. El consenso crudo no es una probabilidad calibrada.') : null);
+
+    /* ---- curva de evolución ---- */
+    const W = 640, H = 220, x = (m) => 34 + (m / 95) * (W - 44), y = (v) => 12 + (1 - v / 100) * (H - 40);
+    const svg = S('svg', {viewBox: `0 0 ${W} ${H}`, class: 'g', role: 'img', 'aria-label': 'Evolución de las probabilidades del modelo y del consenso'});
+    for (const v of [0, 25, 50, 75, 100]) { svg.append(S('line', {x1: 34, x2: W - 10, y1: y(v), y2: y(v), stroke: v % 50 ? '#1c2a33' : '#2a3a44', 'stroke-width': 1})); if (v % 50 === 0) { const tx = S('text', {x: 2, y: y(v) + 4, fill: '#8aa0ad', 'font-size': 11}); tx.textContent = v + '%'; svg.append(tx); } }
+    for (const m of [0, 15, 30, 45, 60, 75, 90]) { const tx = S('text', {x: x(m) - 7, y: H - 8, fill: '#8aa0ad', 'font-size': 11}); tx.textContent = m + "'"; svg.append(tx); }
+    if (minuto && !fin) svg.append(S('line', {x1: x(minuto), x2: x(minuto), y1: 8, y2: H - 26, stroke: '#34D399', 'stroke-dasharray': '4 4', 'stroke-width': 1.5}));
     ['L', 'X', 'V'].forEach((k, j) => {
-      if (mom.length) svg.append(S('polyline', {points: mom.map((m) => x(m.minuto) + ',' + y(Number(m.p_modelo[j]))).join(' '), fill: 'none', stroke: COL[k], 'stroke-width': 2.5}));
-      for (const f of filas) if (f.c) svg.append(S('circle', {cx: x(f.t.desde + 2.5), cy: y(f.c[j]), r: Math.min(9, 3 + f.t.cods.size), fill: 'none', stroke: COL[k], 'stroke-width': 2}));
+      if (mom.length) svg.append(S('polyline', {points: mom.map((m) => x(m.minuto) + ',' + y(Number(m.p_modelo[j]))).join(' '), fill: 'none', stroke: COL[k], 'stroke-width': 2.5, 'stroke-linejoin': 'round'}));
+      for (const f of filas) if (f.c) svg.append(S('circle', {cx: x(f.t.desde + 2.5), cy: y(f.c[j]), r: Math.min(8, 3 + f.t.cods.size / 2), fill: '#0d151b', stroke: COL[k], 'stroke-width': 2}));
     });
-    const ley = el('div', {class: 'ley'}, ['L', 'X', 'V'].map((k) => el('span', {}, el('i', {style: 'background:' + COL[k]}), k === 'L' ? p.local : k === 'X' ? 'Empate' : p.visita)),
-      el('span', {}, 'Línea = modelo estadístico (A) · círculo = consenso crudo de la comunidad, más grande con más participantes'));
+    const curva = el('section', {class: 'card'},
+      el('div', {class: 'tit'}, el('h2', {}, 'Evolución minuto a minuto'), origen('pre'), origen('opi')), svg,
+      el('div', {class: 'ley'}, ['L', 'X', 'V'].map((k) => el('span', {}, el('i', {style: 'background:' + COL[k]}), NOMO[k])),
+        el('span', {}, el('i', {}), 'Línea = modelo'), el('span', {}, el('i', {class: 'pt', style: 'border:2px solid #94a3b8'}), 'Círculo = comunidad (más grande, más personas)')));
+
+    /* ---- consenso de la comunidad + confianza ---- */
+    const barra = (lbl, v, color) => el('div', {class: 'bar-f'}, el('span', {}, lbl), el('div', {class: 'barra'}, el('span', {style: 'width:' + (v || 0) + '%;background:' + color})), el('b', {}, pct(v)));
+    const reAct = (() => { const u = {}; for (const v of V) if (v.pregunta === 'reaccion') u[v.codigo] = v; return reparto(Object.values(u).reduce((o, v) => (o[v.opcion] = (o[v.opcion] || 0) + 1, o), {}), ['da_vuelta', 'empata', 'no']); })();
+    const pgAct = (() => { const u = {}; for (const v of V) if (v.pregunta === 'proximo_gol') u[v.codigo] = v; return reparto(Object.values(u).reduce((o, v) => (o[v.opcion] = (o[v.opcion] || 0) + 1, o), {}), ['L', 'V', 'nadie']); })();
+    const pierde = marc[0] === marc[1] ? null : marc[0] < marc[1] ? p.local : p.visita;
+    const consenso = el('section', {class: 'card'},
+      el('div', {class: 'tit'}, el('h2', {}, 'Consenso de la comunidad'), origen('opi')),
+      el('div', {class: 'kpis'}, [['Participantes', cods.size], ['Votos', V.length], ['Último voto', V.length ? hora(V[V.length - 1].recibido) : '—']].map(([k, v]) => el('div', {class: 'kpi'}, el('span', {}, k), el('b', {}, String(v))))),
+      conAct ? el('div', {}, el('h3', {}, '¿Cómo termina?'), ['L', 'X', 'V'].map((k, j) => barra(NOMO[k], conAct[j], COL[k]))) : el('p', {class: 'mute'}, 'Todavía no hay votos.'),
+      reAct && pierde ? el('div', {}, el('h3', {}, '¿' + pierde + ' reacciona?'), barra('Lo da vuelta', reAct[0], '#34D399'), barra('Empata', reAct[1], '#94a3b8'), barra('No le alcanza', reAct[2], '#F87171')) : null,
+      pgAct ? el('div', {}, el('h3', {}, 'Próximo gol'), barra(p.local, pgAct[0], COL.L), barra(p.visita, pgAct[1], COL.V), barra('Nadie más', pgAct[2], '#94a3b8')) : null);
+    const confProm = prom(V.map((v) => v.confianza));
+    const confianza = el('section', {class: 'card'},
+      el('div', {class: 'tit'}, el('h2', {}, 'Confianza y cantidad de datos')),
+      el('div', {class: 'kpis'},
+        el('div', {class: 'kpi'}, el('span', {}, 'Acuerdo entre votantes'), el('b', {}, acuerdo == null ? '—' : Math.round(acuerdo * 100) + ' %'), el('small', {}, '100 % = todos votan lo mismo')),
+        el('div', {class: 'kpi'}, el('span', {}, 'Seguridad declarada'), el('b', {}, confProm == null ? '—' : confProm.toFixed(1) + ' / 3')),
+        el('div', {class: 'kpi'}, el('span', {}, 'Momentos del modelo'), el('b', {}, String(mom.length)), el('small', {}, '30, 60, 75 y 85 minutos')),
+        el('div', {class: 'kpi'}, el('span', {}, 'Muestra'), el('b', {}, nAct < 10 ? 'Chica' : nAct < 50 ? 'Media' : 'Amplia'), el('small', {}, nAct + ' personas en la última respuesta'))),
+      res ? el('p', {}, 'Acierto al final (Brier, 0 es perfecto): comunidad ' + (prom(filas.map((f) => f.bc)) ?? NaN).toFixed(3) + ' · modelo ' + (prom(filas.map((f) => f.bm)) ?? NaN).toFixed(3) + '.') : el('p', {class: 'mute'}, 'El acierto de cada fuente se calcula cuando el partido se cierra.'));
+
+    /* ---- argumentos ---- */
+    const mot = {}; let nMot = 0; for (const v of V) for (const m of v.motivos || []) { mot[m] = (mot[m] || 0) + 1; nMot++; }
+    const votantesConMotivo = new Set(V.filter((v) => (v.motivos || []).length).map((v) => v.codigo)).size;
+    const argumentos = el('section', {class: 'card'},
+      el('div', {class: 'tit'}, el('h2', {}, 'Argumentos más citados'), origen('opi')),
+      nMot ? el('div', {}, Object.entries(mot).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => barra(k, 100 * n / V.filter((v) => (v.motivos || []).length).length, '#34D399'))) : el('p', {class: 'mute'}, 'Sin motivos todavía.'),
+      nMot ? el('p', {class: 'mute'}, '% de los votos con motivo que citan cada uno (' + votantesConMotivo + ' personas). Son percepciones, no hechos verificados.') : null);
+
+    /* ---- línea de tiempo: goles inferidos de los marcadores verificados + momentos del modelo ---- */
+    const ev = [];
+    let prev = [0, 0];
+    for (const m of M) {
+      if (m.tipo === 'inicio') { ev.push({min: 0, t: 'Inicio del partido', k: 'ver'}); continue; }
+      if (m.marcador && (m.marcador[0] !== prev[0] || m.marcador[1] !== prev[1])) { ev.push({min: m.minuto, t: 'Marcador ' + m.marcador.join('-') + ' (gol antes de este minuto)', k: 'ver'}); prev = m.marcador; }
+      if (m.tipo === 'momento' && m.p_modelo) ev.push({min: m.minuto, t: 'Modelo: ' + m.p_modelo.map((v) => Math.round(v) + ' %').join(' · '), k: 'pre'});
+      if (m.tipo === 'final') ev.push({min: 90, t: 'Final ' + (m.marcador || []).join('-'), k: 'ver'});
+    }
+    const tiempo = el('section', {class: 'card'},
+      el('div', {class: 'tit'}, el('h2', {}, 'Línea de tiempo')),
+      ev.length ? el('ol', {class: 'tl'}, ev.slice().reverse().map((e) => el('li', {class: e.k}, el('span', {class: 'tm'}, e.min + "'"), el('span', {}, e.t), origen(e.k)))) : el('p', {class: 'mute'}, 'Los eventos aparecen cuando el modelo publica su primer momento.'));
+
+    /* ---- detalle por tramo, hinchas, comentarios ---- */
     const tabla = el('div', {class: 'scroll'}, el('table', {},
-      el('thead', {}, el('tr', {}, ['Minuto', 'Votos', 'Personas', 'Comunidad ' + p.local + '/X/' + p.visita, 'Modelo L/X/V', 'Reacción vuelta/empata/no', 'Próx. gol L/V/nadie', 'Brier com.', 'Brier mod.'].map((h) => el('th', {}, h)))),
+      el('thead', {}, el('tr', {}, ['Minuto', 'Votos', 'Personas', 'Comunidad L/X/V', 'Modelo L/X/V', 'Reacción vuelta/empata/no', 'Próx. gol L/V/nadie', 'Brier com.', 'Brier mod.'].map((h) => el('th', {}, h)))),
       el('tbody', {}, filas.length ? filas.map((f) => el('tr', {},
         el('td', {}, f.t.desde + "'–" + (f.t.desde + 4) + "'"), el('td', {}, f.t.votos), el('td', {}, f.t.cods.size),
         el('td', {}, f.c ? f.c.map(pct).join(' · ') : '—'), el('td', {}, f.m ? f.m.map(pct).join(' · ') : '—'),
         el('td', {}, f.re ? f.re.map(pct).join(' · ') : '—'), el('td', {}, f.pg ? f.pg.map(pct).join(' · ') : '—'),
         el('td', {}, f.bc != null ? f.bc.toFixed(3) : '—'), el('td', {}, f.bm != null ? f.bm.toFixed(3) : '—'))) : el('tr', {}, el('td', {colspan: 9}, 'Todavía no hay votos en este partido.')))));
-    /* opciones elegidas en total, motivos y hinchas */
-    const cuenta = (pred) => { const o = {}; for (const v of V) if (pred(v)) for (const k of [].concat(v._k(v))) o[k] = (o[k] || 0) + 1; return o; };
-    V.forEach((v) => { v._k = (w) => w.pregunta + ':' + w.opcion; });
-    const opc = cuenta(() => true);
-    const mot = {}; for (const v of V) for (const m of v.motivos || []) mot[m] = (mot[m] || 0) + 1;
     const grupoH = (h) => { const u = {}; for (const v of V) if (v.pregunta === 'final' && (v.hincha || 'neutral') === h) u[v.codigo] = v; return reparto(Object.values(u).reduce((o, v) => (o[v.opcion] = (o[v.opcion] || 0) + 1, o), {}), ['L', 'X', 'V']); };
-    const NOM = {final: 'Cómo termina', reaccion: 'Reacción', proximo_gol: 'Próximo gol', L: p.local, V: p.visita, X: 'Empate', empata: 'Empata', da_vuelta: 'Lo da vuelta', no: 'No le alcanza', nadie: 'Nadie'};
-    const lista = (o, f) => el('ul', {class: 'lista'}, Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, n]) => el('li', {}, f(k) + ' · ' + n)));
     const comentarios = V.filter((v) => v.comentario).slice(-20).reverse();
     const csv = () => {
       const cols = ['recibido', 'codigo', 'minuto_visto', 'minuto_estimado', 'marcador_visto', 'pregunta', 'opcion', 'confianza', 'motivos', 'hincha', 'comentario'];
@@ -300,20 +410,22 @@ svg.g{width:100%;height:auto;display:block}
       const txt = [cols.join(',')].concat(V.map((v) => cols.map((c) => q(Array.isArray(v[c]) ? v[c].join('|') : v[c])).join(','))).join('\n');
       const a = el('a', {href: URL.createObjectURL(new Blob([txt], {type: 'text/csv'})), download: 'votos_' + p.partido + '.csv'}); document.body.append(a); a.click(); a.remove();
     };
+    const detalle = el('details', {class: 'card'}, el('summary', {}, el('h2', {}, 'Detalle por tramo de 5 minutos, hinchas y comentarios')),
+      tabla, el('p', {class: 'mute'}, 'En cada tramo vale el último voto de cada persona. 30 % de votos no equivale a 30 % de probabilidad: la calibración se aprende con la historia.'),
+      el('div', {class: 'dos-col'},
+        el('div', {}, el('h3', {}, 'Neutrales e hinchas (cómo termina)'), el('ul', {class: 'lista'}, [['neutral', 'Neutrales'], ['L', 'Hinchas de ' + p.local], ['V', 'Hinchas de ' + p.visita]].map(([h, t]) => { const r = grupoH(h); return el('li', {}, t + ': ' + (r ? r.map(pct).join(' · ') : 'sin votos')); }))),
+        el('div', {}, el('h3', {}, 'Últimos comentarios'), comentarios.length ? el('ul', {class: 'lista'}, comentarios.map((v) => el('li', {}, hora(v.recibido) + ' · min ' + v.minuto_visto + ' · ' + v.comentario))) : el('p', {class: 'mute'}, 'Sin comentarios.'))));
+
     app.replaceChildren(
-      el('h1', {}, 'Panel de votos en vivo'),
-      el('div', {class: 'card'}, el('label', {for: 'selp'}, 'Partido'), sel),
-      kpis,
-      el('div', {class: 'card'}, el('h2', {}, 'Cómo termina: modelo contra comunidad'), svg, ley),
-      el('div', {class: 'card'}, el('h2', {}, 'Por tramo de 5 minutos'), tabla, el('p', {class: 'mute'}, 'El consenso es la proporción de votos (último voto de cada persona por tramo) y todavía no está calibrado: 30 % de votos no equivale a 30 % de probabilidad. Brier: 0 es perfecto; se calcula cuando el partido se cierra.')),
-      el('div', {class: 'dos-col'},
-        el('div', {class: 'card'}, el('h2', {}, 'Opciones elegidas'), lista(opc, (k) => k.split(':').map((w) => NOM[w] || w).join(': '))),
-        el('div', {class: 'card'}, el('h2', {}, 'Motivos más citados'), Object.keys(mot).length ? lista(mot, (k) => k) : el('p', {class: 'mute'}, 'Sin motivos todavía.'))),
-      el('div', {class: 'dos-col'},
-        el('div', {class: 'card'}, el('h2', {}, 'Neutrales e hinchas (cómo termina)'), el('ul', {class: 'lista'}, [['neutral', 'Neutrales'], ['L', 'Hinchas de ' + p.local], ['V', 'Hinchas de ' + p.visita]].map(([h, t]) => { const r = grupoH(h); return el('li', {}, t + ': ' + (r ? r.map(pct).join(' · ') : 'sin votos')); }))),
-        el('div', {class: 'card'}, el('h2', {}, 'Últimos comentarios'), comentarios.length ? el('ul', {class: 'lista'}, comentarios.map((v) => el('li', {}, hora(v.recibido) + ' · min ' + v.minuto_visto + ' · ' + v.comentario))) : el('p', {class: 'mute'}, 'Sin comentarios.'))),
-      el('div', {class: 'fila'}, el('button', {class: 'btn', onclick: () => panel(p.partido)}, 'Actualizar'), el('button', {class: 'btn', onclick: csv, disabled: !V.length}, 'Descargar CSV')),
-      el('p', {class: 'mute'}, 'Los votos son anónimos (solo el código) y no se pueden cambiar ni borrar. El modelo estadístico publica sus % en los momentos 30, 60, 75 y 85.'));
+      el('h1', {class: 'sr'}, 'Sala en vivo: inteligencia colectiva'),
+      cab,
+      el('div', {class: 'origenes'}, el('span', {class: 'mute'}, 'Cómo leer esta sala:'), origen('ver'), origen('opi'), origen('pre')),
+      modelos,
+      el('div', {class: 'grid2'}, curva, consenso),
+      el('div', {class: 'grid3'}, argumentos, confianza, tiempo),
+      detalle,
+      el('div', {class: 'fila'}, el('button', {class: 'btn', onclick: () => panel(p.partido)}, 'Actualizar'), el('button', {class: 'btn', onclick: csv, disabled: !V.length}, 'Descargar CSV'), el('a', {class: 'btn', href: 'voto.html'}, 'Ir a votar')),
+      el('p', {class: 'mute'}, 'Los votos son anónimos (solo el código) y no se pueden cambiar ni borrar. Las probabilidades son estimaciones, no garantías. Sin dinero ni cuotas.'));
   }
 
   if (ADMIN) panel(new URLSearchParams(location.search).get('p'));
