@@ -39,12 +39,16 @@
     return svg(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect x='2' y='2' width='36' height='36' rx='10' fill='${f}'/><rect x='2.6' y='2.6' width='34.8' height='34.8' rx='9.4' fill='none' stroke='#fff' stroke-opacity='.35' stroke-width='1.2'/><text x='20' y='25' font-size='${fs}' ${FUENTE} fill='#fff' stroke='#0B1222' stroke-opacity='.55' stroke-width='2.2' paint-order='stroke'>${t}</text></svg>`);
   }
 
+  /* 5-dic: el catálogo actualizado llega con e: null aunque las imágenes reales están en img/. En modo 'reemplazo'
+     se usa la imagen real por su ruta y, si no carga, se cambia sola por la insignia propia. */
+  const RESP = {};
+  document.addEventListener('error', ev => { const t = ev.target; if (!t || t.tagName !== 'IMG') return; const k = t.getAttribute('src'); if (k && RESP[k] && t.dataset.adr !== '1') { t.dataset.adr = '1'; t.src = RESP[k]; } }, true);
   function transformar(d) {
     try {
       const E = d && d.equipos;
-      if (E) for (const id of Object.keys(E)) { const e = E[id]; if (!e) continue; if (MODO === 'insignias' && e.e && !e.escudo) e.escudo = e.e; if (MODO === 'insignias' || !e.e) e.e = insigniaEquipo(id, e); }
+      if (E) for (const id of Object.keys(E)) { const e = E[id]; if (!e) continue; if (MODO === 'insignias' && e.e && !e.escudo) e.escudo = e.e; if (MODO === 'insignias') e.e = insigniaEquipo(id, e); else if (!e.e) e.e = 'img/equipo_' + id + '.png'; RESP[e.e] = insigniaEquipo(id, e); }
       const C = d && d.competiciones;
-      if (Array.isArray(C)) for (const c of C) { if (!c) continue; if (c.e && !c.escudo) c.escudo = c.e; if (MODO === 'insignias' && c.e && !c.escudo) c.escudo = c.e; if (MODO === 'insignias' || !c.e) c.e = insigniaLiga(c); }
+      if (Array.isArray(C)) for (const c of C) { if (!c) continue; if (c.e && !c.escudo) c.escudo = c.e; if (MODO === 'insignias' && c.e && !c.escudo) c.escudo = c.e; if (MODO === 'insignias') c.e = insigniaLiga(c); else if (!c.e) c.e = 'img/competicion_' + c.c + '.png'; RESP[c.e] = insigniaLiga(c); }
     } catch (e) { /* si algo falla, quedan los datos como vinieron */ }
     return d;
   }
