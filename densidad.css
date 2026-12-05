@@ -161,3 +161,13 @@ table tr.hl{display:table-row!important}
  .scroll>table.t td .crest{width:18px;height:18px}
  .scroll>table.t td a{min-height:28px!important}
 }
+
+/* pestañas de la liga (Tabla, Proyección, …): en celular ocupaban dos filas con un hueco grande (captura de FAVIO, 5-dic).
+   Ahora son una sola fila de chips que se desliza de costado, con la pestaña actual resaltada. */
+@media(max-width:699px){
+ section:not(.hg)>.hgl,h1+.hgl,.card+.hgl,.hgl{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+ .hgl::-webkit-scrollbar{display:none}
+ .hgl a{flex:none;min-height:40px;padding:0 12px;border:1px solid #22304D;border-radius:999px;background:#0D1526;font-size:var(--t3);white-space:nowrap;scroll-snap-align:start}
+ .hgl a.ia{margin-left:0}
+ .hgl a[aria-current=true]{text-decoration:none;background:#00E5FF1f;border-color:#00E5FF;color:#F8FAFC}
+}

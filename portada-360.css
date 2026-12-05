@@ -109,3 +109,55 @@
 .q-db a:hover,.q-db a:focus-visible{text-decoration:underline}
 @media(min-width:700px){.q-db{grid-template-columns:auto minmax(0,1fr) auto}.q-db a{grid-column:auto}}
 @media(max-width:600px){.q-marc b{font-size:18px}}
+
+/* ---------- árbol de la empresa: AnalyticData arriba, tres ramas abajo (pedido de FAVIO, 5-dic) ---------- */
+.q-arbol{display:flex;flex-direction:column;align-items:center;gap:0;min-width:0}
+.q-raiz{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;max-width:520px;padding:14px 18px;border:1px solid #1E3A4F;border-radius:16px;background:linear-gradient(180deg,#00E5FF14,#0D1526)}
+.q-raiz h2{margin:2px 0;font:800 clamp(22px,3vw,30px)/1.1 var(--f-tit,Manrope,Inter,sans-serif);color:#F8FAFC;letter-spacing:-.01em}
+.q-raiz p{margin:0;color:#B6C3DE;font-size:var(--t3,13px);line-height:1.5}
+.q-ramas{list-style:none;margin:0;padding:22px 0 0;position:relative;width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+/* tronco */
+.q-ramas::before{content:"";position:absolute;left:50%;top:0;width:2px;height:22px;transform:translateX(-50%);background:linear-gradient(#00E5FF,#00E5FF55)}
+.q-ramas li{--c:#00E5FF;position:relative;min-width:0}
+.q-ramas a{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"i t" "i r";gap:4px 12px;align-items:center;height:100%;padding:12px 14px;border:1px solid #1C2944;border-left:3px solid var(--c);border-radius:14px;background:linear-gradient(180deg,#0F1A2F,#0B1222);color:#EEF3FF;text-decoration:none;transition:border-color .2s}
+.q-ramas a:hover,.q-ramas a:focus-visible{border-color:var(--c)}
+.q-rico{grid-area:i;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
+.q-rtx{grid-area:t;display:flex;flex-direction:column;gap:1px;min-width:0}
+.q-rtx b{font:800 var(--t4,14px)/1.2 var(--f-tit,Manrope,Inter,sans-serif);color:#F8FAFC}
+.q-rtx em{font-style:normal;font-weight:600;font-size:var(--t2,12px);color:var(--c)}
+.q-rtx small{font-size:var(--t2,12px);line-height:1.45;color:#B6C3DE}
+.q-ir{grid-area:r;display:inline-flex;align-items:center;gap:6px;min-height:32px;font-weight:600;font-size:var(--t3,13px);color:var(--c)}
+@media(min-width:700px){
+ .q-ramas{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding-top:44px}
+ .q-ramas::before{height:22px}
+ /* rama horizontal y bajada a cada tarjeta */
+ .q-ramas::after{content:"";position:absolute;top:22px;left:calc(100%/6);right:calc(100%/6);height:2px;background:#00E5FF66}
+ .q-ramas li::before{content:"";position:absolute;left:50%;top:-22px;width:2px;height:22px;transform:translateX(-50%);background:var(--c)}
+ .q-ramas a{grid-template-columns:minmax(0,1fr);grid-template-areas:"i" "t" "r";justify-items:center;text-align:center;border-left-width:1px;border-top:3px solid var(--c);padding:16px}
+ .q-rtx{align-items:center}
+}
+/* en celular: tronco vertical a la izquierda y una rama a cada tarjeta */
+@media(max-width:699px){
+ .q-raiz{width:100%}
+ .q-ramas{padding:12px 0 0 22px}
+ .q-ramas::before{left:9px;top:0;height:calc(100% - 44px);transform:none;background:#00E5FF66}
+ .q-ramas li::before{content:"";position:absolute;left:-13px;top:50%;width:13px;height:2px;background:var(--c)}
+ .q-ramas a{grid-template-columns:auto minmax(0,1fr);padding:12px}
+}
+/* encabezado de la portada de lado a lado: el logo ya no queda pegado al borde ni se ve contenido por los costados */
+.p3 .lp-top{margin-inline:calc(-1 * max(3vw,16px));padding-inline:max(3vw,16px)}
+@media(max-width:699px){.p3-hero{padding-top:14px}}
+
+/* ---------- centrado en celular (pedido de FAVIO, 5-dic) ---------- */
+@media(max-width:699px){
+ .p3-hero{text-align:center;justify-items:center}
+ .p3-hl{align-items:center}
+ .p3-hero h1{margin-inline:auto}
+ .p3-cta{justify-content:center;width:100%}
+ .p3-cta .pv-btn{flex:1 1 100%;justify-content:center}
+ .p3-conf{justify-content:center}
+ /* el recorrido de ejemplo repite lo que muestra el árbol: en celular queda solo el árbol, para que no se vea cargado */
+ .p3-hero .p3-vis{display:none}
+ .q-head{text-align:center}.q-head p{margin-inline:auto}
+}
+@media(max-width:699px){.lp.p3{gap:24px}}

@@ -198,8 +198,23 @@
     return `<aside class="q-db" aria-label="AD DataBank">${ic('db', 20)}<div><b>AD DataBank</b><span>${L('Banco de datos propio que alimenta las tres divisiones. Fuentes', 'Own data bank feeding the three divisions. Sources', 'Eigene Datenbank für alle drei Bereiche. Quellen')}: ${fu.join(' · ')}${al ? `. ${L('Datos al', 'Data as of', 'Stand')} ${esc(al)}` : ''}.</span></div><a href="#fuentes">${L('Fuentes y licencias', 'Sources and licences', 'Quellen und Lizenzen')} ${ic('arrow', 14)}</a></aside>`;
   }
 
+  /* árbol de la empresa (pedido de FAVIO, 5-dic): al entrar se ve AnalyticData arriba y sus tres ramas, con para qué sirve cada una */
+  function arbol() {
+    const R = [
+      ['#inicio', '#00E5FF', 'brain', 'AD Analytics', L('Estadísticas y probabilidades', 'Statistics and probabilities', 'Statistiken und Wahrscheinlichkeiten'), L('Para saber qué puede pasar en un partido: tablas, forma, modelo y su porcentaje de acierto.', 'To know what may happen in a match: tables, form, the model and its hit rate.', 'Um zu wissen, was im Spiel passieren kann: Tabellen, Form, Modell und Trefferquote.')],
+      ['#tactical', '#2EE6A6', 'pitch', 'AD Tactical', L('Inteligencia táctica', 'Tactical intelligence', 'Taktische Intelligenz'), L('Para verlo en la cancha: pizarra, posiciones, red de pases y vista 2D y 3D.', 'To see it on the pitch: board, positions, passing network, 2D and 3D view.', 'Um es auf dem Platz zu sehen: Taktiktafel, Positionen, Passnetz, 2D- und 3D-Ansicht.')],
+      ['#creator', '#A98BFF', 'play', 'AD Creator Studio', L('Producción de video', 'Video production', 'Videoproduktion'), L('Para contarlo en video: guion, gráficos y edición con los mismos datos.', 'To tell it on video: script, graphics and editing with the same data.', 'Um es im Video zu erzählen: Skript, Grafiken und Schnitt mit denselben Daten.')]
+    ];
+    return `<section class="q-arbol" aria-labelledby="q-arbol-h">
+      <div class="q-raiz"><span class="q-eco">${L('La empresa', 'The company', 'Das Unternehmen')}</span><h2 id="q-arbol-h">AnalyticData</h2><p>${L('Un solo banco de datos reales y una sola cuenta para tres ramas.', 'One bank of real data and one account for three branches.', 'Eine echte Datenbank und ein Konto für drei Bereiche.')}</p></div>
+      <ul class="q-ramas">${R.map(([h, c, k, n, t, d]) => `<li style="--c:${c}"><a href="${h}"><span class="q-rico">${ic(k, 22)}</span><span class="q-rtx"><b>${n}</b><em>${t}</em><small>${d}</small></span><span class="q-ir">${L('Entrar', 'Enter', 'Öffnen')} ${ic('arrow', 14)}</span></a></li>`).join('')}</ul>
+    </section>`;
+  }
+
   function insertar(html) {
     try {
+      const h = html.indexOf('<section class="lp-hero p3-hero"');
+      if (h >= 0) { const hj = html.indexOf('</section>', h); if (hj >= 0) { const hk = hj + 10; html = html.slice(0, hk) + arbol() + html.slice(hk); } }
       const i = html.indexOf('<section class="p3-cif"');
       if (i < 0) return html;
       const j = html.indexOf('</section>', i);
