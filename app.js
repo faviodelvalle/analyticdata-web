@@ -1892,7 +1892,7 @@ V.portada = (arg) => { if (arg === 'productos') S.ui.irA = 'productos';
   <section class="lp-pil">${[['db', Lg('Infraestructura central de información', 'Central information infrastructure')], ['people', Lg('Una sola cuenta para los tres productos', 'One account for all three products')], ['check', Lg('Fuentes y licencias siempre visibles', 'Sources and licences always visible')]].map(([i, t]) => `<div>${ic(i, 20)}<span>${t}</span></div>`).join('')}</section>
   <footer class="lp-foot"><span>© 2026 AnalyticData</span><nav><a href="#empresa">${Lg('La empresa', 'Company')}</a><a href="#empresa-contacto">${Lg('Contacto', 'Contact')}</a><a href="#empresa-contacto">${Lg('Privacidad', 'Privacy')}</a></nav></footer></div>`; };
 
-const CORP = ['portada', 'empresa', 'cuenta', 'panel', 'tactical', 'creator'];
+const CORP = ['portada', 'empresa', 'cuenta', 'panel', 'tactical', 'creator', 'scouting'];
 { const envolver = (k, act) => { const f = V[k]; V[k] = a => `<div class="lp lp-in">${lpTop(act)}${f(a)}</div>`; };
   envolver('cuenta', ''); envolver('panel', ''); envolver('tactical', 'portada-productos'); envolver('creator', 'portada-productos'); }
 V.inicio = () => {

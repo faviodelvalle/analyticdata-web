@@ -9,7 +9,7 @@
   const producto = () => {
     const h = (location.hash.slice(1) || 'portada').split('/')[0];
     if (h === 'portada' || h.startsWith('portada-') || h === 'empresa' || h.startsWith('empresa-') || h === 'avance') return 'inicio';
-    if (h === 'tactical' || h.startsWith('tactical-')) return 'tactical';
+    if (h === 'tactical' || h.startsWith('tactical-') || h === 'scouting' || h.startsWith('scouting-')) return 'tactical'; /* AD Scouting es sección de Tactical (5-dic-2026) */
     if (h === 'creator' || h.startsWith('creator-')) return 'creator';
     return 'analytic';
   };
