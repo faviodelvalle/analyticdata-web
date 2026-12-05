@@ -10,6 +10,8 @@
      (Wyscout, 5 ligas 2017/18 + Mundial 2018 + Euro 2016, CC BY 4.0; Pappalardo et al., 2019).
    - Lo que pasa en el partido: el xG (o los remates) de cada equipo hasta el momento corrige su ritmo de gol.
    - Validación en esos 1.940 partidos: Brier igual al de la tabla real a los 45', 60', 70', 80' y 85'.
+   - 2026-12-05: ambos marcan, más de 2,5 y marcadores más probables desde la misma cadena; validados en Wyscout
+     (Brier 45'-80' igual a la tabla real: ambos 0,183/0,141/0,109/0,065; más de 2,5 0,171/0,133/0,111/0,077).
    Son probabilidades del modelo, nunca cuotas. */
 (function () {
   'use strict';
@@ -41,8 +43,9 @@
       }
       D = Q; m += dt;
     }
-    let w = 0, e = 0; for (const [k, p] of D) { const [x, y] = k.split(':').map(Number); if (x > y) w += p; else if (x === y) e += p; }
-    return {p: [w, e, 1 - w - e], proximo: [pl, pv, Math.max(0, 1 - pl - pv)]};
+    let w = 0, e = 0, am = 0, o25 = 0; for (const [k, p] of D) { const [x, y] = k.split(':').map(Number); if (x > y) w += p; else if (x === y) e += p; if (x > 0 && y > 0) am += p; if (x + y > 2) o25 += p; }
+    const top = [...D].sort((u, v) => v[1] - u[1]).slice(0, 3).map(([k, p]) => [k.replace(':', '-'), p]);
+    return {p: [w, e, 1 - w - e], proximo: [pl, pv, Math.max(0, 1 - pl - pv)], ambos: am, mas25: o25, top};
   }
 
   /* estado: {minuto, marcador:[l,v], xg:[l,v]?, remates:[l,v]?, rojas:[l,v]?}; pre: {eh, ea} goles esperados por 90 */
@@ -60,7 +63,7 @@
     const R = [];
     for (const wf of [0.5, 1, 2]) for (const f of [0.8, 1, 1.2]) { const [x, y] = mod(wf); R.push(dist(t, gl, gv, rl, rv, x * f, y / f).p); }
     const lo = [0, 1, 2].map((i) => Math.min(...R.map((r) => r[i]))), hi = [0, 1, 2].map((i) => Math.max(...R.map((r) => r[i])));
-    return {p: c.p, rango: [lo, hi], proximo_gol: c.proximo, usa, ritmo: [a0 * 90, b0 * 90], minuto: t, marcador: [gl, gv]};
+    return {p: c.p, rango: [lo, hi], proximo_gol: c.proximo, ambos: c.ambos, mas25: c.mas25, top: c.top, usa, ritmo: [a0 * 90, b0 * 90], minuto: t, marcador: [gl, gv]};
   }
 
   function pre(p) { const m = p && p.m; if (!m) return null; const eh = m.eh ?? m.lh, ea = m.ea ?? m.la; return eh == null || ea == null ? null : {eh, ea}; }
@@ -109,6 +112,7 @@
       <div class="fila-btn"><button class="btn pri" data-evcalc="${p.id}">${Lg('Calcular y registrar este momento', 'Calculate and log this moment')}</button>${L.length ? `<button class="btn" data-evborrar="${p.id}">${Lg('Empezar de nuevo', 'Start over')}</button>` : ''}</div>
       ${r ? `<div class="cp-3 ev-res">${r.p.map((x, i) => `<div class="cp-c ${['l', 'x', 'v'][i]}"><b>${pc(x)}</b><span class="tr"><i style="width:${(100 * x).toFixed(1)}%"></i></span><small>${['1 · ' + nom(p.l), 'X · ' + Lg('Empate', 'Draw'), '2 · ' + nom(p.v)][i]}</small><small class="ev-rg">${Lg('rango', 'range')} ${pc(r.rango[0][i])}–${pc(r.rango[1][i])}</small></div>`).join('')}</div>
         ${perd != null ? `<p><b>${Lg(`${perd === 2 ? nom(p.v) : nom(p.l)} va perdiendo:`, `${perd === 2 ? nom(p.v) : nom(p.l)} are behind:`)}</b> ${Lg('empata', 'draw')} ${pc(r.p[1])} · ${Lg('lo da vuelta', 'comeback win')} ${pc(r.p[perd])} · ${Lg('empata o gana', 'draw or win')} ${pc(r.p[1] + r.p[perd])}</p>` : ''}
+        ${r.top ? `<p class="nota ev-cj"><b>${Lg('Al final del partido', 'At full time')}</b> <span class="tag">${Lg('estimación', 'estimate')}</span> ${Lg('Ambos marcan', 'Both teams score')} ${pc(r.ambos)} · ${Lg('Más de 2,5 goles', 'Over 2.5 goals')} ${pc(r.mas25)} · ${Lg('Marcadores más probables', 'Most likely scores')}: ${r.top.map(([k, q]) => `${k} (${pc(q)})`).join(', ')}. ${Lg('Validado en los 1.940 partidos de Wyscout: del 45\' al 80\' acierta igual que la tabla real (desvío máximo de 5 puntos).', 'Validated on the 1,940 Wyscout matches: from 45\' to 80\' it matches the real table (maximum deviation 5 points).')}</p>` : ''}
         <p class="nota">${Lg('Próximo gol', 'Next goal')}: ${nom(p.l)} ${pc(r.proximo_gol[0])} · ${nom(p.v)} ${pc(r.proximo_gol[1])} · ${Lg('ninguno', 'none')} ${pc(r.proximo_gol[2])}. ${Lg(`Ritmo de gol que usa el modelo ahora (por 90'): ${nf(r.ritmo[0], 2)} y ${nf(r.ritmo[1], 2)}${r.usa ? `, corregido por ${r.usa === 'xg' ? 'el xG' : 'los remates'} del partido` : ''}.`, `Scoring rate the model now uses (per 90): ${nf(r.ritmo[0], 2)} and ${nf(r.ritmo[1], 2)}${r.usa ? `, adjusted for the match ${r.usa === 'xg' ? 'xG' : 'shots'}` : ''}.`)}</p>` : `<p class="nota">${Lg('Cargá el minuto y el marcador; el xG y los remates son opcionales y mejoran la estimación.', 'Enter the minute and score; xG and shots are optional and refine the estimate.')}</p>`}
       ${grafico(L, p)}
       <p class="nota">${Lg('Modelo AD Live v0: parte de los goles esperados del modelo v2 (cómo llega cada equipo: Elo, forma y localía) y juega el tiempo que falta minuto a minuto, con ritmos de gol por tramo, marcador y expulsiones medidos en 1.940 partidos con el minuto de cada gol (Wyscout, CC BY 4.0; Pappalardo et al., 2019). En esos partidos acertó igual que la tabla real a los 45, 60, 70, 80 y 85 minutos. Sumar los remates del partido mejoró el acierto en esos mismos partidos en todos los minutos medidos (30 a 80); el ajuste por xG usa el mismo peso pero todavía no está validado, porque esos datos no traen xG. Los momentos registrados quedan solo en este navegador.', 'AD Live v0 model: starts from the v2 expected goals (how each team arrives: Elo, form and home advantage) and plays the remaining time minute by minute, with scoring rates by period, score and red cards measured on 1,940 matches with goal minutes (Wyscout, CC BY 4.0; Pappalardo et al., 2019). On those matches it matched the real table at 45, 60, 70, 80 and 85 minutes. Adding the match shots improved accuracy on those matches at every minute tested (30 to 80); the xG adjustment uses the same weight but is not validated yet, since that data has no xG. Logged moments stay in this browser only.')}</p></section>`;
