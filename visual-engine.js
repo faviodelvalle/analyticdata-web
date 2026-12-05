@@ -14,7 +14,7 @@
   const ADX = window.ADX = window.ADX || {};
   if (ADX.visual) return;
 
-  const VERSION = '0.1.1';
+  const VERSION = '0.1.2';
   const L_CANCHA = 105, A_CANCHA = 68;
   const ROTULOS = {
     real: {t: 'Dato real', c: '#22d3a6'},
@@ -290,7 +290,7 @@
     function visCalor() { for (const o of G.calor.children) o.visible = o.userData.tipo === 'sup' ? st.capas.superficie : st.capas.calor && !st.capas.superficie; }
 
     function posJugador(d, t) { const p = interp(d.pista, t); return p ? {x: p[1], y: p[2]} : {x: 0, y: 0}; }
-    function poseedor(t) { const p = interp(st.esc.balon, t); return p && typeof p[4] === 'string' ? p[4] : (st.esc.balon.find(b => b[0] >= t) || [])[4] || null; }
+    function poseedor(t) { if (!st.esc || !st.esc.balon) return null; const p = interp(st.esc.balon, t); return p && typeof p[4] === 'string' ? p[4] : (st.esc.balon.find(b => b[0] >= t) || [])[4] || null; }
 
     /* zonas: espacio libre (rayado cian), presión (aro rojo) y textos */
     function dibujarZonas(t) {
