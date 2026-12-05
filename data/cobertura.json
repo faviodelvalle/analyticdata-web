@@ -46,11 +46,11 @@
  {
   "c": "BL1",
   "partidos": 918,
-  "finalizados": 710,
+  "finalizados": 711,
   "con_cuota": 0,
   "con_stats": 0,
-  "con_descanso": 710,
-  "con_modelo": 636,
+  "con_descanso": 711,
+  "con_modelo": 637,
   "dif_marcador": 0,
   "sin_match_couk": 0
  },
@@ -68,11 +68,11 @@
  {
   "c": "DED",
   "partidos": 918,
-  "finalizados": 738,
+  "finalizados": 739,
   "con_cuota": 0,
   "con_stats": 0,
-  "con_descanso": 738,
-  "con_modelo": 662,
+  "con_descanso": 739,
+  "con_modelo": 663,
   "dif_marcador": 0,
   "sin_match_couk": 0
  },
