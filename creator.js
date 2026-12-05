@@ -2910,6 +2910,258 @@ aside.cs-desde a.cs-desde-btn{flex:none;min-height:44px;background:#7C3AED;color
 @media(max-width:360px){.tu-acc .tu-sp{display:none}.tu-acc .cs-btn{flex:1 1 auto;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.tu-ring{transition:none}}
 `; document.head.appendChild(css);
+/* ===== CS-NEC · v119 (5-dic-2026) · hilo «Mejorar Creator según lo que necesitan los creadores» =====
+   Estudio: docs/investigacion/informes/X20_C_creadores_apps_cortes_y_necesidades.md
+   1) Subir desde el celular (galería) en la portada y en Mi biblioteca.
+   2) Mi biblioteca = memoria interna: materiales, archivo de lo ya usado, proyectos, videos exportados,
+      espacio usado, protección del almacenamiento, copia de seguridad y revisión de archivos faltantes.
+   3) Revisión antes de exportar: errores y avisos con «Ir a la escena» (también en #creator-revisar).
+   4) Salud y errores en Administración (#creator-admin). 5) Menú compacto en celular.
+   Todo en el navegador, sin servicios pagos. No redefine funciones originales: las envuelve. */
+ST.arch ||= [];      /* archivo de la biblioteca: materiales que ya se usaron en un video (antes desaparecían de la mesa) */
+ST.errlog ||= [];    /* últimos errores de la página (anónimos) para Administración */
+UI.bi = Object.assign({f: 'todo', q: '', sel: {}, sub: [], esp: null, idea: ''}, UI.bi || {});
+const icUp = (n = 18) => `<svg class="ic" width="${n}" height="${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v5h14v-5"/></svg>`;
+const NEC_ACC = 'image/*,video/*,audio/*,.heic,.heif,.mov,.mp4,.m4v,.m4a,.mp3,.wav,.aac,.pdf,.txt,.md';
+const NEC_HEVC = 'Si es un video del iPhone y lo abrís en una computadora, puede estar en formato HEVC, que algunos navegadores no leen. Opciones: subilo desde Safari en el mismo iPhone, o en el iPhone andá a Ajustes › Cámara › Formatos y elegí «Más compatible» para los próximos videos.';
+const NEC_GR = {todo: 'Todo', video: 'Videos', foto: 'Fotos', audio: 'Audios y voz', doc: 'Documentos', prob: 'Con problemas'};
+const necGrupo = it => ({foto: 'foto', video: 'video', audio: 'audio', narr: 'audio', idea: 'audio', pdf: 'doc', texto: 'doc'})[it.tipo] || 'doc';
+const necTodos = () => [...ST.bib.map(x => ({x, donde: 'mesa'})), ...ST.arch.filter(a => !ST.bib.some(b => b.id === a.id)).map(x => ({x, donde: 'arch'}))];
+const necKey = it => it?.meta?.key || null;
+const necUsos = it => { const k = necKey(it); if (!k) return 0; return ST.proyectos.filter(p => JSON.stringify(p.escenas || []).includes(k) || (p.biblioteca || []).some(b => b.key === k)).length; };
+const necTam = b => b >= 1073741824 ? (b / 1073741824).toFixed(1).replace('.', ',') + ' GB' : fmtMB(b);
+const necEnEscenas = k => ST.proyectos.some(p => JSON.stringify(p.escenas || []).includes(k));
+
+/* recuperación: los materiales usados en proyectos anteriores vuelven a aparecer en la biblioteca (archivo) */
+function necRecuperar() { let n = 0; const ya = new Set([...ST.bib, ...ST.arch].map(necKey).filter(Boolean));
+ ST.proyectos.forEach(p => (p.biblioteca || []).forEach(b => { if (!b.key || ya.has(b.key)) return; let meta = null;
+  (p.escenas || []).forEach(e => { if (e.vid?.key === b.key) meta = Object.assign({}, e.vid, {ini: 0}); if (e.foto?.key === b.key) meta = Object.assign({}, e.foto); });
+  if (!meta && b.tipo === 'video') return; ST.arch.push({id: b.id || uid(), tipo: b.tipo, nombre: b.nombre || b.tipo, size: b.size || 0, dur: b.dur || meta?.dur || null, mime: '', f: b.f || p.actualizado || new Date().toISOString(), estado: 'ok', origen: b.origen || 'adjunto', literal: b.literal || null, meta: meta || {key: b.key, nombre: b.nombre}, recuperado: true}); ya.add(b.key); n++; }));
+ if (n) guardarYa(); return n; }
+try { necRecuperar(); } catch (e) {}
+
+/* al armar un video la mesa se vacía: lo usado pasa al archivo de la biblioteca en vez de perderse de vista */
+{ const _arm = armarDesdeMesa; armarDesdeMesa = async (...a) => { const antes = ST.bib.filter(b => b.estado === 'ok' || b.estado === 'repetida'); const r = await _arm(...a);
+  if (!ST.bib.length && antes.length) { antes.forEach(b => { if (!ST.arch.some(x => x.id === b.id)) ST.arch.unshift(Object.assign({}, b, {estado: 'ok'})); }); guardarYa(); } return r; }; }
+
+/* ---------- subir desde el celular o la computadora ---------- */
+function necInput(txt, cls = 'cs-btn pri big') { return `<label class="${cls} nec-up">${icUp(18)}<span>${txt}</span><input type="file" multiple accept="${NEC_ACC}" data-cs="necsubir" ${ST.necDer ? '' : 'disabled'} hidden></label>`; }
+function necSubHtml() { const L = UI.bi.sub; if (!L.length) return ''; const ok = L.filter(s => s.est === 'ok').length;
+ return `<ul class="nec-sub">${L.map(s => `<li class="nec-s-${s.est}"><b>${h(s.n)}</b><small>${fmtMB(s.size)} · ${s.est === 'ok' ? 'Guardado en tu biblioteca' : s.est === 'error' ? 'No se guardó: ' + h(s.err || '') : s.est === 'guardando' ? 'Guardando…' : 'En espera'}</small></li>`).join('')}</ul>${ok && L.every(s => s.est === 'ok' || s.est === 'error') ? `<p class="cs-nota">${ok} de ${L.length} guardados. Elegilos abajo y tocá «Armar un video con los elegidos».</p>` : ''}`; }
+function necPintarSub() { const el = $q('#nec-sub'); if (el) el.innerHTML = necSubHtml(); }
+async function necSubir(files) { const L = [...(files || [])]; if (!L.length) return; if (!ST.necDer) { aviso('Primero marcá la casilla: lo que subas tiene que ser tuyo o con permiso.'); return; }
+ UI.bi.sub = L.map(f => ({n: f.name || 'archivo', size: f.size, est: 'espera'})); necPintarSub(); aviso(`Guardando ${L.length} archivo${L.length > 1 ? 's' : ''}…`);
+ let ok = 0; const nuevos = [];
+ for (let i = 0; i < L.length; i++) { const f = L[i], s = UI.bi.sub[i]; s.est = 'guardando'; necPintarSub();
+  let it; try { it = await guardarEnMesa(f, null, {origen: 'galeria'}); } catch (e) { it = {estado: 'error', err: 'No se pudo guardar.'}; }
+  if (it.estado === 'error') { s.est = 'error'; s.err = it.err || ''; if (/(mov|mp4|m4v|hevc)$/i.test(f.name || '') || /^video\//.test(f.type)) { if (/leer/i.test(s.err)) { s.err += ' ' + NEC_HEVC; it.err = s.err; } } }
+  else { s.est = 'ok'; ok++; nuevos.push(it.id); }
+  necPintarSub(); }
+ nuevos.forEach(id => { UI.bi.sel[id] = true; }); guardarYa();
+ aviso(ok === L.length ? `Listo: ${ok} guardado${ok > 1 ? 's' : ''} en tu biblioteca.` : `${ok} de ${L.length} guardados. Mirá el detalle de los que fallaron.`);
+ if (location.hash.startsWith('#creator-biblioteca')) necPintarBib(); }
+
+/* ---------- espacio y protección del almacenamiento ---------- */
+async function necCargarEsp() { const S2 = navigator.storage; const r = {usage: null, quota: null, persisted: null, puede: !!S2?.persist};
+ try { const e = await S2?.estimate?.(); if (e) { r.usage = e.usage; r.quota = e.quota; } } catch (e) {}
+ try { r.persisted = await S2?.persisted?.() ?? null; } catch (e) {} UI.bi.esp = r; const el = $q('#nec-esp'); if (el) el.innerHTML = necEspHtml(); return r; }
+function necEspHtml() { const E = UI.bi.esp; if (!E) return '<p class="cs-nota">Midiendo el espacio…</p>';
+ const pct = E.usage != null && E.quota ? Math.min(100, E.usage / E.quota * 100) : null;
+ return `${pct != null ? `<div class="nec-bar" role="img" aria-label="Usado ${necTam(E.usage)} de ${necTam(E.quota)}"><i style="width:${Math.max(1, pct).toFixed(1)}%"></i></div><p class="cs-nota">Usás <b>${necTam(E.usage)}</b> de unos ${necTam(E.quota)} disponibles para esta página en este dispositivo (${pct < 1 ? 'menos de 1' : pct.toFixed(0)} %).</p>` : '<p class="cs-nota">Este navegador no informa cuánto espacio queda.</p>'}
+ <p class="nec-prot">${E.persisted ? `${I('check', 16)}<span><b>Biblioteca protegida:</b> el navegador no la borra solo para liberar espacio.</span>` : `${I('info', 16)}<span><b>Sin proteger:</b> si el dispositivo se queda sin espacio, o si no abrís la página por varias semanas (Safari), el navegador puede borrarla.</span>`}</p>
+ ${E.persisted ? '' : `<div class="cs-row">${E.puede ? `<button type="button" class="cs-btn pri" data-cs="necpersist">${I('lock', 16)} Proteger mi biblioteca</button>` : ''}</div><p class="cs-nota">En el iPhone ayuda agregar AnalyticData a la pantalla de inicio (botón Compartir › «Agregar a inicio») y abrirla desde ahí. Igual conviene descargar una copia de lo importante.</p>`}`; }
+
+/* ---------- Mi biblioteca (memoria interna) ---------- */
+function necFiltrados() { const q = nrm(UI.bi.q).trim(), f = UI.bi.f;
+ return necTodos().filter(({x}) => (f === 'todo' || (f === 'prob' ? (x.estado === 'error' || x.falta) : necGrupo(x) === f && x.estado !== 'error')) && (!q || nrm(x.nombre + ' ' + (x.literal || '')).includes(q))).sort((a, b) => String(b.x.f).localeCompare(String(a.x.f))); }
+function necCard({x, donde}) { const u = necUsos(x), sel = !!UI.bi.sel[x.id], ok = x.estado !== 'error' && !x.falta;
+ return `<li class="nec-c ${sel ? 'sel' : ''} ${ok ? '' : 'mal'}"><label class="nec-ck"><input type="checkbox" data-cs="necsel" data-id="${x.id}" ${sel ? 'checked' : ''} ${ok ? '' : 'disabled'} aria-label="Elegir ${h(x.nombre)}"></label>
+ <button type="button" class="nec-th mesa-th" data-mth="${x.id}" data-cs="necver" data-id="${x.id}" aria-label="Ver ${h(x.nombre)}">${I(BIB_T[x.tipo]?.[1] || 'tpl', 22)}</button>
+ <div class="nec-tx"><b title="${h(x.nombre)}">${h(x.nombre)}</b><small>${BIB_T[x.tipo]?.[0] || 'Archivo'}${x.size ? ' · ' + fmtMB(x.size) : ''}${x.dur ? ' · ' + mmss0(x.dur) : ''} · ${new Date(x.f).toLocaleDateString('es-AR', {day: 'numeric', month: 'short'})}</small>
+ <small class="nec-tags">${x.origen === 'grabado' ? '<em>Grabado acá</em>' : x.origen === 'galeria' ? '<em>Del celular</em>' : x.origen === 'exportado' ? '<em class="ex">Video terminado</em>' : ''}${donde === 'arch' ? '<em>Ya usado</em>' : '<em class="me">En la mesa</em>'}${u ? `<em>En ${u} proyecto${u > 1 ? 's' : ''}</em>` : ''}${x.falta ? '<em class="err">Falta el archivo</em>' : ''}${x.estado === 'error' ? '<em class="err">No se guardó</em>' : ''}</small>${x.estado === 'error' ? `<small class="nec-errt">${h(String(x.err || '').split(/(?<=\.)\s/)[0])}</small>` : ''}</div>
+ <div class="nec-ac">${ok ? `<button type="button" class="cs-ib" data-cs="necdl" data-id="${x.id}" aria-label="Descargar ${h(x.nombre)}">${I('down', 16)}</button><button type="button" class="cs-ib" data-cs="necren" data-id="${x.id}" aria-label="Cambiar el nombre de ${h(x.nombre)}">${I('edit', 16)}</button>` : ''}<button type="button" class="cs-ib" data-cs="necdel" data-id="${x.id}" aria-label="Borrar ${h(x.nombre)}">${I('trash', 16)}</button></div></li>`; }
+function necGrid() { const L = necFiltrados(), nSel = Object.keys(UI.bi.sel).filter(k => UI.bi.sel[k] && necTodos().some(t => t.x.id === k)).length, T = necTodos();
+ const cnt = k => k === 'todo' ? T.length : k === 'prob' ? T.filter(t => t.x.estado === 'error' || t.x.falta).length : T.filter(t => necGrupo(t.x) === k && t.x.estado !== 'error').length;
+ return `<div class="nec-fil" role="group" aria-label="Filtrar">${Object.entries(NEC_GR).filter(([k]) => k !== 'prob' || cnt('prob')).map(([k, t]) => `<button type="button" class="cs-chip" data-cs="necf" data-k="${k}" aria-pressed="${UI.bi.f === k}">${t} <span>${cnt(k)}</span></button>`).join('')}</div>
+ <div class="nec-sel ${nSel ? 'on' : ''}" aria-live="polite">${nSel ? `<b>${nSel} elegido${nSel > 1 ? 's' : ''}</b>
+  <label class="cs-lab">¿De qué trata el video? (opcional)<textarea rows="2" id="nec-idea" placeholder="Ej.: Mi resumen del entrenamiento del sábado">${h(UI.bi.idea)}</textarea></label>
+  <div class="cs-row"><button type="button" class="cs-btn pri" data-cs="necarmar">${I('film', 16)} Armar un video con los elegidos</button><button type="button" class="cs-btn" data-cs="necdlsel">${I('down', 16)} Descargar</button><button type="button" class="cs-btn ghost" data-cs="necnosel">Quitar selección</button><button type="button" class="cs-btn ghost" data-cs="necdelsel">${I('trash', 16)} Borrar</button></div>` : '<span class="cs-nota">Tocá la casilla de cada material para elegirlo y armar un video, descargarlo o borrarlo.</span>'}</div><label class="cs-lab nec-q">Buscar<input type="search" data-cs="necq" value="${h(UI.bi.q)}" placeholder="Nombre o palabra de tu idea"></label>
+ ${L.length ? `<ul class="nec-g">${L.map(necCard).join('')}</ul>` : `<p class="cs-nota">${T.length ? 'No hay materiales con ese filtro.' : 'Tu biblioteca está vacía. Subí videos, fotos o audios de tu celular, o grabalos en «Más herramientas».'}</p>`}
+ `; }
+function necPintarBib() { const el = $q('#nec-grid'); if (!el) return; const ae = document.activeElement, foco = ae?.dataset?.cs === 'necq' ? ae.selectionStart : null; el.innerHTML = necGrid(); if (foco != null) { const q = $q('[data-cs="necq"]'); q?.focus(); try { q.setSelectionRange(foco, foco); } catch (e) {} } necMinis(); }
+function necMinis() { necTodos().forEach(({x}) => { if ((x.tipo === 'foto' || x.tipo === 'video') && x.estado !== 'error' && !x.falta) miniaturaDe(x).then(u => { document.querySelectorAll(`[data-mth="${x.id}"]`).forEach(t => { if (u) { t.style.backgroundImage = `url("${u}")`; t.classList.add('img'); } }); }).catch(() => {}); }); }
+function vBiblioteca() { const P = ST.proyectos.slice().sort((a, b) => String(b.actualizado).localeCompare(String(a.actualizado))), X = ST.exportaciones || [];
+ setTimeout(() => { necCargarEsp(); necMinis(); }, 30);
+ return marco('biblioteca', `<div class="cs-ph"><div><h1>Mi biblioteca</h1><p class="cs-sub">Tu memoria interna. Lo que grabás, subís y exportás queda guardado en este dispositivo, aunque cierres la página, y lo podés usar en cualquier video.</p></div></div>
+ <section class="cs-box nec-drop" id="nec-drop" aria-labelledby="nec-up-t"><h2 id="nec-up-t" class="nec-h2">Subir desde mi celular o computadora</h2>
+  <label class="cs-chk"><input type="checkbox" data-cs="necder" ${ST.necDer ? 'checked' : ''}> Lo que suba es mío o tengo permiso para usarlo</label>
+  <div class="nec-upw">${necInput('Elegir videos, fotos o audios')}<p class="cs-nota">Podés elegir varios a la vez. En el iPhone se abre «Fototeca» o «Archivos»; en Android, la galería. En la computadora también podés arrastrarlos acá. Videos hasta 300 MB, fotos hasta 25 MB, audios hasta 60 MB.</p></div>
+  <div id="nec-sub" aria-live="polite">${necSubHtml()}</div></section>
+ <section class="cs-box" aria-labelledby="nec-m-t"><h2 id="nec-m-t" class="nec-h2">Mis materiales</h2><div id="nec-grid">${necGrid()}</div></section>
+ <div class="nec-2">
+ <section class="cs-box" aria-labelledby="nec-p-t"><div class="hm-sh"><h2 id="nec-p-t" class="nec-h2">Mis proyectos (${P.length})</h2>${P.length ? `<a href="#creator-proyectos">Ver todos ${I('next', 14)}</a>` : ''}</div>
+  ${P.length ? `<ul class="nec-pl">${P.slice(0, 4).map(p => `<li><span><b>${h(p.nombre)}</b><small>${p.exportado ? 'Exportado' : 'Borrador'} · ${p.formato} · ${mmss0(total(p))}</small></span><span class="cs-row"><button type="button" class="cs-btn sm pri" data-cs="abrir" data-id="${p.id}">Continuar</button><a class="cs-btn sm" href="#creator-revisar" data-cs="necrevp" data-id="${p.id}">Revisar</a></span></li>`).join('')}</ul>` : '<p class="cs-nota">Todavía no hay proyectos.</p>'}</section>
+ <section class="cs-box" aria-labelledby="nec-x-t"><h2 id="nec-x-t" class="nec-h2">Videos exportados (${X.length})</h2>
+  ${X.length ? `<ul class="nec-pl">${X.slice(0, 5).map(x => `<li><span><b>${h(x.nombre || 'Video')}</b><small>${h(x.formato || '')} · ${x.res || ''}p · ${mmss0(x.dur || 0)} · ${x.bytes ? fmtMB(x.bytes) : ''} · ${new Date(x.f).toLocaleDateString('es-AR', {day: 'numeric', month: 'short'})}</small></span></li>`).join('')}</ul>` : '<p class="cs-nota">Todavía no exportaste videos.</p>'}
+  <p class="cs-nota">Al terminar una exportación podés tocar «Guardar en Mi biblioteca» para tener el video terminado acá y volver a descargarlo o compartirlo.</p></section></div>
+ <section class="cs-box" aria-labelledby="nec-e-t"><h2 id="nec-e-t" class="nec-h2">Espacio y protección</h2><div id="nec-esp">${necEspHtml()}</div></section>
+ <section class="cs-box" aria-labelledby="nec-c-t"><h2 id="nec-c-t" class="nec-h2">Copia de seguridad y revisión</h2>
+  <p class="cs-nota">La copia (.json) guarda tus proyectos, guiones y la lista de materiales. Los archivos de video, foto y audio se descargan aparte, desde cada material o eligiendo varios.</p>
+  <div class="cs-row"><button type="button" class="cs-btn" data-cs="neccopia">${I('down', 16)} Descargar copia</button><label class="cs-btn">${icUp(16)} Restaurar copia<input type="file" accept="application/json,.json" data-cs="necrest" hidden></label><button type="button" class="cs-btn" data-cs="necsalud">${I('check', 16)} Revisar mi biblioteca</button></div><div id="nec-salud" aria-live="polite"></div></section>`); }
+
+async function necVer(it) { const b = await blobDe(it).catch(() => null); if (!b) { aviso('No encontramos el archivo en este dispositivo.'); return; } const u = URL.createObjectURL(b), d = document.createElement('div'); d.id = 'nec-ver'; d.className = 'nec-ov';
+ const cuerpo = it.tipo === 'foto' ? `<img src="${u}" alt="${h(it.nombre)}">` : it.tipo === 'video' ? `<video src="${u}" controls playsinline preload="metadata"></video>` : ['audio', 'narr', 'idea'].includes(it.tipo) ? `<audio src="${u}" controls></audio>${it.literal ? `<p>“${h(it.literal)}”</p>` : ''}` : it.tipo === 'texto' ? `<pre>${h((it.texto || '').slice(0, 4000))}</pre>` : `<p class="cs-nota">Este tipo de archivo no tiene vista previa. Podés descargarlo.</p>`;
+ d.innerHTML = `<div class="nec-ovb" role="dialog" aria-modal="true" aria-label="${h(it.nombre)}"><div class="hm-sh"><b>${h(it.nombre)}</b><button type="button" class="cs-ib" data-necx="1" aria-label="Cerrar">${I('x')}</button></div>${cuerpo}</div>`;
+ const fin = () => { URL.revokeObjectURL(u); d.remove(); document.removeEventListener('keydown', esc); }, esc = e => { if (e.key === 'Escape') fin(); };
+ d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-necx]')) fin(); }); document.addEventListener('keydown', esc); document.body.appendChild(d); d.querySelector('[data-necx]').focus(); }
+async function necDescargar(it) { const b = await blobDe(it).catch(() => null); if (!b) { aviso('No encontramos el archivo en este dispositivo.'); return false; }
+ const ext = (/\.[a-z0-9]{2,5}$/i.exec(it.nombre) || [''])[0] || ({foto: '.jpg', video: '.mp4', audio: '.m4a', narr: '.m4a', idea: '.m4a', pdf: '.pdf', texto: '.txt'})[it.tipo] || '';
+ const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nomASCII(it.nombre.replace(/\.[a-z0-9]{2,5}$/i, '')) + ext; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); return true; }
+async function necBorrar(id) { const enMesa = ST.bib.some(b => b.id === id), it = necTodos().find(t => t.x.id === id)?.x; if (!it) return;
+ delete UI.bi.sel[id]; ST.arch = ST.arch.filter(a => a.id !== id);
+ if (enMesa) await quitarDeMesa(id); else { const k = necKey(it); if (k && !necEnEscenas(k) && !ST.bib.some(b => necKey(b) === k)) idbDel(k); guardarYa(); } }
+function necElegidos() { return necTodos().filter(t => UI.bi.sel[t.x.id] && t.x.estado !== 'error' && !t.x.falta).map(t => t.x); }
+async function necArmar() { const L = necElegidos(); if (!L.length) { aviso('Elegí al menos un material.'); return; } const idea = ($q('#nec-idea')?.value || UI.bi.idea || '').trim();
+ const mesa = ST.bib, ideaAnt = UI.ar.idea, taAnt = $q('#cs-idea'); ST.bib = L.map(x => Object.assign({}, x, {estado: 'ok'})); UI.ar.idea = idea;
+ try { await _armNec(); } finally { ST.bib = mesa.filter(b => !L.some(x => x.id === b.id)); UI.ar.idea = ideaAnt; L.forEach(x => { if (!ST.arch.some(a => a.id === x.id)) ST.arch.unshift(Object.assign({}, x, {estado: 'ok'})); }); UI.bi.sel = {}; UI.bi.idea = ''; guardarYa(); } }
+const _armNec = (() => { const f = armarDesdeMesa; return () => f(); })();
+function necCopia() { const c = {app: 'AD Creator Studio', tipo: 'copia_biblioteca', version: 1, fecha: new Date().toISOString(), nota: 'Incluye proyectos, guiones y la lista de materiales. Los archivos de video, foto y audio no van dentro: se descargan aparte.', proyectos: ST.proyectos, materiales: necTodos().map(({x, donde}) => Object.assign({}, x, {donde})), exportaciones: ST.exportaciones || []};
+ guardarTexto(`AD_Creator_copia_${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(c, null, 1), 'application/json', 'Copia descargada.'); }
+async function necRestaurar(f) { let c; try { c = JSON.parse(await f.text()); } catch (e) { aviso('Ese archivo no es una copia de AD Creator Studio.'); return; } if (c?.tipo !== 'copia_biblioteca' || !Array.isArray(c.proyectos)) { aviso('Ese archivo no es una copia de AD Creator Studio.'); return; }
+ let np = 0, nm = 0; c.proyectos.forEach(p => { if (p?.id && !ST.proyectos.some(x => x.id === p.id)) { ST.proyectos.push(p); np++; } });
+ (c.materiales || []).forEach(m => { if (m?.id && !necTodos().some(t => t.x.id === m.id)) { const y = Object.assign({}, m); delete y.donde; ST.arch.push(y); nm++; } });
+ guardarYa(); await necSalud(true); render(); aviso(`Copia restaurada: ${np} proyecto${np === 1 ? '' : 's'} y ${nm} material${nm === 1 ? '' : 'es'} nuevos. Los que no tienen el archivo en este dispositivo quedan marcados «Falta el archivo».`); }
+async function necSalud(silencio) { const T = necTodos(); let falta = 0, err = 0; for (const {x} of T) { if (x.estado === 'error') { err++; continue; } const k = necKey(x); if (!k) continue; const b = await idbGet(k).catch(() => null); x.falta = !b; if (!b) falta++; }
+ const rotas = []; for (const p of ST.proyectos) { const ks = []; (p.escenas || []).forEach((e, i) => { const k = e.vid?.key || e.foto?.key; if (k) ks.push([k, i]); }); for (const [k, i] of ks) { if (!(await idbGet(k).catch(() => null))) { rotas.push(`${p.nombre} · escena ${i + 1}`); } } }
+ guardarYa(); const el = $q('#nec-salud'); if (el && !silencio) el.innerHTML = `<ul class="cs-ul sm"><li>${I(falta ? 'info' : 'check', 15)}<span>${T.length} materiales revisados. ${falta ? `<b>${falta} sin archivo</b> en este dispositivo (filtro «Con problemas»).` : 'Todos tienen su archivo.'}</span></li><li>${I(err ? 'info' : 'check', 15)}<span>${err ? `${err} ${err > 1 ? 'no se pudieron' : 'no se pudo'} guardar. Podés borrarlos y volver a subirlos.` : 'Ninguno con error de guardado.'}</span></li><li>${I(rotas.length ? 'info' : 'check', 15)}<span>${rotas.length ? `Proyectos con archivos faltantes: ${h(rotas.slice(0, 6).join('; '))}${rotas.length > 6 ? '…' : ''}.` : 'Ningún proyecto tiene archivos faltantes.'}</span></li></ul>`;
+ if (!silencio) necPintarBib(); return {falta, err, rotas}; }
+
+/* ---------- revisión antes de exportar ---------- */
+const NEC_ESC_DATO = ['portada', 'cierre', 'intro', 'datos', 'racha', 'pizarra', 'tarjeta', 'mapa', 'evolucion', 'jugador', 'formacion', 'video', 'foto', 'encuesta'];
+async function necRevisar(p) { const R = [], add = (n, t, sol, esc) => R.push({n, t, sol, esc}); if (!p) return R; const E = p.escenas || [], tot = total(p), vert = p.formato === '9:16';
+ if (!E.length) add('err', 'El proyecto no tiene escenas.', 'Sumá al menos una escena.');
+ if (tot < 15) add('err', `Dura ${mmss0(tot)}: el mínimo para exportar es 0:15.`, 'Alargá alguna escena o sumá otra.');
+ if (tot > 600) add('err', `Dura ${mmss0(tot)}: el máximo para exportar es 10:00.`, 'Partilo en dos videos o acortá escenas.');
+ if (vert && tot > 180) add('av', `Dura ${mmss0(tot)} en vertical. YouTube Shorts e Instagram Reels aceptan hasta 3:00.`, 'Para Shorts o Reels dejalo en 3 minutos o menos. TikTok acepta videos más largos.');
+ const e0 = E[0]; if (e0 && e0.dur > 4) add('av', `La primera escena dura ${e0.dur} s. Los primeros segundos deciden si la gente sigue mirando.`, 'Arrancá con la conclusión, la pregunta o la imagen más fuerte, en 3 s o menos.', 0);
+ if (!String(p.nombre || '').trim() || /^(mi video|nuevo proyecto|sin t[ií]tulo)/i.test(p.nombre)) add('av', 'El video no tiene un título propio.', 'Poné un título que diga de qué trata: ayuda a encontrarlo y a publicarlo.');
+ E.forEach((e, i) => { const txt = String(e.texto || ''), w = palabras(txt);
+  if (!txt.trim() && !String(e.titulo || '').trim() && !NEC_ESC_DATO.includes(e.tipo) && !e.vid && !e.foto) add('err', `La escena ${i + 1} está vacía.`, 'Escribí un texto o quitá la escena.', i);
+  if (w && e.dur && w / e.dur > WPS * 1.25) add('av', `Escena ${i + 1}: ${w} palabras en ${e.dur} s. No se llega a leer ni a decir.`, `Dale unos ${Math.ceil(w / WPS)} s o acortá el texto.`, i);
+  if (e.dur > (vert ? 12 : 20) && e.tipo !== 'video' && !e.vista3d && e.tipo !== 'pizarra') add('av', `Escena ${i + 1}: ${e.dur} s con la misma imagen.`, 'Partila en dos o sumá un dibujo, un dato o tu toma a cámara para mantener el ritmo.', i); });
+ if (vert && !p.subt) add('av', 'Los subtítulos están apagados en un video vertical.', 'Mucha gente mira sin sonido en el celular: activalos en el editor.');
+ if (!p.narr && !E.some(e => e.vid)) add('av', 'El video no tiene voz.', 'Grabá tu narración: tu voz es lo que diferencia tu canal.');
+ for (let i = 0; i < E.length; i++) { const m = E[i].vid || E[i].foto; if (m?.key && !(await idbGet(m.key).catch(() => null))) add('err', `Escena ${i + 1}: falta el archivo «${m.nombre || 'material'}» en este dispositivo.`, 'Volvé a subirlo desde Mi biblioteca o quitá la escena.', i); }
+ try { const c = cifrasSinRespaldo(p); if (c.length) add('av', `${c.length} cifra${c.length > 1 ? 's' : ''} del guion sin fuente: ${c.slice(0, 4).join(', ')}.`, 'Cada número tiene que salir de un dato con origen, o decir que es una estimación.'); } catch (e) {}
+ try { const c = contradicciones(p); if (c.length) add('err', `El guion contradice el resultado: ${c[0]}`, 'Corregí la frase antes de publicar.'); } catch (e) {}
+ try { const d = controlDer(p); if (!d.ok) add('err', `${d.bloq.length} material${d.bloq.length > 1 ? 'es' : ''} sin derechos suficientes para el destino elegido.`, 'Revisá el control de derechos en el editor.'); } catch (e) {}
+ return R; }
+function necRevHtml(R, conBoton) { const ne = R.filter(r => r.n === 'err').length, na = R.length - ne;
+ return `<details class="nec-rev ${ne ? 'err' : na ? 'av' : 'ok'}" ${ne ? 'open' : ''}><summary>${I(ne ? 'info' : 'check', 16)} <b>${ne ? `${ne} error${ne > 1 ? 'es' : ''} para corregir` : 'Sin errores'}</b>${na ? ` · ${na} sugerencia${na > 1 ? 's' : ''}` : ''}</summary>
+ ${R.length ? `<ul class="nec-rl">${R.map(r => `<li class="${r.n}"><span class="nec-rk">${r.n === 'err' ? 'Error' : 'Sugerencia'}</span><span><b>${h(r.t)}</b><small>${h(r.sol)}</small></span>${conBoton && r.esc != null ? `<button type="button" class="cs-btn sm" data-cs="necira" data-i="${r.esc}">Ir a la escena ${r.esc + 1}</button>` : ''}</li>`).join('')}</ul>` : '<p class="cs-nota">Revisamos duración, primeros segundos, textos, ritmo, subtítulos, voz, archivos, cifras y derechos.</p>'}</details>`; }
+async function necRevDlg() { const box = $q('#cs-dlg .cs-modal h2'); if (!box || $q('#nec-revw')) return; const w = document.createElement('div'); w.id = 'nec-revw'; w.innerHTML = '<p class="cs-nota">Revisando el video…</p>'; box.insertAdjacentElement('afterend', w);
+ const R = await necRevisar(proy()); if (w.isConnected) w.innerHTML = necRevHtml(R, true); }
+{ const _dlg = dlgExport; dlgExport = (...a) => { const r = _dlg(...a); necRevDlg(); return r; }; }
+function vRevisar() { const p = proy(); setTimeout(async () => { const el = $q('#nec-revv'); if (el && p) el.innerHTML = necRevHtml(await necRevisar(p), false); }, 30);
+ return marco('revisar', `<div class="cs-ph"><div><h1>Revisar antes de publicar</h1><p class="cs-sub">Buscamos errores y te decimos cómo arreglarlos: duración, primeros segundos, textos que no se llegan a leer, ritmo, subtítulos, voz, archivos que faltan, cifras sin fuente y derechos.</p></div></div>
+ ${p ? `<section class="cs-box"><span class="cs-k">Proyecto</span><p><b>${h(p.nombre)}</b> · ${p.formato} · ${mmss0(total(p))} · ${p.escenas.length} escenas</p><div id="nec-revv"><p class="cs-nota">Revisando…</p></div><div class="cs-row"><button type="button" class="cs-btn pri" data-cs="abrir" data-id="${p.id}">${I('film', 16)} Abrir en el editor</button>${ST.proyectos.length > 1 ? `<a class="cs-btn" href="#creator-proyectos">Revisar otro proyecto</a>` : ''}</div></section>` : `<section class="cs-box"><p>Todavía no tenés un proyecto abierto.</p><a class="cs-btn pri" href="#creator-guiado">Crear un video</a></section>`}`); }
+
+/* ---------- después de exportar: guardar el video terminado en la biblioteca ---------- */
+{ const _ex = exportar; exportar = async (...a) => { const r = await _ex(...a); try { const st = $q('#cs-expst'); if (st && UI.videos?.length && !$q('#nec-gx')) { const d = document.createElement('div'); d.className = 'cs-row'; d.innerHTML = `<button type="button" class="cs-btn" id="nec-gx" data-cs="necgx">${I('folder', 16)} Guardar en Mi biblioteca</button>`; st.appendChild(d); } } catch (e) {} return r; }; }
+async function necGuardarExport(b) { const V = UI.videos || []; if (!V.length) return; b.disabled = true; let ok = 0; for (const v of V) { const f = new File([v.blob], v.fname, {type: v.blob.type || 'video/mp4'}); const it = await guardarEnMesa(f, 'video', {origen: 'exportado'}); if (it.estado !== 'error') { ok++; ST.bib = ST.bib.filter(x => x.id !== it.id); ST.arch.unshift(it); } }
+ guardarYa(); pintarMesa(); b.textContent = ok ? `Guardado en Mi biblioteca (${ok})` : 'No se pudo guardar'; aviso(ok ? 'El video terminado quedó en Mi biblioteca.' : 'No se pudo guardar: puede faltar espacio en este dispositivo.'); }
+
+/* ---------- portada: subir del celular y biblioteca a un toque ---------- */
+function necHome() { const T = necTodos().filter(t => t.x.estado !== 'error'), c = k => T.filter(t => necGrupo(t.x) === k).length;
+ const subir = ST.necDer ? `<label class="hm-op nec-hop">${icUp(22)}<span><b>Subir de mi celular</b><em>Videos, fotos y audios de tu galería</em></span><i class="hm-chev">${I('next', 16)}</i><input type="file" multiple accept="${NEC_ACC}" data-cs="necsubir" hidden></label>` : `<a class="hm-op nec-hop" href="#creator-biblioteca">${icUp(22)}<span><b>Subir de mi celular</b><em>Videos, fotos y audios de tu galería</em></span><i class="hm-chev">${I('next', 16)}</i></a>`;
+ return `<section class="nec-hs" aria-labelledby="nec-hh"><h2 id="nec-hh" class="nec-hq">Tus archivos y herramientas para cualquier video</h2><div class="hm-ops">${subir}
+ <a class="hm-op" href="#creator-biblioteca">${I('folder', 22)}<span><b>Mi biblioteca</b><em>${T.length ? `${c('video')} videos · ${c('foto')} fotos · ${c('audio')} audios` : 'Tu memoria interna de materiales'}</em></span><i class="hm-chev">${I('next', 16)}</i></a>
+ <a class="hm-op" href="#creator-analizar">${I('lupa', 22)}<span><b>Quitar silencios de mi video</b><em>Marca pausas, volumen y tomas largas</em></span><i class="hm-chev">${I('next', 16)}</i></a>
+ <a class="hm-op" href="#creator-revisar">${I('check', 22)}<span><b>Revisar antes de publicar</b><em>Errores y cómo arreglarlos</em></span><i class="hm-chev">${I('next', 16)}</i></a></div></section>`; }
+{ const _vh = vHome; vHome = () => _vh().replace('<details class="hm-mas">', necHome() + '<details class="hm-mas">'); VISTAS[''] = vHome; }
+
+/* ---------- Administración: salud y errores ---------- */
+window.addEventListener('error', e => { if (!location.hash.startsWith('#creator')) return; ST.errlog.unshift({f: new Date().toISOString(), r: location.hash.slice(0, 40), m: String(e.message || 'Error').slice(0, 160)}); ST.errlog.length = Math.min(ST.errlog.length, 30); guardar(); });
+window.addEventListener('unhandledrejection', e => { if (!location.hash.startsWith('#creator')) return; ST.errlog.unshift({f: new Date().toISOString(), r: location.hash.slice(0, 40), m: String(e.reason?.message || e.reason || 'Promesa rechazada').slice(0, 160)}); ST.errlog.length = Math.min(ST.errlog.length, 30); guardar(); });
+function necAdminHtml() { const T = necTodos(), err = T.filter(t => t.x.estado === 'error'), falta = T.filter(t => t.x.falta), E = UI.bi.esp;
+ return `<section class="cs-box" id="nec-adm"><span class="cs-k">Salud y errores (este navegador)</span><div class="kp-g">${[['Materiales', T.length], ['En la mesa', ST.bib.length], ['Archivados', ST.arch.length], ['No se guardaron', err.length], ['Sin archivo', falta.length], ['Errores de la página', ST.errlog.length]].map(([t, v]) => `<div class="kp"><b>${v}</b><span>${t}</span></div>`).join('')}</div>
+ <p class="cs-nota">Espacio: ${E?.usage != null ? `${necTam(E.usage)} de ${necTam(E.quota)}` : 'sin dato'} · Almacenamiento ${E?.persisted ? 'protegido' : 'sin proteger'}. «Sin archivo» se actualiza con «Revisar mi biblioteca».</p>
+ ${err.length ? `<p class="cs-nota"><b>Motivos de los que no se guardaron:</b> ${[...new Set(err.map(t => t.x.err || '—'))].slice(0, 4).map(h).join(' · ')}</p>` : ''}
+ ${ST.errlog.length ? `<div class="tbl-w"><table class="cs-tbl"><thead><tr><th>Cuándo</th><th>Pantalla</th><th>Error</th></tr></thead><tbody>${ST.errlog.slice(0, 10).map(x => `<tr><td>${new Date(x.f).toLocaleString('es-AR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</td><td>${h(x.r)}</td><td>${h(x.m)}</td></tr>`).join('')}</tbody></table></div><div class="cs-row"><button type="button" class="cs-btn sm ghost" data-cs="necerrq">Vaciar la lista de errores</button></div>` : '<p class="cs-nota">No se registraron errores de la página.</p>'}
+ <div class="cs-row"><a class="cs-btn" href="#creator-biblioteca">${I('folder', 16)} Abrir Mi biblioteca</a></div></section>`; }
+{ const _va = vAdminC; vAdminC = () => { setTimeout(() => { if (!UI.bi.esp) necCargarEsp().then(() => { const s = $q('#nec-adm'); if (s) s.outerHTML = necAdminHtml(); }); }, 30); return _va().replace('<section class="cs-box"><span class="cs-k">Herramientas más usadas', necAdminHtml() + '<section class="cs-box"><span class="cs-k">Herramientas más usadas'); }; VISTAS.admin = vAdminC; }
+
+VISTAS.biblioteca = vBiblioteca; VISTAS.revisar = vRevisar;
+NAV.splice(Math.max(1, NAV.findIndex(n => n[0] === 'proyectos')), 0, ['biblioteca', 'folder', 'Mi biblioteca']);
+NAV.splice(NAV.findIndex(n => n[0] === 'exportaciones'), 0, ['revisar', 'check', 'Revisar antes de publicar']);
+
+/* ---------- menú compacto en celular: 5 accesos y «Todo el menú» ---------- */
+const NEC_PRI = ['#creator', '#creator-guiado', '#creator-biblioteca', '#creator-proyectos', '#creator-editor'];
+function necNav() { const nav = $q('.cs .cs-side nav[aria-label="Creator Studio"]'); if (!nav || nav.dataset.nec) return; nav.dataset.nec = '1'; const as = [...nav.querySelectorAll('a')];
+ as.forEach(a => { if (NEC_PRI.includes(a.getAttribute('href')) || a.getAttribute('aria-current') === 'page') a.classList.add('nec-pri'); });
+ const b = document.createElement('button'); b.type = 'button'; b.className = 'nec-mas'; b.setAttribute('aria-expanded', 'false'); b.innerHTML = `${I('list', 17)}<span>Todo el menú (${as.length})</span>`;
+ b.addEventListener('click', () => { const ab = nav.classList.toggle('nec-ab'); b.setAttribute('aria-expanded', String(ab)); b.querySelector('span').textContent = ab ? 'Menos opciones' : `Todo el menú (${as.length})`; }); nav.appendChild(b); }
+{ const _de = window.ADX.despues; window.ADX.despues = (...a) => { const r = _de(...a); try { necNav(); if ($q('#nec-grid')) necMinis(); } catch (e) {} return r; }; }
+
+/* ---------- eventos ---------- */
+document.addEventListener('change', ev => { const t = ev.target, d = t.dataset || {};
+ if (d.cs === 'necsubir') { const F = [...(t.files || [])]; t.value = ''; necSubir(F); return; }
+ if (d.cs === 'necder') { ST.necDer = t.checked; guardarYa(); document.querySelectorAll('input[data-cs="necsubir"]').forEach(x => { x.disabled = !t.checked; }); return; }
+ if (d.cs === 'necsel') { UI.bi.sel[d.id] = t.checked; const ta = $q('#nec-idea'); if (ta) UI.bi.idea = ta.value; necPintarBib(); return; }
+ if (d.cs === 'necrest') { const f = t.files?.[0]; t.value = ''; if (f) necRestaurar(f); return; } });
+document.addEventListener('input', ev => { const t = ev.target; if (t.dataset?.cs === 'necq') { UI.bi.q = t.value; clearTimeout(UI.bi.qt); UI.bi.qt = setTimeout(necPintarBib, 180); } if (t.id === 'nec-idea') UI.bi.idea = t.value; });
+document.addEventListener('click', async ev => { const b = ev.target.closest('[data-cs]'); if (!b) return; const a = b.dataset.cs; if (!/^nec/.test(a)) return;
+ const it = b.dataset.id ? necTodos().find(t => t.x.id === b.dataset.id)?.x : null;
+ if (a === 'necf') { UI.bi.f = b.dataset.k; necPintarBib(); $q(`[data-cs="necf"][data-k="${UI.bi.f}"]`)?.focus(); return; }
+ if (a === 'necver' && it) { necVer(it); return; }
+ if (a === 'necdl' && it) { necDescargar(it); return; }
+ if (a === 'necren' && it) { const n = prompt('Nuevo nombre', it.nombre); if (n && n.trim()) { it.nombre = n.trim().slice(0, 80); const m = ST.bib.find(x => x.id === it.id); if (m) m.nombre = it.nombre; guardarYa(); necPintarBib(); } return; }
+ if (a === 'necdel' && it) { if (!confirm(`¿Borrar «${it.nombre}» de tu biblioteca?${necUsos(it) ? ' Los proyectos que ya lo usan lo conservan.' : ' No se puede recuperar.'}`)) return; await necBorrar(it.id); necPintarBib(); aviso('Material borrado.'); return; }
+ if (a === 'necnosel') { UI.bi.sel = {}; necPintarBib(); return; }
+ if (a === 'necdelsel') { const L = necElegidos(); if (!L.length || !confirm(`¿Borrar ${L.length} material${L.length > 1 ? 'es' : ''}? Los proyectos que ya los usan los conservan.`)) return; for (const x of L) await necBorrar(x.id); necPintarBib(); aviso('Materiales borrados.'); return; }
+ if (a === 'necdlsel') { const L = necElegidos(); for (const x of L) { await necDescargar(x); await new Promise(r => setTimeout(r, 600)); } return; }
+ if (a === 'necarmar') { necArmar(); return; }
+ if (a === 'necpersist') { let ok = false; try { ok = await navigator.storage.persist(); } catch (e) {} await necCargarEsp(); aviso(ok ? 'Listo: tu biblioteca quedó protegida.' : 'El navegador no la protegió todavía. En el iPhone, agregá la página a la pantalla de inicio y probá de nuevo. Mientras tanto, descargá una copia.'); return; }
+ if (a === 'neccopia') { necCopia(); return; }
+ if (a === 'necsalud') { b.disabled = true; await necSalud(false); b.disabled = false; return; }
+ if (a === 'necrevp') { const id = b.dataset.id; if (id && ST.proyectos.some(p => p.id === id)) { ST.actual = id; guardarYa(); } return; }
+ if (a === 'necira') { const i = +b.dataset.i; $q('#cs-dlg [data-cs="cerrar"]')?.click(); UI.sel = i; if ($q('#cs-ed')) { pintarEditor(); $q('#cs-ed')?.scrollIntoView({block: 'start'}); } return; }
+ if (a === 'necgx') { necGuardarExport(b); return; }
+ if (a === 'necerrq') { ST.errlog = []; guardarYa(); render(); return; } });
+document.addEventListener('dragover', ev => { const z = ev.target.closest?.('#nec-drop'); if (!z) return; ev.preventDefault(); z.classList.add('on'); });
+document.addEventListener('dragleave', ev => { ev.target.closest?.('#nec-drop')?.classList.remove('on'); });
+document.addEventListener('drop', ev => { const z = ev.target.closest?.('#nec-drop'); if (!z) return; ev.preventDefault(); z.classList.remove('on'); necSubir(ev.dataTransfer?.files); });
+
+{ const st = document.createElement('style'); st.textContent = `
+.cs .nec-h2{margin:0 0 8px;font:700 17px/1.3 Inter,system-ui,sans-serif}.cs .nec-hq{margin:22px 0 10px;font:700 18px/1.3 Inter,system-ui,sans-serif;text-align:center}
+.cs .nec-up{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.cs .nec-up:has(input:disabled){opacity:.5;cursor:not-allowed}.cs .nec-upw{display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:8px}
+.cs .nec-drop.on{outline:2px dashed #22D3EE;outline-offset:4px}.cs .nec-hop{cursor:pointer}
+.cs .nec-sub{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.cs .nec-sub li{display:flex;flex-direction:column;padding:8px 10px;border:1px solid #2A3443;border-radius:10px;overflow-wrap:anywhere}.cs .nec-sub small{opacity:.85}.cs .nec-s-ok{border-color:#22C55E66!important}.cs .nec-s-error{border-color:#EF444488!important}
+.cs .nec-fil{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.cs .nec-fil .cs-chip,.cs .nec-fil button{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid #2A3443;background:transparent;color:inherit;cursor:pointer;font:600 13.5px Inter,system-ui,sans-serif}.cs .nec-fil button[aria-pressed="true"]{border-color:#22D3EE;background:#0E2A33}.cs .nec-fil span{opacity:.7;margin-left:2px}
+.cs .nec-q{max-width:420px}.cs .nec-q input{min-height:44px}
+.cs .nec-g{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:700px){.cs .nec-g{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:1280px){.cs .nec-g{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(min-width:1900px){.cs .nec-g{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.cs .nec-c{display:grid;grid-template-columns:auto 64px minmax(0,1fr);grid-template-areas:"ck th tx" "ac ac ac";gap:6px 10px;align-items:center;padding:8px 10px;border:1px solid #2A3443;border-radius:12px;background:#0F172A}.cs .nec-c.sel{border-color:#22D3EE;background:#0E2230}.cs .nec-c.mal{border-color:#EF444466}
+.cs .nec-ck{grid-area:ck;display:grid;place-items:center;min-width:44px;min-height:44px;cursor:pointer}.cs .nec-ck input{width:22px;height:22px;accent-color:#22D3EE}
+.cs .nec-th{grid-area:th;width:64px;height:64px;border-radius:10px;border:1px solid #2A3443;background:#111827 center/cover no-repeat;color:#94A3B8;display:grid;place-items:center;cursor:pointer;padding:0}.cs .nec-th.img .ic{display:none}
+.cs .nec-tx{grid-area:tx;display:flex;flex-direction:column;gap:2px;min-width:0}.cs .nec-tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cs .nec-tx small{font-size:12.5px;opacity:.85}.cs .nec-errt{color:#FCA5A5}
+.cs .nec-tags{display:flex;flex-wrap:wrap;gap:4px}.cs .nec-tags em{font-style:normal;font-size:11.5px;padding:1px 7px;border-radius:999px;background:#1E293B;color:#CBD5E1}.cs .nec-tags em.me{background:#0E3A2A;color:#86EFAC}.cs .nec-tags em.ex{background:#2E1065;color:#DDD6FE}.cs .nec-tags em.err{background:#450A0A;color:#FCA5A5}
+.cs .nec-ac{grid-area:ac;display:flex;justify-content:flex-end;gap:4px}.cs .nec-ac .cs-ib{min-width:44px;min-height:44px}
+.cs .nec-sel{margin:4px 0 10px;padding:10px 12px;border:1px solid #2A3443;border-radius:12px;background:#0B1220;display:flex;flex-direction:column;gap:8px}.cs .nec-sel.on{border-color:#22D3EE}
+.cs .nec-2{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:900px){.cs .nec-2{grid-template-columns:1fr 1fr}}
+.cs .nec-pl{list-style:none;margin:0;padding:0;display:grid;gap:8px}.cs .nec-pl li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 10px;align-items:center;padding:8px 0;border-bottom:1px solid #1E293B}.cs .nec-pl li>span:first-child{display:flex;flex-direction:column;min-width:0;flex:1 1 180px}.cs .nec-pl small{opacity:.8}
+.cs .nec-bar{height:10px;border-radius:6px;background:#1E293B;overflow:hidden;margin:6px 0}.cs .nec-bar i{display:block;height:100%;background:linear-gradient(90deg,#22D3EE,#22C55E)}.cs .nec-prot{display:flex;gap:6px;align-items:flex-start;margin:8px 0}.cs .nec-prot .ic{flex:none;margin-top:3px}
+.nec-rev{margin:8px 0 12px;padding:8px 12px;border:1px solid #2A3443;border-radius:12px;background:#0F172A}.nec-rev.err{border-color:#EF444499}.nec-rev.av{border-color:#F2C94C88}.nec-rev.ok{border-color:#22C55E88}
+.nec-rev summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.nec-rl{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}.nec-rl li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-start;padding:8px 0;border-top:1px solid #1E293B}.nec-rl li>span:nth-child(2){display:flex;flex-direction:column;flex:1 1 200px;min-width:0}.nec-rl small{opacity:.85}
+.nec-rk{font:700 11.5px Inter,system-ui,sans-serif;padding:2px 8px;border-radius:999px;background:#3B2F0B;color:#FDE68A}.nec-rl li.err .nec-rk{background:#450A0A;color:#FCA5A5}
+.nec-ov{position:fixed;inset:0;z-index:80;background:rgba(3,6,10,.78);display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.nec-ovb{width:min(920px,100%);max-height:100%;overflow:auto;padding:12px;border:1px solid #2A3443;border-radius:14px;background:#0F1620;color:#E6EAF0;display:flex;flex-direction:column;gap:10px}.nec-ovb img,.nec-ovb video{max-width:100%;max-height:72vh;border-radius:10px;align-self:center;background:#000}.nec-ovb audio{width:100%}.nec-ovb pre{white-space:pre-wrap;font:14px/1.5 Inter,system-ui,sans-serif}.nec-ovb .cs-ib{min-width:44px;min-height:44px;color:inherit;background:transparent;border:1px solid #2A3443;border-radius:10px}
+.cs .nec-mas{display:none}
+@media(max-width:600px){.cs .cs-side nav a:not(.nec-pri){display:none}.cs .cs-side nav.nec-ab a{display:flex}.cs .nec-mas{display:flex;align-items:center;gap:6px;min-height:34px;padding:4px 12px;border-radius:10px;border:1px dashed #334155;background:transparent;color:#CBD5E1;font:600 13px Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer}}
+`; document.head.appendChild(st); }
+if (window.ADI18N?.frases) window.ADI18N.frases('en', {'Mi biblioteca': 'My library', 'Subir de mi celular': 'Upload from my phone', 'Revisar antes de publicar': 'Check before publishing', 'Quitar silencios de mi video': 'Remove silences from my video', 'Mis materiales': 'My materials', 'Espacio y protección': 'Storage and protection', 'Copia de seguridad y revisión': 'Backup and check', 'Proteger mi biblioteca': 'Protect my library', 'Descargar copia': 'Download backup', 'Restaurar copia': 'Restore backup', 'Revisar mi biblioteca': 'Check my library', 'Armar un video con los elegidos': 'Build a video with the selected items', 'Guardar en Mi biblioteca': 'Save to My library', 'Salud y errores (este navegador)': 'Health and errors (this browser)', 'Tus archivos y herramientas para cualquier video': 'Your files and tools for any video'});
+/* ===== fin CS-NEC ===== */
+
 window.__cs = {ST, UI, proy, total, dibujar, datosPartido, cifrasSinRespaldo, repartirGuion, tipoVideo, estadoPartes, tjResolver, puntosClave, textoPublicar, interpretarPedido, contradicciones, afirmaciones, rotuloDe, imgEl: f => imgEl(f), precargarFotos: p => precargarFotos(p), tituloHonesto, insertarPasos, pasosPara, guionPasos};
 if (location.hash.startsWith('#creator') && S.P.length) render();
 })();
