@@ -1,694 +1,649 @@
 {
-  "version": 1,
-  "actualizado": "2026-12-07T13:45:00Z",
-  "tipo": "estimacion",
-  "metodo": "Porcentaje estimado del camino hasta la versión 1.0 pública de cada parte. El total es el promedio ponderado por el tamaño de cada parte (columna peso). Lo actualizan las mejoras nocturnas y se revisa a mano cuando cambia el plan.",
-  "partes": [
-    {
-      "id": "portada",
-      "nombre": "Portada y empresa",
-      "color": "#22D3EE",
-      "peso": 5,
-      "pct": 70,
-      "nota": "Portada con los tres productos, página de la empresa, panel central y cuenta de demostración. Revisada el 2026-12-04: portada y #empresa sin desborde horizontal de 320 a 2560 px en español e inglés (el desborde de 390 px del 2-dic ya no aparece). Portada v3 (2026-12-04): encabezado dividido con la promesa y una vista técnica del recorrido dato → pizarra → video, cifras reales con su fuente, productos con los colores del sistema v2 y razones plegables en celular. Auditoría Chromium 320–2560 px: 0 desbordes, 0 textos cortados, 0 superposiciones, axe 0. Revisada el 2026-12-05: portada y #empresa sin desborde de 320 a 2560 px en español e inglés. Revisada el 2026-12-07: portada, #empresa y vistas de Analytics sin desborde de 320 a 2560 px en español e inglés, también en modo prueba de idiomas.",
-      "siguiente": "Pasar la portada v3 a Figma, probar Safari y Firefox en la PC; después contacto real, privacidad y términos publicados."
-    },
-    {
-      "id": "analytic",
-      "nombre": "AD Analytics",
-      "color": "#3B82F6",
-      "peso": 30,
-      "pct": 91,
-      "nota": "Prototipo funcional (nombre oficial AD Analytics desde el 2026-12-04): 10 ligas con 3 temporadas reales, selecciones, simulador, probabilidades y estadísticas. La Champions League ya tiene probabilidad propia (Elo entre ligas, validado en 181 partidos). Nuevo: cada selección muestra goleadores (recientes e históricos, con cobertura indicada), goles por tramo del partido y tandas de penales, un comparador lado a lado entre dos selecciones y la ficha en tres capas (histórica, partido y jugadores). Los datos de selecciones se actualizan solos todos los días. Nuevo: proyección de la temporada en cada liga (10.000 simulaciones de los partidos que faltan con el modelo, % de terminar en cada puesto y zona, puntos proyectados con rango del 90 %, rotulada como estimación). Nuevo: decisiones del Plan Maestro v2 aplicadas en el prototipo: identificador público FAN generado (el nombre queda privado), ROI teórico en unidades en lugar de dólares o pesos, y confirmación de 18 años o más al crear la cuenta de demostración. Nuevo (Fase 1 del Plan Maestro v2): filtros de 50/100/500 partidos y 30/90/180 días con fuente, período y fecha en cada estadística; registro único de pronósticos con sello SHA-256 (sin borrar los anteriores); estudio de cómo puntuar a un FAN en el laboratorio de modelos. Nuevo: página Fuentes de datos (fuente, licencia, fecha y casos especiales de cada dato) y partidos adjudicados por decisión contados en la tabla como en la oficial (antes faltaban 3 puntos a Bochum en la Bundesliga 2024/25 y a Saint-Étienne en la Ligue 1 2024/25). Nuevo: Strategy Lab (Mis análisis): se arma una regla por liga, mercado y rango de probabilidad del modelo y se mide en entrenamiento y validación con la ventaja sobre el modelo, la ventaja sobre la frecuencia de la liga y el ajuste por muestra; las estrategias se guardan. Nuevo: nivel del FAN por mérito en Mis logros (5 niveles según la ventaja sobre el modelo y su rango al 95 %, no por volumen) y tabla de calibración de los propios pronósticos. Nuevo: AD Analytics en inglés: menús, páginas, tablas y avisos traducidos, incluidos los párrafos largos con números, fechas y números con formato inglés; nombres de equipos, selecciones y ligas sin traducir, como pide la norma de idiomas. Nuevo: control de la proyección de temporada en el laboratorio (15 temporadas terminadas: error medio 5,2 puntos contra 5,9 de la referencia simple; el rango del 90 % acertó 83 %, angosto de más), control automático de palabras prohibidas y borradores de privacidad y términos para el abogado. Nuevo: cuotas de referencia reales del mercado 1X2 (The Odds API, plan gratuito) para las 9 ligas con temporada activa: mediana de las casas, sin nombrar ninguna, con fuente y hora; probabilidad implícita y margen del mercado en cada partido, y ROI teórico en unidades del modelo y de los pronósticos con esa cuota. Datos de clubes al día (2026-12-04): se actualizan solos 3 veces por día desde football-data.org (plan gratuito), con 10.419 partidos; pantalla de partidos de hoy y cantidades exactas en Fuentes. Nuevo (orden de corrección, P0/P1, 2026-12-04): Partidos con pestañas, filtros de tiempo que coinciden con su contador, ligas plegables, 8 órdenes, favoritos y tarjetas compactas con 1/X/2 en %; modelo v2 (Dixon-Coles + Elo + momento, calibrado) que mejora el Brier de 0,601 a 0,5955 en 4.228 partidos de validación. La orden suma alcance nuevo (centro por partido, Simulador separado, ligas y proyección comparativa), por eso el % se mantiene. Nuevo (5-dic, P4 de la orden de corrección): la proyección de la temporada tiene un detalle desplegable por equipo con el puesto más probable, el rango de puestos del 90 %, la distribución de los puntos finales en las 10.000 simulaciones, los puntos esperados en lo que falta, la dificultad del calendario restante y los próximos partidos con gana/empata/pierde del modelo. Nuevo (2026-12-07): la proyección de la temporada desempata como el reglamento de cada liga: puntos entre sí en LaLiga, Serie A y Liga Portugal; más victorias en el Brasileirão; diferencia de gol en el resto. Nuevo (7-dic): en celular, el botón de modo de la barra superior ya no se sale de la pantalla (se salía hasta 45 px a 320 px con el botón Volver y el selector de idioma); ahora es un círculo táctil de 44 px con punto de estado, y se corrigió un error de consola al salir del Simulador.",
-      "siguiente": "Verificar las zonas de cada liga con su reglamento 2025/26 y simular marcadores (no solo resultados) para que la diferencia de gol también cambie en la proyección."
-    },
-    {
-      "id": "tactical",
-      "nombre": "AD Tactical",
-      "color": "#22C55E",
-      "peso": 25,
-      "pct": 57,
-      "nota": "Datos históricos reales: Mundial 2018 completo (64 partidos, 101.759 eventos del dataset abierto de Wyscout, CC BY 4.0, validado) en Inteligencia visual con remates, pases, red de pases, acciones defensivas y PPDA documentado, pérdidas, balón parado y densidad 2D/3D. Nuevo: los 157 goles con remate del Mundial se abren en la pizarra como jugada real, un fotograma por acción con la posición registrada (eventos, no tracking). Nuevo en la pizarra: capas de concepto (líneas por altura, 5 carriles, figura entre jugadores con distancias y área en metros), modo foco y botón \"Enviar a Creator Studio\", que abre la escena como proyecto de video. También: 42 formaciones (con 4, 3 y 5 defensores, variantes como rombo, árbol de Navidad o falso 9, e históricas) y tácticas propias que se guardan con nombre. Nuevo en el informe previo: orden por momentos del juego (con balón, sin balón, las dos transiciones y balón parado), cada dato marcado como medido, aproximado o sin datos y con notas del analista por momento; y \"Estudié los últimos N partidos\", que muestra qué se repite en 3 o más partidos. Las métricas usan las definiciones del Knowledge Bank y cada una tiene su ficha (fuente, variante, muestra y aviso de comparación), que se puede enviar a Creator como tarjeta de dato. Nuevo: modelo propio de goles esperados (xG AD v0, entrenado con 40.461 remates de 5 ligas y validado en el Mundial 2018 y la Euro 2016) y tarjeta \"Resultado vs decisión\" en cada partido (xG, inclinación territorial y posesión aproximada separadas del marcador). Nuevo en la pizarra: 5 patrones del Knowledge Bank como plantillas ilustrativas con su fuente (línea de tres con carrileros, cargar un lado para aislar el 1 contra 1, pasar a cinco, falso 9 y arrastrar hacia adentro). El informe suma la verticalidad de los pases junto a la inclinación territorial. Nuevo en la pizarra: fases de la formación, que arma 3 fotogramas animados (sin balón en bloque medio, transición y con balón) para cualquiera de las 42 formaciones o una táctica propia, con el rival en la fase opuesta, el largo, el ancho y la altura del equipo en cada fase, y el rótulo de ilustrativo. Además: pizarra 2D con jugadas, control territorial y vista 3D; registro de partido con mapas; 14 consultas periodísticas; informe previo; fichas con disponibilidad real de datos. Corrección del 2026-12-04 (auditoría V4.0): la pizarra se usa con teclado (Tab hasta un jugador o el balón, flechas 1 m, Shift 5 m, Enter selecciona, anuncio de la posición para lectores de pantalla; WCAG 2.2, criterio 2.5.7) y las escenas se validan al importar, al abrir desde la biblioteca y al cargar: antes un JSON con posiciones inválidas dejaba toda la sección Tactical sin cargar en ese navegador. La Biblioteca ya no se cae si una escena guardada está dañada: la marca y deja borrarla. 2026-12-04 (v70–v72): orden 4D. Entretiempo con datos de Analytics, partidos por liga, IA Táctica con el Knowledge Bank y comparación con barras en la ficha del partido (O139, O144, O146). +1. v73 (5-dic): Análisis 4D de partido al estilo R4/R6 (repetición minuto a minuto, línea de tiempo con jugadas clave, contexto y mapa de calor continuo por 5/10/15 min). v74: vista 3D/4D del Análisis 4D con el motor compartido ADX.visual. v77 (5-dic, nocturna): Inteligencia visual suma Progresión (pases progresivos, metodología AD v1) y Recuperaciones (aproximadas: intercepciones, duelos defensivos y pelotas sueltas ganadas, por tercio), con comparación 1.er contra 2.º tiempo y tabla por jugador (O140 y parte de O145). v78-v79: mapas de calor por jugador y 1.er tiempo contra 2.º tiempo en el Análisis 4D (O140). v80 (7-dic): botón \"Pasar a video\" en el Análisis 4D, que manda el partido (datos medidos al minuto) o el mapa de calor de la ventana a Creator Studio, con fuente y licencia. v81 (7-dic, nocturna): \"Según el marcador\" en la zona de acción del Análisis 4D, con mapas de calor de cuando el equipo iba ganando, empatando o perdiendo, con los tramos y los minutos de cada estado (O140 completo con datos del Mundial 2018). v82 (7-dic, nocturna): Reporte post-partido (O145) en Inteligencia visual: momentum descriptivo (acciones en el último tercio por tramo de 5 minutos, no xT), lectura rápida con hechos del partido, comparación de los dos equipos con rótulos Medido, Aproximado y Modelo, red de pases, acciones defensivas con PPDA y pases progresivos en una sola página, descargable como HTML para imprimir o PDF.",
-      "siguiente": "Ficha visual de jugador con avatar propio (O141), esfera de rendimiento con radar 2D (O142) y sumar las 5 ligas 2017/18 a la Inteligencia visual."
-    },
-    {
-      "id": "creator",
-      "nombre": "AD Creator Studio",
-      "color": "#8B5CF6",
-      "peso": 25,
-      "pct": 79,
-      "nota": "Editor en el navegador que exporta video MP4: guion con dictado por voz, escenas con datos reales rotulados, pizarra 2D, encuesta ficticia rotulada, narración importada, subtítulos .srt, logo e intro de marca, prototipo post-partido de Champions, y botón \"Crear video con estos datos\" en cada partido de Analytic (abre el proyecto con el partido y la plantilla ya elegidos). Nuevo: 4 plantillas de concepto táctico (entre líneas, carriles, presión alta, cuadrado en el medio) con capas en la pizarra, guion por actos con títulos-pregunta y respaldo de cada parte, tarjetas de dato animadas con fuente y muestra, exportación 16:9 y 9:16 en una pasada, y recepción de escenas desde Tactical. Nuevo: teleprompter con el guion al ritmo del video, puntos clave automáticos desde los datos, exportación por red social con texto para publicar (título, descripción, créditos de datos y hashtags) y escenas con video propio del creador con dibujos encima (sin links ni transmisiones de terceros). Nuevo: inicio de tres preguntas (qué querés crear, con qué datos y cómo lo presentás) y pedido escrito o dictado que arma un borrador editable por reglas, sin IA paga, avisando cuando el pedido contradice el resultado real o pide datos que la fuente gratuita no trae. El motor general quedó separado del módulo de fútbol para sumar otras temáticas más adelante. Nuevo: guion en 7 pasos del criterio táctico (gancho, contexto, mecanismo, evidencia, matiz, alternativa y conclusión propia) que se ajusta a la duración, aviso de título que promete lo que el guion no cumple, marcador de afirmaciones frase por frase con fuente, variante y muestra, y rótulo en pantalla de 6 niveles (hecho, estadística verificada, interpretación, hipótesis, recomendación o simulación) en la vista previa y en los videos. Nuevo: glosario en español e inglés que lee el Knowledge Bank (conceptos, patrones y casos con sus fuentes; un término nuevo aparece sin tocar código), tarjetas de dato con la definición del banco y la ficha de métrica que manda Tactical, y primer paso de la interfaz de Creator en inglés (menú, inicio de tres preguntas y guion). Nuevo: recorrido guiado de 4 pasos la primera vez que se abre el editor (guion, vista previa, línea de tiempo y exportar), en español e inglés, que se puede repetir con el botón «Recorrido». Nuevo (INC-005, Creator para todos): inicio \"¿Qué querés crear hoy?\" con tu idea escrita o dictada y tus fotos o videos (desde el celular también), que arma un borrador editable sin saber editar; modos Easy, Pro y Football sobre el mismo motor; escenas con fotos propias con movimiento suave; y plantillas generales (publicidad de un producto, clase en 1 minuto, presentá tu emprendimiento y contá una historia). Nuevo (P1 y P2 aprobados): \"Analizar mi video\" (AD Video Intelligence, versión técnica) mide sonido e imagen en el navegador y marca al minuto y segundo silencios, volumen bajo o saturado, pantalla negra, imagen quieta, tomas largas, arranque lento y versión corta; cada propuesta se acepta, rechaza o edita, y lo aceptado arma un proyecto nuevo sin tocar el original. El armado desde archivos ordena con criterio (como pasó, informativo o dinámico), quita fotos repetidas y suma una nota de voz como narración. Accesibilidad: tamaño de texto, saltar al contenido, nombres para lectores de pantalla y descripción del video por escenas en texto. Aviso de derechos para videos de TV en modo Football con botón para cambiar la escena por pizarra. Ficha de procedencia de cada proyecto (id, huella, versiones y ediciones del usuario) y cronómetro local hasta el primer video. Nuevo: reconstrucción 3D de las jugadas de la pizarra con Three.js (gratis, licencia MIT), con 4 cámaras y rótulo de reconstrucción. AD Rights Intelligence: cada foto o video tiene su estado de derechos (procedencia, titular, licencia, vencimiento, países, redes y monetización) y antes de exportar se controla según el destino (solo para mí, publicar o monetizar), con reemplazo por pizarra 3D de lo restringido. Nuevo: \"Fútbol por etapas\" (partido, momento, pizarra 3D, tu voz y exportar) con los datos ya cargados y rotulados, e \"Ideas para esta semana\" sacadas del calendario de partidos. Ajustes de derechos según la investigación: grabaciones dentro de estadios y Creative Commons NC o ND con sus límites. Nuevo (v113): todo análisis pasa a video con un paquete común por ADX (partido, jugador sin foto, formación, mapa de calor, evolución, secuencia, comparación y simulación ilustrativa), en 16:9, 9:16 y 1:1. Nuevo (v114): modo guiado de 6 pasos con Atrás, Deshacer y Continuar; recorte de tu video en tramos e imagen de un momento; estilo creador (vos a cámara + análisis, la IA sugiere y vos confirmás); guardado que funciona en navegación privada. Nuevo (v122): escudos reales de clubes y ligas en el selector de partidos, en «Analizar un equipo» y en las ideas de la semana (con insignia propia si falta la imagen); nunca entran en los videos exportados. En celular, las tablas anchas ya no desbordan la pantalla. Nuevo (7-dic): en el selector de partidos los nombres de los equipos ya no se cortan con «…»: en celular el escudo va arriba y el nombre en hasta dos renglones; en tablet las etiquetas de datos pasan abajo. Nuevo (v125): estilo propio de los rótulos en pantalla desde Marca e identidad (píldora, compacto, barra sólida o con tu color; tamaño grande para celular; rótulos en español o en inglés; mayúsculas), con vista previa. Cambia cómo se ven, nunca lo que dicen: el rótulo no se puede ocultar y se achica solo si no entra.",
-      "siguiente": "Prueba en iPhone real de v119 a v125; plantillas propias con «Reemplazar» (guardar un proyecto como plantilla y cambiarle el partido)."
-    },
-    {
-      "id": "infra",
-      "nombre": "Infraestructura",
-      "color": "#F59E0B",
-      "peso": 15,
-      "pct": 5,
-      "nota": "Web estática, datos generados por scripts y respaldos en la carpeta del proyecto.",
-      "siguiente": "Repositorio con historial, versión de pruebas separada y base de datos en línea."
-    }
-  ],
-  "historial": [
-    {
-      "fecha": "2026-12-02",
-      "portada": 65,
-      "analytic": 55,
-      "tactical": 15,
-      "creator": 15,
-      "infra": 5,
-      "nota": "Primera medición (estimación inicial)."
-    },
-    {
-      "fecha": "2026-12-02",
-      "portada": 65,
-      "analytic": 57,
-      "tactical": 15,
-      "creator": 15,
-      "infra": 5,
-      "nota": "Analytic: evolución de la temporada por liga y respaldo de datos (exportar e importar)."
-    },
-    {
-      "fecha": "2026-12-02",
-      "portada": 65,
-      "analytic": 57,
-      "tactical": 18,
-      "creator": 15,
-      "infra": 5,
-      "nota": "Tactical: informe previo del rival (datos reales, descarga para PDF), 3 consultas nuevas y dibujos por fotograma en la pizarra."
-    },
-    {
-      "fecha": "2026-12-02",
-      "portada": 65,
-      "analytic": 59,
-      "tactical": 18,
-      "creator": 15,
-      "infra": 5,
-      "nota": "Analytic: zonas de la tabla (copas, ascenso y descenso, rotuladas como referencia) y evolución por equipo (posición y puntos por jornada)."
-    },
-    {
-      "fecha": "2026-12-02",
-      "portada": 65,
-      "analytic": 59,
-      "tactical": 20,
-      "creator": 15,
-      "infra": 5,
-      "nota": "Tactical: torneos en español, consultas descargables (HTML/PDF) y primera fase en inglés (menú, modos, inicio y pizarra)."
-    },
-    {
-      "fecha": "2026-12-02",
-      "portada": 65,
-      "analytic": 62,
-      "tactical": 20,
-      "creator": 15,
-      "infra": 5,
-      "nota": "Analytic: buscador global, filtros guardados y laboratorio de modelos (Poisson contra Elo con entrenamiento y validación separados)."
-    },
-    {
-      "fecha": "2026-12-02",
-      "portada": 65,
-      "analytic": 63,
-      "tactical": 20,
-      "creator": 15,
-      "infra": 5,
-      "nota": "Analytic: laboratorio con Dixon-Coles y modelo combinado Poisson + Elo (mejor Brier en validación)."
-    },
-    {
-      "fecha": "2026-12-02",
-      "portada": 65,
-      "analytic": 64,
-      "tactical": 20,
-      "creator": 15,
-      "infra": 5,
-      "nota": "Analytic: el modelo combinado (40 % Poisson + 60 % Elo) pasa a ser la probabilidad principal desde 07/2025 y en los próximos partidos."
-    },
-    {
-      "fecha": "2026-12-02",
-      "portada": 65,
-      "analytic": 64,
-      "tactical": 22,
-      "creator": 15,
-      "infra": 5,
-      "nota": "Tactical: pizarra abierta desde la ficha de un partido real (nombres, fecha y resultado reales; posiciones rotuladas como ilustrativas), escena 2D verificada en celular, tablet y escritorio, y zonas táctiles de 44 px."
-    },
-    {
-      "fecha": "2026-12-02",
-      "portada": 65,
-      "analytic": 66,
-      "tactical": 22,
-      "creator": 15,
-      "infra": 5,
-      "nota": "Analytic: temporadas anteriores en cada liga, partidos por jornada y competiciones ordenadas por continente y país."
-    },
-    {
-      "fecha": "2026-12-02",
-      "portada": 65,
-      "analytic": 66,
-      "tactical": 23,
-      "creator": 15,
-      "infra": 5,
-      "nota": "Tactical: fichas de equipo, fichas de partido e informe previo en inglés (también el archivo descargable), y tablas que ya no se desbordan en celulares de 320 px."
-    },
-    {
-      "fecha": "2026-12-02",
-      "portada": 65,
-      "analytic": 66,
-      "tactical": 24,
-      "creator": 15,
-      "infra": 5,
-      "nota": "Tactical: las 11 consultas periodísticas (respuesta, explicación, fuente y descarga) y las fichas de jugador en inglés; se puede preguntar escribiendo en inglés."
-    },
-    {
-      "fecha": "2026-12-02",
-      "portada": 65,
-      "analytic": 66,
-      "tactical": 25,
-      "creator": 15,
-      "infra": 5,
-      "nota": "Tactical: 3 consultas periodísticas nuevas en español e inglés (mayor victoria y peor derrota, ventajas al descanso que se escaparon y puntos ganados o perdidos con goles desde el minuto 80)."
-    },
-    {
-      "fecha": "2026-12-03",
-      "portada": 65,
-      "analytic": 66,
-      "tactical": 25,
-      "creator": 24,
-      "infra": 5,
-      "nota": "Creator: post-partido Champions (informe, guion, storyboard), dictado del guion, subtítulos .srt, logo e intro de marca, y ajustes responsive."
-    },
-    {
-      "fecha": "2026-12-03",
-      "portada": 65,
-      "analytic": 66,
-      "tactical": 27,
-      "creator": 24,
-      "infra": 5,
-      "nota": "Tactical: estructura definida (mapa por momento del partido) y nueva sección Registro de partido: eventos cargados por el analista con minuto y zona, resumen por tiempo, mapa de zonas, CSV/JSON y vínculo con partidos reales."
-    },
-    {
-      "fecha": "2026-12-03",
-      "portada": 65,
-      "analytic": 66,
-      "tactical": 31,
-      "creator": 24,
-      "infra": 5,
-      "nota": "Tactical: mapas de calor 2D e intensidad 3D del Registro con comparación de equipos, filtro por minutos y dorsal y reproducción; pizarra con control territorial, red de pases dibujados y vista 3D; panel de disponibilidad de datos; matriz de proveedores; ficha de consenso de ejemplo; encabezado del celular corregido."
-    },
-    {
-      "fecha": "2026-12-03",
-      "portada": 65,
-      "analytic": 66,
-      "tactical": 36,
-      "creator": 24,
-      "infra": 5,
-      "nota": "Tactical: primer banco histórico real (Mundial 2018, Wyscout abierto CC BY 4.0, validado) e Inteligencia visual con remates, pases, red de pases, PPDA, pérdidas, balón parado y densidad 2D/3D."
-    },
-    {
-      "fecha": "2026-12-03",
-      "portada": 65,
-      "analytic": 68,
-      "tactical": 36,
-      "creator": 24,
-      "infra": 5,
-      "nota": "Analytic: probabilidad para la Champions League con un Elo entre ligas (Brier 0,575 contra 0,599 de la frecuencia histórica en 181 partidos de validación), con su sección en el laboratorio de modelos."
-    },
-    {
-      "fecha": "2026-12-03",
-      "portada": 65,
-      "analytic": 68,
-      "tactical": 38,
-      "creator": 24,
-      "infra": 5,
-      "nota": "Tactical: los goles del Mundial 2018 se abren en la pizarra como jugada real reconstruida con eventos (un fotograma por acción, posiciones registradas, rotulada como no tracking)."
-    },
-    {
-      "fecha": "2026-12-03",
-      "portada": 65,
-      "analytic": 68,
-      "tactical": 38,
-      "creator": 26,
-      "infra": 5,
-      "nota": "Creator: botón \"Crear video con estos datos\" en la ficha de cada partido de Analytic; abre Creator con el partido elegido y la plantilla Resumen (jugados) o Previa (próximos)."
-    },
-    {
-      "fecha": "2026-12-03",
-      "portada": 65,
-      "analytic": 68,
-      "tactical": 38,
-      "creator": 33,
-      "infra": 5,
-      "nota": "Creator: P1 del informe X01 aprobadas por FAVIO: conceptos tácticos explicados, guion por actos, tarjetas de dato con fuente, doble exportación 16:9 + 9:16 y escena recibida desde Tactical."
-    },
-    {
-      "fecha": "2026-12-03",
-      "portada": 65,
-      "analytic": 68,
-      "tactical": 40,
-      "creator": 33,
-      "infra": 5,
-      "nota": "Tactical: P1 del informe X01 aprobadas por FAVIO: capas de concepto en la pizarra (líneas, carriles, figura y distancias en metros), modo foco y envío de la escena a Creator Studio."
-    },
-    {
-      "fecha": "2026-12-03",
-      "portada": 65,
-      "analytic": 68,
-      "tactical": 41,
-      "creator": 33,
-      "infra": 5,
-      "nota": "Tactical: catálogo de 42 formaciones agrupadas por cantidad de defensores (antes 7) y \"Crear mi táctica\" para guardar, reutilizar y borrar tácticas propias."
-    },
-    {
-      "fecha": "2026-12-03",
-      "portada": 65,
-      "analytic": 69,
-      "tactical": 41,
-      "creator": 33,
-      "infra": 5,
-      "nota": "Analytic: goleadores, goles por tramo de minutos y tandas de penales en cada selección (base abierta CC0, cobertura parcial rotulada)."
-    },
-    {
-      "fecha": "2026-12-03",
-      "portada": 65,
-      "analytic": 70,
-      "tactical": 41,
-      "creator": 33,
-      "infra": 5,
-      "nota": "Analytic: comparador lado a lado entre dos selecciones (últimos 4 años, balance contra el top 30 del Elo, tandas y goleadores)."
-    },
-    {
-      "fecha": "2026-12-03",
-      "portada": 65,
-      "analytic": 71,
-      "tactical": 41,
-      "creator": 33,
-      "infra": 5,
-      "nota": "Analytic: ficha de selección en tres capas (histórica, partido y jugadores) y script de actualización diaria de los datos de selecciones."
-    },
-    {
-      "fecha": "2026-12-03",
-      "portada": 65,
-      "analytic": 71,
-      "tactical": 41,
-      "creator": 38,
-      "infra": 5,
-      "nota": "Creator: 4 mejoras gratis de la visión de FAVIO: teleprompter, puntos clave automáticos, exportación por red con texto para publicar y video propio con dibujos."
-    },
-    {
-      "fecha": "2026-12-03",
-      "portada": 65,
-      "analytic": 71,
-      "tactical": 41,
-      "creator": 41,
-      "infra": 5,
-      "nota": "Creator: partes gratis de CREATOR-INC-004: inicio de tres preguntas, pedido por texto o voz que arma el borrador y motor general separado del módulo de fútbol."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 65,
-      "analytic": 71,
-      "tactical": 43,
-      "creator": 41,
-      "infra": 5,
-      "nota": "Tactical: H1 y H3 del informe X04 aprobadas por FAVIO: informe previo por momentos del juego (medido, aproximado o sin datos) y \"Estudié los últimos N partidos\" con los patrones que se repiten en 3 o más partidos."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 65,
-      "analytic": 71,
-      "tactical": 43,
-      "creator": 44,
-      "infra": 5,
-      "nota": "Creator: H2 y H4 del informe X04 aprobadas por FAVIO y H17 del Lab: guion en 7 pasos según la duración, título honesto, marcador de afirmaciones con fuente y muestra, y rótulos de 6 niveles en pantalla."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 65,
-      "analytic": 71,
-      "tactical": 45,
-      "creator": 44,
-      "infra": 5,
-      "nota": "Tactical: H16 y H18 del Lab: ficha de cada métrica con fuente, variante y muestra (también enviable a Creator), modelo propio xG AD v0 y tarjeta \"Resultado vs decisión\" en cada partido del Mundial 2018."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 65,
-      "analytic": 71,
-      "tactical": 45,
-      "creator": 46,
-      "infra": 5,
-      "nota": "Creator: H21 del Lab: glosario vivo en español e inglés leído del Knowledge Bank, definición del banco en las tarjetas de dato y primer paso de Creator en inglés."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 65,
-      "analytic": 71,
-      "tactical": 47,
-      "creator": 46,
-      "infra": 5,
-      "nota": "Tactical: H19 y H20 del Lab: 5 patrones del Knowledge Bank como plantillas de la pizarra (con fuente y rótulo ilustrativo) y verticalidad de los pases junto a la inclinación territorial, verificadas a mano."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 65,
-      "analytic": 73,
-      "tactical": 47,
-      "creator": 46,
-      "infra": 5,
-      "nota": "Analytic: proyección de la temporada en cada liga (10.000 simulaciones con el modelo, % por puesto y zona, puntos proyectados con rango). Docs: pendientes 7, 8 y 9 de la auditoría."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 65,
-      "analytic": 73,
-      "tactical": 49,
-      "creator": 46,
-      "infra": 5,
-      "nota": "Tactical: fases de la formación en la pizarra (sin balón, transición y con balón, animadas, para las 42 formaciones y las tácticas propias, con largo, ancho y altura por fase; rótulo ilustrativo)."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 65,
-      "analytic": 73,
-      "tactical": 49,
-      "creator": 47,
-      "infra": 5,
-      "nota": "Creator: recorrido guiado de 4 pasos en el editor (guion, vista previa, línea de tiempo y exportar), en español e inglés, con botón «Recorrido» para repetirlo."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 65,
-      "analytic": 73,
-      "tactical": 49,
-      "creator": 47,
-      "infra": 5,
-      "nota": "AD Analytics: Plan Maestro v2.0 integrado (inventario, fases, decisiones D1-D8 aprobadas) y primeras decisiones aplicadas: identificador FAN, ROI en unidades, 18+ y nombre oficial. Sin cambio de porcentaje."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 65,
-      "analytic": 74,
-      "tactical": 49,
-      "creator": 47,
-      "infra": 5,
-      "nota": "AD Analytics, Fase 1 del Plan Maestro v2: filtros con origen de los datos, registro único de pronósticos con sello y estudio de métricas (ventaja sobre el modelo). 73 → 74 %."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 65,
-      "analytic": 74,
-      "tactical": 49,
-      "creator": 47,
-      "infra": 5,
-      "nota": "Tactical: auditoría V4.0 (O40, O114): pizarra accesible por teclado y escenas validadas; se corrige el error que dejaba Tactical sin cargar tras importar un JSON inválido. También la Biblioteca resiste escenas dañadas. Corrección, sin cambio de porcentaje."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 65,
-      "analytic": 76,
-      "tactical": 49,
-      "creator": 47,
-      "infra": 5,
-      "nota": "AD Analytics, A1 del camino al 100 %: página Fuentes de datos y partidos adjudicados en la tabla de posiciones y la proyección (corrige 2 tablas). 74 → 76 %."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 65,
-      "analytic": 79,
-      "tactical": 49,
-      "creator": 47,
-      "infra": 5,
-      "nota": "AD Analytics, A2 del camino al 100 %: Strategy Lab con entrenamiento y validación separados y ventaja sobre el modelo. 76 → 79 %."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 81,
-      "tactical": 49,
-      "creator": 47,
-      "infra": 5,
-      "nota": "AD Analytics, A3 del camino al 100 %: nivel del FAN por mérito y calibración personal (práctica local). 79 → 81 %. Portada v3: 65 → 70 %."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 82,
-      "tactical": 49,
-      "creator": 47,
-      "infra": 5,
-      "nota": "AD Analytics, A4 (parte 1) del camino al 100 %: interfaz en inglés con fechas y números en formato inglés; faltan párrafos largos con números. 81 → 82 %."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 84,
-      "tactical": 49,
-      "creator": 47,
-      "infra": 5,
-      "nota": "AD Analytics, A5 del camino al 100 %: control de la proyección con temporadas terminadas, control de palabras prohibidas y borradores legales. 82 → 84 %."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 86,
-      "tactical": 49,
-      "creator": 47,
-      "infra": 5,
-      "nota": "AD Analytics, B1 del camino al 100 %: cuotas de referencia de The Odds API (plan gratuito) con ROI teórico en unidades. 84 → 86 %."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 87,
-      "tactical": 49,
-      "creator": 47,
-      "infra": 5,
-      "nota": "AD Analytics, A4 del camino al 100 %: los párrafos largos con números también en inglés. 86 → 87 %."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 87,
-      "tactical": 49,
-      "creator": 50,
-      "infra": 5,
-      "nota": "Creator: INC-005, Creator para todos: inicio \"¿Qué querés crear hoy?\", modos Easy/Pro/Football, fotos propias y 4 plantillas generales."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 87,
-      "tactical": 49,
-      "creator": 54,
-      "infra": 5,
-      "nota": "Creator: P1 y P2 gratis: Analizar mi video, armado con criterio, accesibilidad, aviso de TV y ficha de procedencia."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 87,
-      "tactical": 49,
-      "creator": 57,
-      "infra": 5,
-      "nota": "Creator: reconstrucción 3D con Three.js y control de derechos antes de exportar."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 87,
-      "tactical": 49,
-      "creator": 60,
-      "infra": 5,
-      "nota": "Creator: fútbol por etapas e ideas desde el calendario."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 87,
-      "tactical": 49,
-      "creator": 66,
-      "infra": 5,
-      "nota": "Creator: grabar video, fotos, mi idea y mi narración dentro de la página, materiales guardados en el dispositivo y armado del video desde ellos."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 88,
-      "tactical": 49,
-      "creator": 66,
-      "infra": 5,
-      "nota": "Analytics: clubes actualizados solos 3 veces por día (B0), partidos de hoy y cifras exactas."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 88,
-      "tactical": 49,
-      "creator": 67,
-      "infra": 5,
-      "nota": "Creator: recortar la narración (inicio y final) sin perder la versión anterior."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 88,
-      "tactical": 49,
-      "creator": 70,
-      "infra": 5,
-      "nota": "Creator: herramientas por nivel (Inicial a Avanzado), ficha ¿para qué sirve? en cada herramienta y casilla, guía desde cero, tono de voz, Mi cuenta y Administración."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 88,
-      "tactical": 49,
-      "creator": 72,
-      "infra": 5,
-      "nota": "Creator: Nuevo análisis (ejemplo ficticio, Mundial 2018 con eventos reales y clubes): datos con origen, conclusiones rotuladas Uso/Descarto/Edito y video armado."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 88,
-      "tactical": 49,
-      "creator": 74,
-      "infra": 5,
-      "nota": "Creator: editor estilo estudio (tira de escenas, capas, pestañas, datos vinculados, vista previa 16:9 y 9:16, exportar video, imagen PNG y proyecto)."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 88,
-      "tactical": 49,
-      "creator": 75,
-      "infra": 5,
-      "nota": "Creator: paquete común Tactical → Creator (§18 orden 4D), mapas de calor, evolución y ficha de jugador, en horizontal, vertical y cuadrado."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 88,
-      "tactical": 49,
-      "creator": 76,
-      "infra": 5,
-      "nota": "Creator: modo guiado de principio a fin, recorte de video propio, estilo creador y arreglos del iPhone."
-    },
-    {
-      "fecha": "2026-12-04",
-      "portada": 70,
-      "analytic": 88,
-      "tactical": 49,
-      "creator": 77,
-      "infra": 5,
-      "nota": "Creator: pantalla principal AD CREATOR STUDIO, Analizar un equipo (piloto Barcelona con resultados reales), grabaciones con reproductor y borrar, duración real del MP4."
-    },
-    {
-      "fecha": "2026-12-05",
-      "portada": 70,
-      "analytic": 88,
-      "tactical": 51,
-      "creator": 77,
-      "infra": 5,
-      "nota": "Tactical v73: Análisis 4D de partido (Visual Engine V2.0)."
-    },
-    {
-      "fecha": "2026-12-05",
-      "portada": 70,
-      "analytic": 88,
-      "tactical": 52,
-      "creator": 77,
-      "infra": 5,
-      "nota": "Tactical v74: Análisis 4D en 3D/4D con ADX.visual."
-    },
-    {
-      "fecha": "2026-12-05",
-      "portada": 70,
-      "analytic": 89,
-      "tactical": 52,
-      "creator": 77,
-      "infra": 5,
-      "nota": "Analytics: detalle por equipo en la proyección de la temporada (puesto probable, distribución de puntos, calendario restante)."
-    },
-    {
-      "fecha": "2026-12-05",
-      "portada": 70,
-      "analytic": 89,
-      "tactical": 53,
-      "creator": 77,
-      "infra": 5,
-      "nota": "Tactical v77: progresión y recuperaciones con 1.er vs 2.º tiempo en Inteligencia visual."
-    },
-    {
-      "fecha": "2026-12-05",
-      "portada": 70,
-      "analytic": 89,
-      "tactical": 53,
-      "creator": 78,
-      "infra": 5,
-      "nota": "Creator v122: escudos reales en selector de partidos, equipos e ideas (fuera de los videos); tablas sin desborde en celular."
-    },
-    {
-      "fecha": "2026-12-05",
-      "portada": 70,
-      "analytic": 89,
-      "tactical": 54,
-      "creator": 78,
-      "infra": 5,
-      "nota": "Tactical v79: 1T contra 2T en el Análisis 4D."
-    },
-    {
-      "fecha": "2026-12-07",
-      "portada": 70,
-      "analytic": 89,
-      "tactical": 55,
-      "creator": 78,
-      "infra": 5,
-      "nota": "Tactical v80: Pasar a video desde el Análisis 4D (partido y mapa de calor a Creator)."
-    },
-    {
-      "fecha": "2026-12-07",
-      "portada": 70,
-      "analytic": 90,
-      "tactical": 55,
-      "creator": 78,
-      "infra": 5,
-      "nota": "Analytics: la proyección de la temporada desempata con el reglamento de cada liga."
-    },
-    {
-      "fecha": "2026-12-07",
-      "portada": 70,
-      "analytic": 90,
-      "tactical": 57,
-      "creator": 78,
-      "infra": 5,
-      "nota": "Tactical v81: mapas de calor según el marcador (ganando, empatando, perdiendo) en el Análisis 4D. Tactical v82 (nocturna): reporte post-partido (O145)."
-    },
-    {
-      "fecha": "2026-12-07",
-      "portada": 70,
-      "analytic": 90,
-      "tactical": 57,
-      "creator": 78,
-      "infra": 5,
-      "nota": "Analytics: barra superior sin desborde en celular (botón de modo compacto) y error del Simulador corregido."
-    },
-    {
-      "fecha": "2026-12-07",
-      "portada": 70,
-      "analytic": 90,
-      "tactical": 57,
-      "creator": 78,
-      "infra": 5,
-      "nota": "Creator (nocturna): nombres de equipos completos en el selector de partidos en celular y tablet."
-    },
-    {
-      "fecha": "2026-12-07",
-      "portada": 70,
-      "analytic": 90,
-      "tactical": 57,
-      "creator": 79,
-      "infra": 5,
-      "nota": "Creator v125 (nocturna): estilo propio de los rótulos en pantalla (estilo, tamaño, idioma), sin poder ocultarlos."
-    }
-  ]
+ "version": 1,
+ "actualizado": "2026-12-07T13:45:00Z",
+ "tipo": "estimacion",
+ "metodo": "Porcentaje estimado del camino hasta la versión 1.0 pública de cada parte. El total es el promedio ponderado por el tamaño de cada parte (columna peso). Lo actualizan las mejoras nocturnas y se revisa a mano cuando cambia el plan.",
+ "partes": [
+  {
+   "id": "portada",
+   "nombre": "Portada y empresa",
+   "color": "#22D3EE",
+   "peso": 5,
+   "pct": 70,
+   "nota": "Portada con los tres productos, página de la empresa, panel central y cuenta de demostración. Revisada el 2026-12-04: portada y #empresa sin desborde horizontal de 320 a 2560 px en español e inglés (el desborde de 390 px del 2-dic ya no aparece). Portada v3 (2026-12-04): encabezado dividido con la promesa y una vista técnica del recorrido dato → pizarra → video, cifras reales con su fuente, productos con los colores del sistema v2 y razones plegables en celular. Auditoría Chromium 320–2560 px: 0 desbordes, 0 textos cortados, 0 superposiciones, axe 0. Revisada el 2026-12-05: portada y #empresa sin desborde de 320 a 2560 px en español e inglés.",
+   "siguiente": "Pasar la portada v3 a Figma, probar Safari y Firefox en la PC; después contacto real, privacidad y términos publicados."
+  },
+  {
+   "id": "analytic",
+   "nombre": "AD Analytics",
+   "color": "#3B82F6",
+   "peso": 30,
+   "pct": 91,
+   "nota": "Prototipo funcional (nombre oficial AD Analytics desde el 2026-12-04): 10 ligas con 3 temporadas reales, selecciones, simulador, probabilidades y estadísticas. La Champions League ya tiene probabilidad propia (Elo entre ligas, validado en 181 partidos). Nuevo: cada selección muestra goleadores (recientes e históricos, con cobertura indicada), goles por tramo del partido y tandas de penales, un comparador lado a lado entre dos selecciones y la ficha en tres capas (histórica, partido y jugadores). Los datos de selecciones se actualizan solos todos los días. Nuevo: proyección de la temporada en cada liga (10.000 simulaciones de los partidos que faltan con el modelo, % de terminar en cada puesto y zona, puntos proyectados con rango del 90 %, rotulada como estimación). Nuevo: decisiones del Plan Maestro v2 aplicadas en el prototipo: identificador público FAN generado (el nombre queda privado), ROI teórico en unidades en lugar de dólares o pesos, y confirmación de 18 años o más al crear la cuenta de demostración. Nuevo (Fase 1 del Plan Maestro v2): filtros de 50/100/500 partidos y 30/90/180 días con fuente, período y fecha en cada estadística; registro único de pronósticos con sello SHA-256 (sin borrar los anteriores); estudio de cómo puntuar a un FAN en el laboratorio de modelos. Nuevo: página Fuentes de datos (fuente, licencia, fecha y casos especiales de cada dato) y partidos adjudicados por decisión contados en la tabla como en la oficial (antes faltaban 3 puntos a Bochum en la Bundesliga 2024/25 y a Saint-Étienne en la Ligue 1 2024/25). Nuevo: Strategy Lab (Mis análisis): se arma una regla por liga, mercado y rango de probabilidad del modelo y se mide en entrenamiento y validación con la ventaja sobre el modelo, la ventaja sobre la frecuencia de la liga y el ajuste por muestra; las estrategias se guardan. Nuevo: nivel del FAN por mérito en Mis logros (5 niveles según la ventaja sobre el modelo y su rango al 95 %, no por volumen) y tabla de calibración de los propios pronósticos. Nuevo: AD Analytics en inglés: menús, páginas, tablas y avisos traducidos, incluidos los párrafos largos con números, fechas y números con formato inglés; nombres de equipos, selecciones y ligas sin traducir, como pide la norma de idiomas. Nuevo: control de la proyección de temporada en el laboratorio (15 temporadas terminadas: error medio 5,2 puntos contra 5,9 de la referencia simple; el rango del 90 % acertó 83 %, angosto de más), control automático de palabras prohibidas y borradores de privacidad y términos para el abogado. Nuevo: cuotas de referencia reales del mercado 1X2 (The Odds API, plan gratuito) para las 9 ligas con temporada activa: mediana de las casas, sin nombrar ninguna, con fuente y hora; probabilidad implícita y margen del mercado en cada partido, y ROI teórico en unidades del modelo y de los pronósticos con esa cuota. Datos de clubes al día (2026-12-04): se actualizan solos 3 veces por día desde football-data.org (plan gratuito), con 10.419 partidos; pantalla de partidos de hoy y cantidades exactas en Fuentes. Nuevo (orden de corrección, P0/P1, 2026-12-04): Partidos con pestañas, filtros de tiempo que coinciden con su contador, ligas plegables, 8 órdenes, favoritos y tarjetas compactas con 1/X/2 en %; modelo v2 (Dixon-Coles + Elo + momento, calibrado) que mejora el Brier de 0,601 a 0,5955 en 4.228 partidos de validación. La orden suma alcance nuevo (centro por partido, Simulador separado, ligas y proyección comparativa), por eso el % se mantiene. Nuevo (5-dic, P4 de la orden de corrección): la proyección de la temporada tiene un detalle desplegable por equipo con el puesto más probable, el rango de puestos del 90 %, la distribución de los puntos finales en las 10.000 simulaciones, los puntos esperados en lo que falta, la dificultad del calendario restante y los próximos partidos con gana/empata/pierde del modelo.",
+   "siguiente": "P4: centro de cada liga con % 1X2 del modelo contra lo real, ambos marcan y tendencias; desempates según el reglamento de cada liga. Después P5 (auditoría e informe del punto 22)."
+  },
+  {
+   "id": "tactical",
+   "nombre": "AD Tactical",
+   "color": "#22C55E",
+   "peso": 25,
+   "pct": 55,
+   "nota": "Datos históricos reales: Mundial 2018 completo (64 partidos, 101.759 eventos del dataset abierto de Wyscout, CC BY 4.0, validado) en Inteligencia visual con remates, pases, red de pases, acciones defensivas y PPDA documentado, pérdidas, balón parado y densidad 2D/3D. Nuevo: los 157 goles con remate del Mundial se abren en la pizarra como jugada real, un fotograma por acción con la posición registrada (eventos, no tracking). Nuevo en la pizarra: capas de concepto (líneas por altura, 5 carriles, figura entre jugadores con distancias y área en metros), modo foco y botón \"Enviar a Creator Studio\", que abre la escena como proyecto de video. También: 42 formaciones (con 4, 3 y 5 defensores, variantes como rombo, árbol de Navidad o falso 9, e históricas) y tácticas propias que se guardan con nombre. Nuevo en el informe previo: orden por momentos del juego (con balón, sin balón, las dos transiciones y balón parado), cada dato marcado como medido, aproximado o sin datos y con notas del analista por momento; y \"Estudié los últimos N partidos\", que muestra qué se repite en 3 o más partidos. Las métricas usan las definiciones del Knowledge Bank y cada una tiene su ficha (fuente, variante, muestra y aviso de comparación), que se puede enviar a Creator como tarjeta de dato. Nuevo: modelo propio de goles esperados (xG AD v0, entrenado con 40.461 remates de 5 ligas y validado en el Mundial 2018 y la Euro 2016) y tarjeta \"Resultado vs decisión\" en cada partido (xG, inclinación territorial y posesión aproximada separadas del marcador). Nuevo en la pizarra: 5 patrones del Knowledge Bank como plantillas ilustrativas con su fuente (línea de tres con carrileros, cargar un lado para aislar el 1 contra 1, pasar a cinco, falso 9 y arrastrar hacia adentro). El informe suma la verticalidad de los pases junto a la inclinación territorial. Nuevo en la pizarra: fases de la formación, que arma 3 fotogramas animados (sin balón en bloque medio, transición y con balón) para cualquiera de las 42 formaciones o una táctica propia, con el rival en la fase opuesta, el largo, el ancho y la altura del equipo en cada fase, y el rótulo de ilustrativo. Además: pizarra 2D con jugadas, control territorial y vista 3D; registro de partido con mapas; 14 consultas periodísticas; informe previo; fichas con disponibilidad real de datos. Corrección del 2026-12-04 (auditoría V4.0): la pizarra se usa con teclado (Tab hasta un jugador o el balón, flechas 1 m, Shift 5 m, Enter selecciona, anuncio de la posición para lectores de pantalla; WCAG 2.2, criterio 2.5.7) y las escenas se validan al importar, al abrir desde la biblioteca y al cargar: antes un JSON con posiciones inválidas dejaba toda la sección Tactical sin cargar en ese navegador. La Biblioteca ya no se cae si una escena guardada está dañada: la marca y deja borrarla. 2026-12-04 (v70–v72): orden 4D. Entretiempo con datos de Analytics, partidos por liga, IA Táctica con el Knowledge Bank y comparación con barras en la ficha del partido (O139, O144, O146). +1. v73 (5-dic): Análisis 4D de partido al estilo R4/R6 (repetición minuto a minuto, línea de tiempo con jugadas clave, contexto y mapa de calor continuo por 5/10/15 min). v74: vista 3D/4D del Análisis 4D con el motor compartido ADX.visual. v77 (5-dic, nocturna): Inteligencia visual suma Progresión (pases progresivos, metodología AD v1) y Recuperaciones (aproximadas: intercepciones, duelos defensivos y pelotas sueltas ganadas, por tercio), con comparación 1.er contra 2.º tiempo y tabla por jugador (O140 y parte de O145). v78-v79: mapas de calor por jugador y 1.er tiempo contra 2.º tiempo en el Análisis 4D (O140). v80 (7-dic): botón \"Pasar a video\" en el Análisis 4D, que manda el partido (datos medidos al minuto) o el mapa de calor de la ventana a Creator Studio, con fuente y licencia.",
+   "siguiente": "Reporte post-partido O145 (momentum y red de pases juntos), ficha visual de jugador con avatar propio (O141) y sumar las 5 ligas 2017/18 a la Inteligencia visual."
+  },
+  {
+   "id": "creator",
+   "nombre": "AD Creator Studio",
+   "color": "#8B5CF6",
+   "peso": 25,
+   "pct": 78,
+   "nota": "Editor en el navegador que exporta video MP4: guion con dictado por voz, escenas con datos reales rotulados, pizarra 2D, encuesta ficticia rotulada, narración importada, subtítulos .srt, logo e intro de marca, prototipo post-partido de Champions, y botón \"Crear video con estos datos\" en cada partido de Analytic (abre el proyecto con el partido y la plantilla ya elegidos). Nuevo: 4 plantillas de concepto táctico (entre líneas, carriles, presión alta, cuadrado en el medio) con capas en la pizarra, guion por actos con títulos-pregunta y respaldo de cada parte, tarjetas de dato animadas con fuente y muestra, exportación 16:9 y 9:16 en una pasada, y recepción de escenas desde Tactical. Nuevo: teleprompter con el guion al ritmo del video, puntos clave automáticos desde los datos, exportación por red social con texto para publicar (título, descripción, créditos de datos y hashtags) y escenas con video propio del creador con dibujos encima (sin links ni transmisiones de terceros). Nuevo: inicio de tres preguntas (qué querés crear, con qué datos y cómo lo presentás) y pedido escrito o dictado que arma un borrador editable por reglas, sin IA paga, avisando cuando el pedido contradice el resultado real o pide datos que la fuente gratuita no trae. El motor general quedó separado del módulo de fútbol para sumar otras temáticas más adelante. Nuevo: guion en 7 pasos del criterio táctico (gancho, contexto, mecanismo, evidencia, matiz, alternativa y conclusión propia) que se ajusta a la duración, aviso de título que promete lo que el guion no cumple, marcador de afirmaciones frase por frase con fuente, variante y muestra, y rótulo en pantalla de 6 niveles (hecho, estadística verificada, interpretación, hipótesis, recomendación o simulación) en la vista previa y en los videos. Nuevo: glosario en español e inglés que lee el Knowledge Bank (conceptos, patrones y casos con sus fuentes; un término nuevo aparece sin tocar código), tarjetas de dato con la definición del banco y la ficha de métrica que manda Tactical, y primer paso de la interfaz de Creator en inglés (menú, inicio de tres preguntas y guion). Nuevo: recorrido guiado de 4 pasos la primera vez que se abre el editor (guion, vista previa, línea de tiempo y exportar), en español e inglés, que se puede repetir con el botón «Recorrido». Nuevo (INC-005, Creator para todos): inicio \"¿Qué querés crear hoy?\" con tu idea escrita o dictada y tus fotos o videos (desde el celular también), que arma un borrador editable sin saber editar; modos Easy, Pro y Football sobre el mismo motor; escenas con fotos propias con movimiento suave; y plantillas generales (publicidad de un producto, clase en 1 minuto, presentá tu emprendimiento y contá una historia). Nuevo (P1 y P2 aprobados): \"Analizar mi video\" (AD Video Intelligence, versión técnica) mide sonido e imagen en el navegador y marca al minuto y segundo silencios, volumen bajo o saturado, pantalla negra, imagen quieta, tomas largas, arranque lento y versión corta; cada propuesta se acepta, rechaza o edita, y lo aceptado arma un proyecto nuevo sin tocar el original. El armado desde archivos ordena con criterio (como pasó, informativo o dinámico), quita fotos repetidas y suma una nota de voz como narración. Accesibilidad: tamaño de texto, saltar al contenido, nombres para lectores de pantalla y descripción del video por escenas en texto. Aviso de derechos para videos de TV en modo Football con botón para cambiar la escena por pizarra. Ficha de procedencia de cada proyecto (id, huella, versiones y ediciones del usuario) y cronómetro local hasta el primer video. Nuevo: reconstrucción 3D de las jugadas de la pizarra con Three.js (gratis, licencia MIT), con 4 cámaras y rótulo de reconstrucción. AD Rights Intelligence: cada foto o video tiene su estado de derechos (procedencia, titular, licencia, vencimiento, países, redes y monetización) y antes de exportar se controla según el destino (solo para mí, publicar o monetizar), con reemplazo por pizarra 3D de lo restringido. Nuevo: \"Fútbol por etapas\" (partido, momento, pizarra 3D, tu voz y exportar) con los datos ya cargados y rotulados, e \"Ideas para esta semana\" sacadas del calendario de partidos. Ajustes de derechos según la investigación: grabaciones dentro de estadios y Creative Commons NC o ND con sus límites. Nuevo (v113): todo análisis pasa a video con un paquete común por ADX (partido, jugador sin foto, formación, mapa de calor, evolución, secuencia, comparación y simulación ilustrativa), en 16:9, 9:16 y 1:1. Nuevo (v114): modo guiado de 6 pasos con Atrás, Deshacer y Continuar; recorte de tu video en tramos e imagen de un momento; estilo creador (vos a cámara + análisis, la IA sugiere y vos confirmás); guardado que funciona en navegación privada. Nuevo (v122): escudos reales de clubes y ligas en el selector de partidos, en «Analizar un equipo» y en las ideas de la semana (con insignia propia si falta la imagen); nunca entran en los videos exportados. En celular, las tablas anchas ya no desbordan la pantalla.",
+   "siguiente": "Prueba en iPhone real de v119 a v122; plantillas con Reemplazar y estilos propios de rótulos de dato."
+  },
+  {
+   "id": "infra",
+   "nombre": "Infraestructura",
+   "color": "#F59E0B",
+   "peso": 15,
+   "pct": 5,
+   "nota": "Web estática, datos generados por scripts y respaldos en la carpeta del proyecto.",
+   "siguiente": "Repositorio con historial, versión de pruebas separada y base de datos en línea."
+  }
+ ],
+ "historial": [
+  {
+   "fecha": "2026-12-02",
+   "portada": 65,
+   "analytic": 55,
+   "tactical": 15,
+   "creator": 15,
+   "infra": 5,
+   "nota": "Primera medición (estimación inicial)."
+  },
+  {
+   "fecha": "2026-12-02",
+   "portada": 65,
+   "analytic": 57,
+   "tactical": 15,
+   "creator": 15,
+   "infra": 5,
+   "nota": "Analytic: evolución de la temporada por liga y respaldo de datos (exportar e importar)."
+  },
+  {
+   "fecha": "2026-12-02",
+   "portada": 65,
+   "analytic": 57,
+   "tactical": 18,
+   "creator": 15,
+   "infra": 5,
+   "nota": "Tactical: informe previo del rival (datos reales, descarga para PDF), 3 consultas nuevas y dibujos por fotograma en la pizarra."
+  },
+  {
+   "fecha": "2026-12-02",
+   "portada": 65,
+   "analytic": 59,
+   "tactical": 18,
+   "creator": 15,
+   "infra": 5,
+   "nota": "Analytic: zonas de la tabla (copas, ascenso y descenso, rotuladas como referencia) y evolución por equipo (posición y puntos por jornada)."
+  },
+  {
+   "fecha": "2026-12-02",
+   "portada": 65,
+   "analytic": 59,
+   "tactical": 20,
+   "creator": 15,
+   "infra": 5,
+   "nota": "Tactical: torneos en español, consultas descargables (HTML/PDF) y primera fase en inglés (menú, modos, inicio y pizarra)."
+  },
+  {
+   "fecha": "2026-12-02",
+   "portada": 65,
+   "analytic": 62,
+   "tactical": 20,
+   "creator": 15,
+   "infra": 5,
+   "nota": "Analytic: buscador global, filtros guardados y laboratorio de modelos (Poisson contra Elo con entrenamiento y validación separados)."
+  },
+  {
+   "fecha": "2026-12-02",
+   "portada": 65,
+   "analytic": 63,
+   "tactical": 20,
+   "creator": 15,
+   "infra": 5,
+   "nota": "Analytic: laboratorio con Dixon-Coles y modelo combinado Poisson + Elo (mejor Brier en validación)."
+  },
+  {
+   "fecha": "2026-12-02",
+   "portada": 65,
+   "analytic": 64,
+   "tactical": 20,
+   "creator": 15,
+   "infra": 5,
+   "nota": "Analytic: el modelo combinado (40 % Poisson + 60 % Elo) pasa a ser la probabilidad principal desde 07/2025 y en los próximos partidos."
+  },
+  {
+   "fecha": "2026-12-02",
+   "portada": 65,
+   "analytic": 64,
+   "tactical": 22,
+   "creator": 15,
+   "infra": 5,
+   "nota": "Tactical: pizarra abierta desde la ficha de un partido real (nombres, fecha y resultado reales; posiciones rotuladas como ilustrativas), escena 2D verificada en celular, tablet y escritorio, y zonas táctiles de 44 px."
+  },
+  {
+   "fecha": "2026-12-02",
+   "portada": 65,
+   "analytic": 66,
+   "tactical": 22,
+   "creator": 15,
+   "infra": 5,
+   "nota": "Analytic: temporadas anteriores en cada liga, partidos por jornada y competiciones ordenadas por continente y país."
+  },
+  {
+   "fecha": "2026-12-02",
+   "portada": 65,
+   "analytic": 66,
+   "tactical": 23,
+   "creator": 15,
+   "infra": 5,
+   "nota": "Tactical: fichas de equipo, fichas de partido e informe previo en inglés (también el archivo descargable), y tablas que ya no se desbordan en celulares de 320 px."
+  },
+  {
+   "fecha": "2026-12-02",
+   "portada": 65,
+   "analytic": 66,
+   "tactical": 24,
+   "creator": 15,
+   "infra": 5,
+   "nota": "Tactical: las 11 consultas periodísticas (respuesta, explicación, fuente y descarga) y las fichas de jugador en inglés; se puede preguntar escribiendo en inglés."
+  },
+  {
+   "fecha": "2026-12-02",
+   "portada": 65,
+   "analytic": 66,
+   "tactical": 25,
+   "creator": 15,
+   "infra": 5,
+   "nota": "Tactical: 3 consultas periodísticas nuevas en español e inglés (mayor victoria y peor derrota, ventajas al descanso que se escaparon y puntos ganados o perdidos con goles desde el minuto 80)."
+  },
+  {
+   "fecha": "2026-12-03",
+   "portada": 65,
+   "analytic": 66,
+   "tactical": 25,
+   "creator": 24,
+   "infra": 5,
+   "nota": "Creator: post-partido Champions (informe, guion, storyboard), dictado del guion, subtítulos .srt, logo e intro de marca, y ajustes responsive."
+  },
+  {
+   "fecha": "2026-12-03",
+   "portada": 65,
+   "analytic": 66,
+   "tactical": 27,
+   "creator": 24,
+   "infra": 5,
+   "nota": "Tactical: estructura definida (mapa por momento del partido) y nueva sección Registro de partido: eventos cargados por el analista con minuto y zona, resumen por tiempo, mapa de zonas, CSV/JSON y vínculo con partidos reales."
+  },
+  {
+   "fecha": "2026-12-03",
+   "portada": 65,
+   "analytic": 66,
+   "tactical": 31,
+   "creator": 24,
+   "infra": 5,
+   "nota": "Tactical: mapas de calor 2D e intensidad 3D del Registro con comparación de equipos, filtro por minutos y dorsal y reproducción; pizarra con control territorial, red de pases dibujados y vista 3D; panel de disponibilidad de datos; matriz de proveedores; ficha de consenso de ejemplo; encabezado del celular corregido."
+  },
+  {
+   "fecha": "2026-12-03",
+   "portada": 65,
+   "analytic": 66,
+   "tactical": 36,
+   "creator": 24,
+   "infra": 5,
+   "nota": "Tactical: primer banco histórico real (Mundial 2018, Wyscout abierto CC BY 4.0, validado) e Inteligencia visual con remates, pases, red de pases, PPDA, pérdidas, balón parado y densidad 2D/3D."
+  },
+  {
+   "fecha": "2026-12-03",
+   "portada": 65,
+   "analytic": 68,
+   "tactical": 36,
+   "creator": 24,
+   "infra": 5,
+   "nota": "Analytic: probabilidad para la Champions League con un Elo entre ligas (Brier 0,575 contra 0,599 de la frecuencia histórica en 181 partidos de validación), con su sección en el laboratorio de modelos."
+  },
+  {
+   "fecha": "2026-12-03",
+   "portada": 65,
+   "analytic": 68,
+   "tactical": 38,
+   "creator": 24,
+   "infra": 5,
+   "nota": "Tactical: los goles del Mundial 2018 se abren en la pizarra como jugada real reconstruida con eventos (un fotograma por acción, posiciones registradas, rotulada como no tracking)."
+  },
+  {
+   "fecha": "2026-12-03",
+   "portada": 65,
+   "analytic": 68,
+   "tactical": 38,
+   "creator": 26,
+   "infra": 5,
+   "nota": "Creator: botón \"Crear video con estos datos\" en la ficha de cada partido de Analytic; abre Creator con el partido elegido y la plantilla Resumen (jugados) o Previa (próximos)."
+  },
+  {
+   "fecha": "2026-12-03",
+   "portada": 65,
+   "analytic": 68,
+   "tactical": 38,
+   "creator": 33,
+   "infra": 5,
+   "nota": "Creator: P1 del informe X01 aprobadas por FAVIO: conceptos tácticos explicados, guion por actos, tarjetas de dato con fuente, doble exportación 16:9 + 9:16 y escena recibida desde Tactical."
+  },
+  {
+   "fecha": "2026-12-03",
+   "portada": 65,
+   "analytic": 68,
+   "tactical": 40,
+   "creator": 33,
+   "infra": 5,
+   "nota": "Tactical: P1 del informe X01 aprobadas por FAVIO: capas de concepto en la pizarra (líneas, carriles, figura y distancias en metros), modo foco y envío de la escena a Creator Studio."
+  },
+  {
+   "fecha": "2026-12-03",
+   "portada": 65,
+   "analytic": 68,
+   "tactical": 41,
+   "creator": 33,
+   "infra": 5,
+   "nota": "Tactical: catálogo de 42 formaciones agrupadas por cantidad de defensores (antes 7) y \"Crear mi táctica\" para guardar, reutilizar y borrar tácticas propias."
+  },
+  {
+   "fecha": "2026-12-03",
+   "portada": 65,
+   "analytic": 69,
+   "tactical": 41,
+   "creator": 33,
+   "infra": 5,
+   "nota": "Analytic: goleadores, goles por tramo de minutos y tandas de penales en cada selección (base abierta CC0, cobertura parcial rotulada)."
+  },
+  {
+   "fecha": "2026-12-03",
+   "portada": 65,
+   "analytic": 70,
+   "tactical": 41,
+   "creator": 33,
+   "infra": 5,
+   "nota": "Analytic: comparador lado a lado entre dos selecciones (últimos 4 años, balance contra el top 30 del Elo, tandas y goleadores)."
+  },
+  {
+   "fecha": "2026-12-03",
+   "portada": 65,
+   "analytic": 71,
+   "tactical": 41,
+   "creator": 33,
+   "infra": 5,
+   "nota": "Analytic: ficha de selección en tres capas (histórica, partido y jugadores) y script de actualización diaria de los datos de selecciones."
+  },
+  {
+   "fecha": "2026-12-03",
+   "portada": 65,
+   "analytic": 71,
+   "tactical": 41,
+   "creator": 38,
+   "infra": 5,
+   "nota": "Creator: 4 mejoras gratis de la visión de FAVIO: teleprompter, puntos clave automáticos, exportación por red con texto para publicar y video propio con dibujos."
+  },
+  {
+   "fecha": "2026-12-03",
+   "portada": 65,
+   "analytic": 71,
+   "tactical": 41,
+   "creator": 41,
+   "infra": 5,
+   "nota": "Creator: partes gratis de CREATOR-INC-004: inicio de tres preguntas, pedido por texto o voz que arma el borrador y motor general separado del módulo de fútbol."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 65,
+   "analytic": 71,
+   "tactical": 43,
+   "creator": 41,
+   "infra": 5,
+   "nota": "Tactical: H1 y H3 del informe X04 aprobadas por FAVIO: informe previo por momentos del juego (medido, aproximado o sin datos) y \"Estudié los últimos N partidos\" con los patrones que se repiten en 3 o más partidos."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 65,
+   "analytic": 71,
+   "tactical": 43,
+   "creator": 44,
+   "infra": 5,
+   "nota": "Creator: H2 y H4 del informe X04 aprobadas por FAVIO y H17 del Lab: guion en 7 pasos según la duración, título honesto, marcador de afirmaciones con fuente y muestra, y rótulos de 6 niveles en pantalla."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 65,
+   "analytic": 71,
+   "tactical": 45,
+   "creator": 44,
+   "infra": 5,
+   "nota": "Tactical: H16 y H18 del Lab: ficha de cada métrica con fuente, variante y muestra (también enviable a Creator), modelo propio xG AD v0 y tarjeta \"Resultado vs decisión\" en cada partido del Mundial 2018."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 65,
+   "analytic": 71,
+   "tactical": 45,
+   "creator": 46,
+   "infra": 5,
+   "nota": "Creator: H21 del Lab: glosario vivo en español e inglés leído del Knowledge Bank, definición del banco en las tarjetas de dato y primer paso de Creator en inglés."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 65,
+   "analytic": 71,
+   "tactical": 47,
+   "creator": 46,
+   "infra": 5,
+   "nota": "Tactical: H19 y H20 del Lab: 5 patrones del Knowledge Bank como plantillas de la pizarra (con fuente y rótulo ilustrativo) y verticalidad de los pases junto a la inclinación territorial, verificadas a mano."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 65,
+   "analytic": 73,
+   "tactical": 47,
+   "creator": 46,
+   "infra": 5,
+   "nota": "Analytic: proyección de la temporada en cada liga (10.000 simulaciones con el modelo, % por puesto y zona, puntos proyectados con rango). Docs: pendientes 7, 8 y 9 de la auditoría."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 65,
+   "analytic": 73,
+   "tactical": 49,
+   "creator": 46,
+   "infra": 5,
+   "nota": "Tactical: fases de la formación en la pizarra (sin balón, transición y con balón, animadas, para las 42 formaciones y las tácticas propias, con largo, ancho y altura por fase; rótulo ilustrativo)."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 65,
+   "analytic": 73,
+   "tactical": 49,
+   "creator": 47,
+   "infra": 5,
+   "nota": "Creator: recorrido guiado de 4 pasos en el editor (guion, vista previa, línea de tiempo y exportar), en español e inglés, con botón «Recorrido» para repetirlo."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 65,
+   "analytic": 73,
+   "tactical": 49,
+   "creator": 47,
+   "infra": 5,
+   "nota": "AD Analytics: Plan Maestro v2.0 integrado (inventario, fases, decisiones D1-D8 aprobadas) y primeras decisiones aplicadas: identificador FAN, ROI en unidades, 18+ y nombre oficial. Sin cambio de porcentaje."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 65,
+   "analytic": 74,
+   "tactical": 49,
+   "creator": 47,
+   "infra": 5,
+   "nota": "AD Analytics, Fase 1 del Plan Maestro v2: filtros con origen de los datos, registro único de pronósticos con sello y estudio de métricas (ventaja sobre el modelo). 73 → 74 %."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 65,
+   "analytic": 74,
+   "tactical": 49,
+   "creator": 47,
+   "infra": 5,
+   "nota": "Tactical: auditoría V4.0 (O40, O114): pizarra accesible por teclado y escenas validadas; se corrige el error que dejaba Tactical sin cargar tras importar un JSON inválido. También la Biblioteca resiste escenas dañadas. Corrección, sin cambio de porcentaje."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 65,
+   "analytic": 76,
+   "tactical": 49,
+   "creator": 47,
+   "infra": 5,
+   "nota": "AD Analytics, A1 del camino al 100 %: página Fuentes de datos y partidos adjudicados en la tabla de posiciones y la proyección (corrige 2 tablas). 74 → 76 %."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 65,
+   "analytic": 79,
+   "tactical": 49,
+   "creator": 47,
+   "infra": 5,
+   "nota": "AD Analytics, A2 del camino al 100 %: Strategy Lab con entrenamiento y validación separados y ventaja sobre el modelo. 76 → 79 %."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 81,
+   "tactical": 49,
+   "creator": 47,
+   "infra": 5,
+   "nota": "AD Analytics, A3 del camino al 100 %: nivel del FAN por mérito y calibración personal (práctica local). 79 → 81 %. Portada v3: 65 → 70 %."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 82,
+   "tactical": 49,
+   "creator": 47,
+   "infra": 5,
+   "nota": "AD Analytics, A4 (parte 1) del camino al 100 %: interfaz en inglés con fechas y números en formato inglés; faltan párrafos largos con números. 81 → 82 %."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 84,
+   "tactical": 49,
+   "creator": 47,
+   "infra": 5,
+   "nota": "AD Analytics, A5 del camino al 100 %: control de la proyección con temporadas terminadas, control de palabras prohibidas y borradores legales. 82 → 84 %."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 86,
+   "tactical": 49,
+   "creator": 47,
+   "infra": 5,
+   "nota": "AD Analytics, B1 del camino al 100 %: cuotas de referencia de The Odds API (plan gratuito) con ROI teórico en unidades. 84 → 86 %."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 87,
+   "tactical": 49,
+   "creator": 47,
+   "infra": 5,
+   "nota": "AD Analytics, A4 del camino al 100 %: los párrafos largos con números también en inglés. 86 → 87 %."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 87,
+   "tactical": 49,
+   "creator": 50,
+   "infra": 5,
+   "nota": "Creator: INC-005, Creator para todos: inicio \"¿Qué querés crear hoy?\", modos Easy/Pro/Football, fotos propias y 4 plantillas generales."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 87,
+   "tactical": 49,
+   "creator": 54,
+   "infra": 5,
+   "nota": "Creator: P1 y P2 gratis: Analizar mi video, armado con criterio, accesibilidad, aviso de TV y ficha de procedencia."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 87,
+   "tactical": 49,
+   "creator": 57,
+   "infra": 5,
+   "nota": "Creator: reconstrucción 3D con Three.js y control de derechos antes de exportar."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 87,
+   "tactical": 49,
+   "creator": 60,
+   "infra": 5,
+   "nota": "Creator: fútbol por etapas e ideas desde el calendario."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 87,
+   "tactical": 49,
+   "creator": 66,
+   "infra": 5,
+   "nota": "Creator: grabar video, fotos, mi idea y mi narración dentro de la página, materiales guardados en el dispositivo y armado del video desde ellos."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 88,
+   "tactical": 49,
+   "creator": 66,
+   "infra": 5,
+   "nota": "Analytics: clubes actualizados solos 3 veces por día (B0), partidos de hoy y cifras exactas."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 88,
+   "tactical": 49,
+   "creator": 67,
+   "infra": 5,
+   "nota": "Creator: recortar la narración (inicio y final) sin perder la versión anterior."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 88,
+   "tactical": 49,
+   "creator": 70,
+   "infra": 5,
+   "nota": "Creator: herramientas por nivel (Inicial a Avanzado), ficha ¿para qué sirve? en cada herramienta y casilla, guía desde cero, tono de voz, Mi cuenta y Administración."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 88,
+   "tactical": 49,
+   "creator": 72,
+   "infra": 5,
+   "nota": "Creator: Nuevo análisis (ejemplo ficticio, Mundial 2018 con eventos reales y clubes): datos con origen, conclusiones rotuladas Uso/Descarto/Edito y video armado."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 88,
+   "tactical": 49,
+   "creator": 74,
+   "infra": 5,
+   "nota": "Creator: editor estilo estudio (tira de escenas, capas, pestañas, datos vinculados, vista previa 16:9 y 9:16, exportar video, imagen PNG y proyecto)."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 88,
+   "tactical": 49,
+   "creator": 75,
+   "infra": 5,
+   "nota": "Creator: paquete común Tactical → Creator (§18 orden 4D), mapas de calor, evolución y ficha de jugador, en horizontal, vertical y cuadrado."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 88,
+   "tactical": 49,
+   "creator": 76,
+   "infra": 5,
+   "nota": "Creator: modo guiado de principio a fin, recorte de video propio, estilo creador y arreglos del iPhone."
+  },
+  {
+   "fecha": "2026-12-04",
+   "portada": 70,
+   "analytic": 88,
+   "tactical": 49,
+   "creator": 77,
+   "infra": 5,
+   "nota": "Creator: pantalla principal AD CREATOR STUDIO, Analizar un equipo (piloto Barcelona con resultados reales), grabaciones con reproductor y borrar, duración real del MP4."
+  },
+  {
+   "fecha": "2026-12-05",
+   "portada": 70,
+   "analytic": 88,
+   "tactical": 51,
+   "creator": 77,
+   "infra": 5,
+   "nota": "Tactical v73: Análisis 4D de partido (Visual Engine V2.0)."
+  },
+  {
+   "fecha": "2026-12-05",
+   "portada": 70,
+   "analytic": 88,
+   "tactical": 52,
+   "creator": 77,
+   "infra": 5,
+   "nota": "Tactical v74: Análisis 4D en 3D/4D con ADX.visual."
+  },
+  {
+   "fecha": "2026-12-05",
+   "portada": 70,
+   "analytic": 89,
+   "tactical": 52,
+   "creator": 77,
+   "infra": 5,
+   "nota": "Analytics: detalle por equipo en la proyección de la temporada (puesto probable, distribución de puntos, calendario restante)."
+  },
+  {
+   "fecha": "2026-12-05",
+   "portada": 70,
+   "analytic": 89,
+   "tactical": 53,
+   "creator": 77,
+   "infra": 5,
+   "nota": "Tactical v77: progresión y recuperaciones con 1.er vs 2.º tiempo en Inteligencia visual."
+  },
+  {
+   "fecha": "2026-12-05",
+   "portada": 70,
+   "analytic": 89,
+   "tactical": 53,
+   "creator": 78,
+   "infra": 5,
+   "nota": "Creator v122: escudos reales en selector de partidos, equipos e ideas (fuera de los videos); tablas sin desborde en celular."
+  },
+  {
+   "fecha": "2026-12-05",
+   "portada": 70,
+   "analytic": 89,
+   "tactical": 54,
+   "creator": 78,
+   "infra": 5,
+   "nota": "Tactical v79: 1T contra 2T en el Análisis 4D."
+  },
+  {
+   "fecha": "2026-12-07",
+   "portada": 70,
+   "analytic": 89,
+   "tactical": 55,
+   "creator": 78,
+   "infra": 5,
+   "nota": "Tactical v80: Pasar a video desde el Análisis 4D (partido y mapa de calor a Creator)."
+  }
+ ]
 }
