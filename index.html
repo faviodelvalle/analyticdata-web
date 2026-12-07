@@ -700,6 +700,8 @@ body.corp main{width:100%}
 .pl-idx h3{margin:0 0 4px}.pl-rw svg{flex:none}.pl-rings .nota{margin:0}.pl-dias{display:grid;grid-template-columns:repeat(30,1fr);gap:2px;margin-top:6px;max-width:360px}.pl-dias i{height:16px;border-radius:2px;background:#22304d}.pl-dias i.ok{background:#22C55E;box-shadow:0 0 4px #22c55e88}.pl-dias i.v{background:#1f5f46}.pl-dias i.ko{background:#e2566a}
 .pl-ring{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.pl-leg{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px;flex:1;min-width:0}.pl-leg li{display:grid;grid-template-columns:12px 1fr auto auto;gap:8px;align-items:center}.pl-leg i{width:10px;height:10px;border-radius:50%}.pl-leg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl-leg small{color:#9fb0cc}
 .pl-tl tbody tr{position:relative}.pl-tl td:first-child{white-space:nowrap;border-left:2px solid #00e5ff55;padding-left:10px}
+.rg-red{width:100%;max-width:720px;height:auto;display:block}.pl-tabs a{flex:none}.rg-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:#9fb0cc;margin:8px 0 0}.rg-leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;box-shadow:0 0 6px currentColor}.rg-bar{display:grid;gap:8px;margin:8px 0}.rg-bar>div{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:10px;align-items:center;font-size:13px}.rg-bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cfe3ff}.rg-bar i{height:10px;border-radius:6px;background:#13233d;overflow:hidden;display:block}.rg-bar b{display:block;height:100%;background:linear-gradient(90deg,#1d4f9f,#3b82f6);border-radius:6px}.rg-bar b.rg-c{background:linear-gradient(90deg,#00b8d4,#00e5ff);box-shadow:0 0 10px #00e5ff77}.rg-bar em{font-style:normal;font-variant-numeric:tabular-nums;color:#9fb0cc;white-space:nowrap}
+@media (max-width:480px){.rg-bar>div{grid-template-columns:1fr auto}.rg-bar i{grid-column:1/-1;order:3}}
 .ev-res{margin:10px 0}.ev-rg{white-space:nowrap}.ev-g{width:100%;max-width:520px;height:auto;display:block;margin-top:8px}.ev-ley{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut,#94a3b8)}.ev-ley i{display:inline-block;width:10px;height:3px;margin-right:5px;vertical-align:middle}
 /* proyección de temporada: tabla comparable con la primera columna fija */
 .proyt td,.proyt th{padding:6px 7px}.proyt .pfix{position:sticky;left:0;z-index:1;background:#111827;box-shadow:1px 0 0 var(--line)}.proyt thead .pfix{background:#0f172a}@media(max-width:600px){.proyt{font-size:12.5px}.proyt .pfix a{max-width:9.5em}.proyt .pfix .crest{width:18px;height:18px}}
@@ -757,6 +759,7 @@ body.corp main{width:100%}
 <script src="banca.js"></script>
 <script src="banca-control.js"></script>
 <script src="plan.js"></script>
+<script src="riesgo.js"></script>
 <script src="jugada.js"></script>
 <script src="mercado-vs.js"></script>
 <script src="creator.js"></script>
