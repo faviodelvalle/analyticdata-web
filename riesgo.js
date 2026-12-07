@@ -24,7 +24,7 @@
   /* piernas de un registro: [{m: clave del partido, mt: texto, ev: clave del acontecimiento, evt, p, fuente, c}] */
   function piernas(r) {
     if (Array.isArray(r.piernas) && r.piernas.length) {
-      return r.piernas.map((x) => ({m: x.id != null ? 'id:' + x.id : norm(x.t), mt: x.t, ev: '1x2:' + x.k, evt: OPC[x.k] || '?', p: Number(x.p), fuente: 'modelo', c: x.c || r.competicion || ''}));
+      return r.piernas.map((x) => ({m: x.id != null ? 'id:' + x.id : norm(x.t), mt: x.t, ev: x.ev || '1x2:' + x.k, evt: x.evt || OPC[x.k] || '?', p: Number(x.p), fuente: 'modelo', c: x.c || r.competicion || ''}));
     }
     const P = String(r.partido || '').split('+').map((s) => s.trim()).filter(Boolean), E = String(r.acontecimiento || '').split('·').map((s) => s.trim());
     const pr = r.prob != null && r.prob > 0 ? r.prob / 100 : 1 / r.cuota, fu = r.prob != null && r.prob > 0 ? 'tuya' : 'cuota';
