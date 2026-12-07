@@ -19,8 +19,8 @@
   const VERSION = 'AD Bankroll Control v1';
   const MARGEN = 0.0654;          // margen mediano del mercado 1X2 (The Odds API, 223 partidos)
   const TOPE_REC = 0.03, PASOS_REC = 3;   // topes duros de la recuperación (no se pueden subir)
-  const DEF = {unidad: 1, tope: 3, expoDia: 10, perdDia: 5, perdSem: 10};
-  const CAMPOS = () => [['unidad', Lg('Unidad', 'Unit')], ['tope', Lg('Tope por apuesta', 'Max per bet')], ['expoDia', Lg('Exposición del día', 'Daily exposure')], ['perdDia', Lg('Pérdida máxima del día', 'Max daily loss')], ['perdSem', Lg('Pérdida máxima de la semana', 'Max weekly loss')]];
+  const DEF = {unidad: 1, tope: 3, expoDia: 10, perdDia: 5, perdSem: 10, perdMes: 20, perdAcum: 20};   /* mensual y acumulado: valores iniciales que solo restringen; el usuario los baja */
+  const CAMPOS = () => [['unidad', Lg('Unidad', 'Unit')], ['tope', Lg('Tope por apuesta', 'Max per bet')], ['expoDia', Lg('Exposición del día', 'Daily exposure')], ['perdDia', Lg('Pérdida máxima del día', 'Max daily loss')], ['perdSem', Lg('Pérdida máxima de la semana', 'Max weekly loss')], ['perdMes', Lg('Pérdida máxima del mes', 'Max monthly loss')], ['perdAcum', Lg('Pérdida acumulada sobre el capital original', 'Cumulative loss on original capital')]];
   const H24 = 864e5;
 
   /* ---------- funciones puras (probadas en pruebas/banca_control.test.js) ---------- */
@@ -76,30 +76,46 @@
   const QC = [1.4, 1.476, 1.54, 1.65, 1.75, 1.8, 1.879, 1.96, 2.05, 2.112, 2.23, 2.3, 2.37, 2.45, 2.6, 2.686, 2.8, 2.891, 3, 3.139, 3.2, 3.25, 3.3, 3.342, 3.4, 3.434, 3.5, 3.555, 3.632, 3.7, 3.782, 3.85, 3.9, 3.97, 4.066, 4.15, 4.25, 4.476, 4.65, 4.8, 5];
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const cuotaAzar = (r) => { const x = r() * 40, i = Math.floor(x); return QC[i] + (QC[i + 1] - QC[i]) * (x - i); };
-  const ESTR = () => [['fijo', Lg('Importe fijo (1 %)', 'Flat stake (1%)')], ['porcentual', Lg('1 % de la banca actual', '1% of current bankroll')], ['rec_topes', Lg('Recuperación con topes (3 %, 3 pasos)', 'Capped recovery (3%, 3 steps)')], ['recuperacion', Lg('Recuperación sin tope', 'Uncapped recovery')], ['lab', Lg('Labouchère clásico', 'Classic Labouchère')], ['labinv', Lg('Labouchère inverso', 'Reverse Labouchère')]];
+  const ESTR = () => [['fijo', Lg('Importe fijo (1 %)', 'Flat stake (1%)'), 'sin'], ['porcentual', Lg('1 % de la banca actual', '1% of current bankroll'), 'prop'],
+    ['rec_topes', Lg('Recuperación con topes (3 %, 3 pasos)', 'Capped recovery (3%, 3 steps)'), 'perder'], ['martingala', Lg('Martingala clásica (duplica)', 'Classic martingale (doubles)'), 'perder'],
+    ['recuperacion', Lg('Martingala ajustada a la cuota (sin tope)', 'Odds-adjusted martingale (uncapped)'), 'perder'], ['fibonacci', 'Fibonacci', 'perder'], ['dalembert', "D'Alembert", 'perder'],
+    ['lab', Lg('Labouchère clásico', 'Classic Labouchère'), 'perder'], ['paroli', Lg('Paroli (3 ganadas)', 'Paroli (3 wins)'), 'ganar'], ['labinv', Lg('Labouchère inverso', 'Reverse Labouchère'), 'ganar'],
+    ['kef', Lg('KEF: ¼ Kelly con tope 2 % y freno por caída', 'KEF: ¼ Kelly, 2% cap, drawdown brake'), 'prop']];
+  const ESC = {S1: -0.061, S2: -0.03, S3: 0.02};
+  const FIB = [1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181, 6765, 10946];
+  /* port de docs/investigacion/banca/codigo/laboratorio_capital_v2.py (11 métodos; Kelly puro queda como objeto de estudio) */
   function simular(B0, NS = 1000, NB = 500, ev = -0.061, seed = 20261207) {
     const U = 0.01 * B0, RUINA = 0.1 * B0, out = {};
+    const q = (A, x) => { const S2 = A.slice().sort((a, b) => a - b); return S2[Math.min(S2.length - 1, Math.floor(x * (S2.length - 1)))]; };
     for (const [m] of ESTR()) {
-      const r = rng(seed), fin = [], dds = [], maxs = []; let quiebras = 0, apost = 0, gan = 0;
+      const r = rng(seed), fin = [], dds = [], maxs = [], rl = []; let quiebras = 0, apost = 0, gan = 0, t20 = 0, t50 = 0;
       for (let i = 0; i < NS; i++) {
-        let bank = B0, L = 0, racha = 0, pico = B0, dd = 0, mx = 0, lst = [1, 2, 3, 4], gc = 0;
+        let bank = B0, L = 0, racha = 0, pico = B0, dd = 0, mx = 0, lst = [1, 2, 3, 4], gc = 0, fi = 0, k = 1, pw = 0, cl = 0, ml = 0, minB = B0;
         for (let t = 0; t < NB; t++) {
-          const c = cuotaAzar(r), win = r() < (1 + ev) / c; let s;
+          const c = cuotaAzar(r), pr = (1 + ev) / c, u = r(), win = u < pr, ruido = (r() + r() + r() + r() - 2) * 0.0866; let s;
           if (m === 'fijo') s = U; else if (m === 'porcentual') s = 0.01 * bank;
           else if (m === 'recuperacion') s = (L + U) / (c - 1); else if (m === 'rec_topes') s = Math.min((L + U) / (c - 1), TOPE_REC * B0);
+          else if (m === 'martingala') s = U * 2 ** racha; else if (m === 'fibonacci') s = U * FIB[Math.min(fi, FIB.length - 1)];
+          else if (m === 'dalembert') s = U * k; else if (m === 'paroli') s = U * 2 ** pw;
+          else if (m === 'kef') { const ph = Math.min(0.99, Math.max(0.01, pr + ruido)), edge = ph * c - 1, caida = (pico - bank) / pico; s = caida >= 0.3 ? 0 : Math.min(edge > 0 ? 0.25 * edge / (c - 1) * bank : 0, 0.02 * bank) * (1 - caida); }
           else { if (!lst.length) { lst = [1, 2, 3, 4]; gc = 0; } const o = lst.length > 1 ? lst[0] + lst[lst.length - 1] : lst[0]; s = m === 'lab' ? o * 2500 / (c - 1) : o * 2500; }
           s = Math.min(s, bank); const g = win ? s * (c - 1) : -s; bank += g; apost += s; mx = Math.max(mx, s);
+          if (s > 0) { cl = win ? 0 : cl + 1; ml = Math.max(ml, cl); }
           if (m === 'recuperacion' || m === 'rec_topes') { L = win ? Math.max(L - s * (c - 1), 0) : L + s; racha = win ? 0 : racha + 1; if (m === 'rec_topes' && racha >= PASOS_REC) { L = 0; racha = 0; } }
-          if (m === 'lab') { if (win) lst = lst.length > 1 ? lst.slice(1, -1) : []; else lst.push(s / 2500); }
-          if (m === 'labinv') { gc += g; if (win) { lst.push(g / 2500); if (gc >= 0.1 * B0) lst = []; } else lst = lst.length > 1 ? lst.slice(1, -1) : []; }
-          pico = Math.max(pico, bank); dd = Math.max(dd, (pico - bank) / pico);
+          else if (m === 'martingala') racha = win ? 0 : racha + 1;
+          else if (m === 'fibonacci') fi = win ? Math.max(fi - 2, 0) : fi + 1;
+          else if (m === 'dalembert') k = win ? Math.max(k - 1, 1) : k + 1;
+          else if (m === 'paroli') { pw = win ? pw + 1 : 0; if (pw >= 3) pw = 0; }
+          else if (m === 'lab') { if (win) lst = lst.length > 1 ? lst.slice(1, -1) : []; else lst.push(s / 2500); }
+          else if (m === 'labinv') { gc += g; if (win) { lst.push(g / 2500); if (gc >= 0.1 * B0) lst = []; } else lst = lst.length > 1 ? lst.slice(1, -1) : []; }
+          pico = Math.max(pico, bank); minB = Math.min(minB, bank); dd = Math.max(dd, (pico - bank) / pico);
           if (bank <= RUINA) { quiebras++; break; }
         }
-        fin.push(bank); dds.push(dd); maxs.push(mx / B0); gan += bank - B0;
+        fin.push(bank); dds.push(dd); maxs.push(mx / B0); rl.push(ml); gan += bank - B0; if (minB <= 0.8 * B0) t20++; if (minB <= 0.5 * B0) t50++;
       }
-      const med = (A) => { const S2 = A.slice().sort((a, b) => a - b); return S2[Math.floor(S2.length / 2)]; };
-      const p95 = (A) => { const S2 = A.slice().sort((a, b) => a - b); return S2[Math.floor(0.95 * (S2.length - 1))]; };
-      out[m] = {quiebra: quiebras / NS, mediana: med(fin), gana: fin.filter((x) => x > B0).length / NS, caida: med(dds), roi: apost ? gan / apost : 0, maxp95: p95(maxs)};
+      const media = fin.reduce((a, b) => a + b, 0) / NS;
+      out[m] = {quiebra: quiebras / NS, media, mediana: q(fin, 0.5), p5: q(fin, 0.05), p95: q(fin, 0.95), gana: fin.filter((x) => x > B0).length / NS, caida: q(dds, 0.5),
+        roi: apost ? gan / apost : 0, maxp95: q(maxs, 0.95), racha: q(rl, 0.5), toca20: t20 / NS, toca50: t50 / NS};
     }
     return out;
   }
@@ -134,16 +150,21 @@
   }
 
   function seccionSim(b) {
-    const u = st(), R = u.sim;
-    const B0 = b.inicial > 0 ? b.inicial : 1000000;
-    const nom = Object.fromEntries(ESTR());
-    return `<section class="pan bkc"><h3>${Lg('Simulador de métodos (solo educativo)', 'Methods simulator (educational only)')}</h3>
-      <p class="nota">${Lg(`1.000 simulaciones de 500 apuestas con tu banca (${BK.fmtM(B0, b)}), cuotas reales entre 1,4 y 5,0 y el margen típico de una casa (valor esperado −6,1 %). Quiebra = queda menos del 10 % de la banca. No es una recomendación.`, `1,000 simulations of 500 bets with your bankroll (${BK.fmtM(B0, b)}), real odds between 1.4 and 5.0 and a typical bookmaker margin (expected value −6.1%). Ruin = less than 10% of the bankroll left. Not a recommendation.`)}</p>
-      ${R ? `<div class="scroll"><table class="t"><thead><tr><th>${Lg('Método', 'Method')}</th><th>${Lg('Quiebra', 'Ruin')}</th><th>${Lg('Banca mediana al final', 'Median final bankroll')}</th><th>${Lg('Termina ganando', 'Ends up')}</th><th>${Lg('Caída mediana', 'Median drawdown')}</th><th>${Lg('ROI', 'ROI')}</th><th>${Lg('Apuesta máx. (p95)', 'Max bet (p95)')}</th></tr></thead><tbody>
-        ${Object.entries(R).map(([k, x]) => `<tr${x.quiebra > 0.2 ? ' class="bkc-mal"' : ''}><td>${esc(nom[k])}</td><td><b>${pc(x.quiebra, 1)}</b></td><td>${BK.fmtM(x.mediana, b)}</td><td>${pc(x.gana)}</td><td>${pc(x.caida)}</td><td>${pc(x.roi, 1)}</td><td>${pc(x.maxp95)}</td></tr>`).join('')}
-        <tr><td>Kelly ¼</td><td colspan="6">${Lg('Bloqueado: solo sirve si el modelo le gana al mercado fuera de muestra, y hoy no le gana (Brier 0,658 contra 0,657).', 'Locked: it only works if the model beats the market out of sample, and today it does not (Brier 0.658 vs 0.657).')}</td></tr></tbody></table></div>
-        <p class="nota">${Lg('El ROI es casi igual en todos: ningún método cambia el resultado esperado. Lo que cambia es el riesgo de quiebra.', 'ROI is almost the same for all: no method changes the expected result. What changes is the risk of ruin.')}</p>` : ''}
-      <div class="fila-btn"><button class="btn" data-bkcsim="1">${R ? Lg('Simular de nuevo', 'Simulate again') : Lg('Simular', 'Simulate')}</button></div></section>`;
+    const u = st(), R = u.sim, cfg = u.simCfg ||= {n: 1000, esc: 'S1', seed: 20261207};
+    const B0 = b.inicial > 0 ? b.inicial : 1000000, f = (v) => BK.fmtM(v, b);
+    const E = Object.fromEntries(ESTR().map((x) => [x[0], x])), TIP = {sin: Lg('sin progresión', 'no progression'), prop: Lg('proporcional', 'proportional'), perder: Lg('sube tras perder', 'rises after a loss'), ganar: Lg('sube tras ganar', 'rises after a win')};
+    return `<section class="pan bkc"><h3>${Lg('Laboratorio de capital (virtual)', 'Capital lab (virtual)')} <span class="tag">${Lg('simulación', 'simulation')}</span></h3>
+      <p class="nota">${Lg(`Capital ficticio de ${f(B0)}, 500 apuestas por trayectoria, cuotas reales entre 1,4 y 5,0. Quiebra = queda menos del 10 %. Es un estudio: ningún método cambia la probabilidad de un partido y nada de esto es una recomendación. El número de simulaciones no es una muestra deportiva real.`, `Fictitious capital of ${f(B0)}, 500 bets per path, real odds between 1.4 and 5.0. Ruin = less than 10% left. A study only: no method changes a match's probability and none of this is a recommendation. The number of simulations is not a real sports sample.`)}</p>
+      <form class="bk-f" data-bkcform="sim">
+        <label>${Lg('Escenario', 'Scenario')}<select name="esc">${[['S1', Lg('Casa local sin ventaja (−6,1 %)', 'Local bookmaker, no edge (−6.1%)')], ['S2', Lg('Mejor cuota, sin ventaja (−3 %)', 'Best odds, no edge (−3%)')], ['S3', Lg('Ventaja real +2 % (rara)', 'Real +2% edge (rare)')]].map(([k, t]) => `<option value="${k}" ${cfg.esc === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label>${Lg('Simulaciones', 'Simulations')}<select name="n">${[100, 500, 1000, 10000].map((n) => `<option ${cfg.n === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label>${Lg('Semilla', 'Seed')}<input type="number" name="seed" value="${cfg.seed}" step="1"></label>
+        <div class="fila-btn bk-ancho"><button class="btn pri" type="submit" data-bkcsimgo="1">${R ? Lg('Simular de nuevo', 'Simulate again') : Lg('Simular', 'Simulate')}</button></div></form>
+      ${R ? `<p class="nota">${Lg(`Escenario ${esc(R._cfg.esc)} · ${nf(R._cfg.n)} simulaciones · semilla ${R._cfg.seed}. Misma semilla, mismo resultado.`, `Scenario ${esc(R._cfg.esc)} · ${nf(R._cfg.n)} simulations · seed ${R._cfg.seed}. Same seed, same result.`)}</p>
+      <div class="scroll"><table class="t"><thead><tr><th>${Lg('Método', 'Method')}</th><th>${Lg('Tipo', 'Type')}</th><th>${Lg('Quiebra', 'Ruin')}</th><th>${Lg('Toca −50 %', 'Hits −50%')}</th><th>${Lg('Mediana final', 'Median final')}</th><th>${Lg('Peor 5 % / mejor 5 %', 'Worst 5% / best 5%')}</th><th>${Lg('Termina ganando', 'Ends up')}</th><th>${Lg('Caída mediana', 'Median drawdown')}</th><th>ROI</th><th>${Lg('Apuesta máx. (p95)', 'Max bet (p95)')}</th><th>${Lg('Racha perdida (mediana)', 'Losing streak (median)')}</th></tr></thead><tbody>
+        ${ESTR().map(([k]) => { const x = R[k]; return `<tr${x.quiebra > 0.2 ? ' class="bkc-mal"' : ''}><td>${esc(E[k][1])}</td><td>${TIP[E[k][2]]}</td><td><b>${pc(x.quiebra, 1)}</b></td><td>${pc(x.toca50)}</td><td>${f(x.mediana)}</td><td>${f(x.p5)} / ${f(x.p95)}</td><td>${pc(x.gana)}</td><td>${pc(x.caida)}</td><td>${pc(x.roi, 1)}</td><td>${pc(x.maxp95)}</td><td>${nf(x.racha)}</td></tr>`; }).join('')}
+        <tr><td>Kelly ¼</td><td>${TIP.prop}</td><td colspan="9">${Lg('Bloqueado para uso real: solo sirve si el modelo le gana al mercado fuera de muestra, y hoy no le gana (Brier 0,658 contra 0,657). KEF lo estudia acá con error de estimación.', 'Locked for real use: it only works if the model beats the market out of sample, and today it does not (Brier 0.658 vs 0.657). KEF studies it here with estimation error.')}</td></tr></tbody></table></div>
+        <p class="nota">${Lg('El ROI queda casi igual en todos: el método de importes no cambia el resultado esperado, cambia el riesgo. Los que suben tras perder dan muchas ganancias chicas y de vez en cuando una pérdida que borra todo.', 'ROI is almost the same for all: the staking method does not change the expected result, it changes the risk. Methods that raise stakes after a loss give many small wins and now and then a loss that wipes everything.')}</p>` : ''}</section>`;
   }
 
   function seccionPausa(b) {
@@ -152,13 +173,14 @@
       <p class="nota">${Lg('Durante la pausa ves tu historial pero no podés cargar registros nuevos. Las funciones de análisis siguen disponibles. Cuando exista el Registro Nacional de Autoexclusión previsto por la ley, lo enlazamos acá.', 'During a break you can see your history but cannot add new records. Analysis features stay available. When the national self-exclusion register provided by law exists, we will link it here.')}</p></section>`;
   }
 
+  Object.assign(AD.bancaControl, {seccionPlan, seccionSim, seccionPausa, alertas});
   const prevB = V.banca;
   V.banca = (...a) => {
     if (!S.cfg.mayor18) return `<h1>${Lg('Mi banca', 'My bankroll')}</h1><section class="pan"><p>${Lg('Esta sección registra apuestas. Es solo para mayores de 18 años.', 'This section records bets. It is for people aged 18 or over only.')}</p><div class="fila-btn"><button class="btn pri" data-bkc18="1">${Lg('Confirmo que tengo 18 años o más', 'I confirm I am 18 or older')}</button><a class="btn" href="#analisis">${Lg('Volver', 'Back')}</a></div></section>`;
     const b = BK.leer(), M = BK.metricas(b), E = estado(b, M), A = alertas(b, E);
     let h = prevB(...a);
     h = h.replace('<!--bk-alertas-->', A.map((x) => `<div class="bk-alerta">${esc(x)}</div>`).join(''));
-    h = h.replace('<!--bk-ctl-->', seccionPlan(b, E) + seccionDeterioro(b, M) + seccionSim(b) + seccionPausa(b));
+    h = h.replace('<!--bk-ctl-->', seccionDeterioro(b, M));   /* plan, pausa y simulador van en las pestañas de plan.js */
     return h;
   };
 
@@ -177,6 +199,12 @@
     const f = e.target.closest && e.target.closest('[data-bkcform]'); if (!f) return;
     e.preventDefault();
     const b = BK.leer(), d = Object.fromEntries(new FormData(f).entries()), n = (v) => Number(String(v).replace(',', '.'));
+    if (f.dataset.bkcform === 'sim') {
+      const u = st(), cfg = u.simCfg = {n: [100, 500, 1000, 10000].includes(Number(d.n)) ? Number(d.n) : 1000, esc: ESC[d.esc] != null ? d.esc : 'S1', seed: Math.abs(Math.round(n(d.seed))) || 20261207};
+      const btn = f.querySelector('button'); if (btn) { btn.disabled = true; btn.textContent = Lg('Simulando…', 'Simulating…'); }
+      setTimeout(() => { u.sim = Object.assign(simular(b.inicial > 0 ? b.inicial : 1000000, cfg.n, 500, ESC[cfg.esc], cfg.seed), {_cfg: cfg}); AD.rerender(); }, 30);
+      return;
+    }
     if (f.dataset.bkcform === 'plan') {
       const P = plan(b); let espera = false;
       for (const [k] of CAMPOS()) {
@@ -190,12 +218,11 @@
   });
 
   document.addEventListener('click', (e) => {
-    const t = e.target.closest && e.target.closest('[data-bkcsim],[data-bkcpausa],[data-bkcpend],[data-bkc18]'); if (!t) return;
+    const t = e.target.closest && e.target.closest('[data-bkcpausa],[data-bkcpend],[data-bkc18]'); if (!t) return;
     const b = BK.leer(), u = st();
     if (t.dataset.bkc18) { S.cfg.mayor18 = true; try { localStorage.setItem('ad_cfg', JSON.stringify(S.cfg)); } catch (er) { /* sin almacenamiento */ } }
     else if (t.dataset.bkcpend) plan(b).pend = {};
     else if (t.dataset.bkcpausa) b.lim.pausaHasta = sumaDias(Number(t.dataset.bkcpausa));
-    else if (t.dataset.bkcsim) { t.disabled = true; t.textContent = Lg('Simulando…', 'Simulating…'); setTimeout(() => { u.sim = simular(b.inicial > 0 ? b.inicial : 1000000, 1000, 500, -0.061, (Date.now() % 1e6) | 0); AD.rerender(); }, 30); return; }
     BK.guardar(); AD.rerender();
   });
 })();

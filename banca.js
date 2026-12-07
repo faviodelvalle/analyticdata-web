@@ -94,9 +94,9 @@
     const W = 640, H = 180, pad = 28, vals = P.map((p) => p.c), lo = Math.min(...vals), hi = Math.max(...vals), sp = hi - lo || 1;
     const x = (i) => pad + (i * (W - pad - 8)) / (P.length - 1), y = (v) => 8 + (H - 30) * (1 - (v - lo) / sp);
     const d = P.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.c).toFixed(1)}`).join('');
-    const y0 = y(P[0].c);
+    const y0 = y(P[0].c), area = `${d}L${x(P.length - 1).toFixed(1)},${H - 22}L${pad},${H - 22}Z`;
     return `<svg class="bk-g" viewBox="0 0 ${W} ${H}" role="img" aria-label="${Lg('Evolución del capital', 'Capital over time')}">
-      <line x1="${pad}" x2="${W - 8}" y1="${y0}" y2="${y0}" class="bk-ref"/><path d="${d}" class="bk-lin"/>
+      <line x1="${pad}" x2="${W - 8}" y1="${y0}" y2="${y0}" class="bk-ref"/><defs><linearGradient id="bkGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22C55E" stop-opacity=".35"/><stop offset="1" stop-color="#22C55E" stop-opacity="0"/></linearGradient></defs><path d="${area}" fill="url(#bkGr)"/><path d="${d}" class="bk-lin"/>
       <text x="2" y="${y(hi) + 4}" class="bk-tx">${nf(hi, 0)}</text><text x="2" y="${y(lo) + 4}" class="bk-tx">${nf(lo, 0)}</text>
       <text x="${W - 8}" y="${H - 4}" text-anchor="end" class="bk-tx">${esc(mon)} · ${P.length - 1} ${Lg('pasos', 'steps')}</text></svg>`;
   }
@@ -163,12 +163,12 @@
         <div class="fila-btn bk-ancho"><button class="btn pri" type="submit">${Lg('Guardar registro', 'Save record')}</button></div>
       </form></section>`}
 
-    ${M.R.length ? `<section class="pan"><h3>${Lg('Historial', 'History')} (${M.R.length})</h3><div class="scroll"><table class="t bk-h"><thead><tr><th>${Lg('Fecha', 'Date')}</th><th>${Lg('Partido y elección', 'Match and pick')}</th><th>${Lg('Cuota', 'Odds')}</th><th>${Lg('Importe', 'Amount')}</th><th>${Lg('Estado', 'Status')}</th><th>${Lg('Resultado', 'Result')}</th><th></th></tr></thead><tbody>
-      ${M.R.slice().reverse().map((r) => `<tr><td>${esc(r.fecha)}</td><td><b>${esc(r.partido)}</b><br><small>${esc(r.acontecimiento)}${r.conjunto ? ' · ' + Lg('combinada', 'multiple') : ''}${r.prob != null ? ` · ${Lg('tu prob.', 'your prob.')} ${nf(r.prob, 1)}%` : ''}${r.nota ? ' · ' + esc(r.nota) : ''}</small></td><td>${nf(r.cuota, 2)}<br><small>${pcs(1 / r.cuota)}</small></td><td>${fmtM(r.importe, b)}</td>
+    <!--bk-hist-->${M.R.length ? `<section class="pan"><h3>${Lg('Historial', 'History')} (${M.R.length})</h3><div class="scroll"><table class="t bk-h"><thead><tr><th>${Lg('Fecha', 'Date')}</th><th>${Lg('Partido y elección', 'Match and pick')}</th><th>${Lg('Cuota', 'Odds')}</th><th>${Lg('Importe', 'Amount')}</th><th>${Lg('Estado', 'Status')}</th><th>${Lg('Resultado', 'Result')}</th><th></th></tr></thead><tbody>
+      ${M.R.slice().reverse().filter((r) => { const F = S.ui.bkF || {}; return (!F.desde || r.fecha >= F.desde) && (!F.hasta || r.fecha <= F.hasta); }).map((r) => `<tr><td>${esc(r.fecha)}</td><td><b>${esc(r.partido)}</b><br><small>${esc(r.acontecimiento)}${r.conjunto ? ' · ' + Lg('combinada', 'multiple') : ''}${r.prob != null ? ` · ${Lg('tu prob.', 'your prob.')} ${nf(r.prob, 1)}%` : ''}${r.nota ? ' · ' + esc(r.nota) : ''}</small></td><td>${nf(r.cuota, 2)}<br><small>${pcs(1 / r.cuota)}</small></td><td>${fmtM(r.importe, b)}</td>
         <td><select data-bkest="${r.t}" aria-label="${Lg('Estado', 'Status')}">${EST().map(([k, l]) => `<option value="${k}" ${r.estado === k ? 'selected' : ''}>${l}</option>`).join('')}</select>${r.estado === 'parcial' ? `<input type="number" min="0" step="0.01" value="${r.devuelto || 0}" data-bkdev="${r.t}" aria-label="${Lg('Importe devuelto', 'Amount returned')}" class="bk-dev">` : ''}</td>
         <td>${liquidado(r) ? fmtM(ganancia(r), b) : '—'}</td><td><button class="btn cb-x" data-bkdel="${r.t}" aria-label="${Lg('Borrar registro', 'Delete record')}">×</button></td></tr>`).join('')}</tbody></table></div></section>` : ''}
 
-    <section class="pan"><h3>${Lg('Mi capital', 'My capital')}</h3>
+    <!--/bk-hist--><section class="pan"><h3>${Lg('Mi capital', 'My capital')}</h3>
       <form class="bk-f" data-bkform="cfg">
         <label>${Lg('Moneda', 'Currency')}<select name="moneda">${[...new Set(['ARS', 'USD', 'EUR', 'BRL', 'PYG', b.moneda])].map((m) => `<option ${m === b.moneda ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
         <label>${Lg('Capital inicial', 'Starting capital')}<input type="number" name="inicial" min="0" step="0.01" value="${b.inicial}" inputmode="decimal"></label>
@@ -181,7 +181,7 @@
         <div class="fila-btn bk-ancho"><button class="btn" type="submit">${Lg('Agregar movimiento', 'Add movement')}</button></div></form>
       ${b.mov.length ? `<p class="nota">${Lg('Aportes', 'Deposits')}: ${fmtM(M.aportes, b)} · ${Lg('retiros', 'withdrawals')}: ${fmtM(M.retiros, b)} <button class="btn cb-x" data-bkmovdel="1" aria-label="${Lg('Borrar el último movimiento', 'Delete last movement')}">${Lg('quitar el último', 'remove last')}</button></p>` : ''}</section>
 
-    <section class="pan"><h3>${Lg('Mis límites (voluntarios)', 'My limits (voluntary)')}</h3>
+    <!--bk-lim--><section class="pan"><h3>${Lg('Mis límites (voluntarios)', 'My limits (voluntary)')}</h3>
       <form class="bk-f" data-bkform="lim">
         <label>${Lg('Pérdida máxima por mes', 'Max loss per month')}<input type="number" name="perdidaMes" min="0" step="1" value="${b.lim.perdidaMes || ''}" placeholder="${Lg('sin límite', 'no limit')}" inputmode="decimal"></label>
         <label>${Lg('Importe máximo por mes', 'Max amount per month')}<input type="number" name="importeMes" min="0" step="1" value="${b.lim.importeMes || ''}" placeholder="${Lg('sin límite', 'no limit')}" inputmode="decimal"></label>
@@ -190,14 +190,14 @@
         <div class="fila-btn bk-ancho"><button class="btn" type="submit">${Lg('Guardar límites', 'Save limits')}</button></div></form>
       <p class="nota">${Lg(`Este mes: pérdida ${fmtM(Math.max(0, M.perdMes), b)} · importe ${fmtM(M.impMes, b)}. Los límites solo avisan; la decisión es tuya. Si sentís que perdés el control, pedí ayuda profesional.`, `This month: loss ${fmtM(Math.max(0, M.perdMes), b)} · amount ${fmtM(M.impMes, b)}. Limits only warn you; the decision is yours. If you feel you are losing control, seek professional help.`)}</p></section>
 
-    <section class="pan"><h3>${Lg('Mis datos', 'My data')}</h3><div class="fila-btn">
+    <!--/bk-lim--><section class="pan"><h3>${Lg('Mis datos', 'My data')}</h3><div class="fila-btn">
       <button class="btn" data-bkexp="1">${Lg('Exportar (JSON)', 'Export (JSON)')}</button>
       ${M.R.length ? '' : `<button class="btn" data-bkdemo="1">${Lg('Cargar ejemplo (virtual)', 'Load example (virtual)')}</button>`}
       <button class="btn" data-bkborrar="1">${Lg('Borrar todo', 'Delete everything')}</button></div>
       <p class="nota">${VERSION}. ${Lg('El ejemplo es inventado y se marca como simulación virtual.', 'The example is made up and marked as a virtual simulation.')}</p></section>`;
   };
 
-  AD.banca = {leer: banca, guardar, metricas, ganancia, liquidado, fmtM: (v, b) => fmtM(v, b), VERSION};   /* lo usa banca-control.js */
+  AD.banca = {curvaSVG, leer: banca, guardar, metricas, ganancia, liquidado, fmtM: (v, b) => fmtM(v, b), VERSION};   /* lo usa banca-control.js */
 
   /* entrada desde Mis análisis */
   if (V.analisis) {
