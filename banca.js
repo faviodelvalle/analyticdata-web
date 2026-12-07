@@ -113,6 +113,7 @@
     const pausa = b.lim.pausaHasta && b.lim.pausaHasta >= hoyISO();
     const sobreP = b.lim.perdidaMes > 0 && M.perdMes >= b.lim.perdidaMes, sobreI = b.lim.importeMes > 0 && M.impMes >= b.lim.importeMes;
     const ultimo = S.ui.bkAviso || '';
+    const pre = S.ui.bkPre || {}, pv = (k) => (pre[k] != null ? ` value="${esc(String(pre[k]))}"` : '');
     const tabla = (G, titulo) => !G.length ? '' : `<h3>${titulo}</h3><div class="scroll"><table class="t"><thead><tr><th></th><th>${Lg('Reg.', 'Rec.')}</th><th>${Lg('Aciertos', 'Hits')}</th><th>${Lg('Neto', 'Net')}</th><th>ROI</th></tr></thead><tbody>${G.map(([k, x]) => `<tr><td>${esc(k)}</td><td>${x.n}${x.n < 30 ? ' <small class="bk-poca">' + Lg('muestra chica', 'small sample') + '</small>' : ''}</td><td>${pcs(x.g / x.n)}</td><td>${fmtM(x.neto, b)}</td><td>${pcs(x.imp ? x.neto / x.imp : null)}</td></tr>`).join('')}</tbody></table></div>`;
     const maxGP = Math.max(M.bruG, M.bruP);
     return `<h1>${ic('chart', 20)} ${Lg('Mi banca', 'My bankroll')} <span class="tag">${virt ? Lg('simulación virtual', 'virtual simulation') : Lg('registro personal', 'personal record')}</span></h1>
@@ -143,17 +144,18 @@
     <section class="pan">${tabla(M.comp, Lg('Por competición', 'By competition'))}${tabla(M.cat, Lg('Por categoría', 'By category'))}${tabla(M.tipo, Lg('Simples frente a combinadas', 'Singles vs multiples'))}${!M.L.length ? `<p class="nota">${Lg('Los desgloses aparecen con los primeros registros liquidados.', 'Breakdowns appear with the first settled records.')}</p>` : ''}</section>
 
     ${pausa ? '' : `<section class="pan"><h3>${Lg('Nuevo registro', 'New record')}</h3>
+      ${S.ui.bkPre ? `<p class="nota">${Lg('Cargado desde Mi jugada, con el % del modelo. Completá la cuota y el importe que elegiste.', 'Loaded from My picks, with the model %. Fill in the odds and amount you chose.')}</p>` : ''}
       <form class="bk-f" data-bkform="reg">
         <label>${Lg('Fecha', 'Date')}<input type="date" name="fecha" value="${hoyISO()}" required></label>
-        <label>${Lg('Partido', 'Match')}<input name="partido" maxlength="80" required placeholder="${Lg('Ej.: Boca-River', 'E.g. Arsenal-Chelsea')}"></label>
+        <label>${Lg('Partido', 'Match')}<input name="partido" maxlength="80" required${pv('partido')} placeholder="${Lg('Ej.: Boca-River', 'E.g. Arsenal-Chelsea')}"></label>
         <label>${Lg('Competición', 'Competition')}<input name="competicion" maxlength="40"></label>
         <label>${Lg('Categoría', 'Category')}<select name="categoria">${['1X2', Lg('Goles', 'Goals'), Lg('Ambos marcan', 'BTTS'), Lg('Córners', 'Corners'), Lg('Tarjetas', 'Cards'), Lg('Hándicap', 'Handicap'), Lg('Otro', 'Other')].map((c) => `<option>${c}</option>`).join('')}</select></label>
-        <label class="bk-ancho">${Lg('Acontecimiento elegido', 'Selected event')}<input name="acontecimiento" maxlength="80" required placeholder="${Lg('Ej.: más de 2,5 goles', 'E.g. over 2.5 goals')}"></label>
+        <label class="bk-ancho">${Lg('Acontecimiento elegido', 'Selected event')}<input name="acontecimiento" maxlength="80" required${pv('acontecimiento')} placeholder="${Lg('Ej.: más de 2,5 goles', 'E.g. over 2.5 goals')}"></label>
         <label>${Lg('Cuota registrada', 'Odds taken')}<input type="number" name="cuota" min="1.01" max="1000" step="0.01" required inputmode="decimal"></label>
         <label>${Lg('Importe', 'Amount')}<input type="number" name="importe" min="0.01" step="0.01" required inputmode="decimal"></label>
-        <label>${Lg('Probabilidad que tenías (%)', 'Probability you had (%)')}<input type="number" name="prob" min="0" max="100" step="0.1" inputmode="decimal" placeholder="${Lg('opcional', 'optional')}"></label>
+        <label>${Lg('Probabilidad que tenías (%)', 'Probability you had (%)')}<input type="number" name="prob" min="0" max="100" step="0.1" inputmode="decimal"${pv('prob')} placeholder="${Lg('opcional', 'optional')}"></label>
         <label>${Lg('Estado', 'Status')}<select name="estado">${EST().map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
-        <label><span><input type="checkbox" name="conjunto"> ${Lg('Es combinada', 'It is a multiple')}</span></label>
+        <label><span><input type="checkbox" name="conjunto" ${pre.conjunto ? 'checked' : ''}> ${Lg('Es combinada', 'It is a multiple')}</span></label>
         <label class="bk-ancho">${Lg('Nota personal', 'Personal note')}<input name="nota" maxlength="200"></label>
         <div class="fila-btn bk-ancho"><button class="btn pri" type="submit">${Lg('Guardar registro', 'Save record')}</button></div>
       </form></section>`}
@@ -210,6 +212,7 @@
       const cuota = num(d.cuota), importe = num(d.importe), prob = d.prob === '' ? null : num(d.prob);
       if (!(cuota >= 1.01) || !(importe > 0) || (prob != null && !(prob >= 0 && prob <= 100))) { S.ui.bkAviso = Lg('Revisá la cuota (desde 1,01), el importe y la probabilidad (0 a 100).', 'Check the odds (from 1.01), the amount and the probability (0 to 100).'); AD.rerender(); return; }
       S.ui.bkAviso = avisoPersecucion(b, importe);
+      S.ui.bkPre = null;
       b.reg.push({t: tId(), fecha: d.fecha, partido: d.partido.trim(), competicion: (d.competicion || '').trim(), categoria: d.categoria, acontecimiento: d.acontecimiento.trim(), cuota, importe, prob, estado: d.estado, conjunto: !!d.conjunto, nota: (d.nota || '').trim()});
     } else if (k === 'cfg') {
       b.moneda = (d.moneda || '').trim().slice(0, 5) || 'ARS'; b.inicial = Math.max(0, num(d.inicial) || 0); b.modo = d.modo === 'virtual' ? 'virtual' : 'personal';
