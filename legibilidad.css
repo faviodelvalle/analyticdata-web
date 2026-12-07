@@ -1,0 +1,73 @@
+/* legibilidad.css · 2026-12-05
+   Orden de FAVIO: sin letras superpuestas en celular, textos agrupados y fáciles de seguir,
+   y volver atrás sin tener que subir toda la página. Se carga después de densidad.css. */
+
+/* 1. Fila de historial y forma reciente (antes compartía el nombre .hrow con la lista de partidos
+      y los dos nombres de equipo caían en la misma celda: se superponían). */
+.h2r{display:grid;grid-template-columns:118px 44px minmax(0,1fr) 62px minmax(0,1fr) 20px 38px;gap:6px;align-items:center;padding:7px 8px;border:1px solid #22304d;border-radius:10px;background:#131D33;color:inherit;text-decoration:none;font-size:13px}
+.h2r:hover,.h2r:focus-visible{border-color:var(--cy)}
+.h2r .hd{white-space:nowrap}.h2r .hd small{white-space:normal}
+.h2r .hd small,.h2r .hs small{display:block;color:#8c9ab6;font-size:10.5px}
+.h2r .ht{display:flex;gap:5px;align-items:center;min-width:0}
+.h2r .ht span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.h2r .ht .crest{flex:none}
+.h2r .hs{text-align:center;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.h2r .hc{color:#8c9ab6;text-align:center}
+.h2r .ved{width:34px;height:30px}
+/* celular y tablet chica: dos renglones claros
+   renglón 1: fecha · competición ............ [V +1]
+   renglón 2: Local [escudo] 2 - 1 [escudo] Visitante */
+@media(max-width:700px){
+ .h2r{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"d d r" "l s v";gap:6px 8px;padding:8px 10px;font-size:var(--t3,13px)}
+ .h2r .hd{grid-area:d;align-self:center;font-size:var(--t2,12px);color:#b9c6e2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .h2r .hd small{display:inline;margin-left:6px;font-size:var(--t1,11px)}
+ .h2r .tg,.h2r .hc{display:none}
+ .h2r .ht.l{grid-area:l;flex-direction:row-reverse;text-align:right}
+ .h2r .ht.v{grid-area:v}
+ .h2r .ht span{white-space:normal;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ .h2r .ht .crest{width:20px;height:20px}
+ .h2r .hs{grid-area:s;font-size:var(--t4,14px);line-height:1.15;min-width:44px}
+ .h2r .hs small{font-size:var(--t1,11px);font-weight:600}
+ .h2r .ved{grid-area:r;justify-self:end;display:inline-flex;flex-direction:row;align-items:center;gap:4px;width:auto;height:22px;padding:0 8px;font-size:var(--t2,12px);line-height:1}
+ .h2r .ved small{display:inline;font-size:var(--t1,11px);margin:0}
+}
+
+/* 2. Agenda de cada equipo (-14 días … este partido … +8 días): la fecha no se parte en tres renglones */
+@media(max-width:700px){
+ .crow{grid-template-columns:auto minmax(0,1fr) 40px;gap:10px;padding:8px 10px}
+ .crow .cd{white-space:nowrap;font-size:var(--t3,13px);min-width:76px}
+ .crow .cd small{white-space:nowrap;font-size:var(--t1,11px)}
+ .crow .cr{white-space:normal;flex-wrap:wrap;overflow:visible;line-height:1.2;row-gap:2px}
+ .crow .cr .crest{flex:none}
+}
+
+/* 3. Migas (Partidos › Liga › Análisis): todo en la misma línea base */
+.migas{align-items:center;row-gap:0;line-height:1.25}
+.migas>span{display:inline-flex;align-items:center;min-height:inherit}
+@media(pointer:coarse){.migas>span{min-height:44px}}
+
+/* 4. Pestañas del análisis del partido fijas debajo del encabezado: se cambia de sección sin volver arriba */
+@media(max-width:899px){
+ #app .tabs[role=tablist]{position:sticky;top:var(--alto-top,60px);z-index:12;background:#0B1220f2;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);margin-left:-12px;margin-right:-12px;padding:0 12px}
+}
+#app .tabs[role=tablist] [aria-selected=true]{scroll-margin-inline:24px}
+
+/* 5. Barra inferior: ningún rótulo cortado en 320–390 px */
+.tabbar a span{display:block;max-width:100%;text-align:center;line-height:1.1}
+@media(max-width:400px){.tabbar a{font-size:10px;letter-spacing:-.01em}.tabbar a span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
+
+/* 6. Botones de navegación: volver y subir (navegacion.js) */
+.nav-volver{display:none;align-items:center;gap:4px;min-height:44px;min-width:44px;padding:0 10px 0 6px;border:1px solid var(--line,#22304d);border-radius:12px;background:#131D33;color:#e5edff;font:600 13px Inter,sans-serif;cursor:pointer}
+.nav-volver svg{width:20px;height:20px}
+.nav-volver.ver{display:inline-flex}
+.nav-subir{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(76px + env(safe-area-inset-bottom));z-index:24;width:44px;height:44px;border-radius:50%;border:1px solid #2A3A5C;background:#131D33ee;color:var(--cy,#00E5FF);display:grid;place-items:center;box-shadow:0 6px 18px #0008;opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .2s,transform .2s;cursor:pointer}
+.nav-subir.ver{opacity:1;pointer-events:auto;transform:none}
+.nav-subir svg{width:22px;height:22px}
+@media(min-width:900px){.nav-subir{bottom:24px}}
+@media(max-width:899px){.nav-volver .tx{display:none}.nav-volver{padding:0 8px}}
+@media(prefers-reduced-motion:reduce){.nav-subir{transition:none}}
+
+/* 7. Bloques de texto largo: la explicación del modelo en vivo queda plegada */
+.ev-met{margin-top:8px}
+.ev-met>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#b9c6e2;font-weight:600}
+.ev .cp-3.ev-res small{overflow-wrap:anywhere}
