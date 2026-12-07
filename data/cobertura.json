@@ -79,11 +79,11 @@
  {
   "c": "PPL",
   "partidos": 918,
-  "finalizados": 720,
+  "finalizados": 727,
   "con_cuota": 0,
   "con_stats": 0,
-  "con_descanso": 720,
-  "con_modelo": 652,
+  "con_descanso": 727,
+  "con_modelo": 659,
   "dif_marcador": 0,
   "sin_match_couk": 0
  },
