@@ -21,7 +21,7 @@
   const {S} = AD, {nf, nom, ic, fin} = AD.CP;
   const en = () => (window.ADI18N && window.ADI18N.lang ? window.ADI18N.lang() === 'en' : S.cfg && S.cfg.lang === 'en');
   const Lg = (es, eng) => (en() ? eng : es);
-  const VERSION = 'AD Combinar v1';
+  const VERSION = 'AD Combinar v1.1';
 
   /* parámetros medidos en Wyscout (scratch wy5/py/cc_val.py) */
   const P = {
@@ -64,7 +64,7 @@
   const guardarL = (L) => { try { localStorage.setItem(CL, JSON.stringify(L.slice(-12))); } catch (e) { /* sin almacenamiento */ } };
   const EST = new Map();   // partido -> condiciones elegidas
   const DEF = {goles: ['min', 2], corners: ['min', 6], amarillas: ['min', 4]};
-  const pc = (x) => (x < 0.005 && x > 0 ? '<1%' : nf(100 * x, x < 0.1 ? 1 : 0) + '%');
+  const pc = (x) => (AD.vista ? AD.vista.fmt(x) : x < 0.005 && x > 0 ? '<1%' : nf(100 * x, x < 0.1 ? 1 : 0) + '%');   /* selector de vista (banca.js) */
   const NOMB = {goles: () => Lg('Goles', 'Goals'), corners: () => Lg('Córners', 'Corners'), amarillas: () => Lg('Amarillas', 'Yellow cards')};
   const TIPO = () => [['min', Lg('al menos', 'at least')], ['eq', Lg('exactamente', 'exactly')], ['max', Lg('como máximo', 'at most')]];
   const desc = (k, c) => `${(TIPO().find((t) => t[0] === c[0]) || [])[1]} ${c[1]} ${NOMB[k]().toLowerCase()}`;
@@ -84,6 +84,7 @@
     const n = Object.keys(usadas).length, L = leerL();
     return `<section class="pan cb" data-cbid="${p.id}"><h3>${ic('target', 16)} ${Lg('Combinar condiciones del partido', 'Combine match conditions')} <span class="tag">${Lg('estimación', 'estimate')}</span></h3>
       <p class="nota">${Lg('Elegí goles, córners y amarillas del partido completo. Ves la probabilidad de cada uno y la de que se cumplan todos juntos.', 'Pick goals, corners and yellow cards for the full match. You see the probability of each and of all of them happening together.')}</p>
+      ${AD.vista ? AD.vista.selector() : ''}
       ${fila('goles', 10)}${fila('corners', 30)}${fila('amarillas', 15)}
       ${n ? `<p class="cb-tot"><b>${Lg('Todo junto', 'All together')}: ${pc(r.juntos)}</b>${usadas.goles && usadas.amarillas ? ` <small>${Lg('(no es la multiplicación: el modelo tiene en cuenta que los partidos parejos tienen más tarjetas)', '(not a plain product: the model accounts for close matches having more cards)')}</small>` : ''}</p>
         <div class="fila-btn"><button class="btn" data-cbadd="${p.id}">${Lg('Sumar a mi combinación de partidos', 'Add to my multi-match combination')}</button></div>` : ''}
