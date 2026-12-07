@@ -1,24 +1,24 @@
 {
- "generado": "2026-12-04 17:26 UTC",
+ "generado": "2026-12-07 12:05 UTC",
  "corte": "2025-07-01",
  "n_entrenamiento": 2498,
- "n_validacion": 4228,
+ "n_validacion": 4294,
  "base": {
   "modelo": "Modelo v2 (Dixon-Coles + Elo + momento, calibrado)",
-  "brier": 0.59551
+  "brier": 0.59649
  },
  "factores": [
   {
    "k": "descanso",
    "factor": "Días de descanso (Champions incluida)",
-   "brier": 0.59614,
-   "dif": 0.00063,
+   "brier": 0.59706,
+   "dif": 0.00058,
    "ic95": [
-    -0.0002,
-    0.00144
+    -0.00017,
+    0.00132
    ],
    "veredicto": "sin efecto comprobado",
-   "cobertura": 0.73,
+   "cobertura": 0.732,
    "coef": [
     -0.479,
     -0.138
@@ -27,14 +27,14 @@
   {
    "k": "congestion",
    "factor": "Partidos en los últimos 14 días",
-   "brier": 0.59636,
-   "dif": 0.00085,
+   "brier": 0.59737,
+   "dif": 0.00089,
    "ic95": [
-    -1e-05,
-    0.00177
+    -0.0,
+    0.00183
    ],
    "veredicto": "sin efecto comprobado",
-   "cobertura": 0.289,
+   "cobertura": 0.291,
    "coef": [
     0.367,
     -0.124
@@ -43,14 +43,14 @@
   {
    "k": "tabla_ppg",
    "factor": "Puntos por partido en la tabla actual",
-   "brier": 0.59654,
-   "dif": 0.00103,
+   "brier": 0.59749,
+   "dif": 0.00101,
    "ic95": [
-    7e-05,
-    0.00196
+    0.00022,
+    0.00201
    ],
    "veredicto": "empeora",
-   "cobertura": 0.879,
+   "cobertura": 0.88,
    "coef": [
     0.28,
     -0.098
@@ -59,14 +59,14 @@
   {
    "k": "presion_desc",
    "factor": "Pelea por no descender (mitad de temporada en adelante)",
-   "brier": 0.59546,
-   "dif": -5e-05,
+   "brier": 0.59645,
+   "dif": -4e-05,
    "ic95": [
-    -0.00017,
+    -0.00016,
     6e-05
    ],
    "veredicto": "sin efecto comprobado",
-   "cobertura": 0.18,
+   "cobertura": 0.177,
    "coef": [
     0.019,
     -0.145
@@ -75,14 +75,14 @@
   {
    "k": "pelea_arriba",
    "factor": "Pelea por el título (a 3 puntos o menos del líder)",
-   "brier": 0.59558,
-   "dif": 7e-05,
+   "brier": 0.59653,
+   "dif": 5e-05,
    "ic95": [
-    -0.00024,
-    0.00039
+    -0.00025,
+    0.00035
    ],
    "veredicto": "sin efecto comprobado",
-   "cobertura": 0.049,
+   "cobertura": 0.048,
    "coef": [
     0.088,
     -0.151
@@ -91,14 +91,14 @@
   {
    "k": "sin_objetivo",
    "factor": "Sin objetivo en juego (mitad de tabla, final de temporada)",
-   "brier": 0.59616,
-   "dif": 0.00065,
+   "brier": 0.59711,
+   "dif": 0.00063,
    "ic95": [
-    8e-05,
-    0.00121
+    0.00012,
+    0.00117
    ],
    "veredicto": "empeora",
-   "cobertura": 0.099,
+   "cobertura": 0.097,
    "coef": [
     0.106,
     -0.148
@@ -107,14 +107,14 @@
   {
    "k": "h2h",
    "factor": "Enfrentamientos directos (últimos 6)",
-   "brier": 0.59593,
-   "dif": 0.00042,
+   "brier": 0.59687,
+   "dif": 0.00039,
    "ic95": [
-    -0.00016,
-    0.00101
+    -0.00018,
+    0.00102
    ],
    "veredicto": "sin efecto comprobado",
-   "cobertura": 0.453,
+   "cobertura": 0.455,
    "coef": [
     0.092,
     -0.145
@@ -123,11 +123,11 @@
   {
    "k": "localia_propia",
    "factor": "Localía propia de cada equipo (730 días)",
-   "brier": 0.59552,
-   "dif": 1e-05,
+   "brier": 0.59651,
+   "dif": 2e-05,
    "ic95": [
     -0.0005,
-    0.00051
+    0.00055
    ],
    "veredicto": "sin efecto comprobado",
    "cobertura": 0.999,
@@ -139,11 +139,11 @@
   {
    "k": "racha_larga",
    "factor": "Rendimiento en los últimos 20 y 50 partidos",
-   "brier": 0.59603,
-   "dif": 0.00052,
+   "brier": 0.59696,
+   "dif": 0.00047,
    "ic95": [
-    -0.00027,
-    0.00131
+    -0.00023,
+    0.00127
    ],
    "veredicto": "sin efecto comprobado",
    "cobertura": 0.999,
@@ -155,11 +155,11 @@
   }
  ],
  "todos_juntos": {
-  "brier": 0.59899,
-  "dif": 0.00348,
+  "brier": 0.59991,
+  "dif": 0.00343,
   "ic95": [
-   0.00176,
-   0.00541
+   0.00168,
+   0.00529
   ]
  },
  "metodo": "Cada factor se suma solo al modelo v2, que se reentrena con los partidos anteriores al corte y se mide en los posteriores. Dif = Brier con el factor menos Brier sin él (negativo = mejora). IC 95 % con 1.000 remuestreos de los partidos de validación. \"Mejora\" solo si todo el intervalo queda por debajo de 0.",
