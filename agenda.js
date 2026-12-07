@@ -77,7 +77,7 @@
       /* jugada de varios partidos (jugada.js): solo partidos que no empezaron */
       const pick = !fin(x) && !empezado(x) && A.jugada ? {sel: A.jugada.eleccion(x.id), t: `${(S.E && S.E[x.l] && (S.E[x.l].s || S.E[x.l].n)) || x.ln || '?'} - ${(S.E && S.E[x.v] && (S.E[x.v].s || S.E[x.v].n)) || x.vn || '?'}`} : null;
       fila = `<div class="ag-1x2" role="group" aria-label="Estimación del modelo antes del partido">${[['1', m.p1], ['X', m.px], ['2', m.p2]].map(([k, v], i) =>
-        (pick ? `<button type="button" class="ag-op ag-pick${v === mx ? ' max' : ''}${pick.sel === i ? ' sel' : ''}" data-agpick="${esc(String(x.id))}" data-agk="${i}" data-agp="${v}" data-agt="${esc(pick.t)}" aria-pressed="${pick.sel === i}" aria-label="${k} ${pct(v)}"><i>${k}</i><b>${pct(v)}</b><em style="width:${Math.round(100 * v)}%"></em></button>`
+        (pick ? `<button type="button" class="ag-op ag-pick${v === mx ? ' max' : ''}${pick.sel === i ? ' sel' : ''}" data-agpick="${esc(String(x.id))}" data-agk="${i}" data-agp="${v}" data-agt="${esc(pick.t)}" data-agl="${x.l}" data-agv="${x.v}" data-agc="${esc(String(x.c))}" aria-pressed="${pick.sel === i}" aria-label="${k} ${pct(v)}"><i>${k}</i><b>${pct(v)}</b><em style="width:${Math.round(100 * v)}%"></em></button>`
           : `<span class="ag-op${v === mx ? ' max' : ''}${i === r ? ' ok' : ''}"><i>${k}</i><b>${pct(v)}</b><em style="width:${Math.round(100 * v)}%"></em></span>`)).join('')}</div>`;
     } else fila = `<div class="ag-sin">${tag('nd')} Sin estimación: falta historia de alguno de los equipos en nuestra base.</div>`;
     const acc = x.base ? `<a class="ag-ir" href="#partido-${x.id}">Análisis completo →</a>` : '<span class="ag-fu">Calendario de The Odds API · sin análisis todavía</span>';

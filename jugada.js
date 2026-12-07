@@ -21,6 +21,34 @@
   const total = (L) => L.reduce((s, x) => s * x.p, 1);
   let abierto = false;
 
+  /* ---------- ticket: una fila por selección, % y cuota, y cómo baja el % acumulado ---------- */
+  const crest = (id) => { const e = id != null && S.E && S.E[id]; return e && e.e ? `<img class="bj-cr" src="${esc(e.e)}" alt="" loading="lazy">` : '<span class="bj-cr"></span>'; };
+  const modo = () => (AD.vista ? AD.vista.modo() : 'pct');
+  const cuo = (x) => (x > 0 ? nf(x, x >= 10 ? 1 : 2) : '—');
+  const pcT = (x) => (x < 0.005 && x > 0 ? '<1%' : nf(100 * x, x < 0.1 ? 1 : 0) + '%');
+  function ticket(L) {
+    const m = modo(), verP = m !== 'cuota', verC = m !== 'pct';
+    let acu = 1, acuCasa = 1, conCasa = L.every((x) => x.casa > 1);
+    const filas = L.map((x, i) => {
+      const antes = acu; acu *= x.p; if (x.casa > 1) acuCasa *= x.casa;
+      const nm = String(x.t).split(' - '), sel = x.k === 0 ? nm[0] : x.k === 2 ? nm[1] : Lg('Empate', 'Draw');
+      const comp = x.casa > 1 ? (() => { const pi = 1 / x.casa, dif = x.p - pi; return `<small class="bj-cmp ${dif > 0 ? 'mas' : 'menos'}">${Lg('cuota que viste', 'odds you saw')} ${cuo(x.casa)} → ${pcT(pi)} ${Lg('implícita', 'implied')} · ${Lg('modelo', 'model')} ${dif >= 0 ? '+' : '−'}${nf(Math.abs(100 * dif), 1)} ${Lg('puntos', 'pts')}</small>`; })() : '';
+      return `<li class="bj-sel"><div class="bj-cab"><b>${OPC[x.k]} · ${esc(sel)}</b><span class="bj-val">${verP ? `<b>${pcT(x.p)}</b>` : ''}${verC ? `<span class="bj-c">${cuo(1 / x.p)}</span>` : ''}</span><button class="btn cb-x" data-bjdel="${i}" aria-label="${Lg('Quitar', 'Remove')}">×</button></div>
+        <div class="bj-eqs"><span>${crest(x.l)}${esc(nm[0] || '')}</span><span>${crest(x.v)}${esc(nm[1] || '')}</span></div>
+        <div class="bj-acu"><span>${i ? Lg('Acumulado', 'Running total') : Lg('Primera selección', 'First pick')}</span><i><em style="width:${Math.max(1, Math.round(100 * acu))}%"></em></i><b>${pcT(acu)}${i ? ` <small>(−${nf(100 * (antes - acu), 1)} ${Lg('pts', 'pts')})</small>` : ''}</b></div>
+        <label class="bj-casa">${Lg('Cuota que viste (opcional)', 'Odds you saw (optional)')}<input type="number" min="1.01" step="0.01" inputmode="decimal" value="${x.casa > 1 ? x.casa : ''}" data-bjcasa="${i}"></label>${comp}</li>`;
+    }).join('');
+    const T = total(L);
+    return `<div class="bj-det"><div class="bj-top"><b>${Lg('Mi combinación', 'My combination')} <span class="tag">${Lg('estimación', 'estimate')}</span></b>${AD.vista ? AD.vista.selector() : ''}</div>
+      <ol class="bj-lst">${filas}</ol>
+      <div class="bj-sum"><div><span>${Lg('Probabilidad de que se cumplan todas', 'Probability all happen')}</span><b>${pcT(T)}</b></div>
+        <div><span>${Lg('Que falle al menos una', 'At least one fails')}</span><b>${pcT(1 - T)}</b></div>
+        <div><span>${Lg('Cuota teórica total (1 ÷ %)', 'Total fair odds (1 ÷ %)')}</span><b>${cuo(1 / T)}</b></div>
+        ${conCasa ? `<div><span>${Lg('Cuota total con las que viste', 'Total with the odds you saw')}</span><b>${cuo(acuCasa)}</b><small>${Lg('implícita', 'implied')} ${pcT(1 / acuCasa)} · ${Lg('modelo', 'model')} ${pcT(T)}</small></div>` : ''}</div>
+      <p class="bj-n">${Lg('% del modelo AD antes del partido. Supuesto: partidos distintos son independientes, por eso se multiplica y el total baja con cada selección. Dentro de un mismo partido no se multiplica (para eso está el combinador del partido). La cuota teórica es la del modelo, sin margen; la que viste es la que cargás vos. No es una recomendación.', 'AD model % before kick-off. Assumption: different matches are independent, so it multiplies and the total drops with each pick. Within one match it is not multiplied (use the match combiner). Fair odds are the model\'s, without margin; the one you saw is what you enter. Not a recommendation.')}</p>
+      <div class="fila-btn"><button class="btn" data-bjcomb="1">${Lg('Pasar al combinador', 'Send to combiner')}</button><button class="btn" data-bjbanca="1">${Lg('Registrar en Mi banca', 'Record in My bankroll')}</button><button class="btn" data-bjvac="1">${Lg('Vaciar', 'Clear')}</button></div></div>`;
+  }
+
   AD.jugada = {
     eleccion(id) { const x = lee().find((q) => String(q.id) === String(id)); return x ? x.k : -1; },
     leer: lee, total
@@ -35,10 +63,7 @@
     if (ocultar) return;
     b.setAttribute('aria-label', Lg('Mi jugada', 'My picks'));
     const T = total(L);
-    b.innerHTML = `${abierto ? `<div class="bj-det"><ul>${L.map((x, i) => `<li><span><b>${esc(x.t)}</b> · ${OPC[x.k]} ${esc(nomOp(x.t, x.k))}</span><b class="bj-p">${fmt(x.p)}</b><button class="btn cb-x" data-bjdel="${i}" aria-label="${Lg('Quitar', 'Remove')}">×</button></li>`).join('')}</ul>
-        <p class="bj-n">${Lg('Estimación del modelo antes del partido. Entre partidos distintos el % se multiplica, porque un partido no influye en otro.', 'Model estimate before kick-off. Across different matches the % is multiplied, since one match does not affect another.')}</p>
-        <div class="fila-btn"><button class="btn" data-bjcomb="1">${Lg('Pasar al combinador', 'Send to combiner')}</button><button class="btn" data-bjbanca="1">${Lg('Registrar en Mi banca', 'Record in My bankroll')}</button><button class="btn" data-bjvac="1">${Lg('Vaciar', 'Clear')}</button></div></div>` : ''}
-      <div class="bj-fila"><button class="bj-res" data-bjtog="1" aria-expanded="${abierto}"><span>${Lg('Mi jugada', 'My picks')}: ${L.length} ${L.length === 1 ? Lg('partido', 'match') : Lg('partidos', 'matches')}</span><small>${L.map((x) => fmt(x.p)).join(' × ')}</small></button>
+    b.innerHTML = (abierto ? ticket(L) : '') + `<div class="bj-fila"><button class="bj-res" data-bjtog="1" aria-expanded="${abierto}"><span>${Lg('Mi combinación', 'My combination')}: ${L.length} ${L.length === 1 ? Lg('selección', 'pick') : Lg('selecciones', 'picks')}</span><small>${L.map((x) => fmt(x.p)).join(' × ')}</small></button>
       <b class="bj-tot">${Lg('Todo junto', 'All together')}: ${fmt(T)}</b></div>`;
   }
 
@@ -48,7 +73,7 @@
     if (d.agpick) {
       const id = d.agpick, k = Number(d.agk), i = L.findIndex((x) => String(x.id) === String(id));
       if (i >= 0 && L[i].k === k) L.splice(i, 1);
-      else { const x = {id, k, p: Number(d.agp), t: d.agt}; if (i >= 0) L[i] = x; else if (L.length < MAX) L.push(x); }
+      else { const x = {id, k, p: Number(d.agp), t: d.agt, l: d.agl, v: d.agv, c: d.agc}; if (i >= 0) L[i] = x; else if (L.length < MAX) L.push(x); }
       pon(L); AD.rerender(); barra(); return;
     }
     if (d.bjtog) abierto = !abierto;
@@ -60,10 +85,15 @@
       try { localStorage.setItem('ad_combinar', JSON.stringify(C.slice(-12))); } catch (er) { /* sin almacenamiento */ }
       location.hash = 'partido-' + L[L.length - 1].id; abierto = false;
     } else if (d.bjbanca) {
-      S.ui.bkPre = {partido: L.map((x) => x.t).join(' + ').slice(0, 80), acontecimiento: L.map((x) => OPC[x.k]).join(' · ').slice(0, 80), prob: Math.round(1000 * total(L)) / 10, conjunto: L.length > 1, categoria: '1X2'};
+      S.ui.bkPre = {partido: L.map((x) => x.t).join(' + ').slice(0, 80), acontecimiento: L.map((x) => OPC[x.k]).join(' · ').slice(0, 80), prob: Math.round(1000 * total(L)) / 10, cuota: L.every((x) => x.casa > 1) ? Math.round(100 * L.reduce((s2, x) => s2 * x.casa, 1)) / 100 : null, conjunto: L.length > 1, categoria: '1X2'};
       abierto = false; location.hash = 'banca';
     }
     barra();
+  });
+  document.addEventListener('change', (e) => {
+    const el = e.target; if (!el || !el.dataset || el.dataset.bjcasa == null) return;
+    const L = lee(), x = L[Number(el.dataset.bjcasa)]; if (!x) return;
+    const v = Number(String(el.value).replace(',', '.')); x.casa = v >= 1.01 && v <= 1000 ? v : null; pon(L); barra();
   });
   window.addEventListener('hashchange', () => setTimeout(barra, 0));
   window.addEventListener('storage', (e) => { if (e.key === K) barra(); });

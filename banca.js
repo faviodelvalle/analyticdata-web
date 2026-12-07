@@ -121,6 +121,7 @@
     ${pausa ? `<div class="bk-alerta">${Lg(`Pausa voluntaria activa hasta el ${esc(b.lim.pausaHasta)}. Podés ver tu historial; la carga de registros nuevos vuelve después.`, `Voluntary break active until ${esc(b.lim.pausaHasta)}. You can see your history; new records return afterwards.`)}</div>` : ''}
     ${sobreP || sobreI ? `<div class="bk-alerta">${sobreP ? Lg(`Llegaste al límite de pérdida que fijaste para este mes (${fmtM(b.lim.perdidaMes, b)}).`, `You reached the loss limit you set for this month (${fmtM(b.lim.perdidaMes, b)}).`) : ''} ${sobreI ? Lg(`Llegaste al límite de importe que fijaste para este mes (${fmtM(b.lim.importeMes, b)}).`, `You reached the spending limit you set for this month (${fmtM(b.lim.importeMes, b)}).`) : ''}</div>` : ''}
     ${ultimo ? `<div class="bk-alerta">${esc(ultimo)}</div>` : ''}
+    <!--bk-alertas-->
 
     <div class="akg">${kpi(Lg('Capital inicial', 'Starting capital'), fmtM(b.inicial, b))}${kpi(Lg('Capital actual', 'Current capital'), fmtM(M.actual, b), Lg(`disponible ${fmtM(M.disp, b)}`, `available ${fmtM(M.disp, b)}`))}
       ${kpi(Lg('Resultado neto', 'Net result'), fmtM(M.neto, b), Lg('sin contar aportes ni retiros', 'excluding deposits and withdrawals'))}
@@ -143,6 +144,7 @@
 
     <section class="pan">${tabla(M.comp, Lg('Por competición', 'By competition'))}${tabla(M.cat, Lg('Por categoría', 'By category'))}${tabla(M.tipo, Lg('Simples frente a combinadas', 'Singles vs multiples'))}${!M.L.length ? `<p class="nota">${Lg('Los desgloses aparecen con los primeros registros liquidados.', 'Breakdowns appear with the first settled records.')}</p>` : ''}</section>
 
+    <!--bk-ctl-->
     ${pausa ? '' : `<section class="pan"><h3>${Lg('Nuevo registro', 'New record')}</h3>
       ${S.ui.bkPre ? `<p class="nota">${Lg('Cargado desde Mi jugada, con el % del modelo. Completá la cuota y el importe que elegiste.', 'Loaded from My picks, with the model %. Fill in the odds and amount you chose.')}</p>` : ''}
       <form class="bk-f" data-bkform="reg">
@@ -151,9 +153,10 @@
         <label>${Lg('Competición', 'Competition')}<input name="competicion" maxlength="40"></label>
         <label>${Lg('Categoría', 'Category')}<select name="categoria">${['1X2', Lg('Goles', 'Goals'), Lg('Ambos marcan', 'BTTS'), Lg('Córners', 'Corners'), Lg('Tarjetas', 'Cards'), Lg('Hándicap', 'Handicap'), Lg('Otro', 'Other')].map((c) => `<option>${c}</option>`).join('')}</select></label>
         <label class="bk-ancho">${Lg('Acontecimiento elegido', 'Selected event')}<input name="acontecimiento" maxlength="80" required${pv('acontecimiento')} placeholder="${Lg('Ej.: más de 2,5 goles', 'E.g. over 2.5 goals')}"></label>
-        <label>${Lg('Cuota registrada', 'Odds taken')}<input type="number" name="cuota" min="1.01" max="1000" step="0.01" required inputmode="decimal"></label>
+        <label>${Lg('Cuota registrada', 'Odds taken')}<input type="number" name="cuota" min="1.01" max="1000" step="0.01" required inputmode="decimal"${pv('cuota')}></label>
         <label>${Lg('Importe', 'Amount')}<input type="number" name="importe" min="0.01" step="0.01" required inputmode="decimal"></label>
         <label>${Lg('Probabilidad que tenías (%)', 'Probability you had (%)')}<input type="number" name="prob" min="0" max="100" step="0.1" inputmode="decimal"${pv('prob')} placeholder="${Lg('opcional', 'optional')}"></label>
+        <label>${Lg('Modo de importe', 'Stake mode')}<select name="modoImp"><option value="fijo">${Lg('Fijo (unidad)', 'Flat (unit)')}</option><option value="porcentual">${Lg('% de la banca actual', '% of current bankroll')}</option><option value="recuperacion">${Lg('Recuperación con tope', 'Capped recovery')}</option><option value="kelly" disabled>${Lg('Kelly ¼ (bloqueado: el modelo todavía no le gana al mercado)', 'Kelly ¼ (locked: the model does not beat the market yet)')}</option></select></label>
         <label>${Lg('Estado', 'Status')}<select name="estado">${EST().map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
         <label><span><input type="checkbox" name="conjunto" ${pre.conjunto ? 'checked' : ''}> ${Lg('Es combinada', 'It is a multiple')}</span></label>
         <label class="bk-ancho">${Lg('Nota personal', 'Personal note')}<input name="nota" maxlength="200"></label>
@@ -167,7 +170,7 @@
 
     <section class="pan"><h3>${Lg('Mi capital', 'My capital')}</h3>
       <form class="bk-f" data-bkform="cfg">
-        <label>${Lg('Moneda', 'Currency')}<input name="moneda" maxlength="5" value="${esc(b.moneda)}"></label>
+        <label>${Lg('Moneda', 'Currency')}<select name="moneda">${[...new Set(['ARS', 'USD', 'EUR', 'BRL', 'PYG', b.moneda])].map((m) => `<option ${m === b.moneda ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
         <label>${Lg('Capital inicial', 'Starting capital')}<input type="number" name="inicial" min="0" step="0.01" value="${b.inicial}" inputmode="decimal"></label>
         <label>${Lg('Modo', 'Mode')}<select name="modo"><option value="personal" ${virt ? '' : 'selected'}>${Lg('Registro personal', 'Personal record')}</option><option value="virtual" ${virt ? 'selected' : ''}>${Lg('Simulación virtual', 'Virtual simulation')}</option></select></label>
         <div class="fila-btn bk-ancho"><button class="btn" type="submit">${Lg('Guardar', 'Save')}</button></div></form>
@@ -194,6 +197,8 @@
       <p class="nota">${VERSION}. ${Lg('El ejemplo es inventado y se marca como simulación virtual.', 'The example is made up and marked as a virtual simulation.')}</p></section>`;
   };
 
+  AD.banca = {leer: banca, guardar, metricas, ganancia, liquidado, fmtM: (v, b) => fmtM(v, b), VERSION};   /* lo usa banca-control.js */
+
   /* entrada desde Mis análisis */
   if (V.analisis) {
     const prevA = V.analisis;
@@ -213,7 +218,7 @@
       if (!(cuota >= 1.01) || !(importe > 0) || (prob != null && !(prob >= 0 && prob <= 100))) { S.ui.bkAviso = Lg('Revisá la cuota (desde 1,01), el importe y la probabilidad (0 a 100).', 'Check the odds (from 1.01), the amount and the probability (0 to 100).'); AD.rerender(); return; }
       S.ui.bkAviso = avisoPersecucion(b, importe);
       S.ui.bkPre = null;
-      b.reg.push({t: tId(), fecha: d.fecha, partido: d.partido.trim(), competicion: (d.competicion || '').trim(), categoria: d.categoria, acontecimiento: d.acontecimiento.trim(), cuota, importe, prob, estado: d.estado, conjunto: !!d.conjunto, nota: (d.nota || '').trim()});
+      b.reg.push({t: tId(), fecha: d.fecha, partido: d.partido.trim(), competicion: (d.competicion || '').trim(), categoria: d.categoria, acontecimiento: d.acontecimiento.trim(), cuota, importe, prob, estado: d.estado, modoImp: ['fijo', 'porcentual', 'recuperacion'].includes(d.modoImp) ? d.modoImp : 'fijo', conjunto: !!d.conjunto, nota: (d.nota || '').trim()});
     } else if (k === 'cfg') {
       b.moneda = (d.moneda || '').trim().slice(0, 5) || 'ARS'; b.inicial = Math.max(0, num(d.inicial) || 0); b.modo = d.modo === 'virtual' ? 'virtual' : 'personal';
     } else if (k === 'mov') {
