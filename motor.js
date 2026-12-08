@@ -15,6 +15,24 @@
   const cache = {};
   const carga = (u) => cache[u] || (cache[u] = fetch(u, {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).catch(() => null));
 
+  /* E3 de la revisión semanal (8-dic): el Brier del registro con su intervalo del 95 % y aviso de muestra chica,
+     para no leer como fracaso (ni como éxito) un número con pocos partidos. VAL_V2 = Brier de validación (data/modelo_v2.json). */
+  const VAL_V2 = 0.5955, MUESTRA_MIN = 300;
+  const rango = (ic, f) => (ic && ic.length === 2 ? `${f(ic[0])}–${f(ic[1])}` : '');
+  function avisoMuestra(ev) {
+    if (!ev || !ev.n || ev.n >= MUESTRA_MIN) return '';
+    const ic = ev.brier_ic95, dentro = ic && ic[0] <= VAL_V2 && VAL_V2 <= ic[1];
+    const txt = ic
+      ? (dentro
+        ? L(`Con ${ev.n} partidos el Brier real puede estar entre ${n4(ic[0])} y ${n4(ic[1])} (95 %). Ese rango incluye el ${n4(VAL_V2)} de la validación con 4.228 partidos: todavía no hay evidencia de que el modelo rinda distinto en partidos reales. Hacen falta unos ${MUESTRA_MIN} para sacar conclusiones.`,
+          `With ${ev.n} matches the true Brier can be anywhere between ${n4(ic[0])} and ${n4(ic[1])} (95%). That range includes the ${n4(VAL_V2)} of the 4,228-match validation: there is no evidence yet that the model performs differently on real matches. About ${MUESTRA_MIN} are needed to draw conclusions.`)
+        : L(`Con ${ev.n} partidos el Brier real puede estar entre ${n4(ic[0])} y ${n4(ic[1])} (95 %), fuera del ${n4(VAL_V2)} de la validación. Es una señal para revisar, no una conclusión: la muestra es chica.`,
+          `With ${ev.n} matches the true Brier can be anywhere between ${n4(ic[0])} and ${n4(ic[1])} (95%), outside the ${n4(VAL_V2)} of the validation. It is a signal to review, not a conclusion: the sample is small.`))
+      : L(`Muestra chica (${ev.n} partidos): el número todavía puede moverse mucho. Hacen falta unos ${MUESTRA_MIN} para sacar conclusiones.`, `Small sample (${ev.n} matches): the figure can still move a lot. About ${MUESTRA_MIN} are needed to draw conclusions.`);
+    return `<p class="sub aviso-muestra" role="note" style="border-left:3px solid var(--cy,#00E5FF);padding:4px 0 4px 8px;margin:6px 0"><b>${L('Muestra chica.', 'Small sample.')}</b> ${txt}</p>`;
+  }
+  A.avisoMuestraRegistro = avisoMuestra;
+
   function bloqueRegistro(R) {
     if (!R) return `<p class="sub">${L('El registro todavía no está disponible.', 'The log is not available yet.')}</p>`;
     const ev = R.evaluacion || {}, n = (R.predicciones || []).length, parts = new Set((R.predicciones || []).map((e) => e.i)).size;
@@ -24,9 +42,10 @@
       <div class="card" style="padding:8px 12px"><b>${n}</b><div class="sub">${L('versiones registradas', 'logged versions')}</div></div>
       <div class="card" style="padding:8px 12px"><b>${parts}</b><div class="sub">${L('partidos', 'matches')}</div></div>
       <div class="card" style="padding:8px 12px"><b>${ev.n || 0}</b><div class="sub">${L('ya evaluados', 'already scored')}</div></div>
-      <div class="card" style="padding:8px 12px"><b>${ev.brier != null ? n4(ev.brier) : '—'}</b><div class="sub">Brier ${L('(0,667 al azar)', '(0.667 random)')}</div></div>
-      <div class="card" style="padding:8px 12px"><b>${ev.acierto != null ? pc(ev.acierto) : '—'}</b><div class="sub">${L('acierto del favorito', 'favourite hit rate')}</div></div>
+      <div class="card" style="padding:8px 12px"><b>${ev.brier != null ? n4(ev.brier) : '—'}</b><div class="sub">Brier ${L('(0,667 al azar)', '(0.667 random)')}${ev.brier_ic95 ? `<br>${L('IC 95 %', '95% CI')} ${rango(ev.brier_ic95, n4)}` : ''}</div></div>
+      <div class="card" style="padding:8px 12px"><b>${ev.acierto != null ? pc(ev.acierto) : '—'}</b><div class="sub">${L('acierto del favorito', 'favourite hit rate')}${ev.acierto_ic95 ? `<br>${L('IC 95 %', '95% CI')} ${rango(ev.acierto_ic95, pc)}` : ''}</div></div>
     </div>
+    ${avisoMuestra(ev)}
     <div class="sub" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><span class="pill">1 · ${L('Previa (activa)', 'Pre-match (active)')}</span><span class="pill" style="opacity:.6">2 · ${L('Alineación probable (con API-Football)', 'Probable line-up (with API-Football)')}</span><span class="pill" style="opacity:.6">3 · ${L('Alineación confirmada (con API-Football)', 'Confirmed line-up (with API-Football)')}</span></div>
     ${ev.n ? '' : `<p class="sub">${L('Todavía no terminó ningún partido registrado antes de empezar: la evaluación aparece sola a medida que se juegan.', 'No logged match has finished yet: scores appear as matches are played.')}</p>`}
     ${cal ? `<div class="scroll"><table class="t" style="font-size:12px"><thead><tr><th>${L('Probabilidad dicha', 'Stated probability')}</th><th>n</th><th>${L('Promedio dicho', 'Mean stated')}</th><th>${L('Pasó de verdad', 'Actually happened')}</th></tr></thead><tbody>${cal}</tbody></table></div>` : ''}
