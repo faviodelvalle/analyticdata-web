@@ -760,6 +760,62 @@
     575420: {'g|o:0.5': 1.02, 'g|u:0.5': 15, 'g|o:1.5': 1.1, 'g|u:1.5': 6.9, 'g|o:2.5': 1.34, 'g|u:2.5': 3.3, 'g|o:3.5': 1.82, 'g|u:3.5': 2, 'g|o:4.5': 2.77, 'g|u:4.5': 1.45, 'g|o:5.5': 4.6, 'g|u:5.5': 1.2, 'g|o:6.5': 7.8, 'g|u:6.5': 1.08, 'g|o:7.5': 12.5, 'g|u:7.5': 1.03, 'g|o:8.5': 16.5, 'g|u:8.5': 1.01,
       'am|o:0.5': 1.03, 'am|u:0.5': 10.25, 'am|o:1.5': 1.15, 'am|u:1.5': 5.1, 'am|o:2.5': 1.4, 'am|u:2.5': 2.8, 'am|o:3.5': 1.9, 'am|u:3.5': 1.85, 'am|o:4.5': 2.75, 'am|u:4.5': 1.42, 'am|o:5.5': 4.2, 'am|u:5.5': 1.2, 'am|o:6.5': 6.4, 'am|u:6.5': 1.1, 'am|o:7.5': 9, 'am|u:7.5': 1.04, 'am|o:8.5': 11.5, 'am|u:8.5': 1.01,
       'amb1|si': 1.35, 'amb1|no': 3.05, 'amb2|si': 2.67, 'amb2|no': 1.44, 'roja|o:0.5': 6.4, 'roja|u:0.5': 1.09, 'roja|o:1.5': 17.5, 'roja|u:1.5': 1.003, 'am1|o:0.5': 1.39, 'am1|u:0.5': 2.85, 'am1|o:1.5': 2.4, 'am1|u:1.5': 1.53}};
+  /* ---------- P4 (orden V3.0): importar una captura de cuotas con IA ----------
+     Claude lee la imagen con la cuenta de quien mira; nada se guarda hasta que el usuario revisa y confirma.
+     No se transcriben saldos ni importes; la imagen no se guarda. Solo dentro del visor de Claude. */
+  let IA = null, IAL = null;
+  (async () => { try { const s = await window.claude?.use?.('sample'); if (!s) return; const lim = await s.limits().catch(() => null); if (lim && lim.images) { IA = s; IAL = lim.images; if (S.ui && S.ui.bjVista === 'merc') AD.rerender(); } } catch (e) { IA = null; } })();
+  const IAERR = (c) => ({not_granted: Lg('No se dio permiso para usar Claude. Podés cargar las cuotas a mano.', 'Permission to use Claude was not given.'), rate_limited: Lg('Demasiadas lecturas seguidas. Probá en un rato.', 'Too many reads. Try later.'), image_rejected: Lg('La imagen no se pudo abrir (formato o tamaño).', 'The image could not be opened.'), cancelled: Lg('Lectura cancelada.', 'Reading cancelled.'), invalid_json: Lg('No se pudo leer la captura. Probá con una más nítida.', 'Could not read the screenshot.'), empty_completion: Lg('No se pudo leer la captura. Probá con una más nítida.', 'Could not read the screenshot.'), refused: Lg('Claude no quiso leer esta imagen.', 'Claude declined this image.')})[c] || Lg('No se pudo leer la captura ahora. Podés cargar las cuotas a mano.', 'Could not read the screenshot now.');
+  let iaCtl = null;
+  async function importarCaptura(id, files) {
+    const p = partido(id); if (!IA || !p || !files || !files.length) return;
+    const L = lee(), x0 = L.find((z) => String(z.id) === String(id)) || {id, t: `${nomE(p.l)} - ${nomE(p.v)}`, l: String(p.l), v: String(p.v)};
+    const G0 = mercados(p, x0), lab = {}; G0.forEach((gr) => gr.filas.forEach((f) => { lab[f.key] = `${gr.t}: ${f.txt}`; }));
+    const fs = [...files].filter((f) => !IAL.mediaTypes || IAL.mediaTypes.includes(f.type)).filter((f) => f.size <= IAL.maxInputBytes).slice(0, IAL.maxCount);
+    if (!fs.length) { S.ui.mkImp = {id, est: 'err', msg: IAERR('image_rejected')}; AD.rerender(); return; }
+    const prompt = `Sos un lector de capturas de pantalla de cuotas deportivas. Las imágenes son capturas de una casa de apuestas del partido de fútbol "${nomE(p.l)}" (local) contra "${nomE(p.v)}" (visitante).
+Tarea: extraé SOLO las cuotas que se ven en la imagen para las líneas de la lista de abajo. Reglas:
+- Devolvé cuotas en formato decimal (1,34 = 1.34). Si están en formato americano o fraccional, convertilas a decimal.
+- Si una cuota no se lee con seguridad, no la incluyas. No inventes ni deduzcas cuotas que no estén en la imagen.
+- "Más de"/"Over" y "Menos de"/"Under" con la línea exacta (por ejemplo 2.5). "1" = gana el local, "X" = empate, "2" = gana el visitante.
+- NO transcribas saldos, importes apostados, ganancias, nombres de usuario ni la marca de la casa.
+- Si la captura es claramente de otro partido, poné "partido_coincide": false y no devuelvas cuotas.
+Respondé SOLO con este JSON: {"partido_coincide": true, "cuotas": [{"clave": "g|o:2.5", "cuota": 1.34}], "no_reconocidas": ["nombre corto de líneas visibles con cuota que no están en la lista"]}
+Lista de claves válidas (clave = mercado: línea):
+${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
+    iaCtl = new AbortController(); S.ui.mkImp = {id, est: 'lee', n: fs.length}; AD.rerender();
+    try {
+      const r = await IA.json(prompt, {images: fs, signal: iaCtl.signal});
+      const C = leeM()[id] || {}, vistos = new Set(), filas = [];
+      for (const q of (r && Array.isArray(r.cuotas) ? r.cuotas : [])) {
+        const k = String(q && q.clave || ''), c = Number(String(q && q.cuota).replace(',', '.'));
+        if (!lab[k] || vistos.has(k) || !(c >= 1.001 && c <= 1000)) continue; vistos.add(k);
+        filas.push({k, t: lab[k], c: Math.round(c * 1000) / 1000, antes: C[k] || null, on: true});
+      }
+      const otras = (r && Array.isArray(r.no_reconocidas) ? r.no_reconocidas : []).map((z) => String(z).slice(0, 80)).slice(0, 12);
+      S.ui.mkImp = {id, est: 'rev', filas, otras, coincide: !(r && r.partido_coincide === false)};
+    } catch (e) { S.ui.mkImp = {id, est: 'err', msg: IAERR(e && e.code)}; }
+    iaCtl = null; S.ui.bjVista = 'merc'; S.ui.mkId = String(id); AD.rerender();
+  }
+  function bloqueImport(sel) {
+    if (!IA) return '';
+    const I = S.ui.mkImp && String(S.ui.mkImp.id) === String(sel) ? S.ui.mkImp : null;
+    const nf3 = (c) => nf(c, Math.abs(c * 100 - Math.round(c * 100)) > 1e-6 ? 3 : 2);
+    let cuerpo = '';
+    if (I && I.est === 'lee') cuerpo = `<p class="cv-ia-est" role="status">${Lg(`Leyendo ${I.n > 1 ? I.n + ' capturas' : 'la captura'} con Claude… puede tardar hasta un minuto.`, 'Reading with Claude… up to a minute.')} <button type="button" class="btn" data-mkimpstop="1">${Lg('Detener', 'Stop')}</button></p>`;
+    else if (I && I.est === 'err') cuerpo = `<p class="ma-aviso no" role="status">${esc(I.msg)}</p>`;
+    else if (I && I.est === 'rev') {
+      cuerpo = !I.coincide ? `<p class="ma-aviso no" role="status">${Lg('La captura parece de otro partido. Elegí el partido correcto arriba y volvé a importarla.', 'The screenshot seems to be from another match.')}</p>`
+        : !I.filas.length ? `<p class="ma-aviso no" role="status">${Lg('No se reconoció ninguna línea de la lista. Cargá las cuotas a mano.', 'No line was recognised.')}</p>`
+        : `<p class="sub" role="status">${Lg(`Claude leyó <b>${I.filas.length}</b> cuotas. <b>Revisalas</b> contra tu captura: destildá o corregí las que estén mal y recién ahí guardá.`, `Claude read ${I.filas.length} odds. Check them before saving.`)}</p>
+        <div class="tabla-scroll"><table class="cv-t cv-ia-t"><thead><tr><th></th><th>${Lg('Línea', 'Line')}</th><th>${Lg('Cuota leída', 'Odds read')}</th><th>${Lg('Antes', 'Before')}</th></tr></thead><tbody>${I.filas.map((f, i) => `<tr><td><input type="checkbox" data-mkimpon="${i}"${f.on ? ' checked' : ''} aria-label="${Lg('Guardar', 'Save')}: ${esc(f.t)}"></td><td>${esc(f.t)}</td><td><input type="text" inputmode="decimal" class="cv-in" value="${nf3(f.c)}" data-mkimpc="${i}" aria-label="${Lg('Cuota leída', 'Odds read')}: ${esc(f.t)}"></td><td>${f.antes ? nf3(f.antes) : '—'}</td></tr>`).join('')}</tbody></table></div>
+        <div class="fila-btn"><button type="button" class="btn pri" data-mkimpok="1">${Lg('Guardar las marcadas', 'Save checked')}</button><button type="button" class="btn" data-mkimpno="1">${Lg('Descartar', 'Discard')}</button></div>`;
+      if (I.otras && I.otras.length) cuerpo += `<p class="nota">${Lg('Líneas de la captura que AD todavía no calcula', 'Lines AD does not compute yet')}: ${I.otras.map(esc).join(' · ')}</p>`;
+      if (!I.filas.length || !I.coincide) cuerpo += `<div class="fila-btn"><button type="button" class="btn" data-mkimpno="1">${Lg('Cerrar', 'Close')}</button></div>`;
+    }
+    return `<div class="cv-ia"><div class="fila-btn"><label class="btn cv-ia-b">${Lg('Importar captura con IA', 'Import screenshot with AI')}<input type="file" accept="${esc((IAL.mediaTypes || ['image/*']).join(','))}"${IAL.maxCount > 1 ? ' multiple' : ''} data-mkfile="${sel}" class="cv-ia-f"></label></div>
+      <p class="nota">${Lg('Claude lee las cuotas de tu captura con tu cuenta de Claude (te pide permiso la primera vez). La imagen no se guarda y no se copian saldos ni importes. Nada se carga sin que lo revises.', 'Claude reads the odds with your Claude account. The image is not stored; nothing is saved until you review it.')}</p>${cuerpo}</div>`;
+  }
   function mercadosV(L) {
     const M = leeM(), ids = [...new Set(L.map((x) => String(x.id)).concat(Object.keys(M).filter((k) => Object.keys(M[k] || {}).length)))].filter((id) => partido(id));
     const sel = ids.includes(String(S.ui.mkId)) ? String(S.ui.mkId) : ids[0];
@@ -787,7 +843,7 @@
     };
     return `<section class="pan cvm"><h3>${Lg('Cuotas de la casa vs % AD', 'Bookmaker odds vs AD %')}</h3>
       <p class="sub">${Lg('Cada línea con su % del modelo AD al lado. Escribí la cuota que ves y se calcula el % que supone la casa. <b>Tocá un % AD</b> para ver de dónde sale. Con <b>+</b> la sumás a Mi análisis.', 'Each line with its AD model % next to it. Type the odds you see; tap an AD % to see where it comes from.')}</p>
-      ${chips}<p class="cv-cab">${chipConf(p)} <small>${esc(fh(p.f))} · ${esc(compN(p.c))}</small></p>
+      ${chips}${bloqueImport(sel)}<p class="cv-cab">${chipConf(p)} <small>${esc(fh(p.f))} · ${esc(compN(p.c))}</small></p>
       ${ok ? '' : `<p class="ma-aviso no">${Lg('Este partido no tiene modelo AD: todas las líneas dicen s/d. No se inventa el número.', 'No AD model for this match: every line is n/a.')}</p>`}
       ${G0.map(tabla).join('')}
       <div class="fila-btn">${btnCap}${Object.keys(C).length ? `<button type="button" class="btn" data-mkborra="${sel}">${Lg('Borrar las cuotas de este partido', 'Clear this match odds')}</button>` : ''}</div>
@@ -864,8 +920,11 @@
   const nuevo = (id, d) => ({id: String(id), k: -1, p: 1, t: d.agt, l: d.agl, v: d.agv, c: d.agc, g: '', co: '', c1: '', c2: '', am: ''});
   const listo = (L, id) => { pon(recalc(L)); if (id != null) S.ui.bjAct = String(id); AD.rerender(); barra(); pulso(); };
   document.addEventListener('click', (e) => {
-    const t = e.target.closest && e.target.closest('[data-agpick],[data-bjdel],[data-bjvac],[data-bjbanca],[data-bjc],[data-bjq],[data-bjon],[data-bjej],[data-bjvq],[data-bjtab],[data-bjvista],[data-bjcol],[data-bjadd],[data-bjnuevo],[data-bjsave],[data-bjrest],[data-bjexp],[data-bjgdel],[data-bjir],[data-bjvauto],[data-bjcond],[data-bjviv],[data-mkej],[data-mko],[data-mkadd],[data-mkid],[data-mkborra]'); if (!t) return;
+    const t = e.target.closest && e.target.closest('[data-agpick],[data-bjdel],[data-bjvac],[data-bjbanca],[data-bjc],[data-bjq],[data-bjon],[data-bjej],[data-bjvq],[data-bjtab],[data-bjvista],[data-bjcol],[data-bjadd],[data-bjnuevo],[data-bjsave],[data-bjrest],[data-bjexp],[data-bjgdel],[data-bjir],[data-bjvauto],[data-bjcond],[data-bjviv],[data-mkej],[data-mko],[data-mkadd],[data-mkid],[data-mkborra],[data-mkimpok],[data-mkimpno],[data-mkimpstop]'); if (!t) return;
     let L = lee(); const d = t.dataset;
+    if (d.mkimpstop) { if (iaCtl) iaCtl.abort(); return; }
+    if (d.mkimpno) { S.ui.mkImp = null; AD.rerender(); return; }
+    if (d.mkimpok) { const I = S.ui.mkImp; if (!I || I.est !== 'rev') return; const M = leeM(), id = String(I.id); M[id] = M[id] || {}; let n0 = 0; I.filas.forEach((f) => { if (f.on && f.c >= 1.001 && f.c <= 1000) { M[id][f.k] = f.c; n0++; } }); if (!Object.keys(M[id]).length) delete M[id]; ponM(M); S.ui.mkImp = null; S.ui.mkId = id; AD.rerender(); return; }
     if (d.mkid) { S.ui.mkId = d.mkid; S.ui.mkSel = null; AD.rerender(); return; }
     if (d.mko) { S.ui.mkSel = S.ui.mkSel === d.mko ? null : d.mko; S.ui.mkId = d.mko.split('|')[0]; AD.rerender(); setTimeout(() => { const o = document.querySelector('.cv-ort-r'); if (o) o.scrollIntoView({block: 'nearest'}); }, 0); return; }
     if (d.mkej) { const M = leeM(); for (const id of Object.keys(CAPT)) if (partido(id)) M[id] = Object.assign({}, M[id] || {}, CAPT[id]); ponM(M); S.ui.bjVista = 'merc'; S.ui.mkId = '575420'; AD.rerender(); return; }
@@ -950,6 +1009,9 @@
       if (Object.keys(v).length) x.vivo = v; else { delete x.vivo; delete x.pv; }
       pon(recalc(L)); AD.rerender(); barra(); pulso(); return;
     }
+    if (el.dataset.mkfile != null) { const fl = el.files; importarCaptura(el.dataset.mkfile, fl ? [...fl] : []); el.value = ''; return; }
+    if (el.dataset.mkimpon != null) { const I = S.ui.mkImp, f = I && I.filas && I.filas[Number(el.dataset.mkimpon)]; if (f) f.on = el.checked; return; }
+    if (el.dataset.mkimpc != null) { const I = S.ui.mkImp, f = I && I.filas && I.filas[Number(el.dataset.mkimpc)], v = Number(String(el.value).replace(',', '.')); if (f) { if (v >= 1.001 && v <= 1000) f.c = v; else { f.on = false; const ck = document.querySelector(`[data-mkimpon="${el.dataset.mkimpc}"]`); if (ck) ck.checked = false; } } return; }
     if (el.dataset.mkc != null) {
       const [id, ...rk] = el.dataset.mkc.split('|'), key = rk.join('|'), M = leeM(), v = Number(String(el.value).replace(',', '.')); M[id] = M[id] || {};
       if (v >= 1.001 && v <= 1000) M[id][key] = v; else delete M[id][key]; if (!Object.keys(M[id]).length) delete M[id]; ponM(M); S.ui.mkId = id; AD.rerender(); return;
