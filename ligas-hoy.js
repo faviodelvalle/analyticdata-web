@@ -280,6 +280,7 @@
   if (A.TAB && A.TAB.general) {
     const prev = A.TAB.general;
     A.TAB.general = function (p) {
+      if (A.fichaPestanas) return prev(p);   /* la ficha de 14 pestañas (ficha-partido.js) ya muestra estos datos */
       let h = '';
       try { const LH = A.ligasHoy && A.ligasHoy(), m = LH && A.idApiDeBase ? A.idApiDeBase(p.id) : null; if (m) h = panel(A.fichaAF(m), m, p); } catch (e) { h = ''; }
       return h + prev(p);
