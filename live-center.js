@@ -22,7 +22,7 @@
   const ST = [['Ball Possession', 'Posesión', 'pct'], ['expected_goals', 'xG (goles esperados)', 'dec'], ['Total Shots', 'Remates'], ['Shots on Goal', 'Remates al arco'], ['Shots off Goal', 'Remates afuera'],
     ['Blocked Shots', 'Remates bloqueados'], ['Shots insidebox', 'Remates dentro del área'], ['Shots outsidebox', 'Remates fuera del área'], ['Corner Kicks', 'Córners'], ['Yellow Cards', 'Tarjetas amarillas'],
     ['Red Cards', 'Tarjetas rojas'], ['Fouls', 'Faltas'], ['Offsides', 'Fuera de juego'], ['Goalkeeper Saves', 'Atajadas'], ['Total passes', 'Pases'], ['Passes accurate', 'Pases precisos'], ['Passes %', 'Precisión de pases', 'pct'], ['goals_prevented', 'Goles evitados', 'dec']];
-  const PERIODOS = [['todo', 'Partido completo'], ['t1', 'Primer tiempo'], ['t2', 'Segundo tiempo'], ['u5', 'Últimos 5 min'], ['u10', 'Últimos 10 min'], ['u15', 'Últimos 15 min']];
+  const PERIODOS = [['todo', 'Partido completo'], ['t1', 'Primer tiempo'], ['t2', 'Segundo tiempo'], ['u5', 'Últimos 5 min'], ['u10', 'Últimos 10 min'], ['u15', 'Últimos 15 min'], ['u20', 'Últimos 20 min']];
   const EVF = [['todos', 'Todos'], ['gol', 'Goles'], ['tarjeta', 'Tarjetas'], ['cambio', 'Cambios'], ['var', 'VAR']];
   const ui = {per: 'todo', ev: 'todos'};
 
@@ -31,10 +31,11 @@
   const LS = 'ad_vivo_fotos';
   try { const g = JSON.parse(localStorage.getItem(LS) || '{}'); for (const [id, ms] of Object.entries(g)) FOTOS.set(Number(id), new Map(ms.map((x) => [x[0], {gl: x[1], gv: x[2], stats: x[3]}]))); } catch (e) { /* vacío */ }
   function guardarFotos() {
-    try { const o = {}; const corte = Date.now() - 2 * 864e5; for (const [id, m] of FOTOS) { const arr = [...m].map(([mi, f]) => [mi, f.gl, f.gv, f.stats, f.t || Date.now()]).filter((x) => x[4] > corte); if (arr.length) o[id] = arr.slice(-130).map((x) => x.slice(0, 4)); } localStorage.setItem(LS, JSON.stringify(o)); } catch (e) { /* lleno */ }
+    try { const o = {}; const corte = Date.now() - 2 * 864e5; for (const [id, m] of FOTOS) { const arr = [...m].filter(([, f]) => !f.srv).map(([mi, f]) => [mi, f.gl, f.gv, f.stats, f.t || Date.now()]).filter((x) => x[4] > corte); if (arr.length) o[id] = arr.slice(-130).map((x) => x.slice(0, 4)); } localStorage.setItem(LS, JSON.stringify(o)); } catch (e) { /* lleno */ }
   }
   function foto(id, v) {
     if (!v || !Array.isArray(v.stats) || !v.stats.length || v.minuto == null) return;
+    const yaSrv = FOTOS.get(id); if (yaSrv && [...yaSrv.values()].some((f) => f.srv)) return;
     let m = FOTOS.get(id); if (!m) FOTOS.set(id, (m = new Map()));
     if (!m.has(v.minuto)) { m.set(v.minuto, {gl: v.gl, gv: v.gv, stats: v.stats, t: Date.now()}); guardarFotos(); }
   }
@@ -43,10 +44,11 @@
   function pedirHist(id) {
     const cfg = window.AD_CUENTAS_CONFIG; if (!cfg || !cfg.url || histOk === false) return Promise.resolve();
     const t = histPedido.get(id) || 0; if (Date.now() - t < 55e3) return Promise.resolve(); histPedido.set(id, Date.now());
-    return fetch(`${cfg.url}/rest/v1/vivo_af_hist?id=eq.${Number(id)}&select=minuto,gl,gv,stats&order=minuto`, {headers: {apikey: cfg.clave}})
+    return fetch(`${cfg.url}/rest/v1/vivo_af_hist?id=eq.${Number(id)}&select=minuto,gl,gv,stats,t&order=minuto`, {headers: {apikey: cfg.clave}})
       .then((r) => { if (r.status === 404 || r.status === 400) histOk = false; return r.ok ? r.json() : null; })
       .then((filas) => { if (!Array.isArray(filas)) return; histOk = true; let m = FOTOS.get(id); if (!m) FOTOS.set(id, (m = new Map())); let n = 0;
-        for (const f of filas) if (!m.has(f.minuto)) { m.set(f.minuto, {gl: f.gl, gv: f.gv, stats: f.stats}); n++; }
+        for (const f of filas) { const prev = m.get(f.minuto); if (!prev || !prev.srv || JSON.stringify(prev.stats) !== JSON.stringify(f.stats)) { m.set(f.minuto, {gl: f.gl, gv: f.gv, stats: f.stats, srv: true, t: Date.parse(f.t) || Date.now()}); n++; } }
+        if (filas.length) for (const [mi, f] of [...m]) if (!f.srv) m.delete(mi);   /* con registro del servidor, las fotos locales (minuto aproximado) se descartan */
         if (n) { guardarFotos(); if (location.hash === '#envivo-' + id) A.rerender(); } }).catch(() => {});
   }
   /* historial minuto a minuto para otros módulos (Momentum / AD Live Intelligence del Plan Maestro).
@@ -81,30 +83,53 @@
   }
 
   /* ---------- tabla comparativa con filtro de período ---------- */
+  /* foto más cercana a un minuto, dentro de ±tol (prefiere la anterior) */
+  function fotoCerca(id, minuto, tol) { const m = FOTOS.get(id); if (!m) return null; let mejor = null; for (const [mi, f] of m) { const dd = Math.abs(mi - minuto); if (dd <= tol && (!mejor || dd < Math.abs(mejor[0] - minuto) || (dd === Math.abs(mejor[0] - minuto) && mi < mejor[0]))) mejor = [mi, f]; } return mejor; }
+  const primeraFoto = (id) => { const m = FOTOS.get(id); return m && m.size ? Math.min(...m.keys()) : null; };
+  /* Punto 11 (orden Live Analysis Builder): nunca se muestra el acumulado bajo la etiqueta de un intervalo.
+     Acumulativas: diferencia entre dos fotos compatibles. Posesión: promedio ponderado por tiempo
+     ((P2·m2 − P1·m1) / (m2 − m1)), nunca resta de porcentajes. Precisión de pases: pases precisos / pases del intervalo. */
   function tabla(d) {
     const cur = (d.v && d.v.stats) || d.f.stats || [];
     if (!cur.length) return `<p class="nota">Las estadísticas aparecen cuando el proveedor las publica (en general a los pocos minutos de empezar).</p>`;
-    let base = null, aviso = '';
-    const m = Number(d.min) || 0;
-    if (ui.per !== 'todo') {
-      if (ui.per === 't1') { const r = m > 45 || d.st === 'HT' || d.st === '2H' ? fotoHasta(d.p.id, 45) : null; if (m <= 45 && d.st === '1H') base = null; else if (r) { base = {hasta: r[1].stats}; } else aviso = 'Todavía no hay una foto del entretiempo para este partido.'; }
-      else if (ui.per === 't2') { if (m <= 45 && d.st !== '2H') aviso = 'El segundo tiempo todavía no empezó.'; else { const r = fotoHasta(d.p.id, 45); if (r) base = {desde: r[1].stats}; else aviso = 'Falta la foto del entretiempo para separar el segundo tiempo.'; } }
-      else { const n = Number(ui.per.slice(1)), r = fotoHasta(d.p.id, m - n); if (r && m - r[0] <= n + 8) base = {desde: r[1].stats, de: r[0]}; else aviso = `Todavía no hay una foto de hace ${n} minutos (se guardan desde que el partido se sigue en vivo).`; }
+    const m = Number(d.min) || 0, id = d.p.id, ini = primeraFoto(id), segundo = d.st === '2H' || d.st === 'ET' || d.st === 'P' || FIN.has(d.st) || m > 45;
+    const falta = (txt) => `<p class="lmc-av">${esc(txt)}</p><p class="nota">Elegí "Partido completo" para ver el acumulado. Desde el 8-dic a las 15:58 el servidor guarda las estadísticas de cada partido seguido cada 2 minutos (Champions y Europa) o cada 4 (destacados de las 5 grandes), aunque nadie lo esté mirando.</p>`;
+    if (ui.per === 'todo') return tablaFilas(cur, null, null, `Partido completo hasta el minuto ${m}'.`);
+    if (ui.per === 't1') {
+      if (!segundo && d.st !== 'HT') return tablaFilas(cur, null, null, `Primer tiempo en curso: minuto ${m}'.`);
+      const r = fotoCerca(id, 45, 2);
+      return r ? tablaFilas(r[1].stats, null, null, `Primer tiempo completo (foto del minuto ${r[0]}').`) : falta('No hay registro del final del primer tiempo para este partido.');
     }
-    if (aviso) return `<p class="lmc-av">${esc(aviso)} Se muestra el partido completo.</p>` + tablaFilas(cur, null, null);
-    return tablaFilas(base && base.hasta ? base.hasta : cur, base && base.desde ? base.desde : null, base && base.de != null ? base.de : null);
+    if (ui.per === 't2') {
+      if (!segundo) return falta('El segundo tiempo todavía no empezó.');
+      const r = fotoCerca(id, 45, 2);
+      return r ? tablaFilas(cur, r[1].stats, {m1: r[0], m2: m, base: 45}, `Segundo tiempo: del minuto 45' al ${m}'.`) : falta('No hay registro del final del primer tiempo, así que no se puede separar el segundo.');
+    }
+    const n = Number(ui.per.slice(1));
+    if (m < n) return falta(`El partido lleva ${m} minutos: todavía no hay ${n} minutos para comparar.`);
+    const r = fotoCerca(id, m - n, 3);
+    if (!r) return falta(`Sin datos suficientes para los últimos ${n} minutos${ini != null ? ` (el registro de este partido empieza en el minuto ${ini}')` : ''}.`);
+    return tablaFilas(cur, r[1].stats, {m1: r[0], m2: m}, `Últimos ${m - r[0]} minutos: del ${r[0]}' al ${m}'${m - r[0] !== n ? ` (la foto más cercana a ${n} minutos)` : ''}.`);
   }
-  function tablaFilas(cur, desde, de) {
+  function tablaFilas(cur, desde, tiempo, etiqueta) {
     const filas = ST.map(([k, n, tipo]) => {
       let a = valor(cur, k, 0), b = valor(cur, k, 1); if (a == null && b == null) return '';
-      const acumula = tipo !== 'pct';
-      if (desde && acumula) { a = Math.max(0, (a || 0) - (valor(desde, k, 0) || 0)); b = Math.max(0, (b || 0) - (valor(desde, k, 1) || 0)); }
+      let nota = '';
+      if (desde && tipo !== 'pct') { a = Math.max(0, (a || 0) - (valor(desde, k, 0) || 0)); b = Math.max(0, (b || 0) - (valor(desde, k, 1) || 0)); }
+      else if (desde && k === 'Ball Possession') {
+        const p1 = valor(desde, k, 0), {m1, m2} = tiempo || {};
+        if (p1 == null || !(m2 > m1) || a == null) return '';
+        a = Math.min(100, Math.max(0, Math.round((a * m2 - p1 * m1) / (m2 - m1)))); b = 100 - a; nota = ' <small>(por tiempo)</small>';
+      } else if (desde && k === 'Passes %') {
+        const pr = (lado) => { const ac = (valor(cur, 'Passes accurate', lado) || 0) - (valor(desde, 'Passes accurate', lado) || 0), to = (valor(cur, 'Total passes', lado) || 0) - (valor(desde, 'Total passes', lado) || 0); return to > 0 ? Math.round(100 * ac / to) : null; };
+        a = pr(0); b = pr(1); if (a == null && b == null) return ''; nota = ' <small>(del intervalo)</small>';
+      }
       a = a || 0; b = b || 0;
       const tot = a + b || 1, fa = (100 * a / tot).toFixed(1), fb = (100 * b / tot).toFixed(1);
       const fmt = (x) => (tipo === 'pct' ? nf(x) + '%' : tipo === 'dec' ? nf(x, 2) : nf(x));
-      return `<div class="lmc-r"><b class="${a > b ? 'mx' : ''}">${fmt(a)}</b><span class="lmc-bl"><i style="width:${fa}%"></i></span><span class="lmc-n">${esc(n)}${desde && !acumula ? ' <small>(actual)</small>' : ''}</span><span class="lmc-br"><i style="width:${fb}%"></i></span><b class="${b > a ? 'mx' : ''}">${fmt(b)}</b></div>`;
+      return `<div class="lmc-r"><b class="${a > b ? 'mx' : ''}">${fmt(a)}</b><span class="lmc-bl"><i style="width:${fa}%"></i></span><span class="lmc-n">${esc(n)}${nota}</span><span class="lmc-br"><i style="width:${fb}%"></i></span><b class="${b > a ? 'mx' : ''}">${fmt(b)}</b></div>`;
     }).join('');
-    return `${de != null ? `<p class="lmc-av ok">Desde el minuto ${de}' hasta ahora.</p>` : ''}<div class="lmc-t">${filas}</div>`;
+    return `${etiqueta ? `<p class="lmc-av ok">${esc(etiqueta)}</p>` : ''}<div class="lmc-t">${filas}</div>`;
   }
 
   /* ---------- eventos ---------- */
@@ -148,6 +173,63 @@
       <span><i class="lmc-ic db"></i>Fuente: <b>API-Football (plan Pro)</b></span>
       <span><i class="lmc-ic ok ${cal === 'Alta' ? '' : 'w'}"></i>Calidad de datos: <b>${esc(cal)}</b></span>
       <span><i class="lmc-ic bud"></i>Presupuesto de API: <b>${c ? `${nf(c.usadas)} de ${nf(c.tope)} (carga de datos)` : 'carga de datos 1.000'} · en vivo hasta 1.000 · plan 7.500 por día</b></span></div>`;
+  }
+
+  /* ---------- cuotas en vivo (API-Football /odds/live; FAVIO 8-dic 16:09: "cuotas actualizadas en el momento") ---------- */
+  const MK = [['Fulltime Result', 'Resultado final (1X2)'], ['Double Chance', 'Doble oportunidad'], ['Match Goals', 'Goles del partido (más/menos)'], ['Both Teams To Score', 'Ambos marcan'],
+    ['Next Goal', 'Próximo gol'], ['Total Corners', 'Córners totales'], ['Match Corners', 'Córners del partido (más/menos)'], ['Asian Corners', 'Córners asiáticos'], ['Corners 1x2', 'Más córners (1X2)'], ['Last Corner', 'Último córner'],
+    ['Total Cards', 'Tarjetas totales'], ['Home Team Goals', 'Goles del local'], ['Away Team Goals', 'Goles del visitante'], ['To Win 2nd Half', 'Gana el 2.º tiempo'], ['Draw No Bet', 'Empate no válido'],
+    ['Final Score', 'Resultado exacto'], ['Goals Odd/Even', 'Goles par/impar'], ['Over/Under Line', 'Línea de goles'], ['Asian Handicap', 'Hándicap asiático'], ['3-Way Handicap', 'Hándicap a 3 vías'],
+    ['1x2 - 70 minutes', '1X2 al minuto 70'], ['1x2 - 80 minutes', '1X2 al minuto 80'], ['Next 10 Minutes Total', 'Total de los próximos 10 minutos'], ['Both Teams To Score (2nd Half)', 'Ambos marcan en el 2.º tiempo'],
+    ['Last Team to Score (3 way)', 'Último equipo en marcar'], ['Player to be Booked', 'Jugador amonestado'], ['Player to be Sent Off', 'Jugador expulsado'], ['Anytime Goal Scorer', 'Goleador en cualquier momento'],
+    ['Goal Scorer', 'Próximo goleador'], ['Player Shots', 'Remates por jugador'], ['Player Shots on Targets', 'Remates al arco por jugador'], ['Player Assists', 'Asistencias por jugador']];
+  const MKN = new Map(MK), VAL = {Draw: 'Empate', Over: 'Más de', Under: 'Menos de', Yes: 'Sí', No: 'No', 'Home/Draw': '1X', 'Home/Away': '12', 'Draw/Away': 'X2', Odd: 'Impar', Even: 'Par', 'No goal': 'Sin gol', Exactly: 'Exactamente'};
+  const hms = (iso) => new Date(iso).toLocaleTimeString('es-AR', {hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'});
+  function cuotasVivo(d) {
+    const c = d.v && d.v.cuotas_vivo; if (!c || !c.m) return VIVO.has(d.st) ? '<p class="nota">Las cuotas en vivo aparecen cuando el proveedor las publica para este partido (se leen cada 2 o 3 minutos).</p>' : '';
+    const act = c.act ? Date.parse(c.act) : null, edad = act ? Math.round((Date.now() - act) / 1000) : null;
+    const nom = (v) => { const x = String(v); return x === 'Home' ? d.p.l[1] : x === 'Away' ? d.p.v[1] : VAL[x] || x; };
+    const lin = (vals) => vals.map(([v, h, o, sus]) => `<span class="lmc-q ${sus ? 'sus' : ''}"><i>${esc(nom(v))}${h != null && h !== '' ? ' ' + esc(String(h).replace('.', ',')) : ''}</i><b>${sus ? '—' : nf(Number(o), 2)}</b><small>${sus ? 'suspendida' : nf(100 / Number(o), 1) + ' %'}</small></span>`).join('');
+    const fr = c.m['Fulltime Result'];
+    let sm = '';
+    if (fr && fr.length === 3 && fr.every((x) => Number(x[2]) > 1 && !x[3])) { const iv = fr.map((x) => 1 / Number(x[2])), t = iv[0] + iv[1] + iv[2]; sm = `<p class="nota">1X2 sin margen: ${esc(d.p.l[1])} ${nf(100 * iv[0] / t, 1)} %, empate ${nf(100 * iv[1] / t, 1)} %, ${esc(d.p.v[1])} ${nf(100 * iv[2] / t, 1)} % (margen de la casa ${nf(100 * (t - 1), 1)} %). Es la probabilidad implícita de la cuota, no una probabilidad verificada.</p>`; }
+    const orden = Object.keys(c.m).sort((a, b) => (MKN.has(a) ? MK.findIndex((x) => x[0] === a) : 99) - (MKN.has(b) ? MK.findIndex((x) => x[0] === b) : 99));
+    const princ = orden.filter((k) => ['Fulltime Result', 'Double Chance', 'Match Goals', 'Both Teams To Score', 'Total Corners', 'Match Corners', 'Total Cards'].includes(k));
+    const resto = orden.filter((k) => !princ.includes(k));
+    const bloque = (k) => { let vals = c.m[k] || []; if (vals.length > 12) vals = vals.slice(0, 12); return `<div class="lmc-qm"><h4>${esc(MKN.get(k) || k)}</h4><div class="lmc-qv">${lin(vals)}</div></div>`; };
+    return `<p class="lmc-av ${edad != null && edad < 300 ? 'ok' : ''}">Actualizadas por el proveedor a las ${act ? hms(c.act) : 's/d'}${edad != null ? ` (hace ${edad < 90 ? nf(edad) + ' s' : nf(Math.round(edad / 60)) + ' min'})` : ''}, minuto ${c.min ?? '–'}${c.parado || c.bloqueado ? ' · mercado frenado por el proveedor' : ''}. Recibidas a las ${d.v.cuotas_hora ? hms(d.v.cuotas_hora) : 's/d'}.</p>
+      ${princ.map(bloque).join('')}${sm}
+      ${resto.length ? `<details class="lmc-qd"><summary>${resto.length === 1 ? 'Ver 1 mercado más' : `Ver los otros ${nf(resto.length)} mercados en vivo`}</summary>${resto.map(bloque).join('')}</details>` : ''}
+      <p class="nota">Fuente: API-Football, cuotas en vivo (/odds/live). El proveedor no identifica la casa de estas cuotas. El % debajo de cada cuota es la probabilidad implícita bruta (con margen). Dato informativo: no es una recomendación de apuesta.</p>`;
+  }
+
+  /* ---------- auditoría del dato (punto 12): fuente, recepción, desfase, correcciones y definiciones ---------- */
+  const CORR = new Map(), corrPedido = new Map(); let corrOk = null;
+  function pedirCorr(id) {
+    const cfg = window.AD_CUENTAS_CONFIG; if (!cfg || !cfg.url || corrOk === false) return;
+    const t = corrPedido.get(id) || 0; if (Date.now() - t < 120e3) return; corrPedido.set(id, Date.now());
+    fetch(`${cfg.url}/rest/v1/vivo_af_correccion?id=eq.${Number(id)}&select=recibido,minuto,tipo,campo,antes,despues&order=recibido.desc&limit=50`, {headers: {apikey: cfg.clave}})
+      .then((r) => { if (r.status === 404 || r.status === 400) corrOk = false; return r.ok ? r.json() : null; })
+      .then((f) => { if (!Array.isArray(f)) return; corrOk = true; const ant = JSON.stringify(CORR.get(id) || []); CORR.set(id, f); if (JSON.stringify(f) !== ant && location.hash === '#envivo-' + id) A.rerender(); }).catch(() => {});
+  }
+  const DEF = [['Remates (Total Shots)', 'todos los intentos: al arco, afuera y bloqueados.'], ['Remates al arco (Shots on Goal)', 'los que van entre los tres palos: goles y atajadas.'], ['Remates bloqueados', 'los que frena un jugador de campo antes del arco.'],
+    ['Córners (Corner Kicks)', 'saques de esquina ejecutados.'], ['Posesión', '% del tiempo con la pelota según el proveedor; en un intervalo se calcula ponderando por tiempo, no restando porcentajes.'],
+    ['xG (expected_goals)', 'modelo propio del proveedor: la suma de la probabilidad de gol de cada remate. Otro proveedor puede dar otro número con los mismos remates.'], ['Atajadas (Goalkeeper Saves)', 'remates al arco que detiene el arquero.']];
+  function auditoria(d) {
+    if (VIVO.has(d.st) || FIN.has(d.st)) pedirCorr(d.p.id);
+    const v = d.v || {}, cs = CORR.get(d.p.id) || [];
+    const TIPO = {marcador: 'Marcador', evento: 'Evento', estadistica: 'Estadística'};
+    const fmt = (x) => (Array.isArray(x) ? x.filter((z) => z != null).slice(0, 6).join(' · ') : x == null ? 'quitado' : String(x));
+    return `<dl class="lmc-in">
+      <dt>Fuente</dt><dd>API-Football v3 (plan Pro), leída por nuestro servidor cada 1 minuto</dd>
+      <dt>Minuto informado</dt><dd>${v.minuto != null ? v.minuto + "'" + (v.extra ? '+' + v.extra : '') : 's/d'}</dd>
+      <dt>Recibido</dt><dd>${v.actualizado ? hms(v.actualizado) : 's/d'}</dd>
+      <dt>Estadísticas</dt><dd>${v.stats_hora ? 'recibidas a las ' + hms(v.stats_hora) : 's/d'}</dd>
+      <dt>Desfase del reloj</dt><dd>${v.desfase_s != null ? `${v.desfase_s >= 0 ? '+' : ''}${nf(v.desfase_s)} s (aprox. ±60 s: diferencia entre el reloj real desde el inicio del tiempo y el minuto que informa el proveedor)` : 'se mide desde el 8-dic con la nueva versión del servidor'}</dd>
+      <dt>Correcciones</dt><dd>${cs.length ? `${nf(cs.length)} registradas` : corrOk ? 'ninguna en este partido' : 'se registran desde la nueva versión del servidor'}</dd></dl>
+      ${cs.length ? `<ul class="lmc-co">${cs.slice(0, 12).map((c) => `<li><b>${esc(TIPO[c.tipo] || c.tipo)}</b> ${esc(((ST.find((z) => z[0] === c.campo) || [])[1]) || c.campo.replace(/^ev:\d+:/, ''))} · min ${c.minuto ?? '–'} · ${hms(c.recibido)}<br><small>antes: ${esc(fmt(c.antes))} → ahora: ${esc(fmt(c.despues))}</small></li>`).join('')}</ul>` : ''}
+      <details class="lmc-qd"><summary>Cómo define cada dato el proveedor</summary><ul class="lmc-co">${DEF.map(([a, b]) => `<li><b>${esc(a)}</b>: ${esc(b)}</li>`).join('')}</ul></details>
+      <p class="nota">Si otra página muestra otro número, puede ser por demora, por otra definición o por otro proveedor. No damos por buena ninguna de las dos fuentes: guardamos cada versión y cada corrección.</p>`;
   }
 
   /* ---------- tarjeta para la lista ---------- */
@@ -205,12 +287,15 @@
           ${caja('Estadísticas comparativas', `<div class="lmc-th"><span>${escudo(d.p.l[2], d.p.l[1])}${esc(d.p.l[1])}</span><span>Estadística</span><span>${esc(d.p.v[1])}${escudo(d.p.v[2], d.p.v[1])}</span></div>${tabla(d)}`)}
           ${caja('Probabilidades en vivo (resultado final)', prob(d), 'pr lmc-solo-m')}
           ${caja('Eventos del partido', eventos(d), 'lmc-solo-m')}
+          ${caja('Cuotas en vivo', cuotasVivo(d), 'lmc-solo-m')}
           ${caja('Proyección en vivo: goles, córners y amarillas', pv)}
           ${caja('Alineaciones', al)}
         </div>
         <aside class="lmc-side">
           ${caja('Probabilidades en vivo (resultado final)', prob(d), 'pr lmc-solo-d')}
           ${caja('Eventos del partido', eventos(d), 'lmc-solo-d')}
+          ${caja('Cuotas en vivo', cuotasVivo(d), 'lmc-solo-d')}
+          ${caja('Auditoría del dato', auditoria(d))}
           ${caja('Información del partido', `<dl class="lmc-in">${info.filter((x) => x[1]).map(([k, x]) => `<dt>${k}</dt><dd>${esc(x)}</dd>`).join('')}</dl>`)}
         </aside>
       </div>
@@ -255,6 +340,7 @@
 .lmc-fo{display:flex;gap:3px}.lmc-fo i{font-style:normal;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;color:#04121f}.lmc-fo .fV{background:var(--lg)}.lmc-fo .fE{background:#9aa6bf}.lmc-fo .fD{background:var(--lr)}
 .lmc-gs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;border-top:1px solid var(--ln);padding-top:8px;position:relative;text-align:left}.lmc-gs ul{list-style:none;margin:0;padding:0;font-size:13px}.lmc-gs ul:last-child{text-align:right}.lmc-gs li{margin:3px 0}.lmc-gs li span{color:#8fb4e6}.lmc-gs b{color:var(--lc)}
 .lmc-cols{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}@media(min-width:1024px){.lmc-cols{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
+.lmc-qm{margin:6px 0 10px}.lmc-qm h4{margin:0 0 6px;font-size:13px;color:#9fb3d4}.lmc-qv{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.lmc-q{display:grid;gap:1px;background:#0f1a30;border:1px solid var(--ln);border-radius:10px;padding:6px 8px}.lmc-q i{font-style:normal;font-size:12px;color:#b9c6e2;overflow-wrap:anywhere}.lmc-q b{font-size:16px;color:#e8f0ff}.lmc-q small{font-size:11px;color:#7f95bb}.lmc-q.sus{opacity:.55}.lmc-qd>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--lc)}.lmc-co{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px;font-size:13px}.lmc-co li{background:#0f1a30;border-radius:8px;padding:6px 8px}.lmc-co small{color:#9fb3d4}
 .lmc-solo-d{display:none}@media(min-width:1024px){.lmc-solo-d{display:block}.lmc-solo-m{display:none}}
 .lmc-box{border:1px solid var(--ln);border-radius:16px;background:linear-gradient(180deg,#0d182d,#0a1222);padding:12px;margin-bottom:12px}.lmc-box h3{font-size:15px;margin:0 0 10px}.lmc-box.pr{border-color:rgba(0,229,255,.35)}
 .lmc-chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 8px}.lmc-chips button{flex:none;min-height:40px;padding:0 11px;border-radius:999px;border:1px solid #2E4A78;background:transparent;color:#cfe0ff;font:600 13px Inter,sans-serif;cursor:pointer}
