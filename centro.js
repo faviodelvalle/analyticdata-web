@@ -74,7 +74,7 @@
     const m = p.m;
     if (!m || m.p1 == null) return '';
     const comb = [m.p1, m.px, m.p2], alt = Array.isArray(m.pois) && m.pois.length === 3 ? m.pois : null, v2 = alt;
-    const nomV = m.mod === 'v2' ? Lg('v2 (vigente)', 'v2 (current)') : m.mod === 'comb' ? Lg('Combinado (vigente)', 'Combined (current)') : Lg('Poisson (vigente)', 'Poisson (current)');
+    const nomV = m.mod === 'v2' ? Lg('v2, vigente', 'v2, current') : m.mod === 'comb' ? Lg('combinado, vigente', 'combined, current') : Lg('Poisson, vigente', 'Poisson, current');
     const k = comb.indexOf(Math.max(...comb)), etiq = [`${nom(p.l)}`, Lg('Empate', 'Draw'), `${nom(p.v)}`];
     const barras = (P) => `<div class="cp-3">${P.map((v, i) => `<div class="cp-c ${['l', 'x', 'v'][i]}${i === k ? ' max' : ''}"><b>${pct(v)}</b><span class="tr"><i style="width:${(100 * v).toFixed(1)}%"></i></span><small>${['1', 'X', '2'][i]} · ${etiq[i]}</small></div>`).join('')}</div>`;
     const fila = (n, P) => `<tr><th scope="row" style="text-align:left">${n}</th>${P.map((v) => `<td>${pct(v)}</td>`).join('')}</tr>`;
