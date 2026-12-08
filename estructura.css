@@ -181,3 +181,5 @@ header.top .marca>.nav-volver{width:auto;max-width:max-content}
 .ae-card b{margin:0}
 .ae-card p{grid-column:1/-1;margin-top:6px}
 @media (max-width:479px){.ae-flujo{gap:6px 4px}.ae-flujo span{font-size:12.5px;padding:4px 8px 4px 4px;gap:5px}.ae-flujo i{width:20px;height:20px;font-size:11px}}
+/* celular angosto con sesión (Volver + menú + logo + Mi capital + modo): todo entra sin desbordar */
+@media (max-width:420px){header.top .marca{gap:5px;padding-left:8px;padding-right:8px}header.top .logo{gap:5px}header.top .logo .lt b{font-size:16px}header.top .logo svg{width:28px;height:auto}}
