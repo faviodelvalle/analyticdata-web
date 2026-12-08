@@ -102,11 +102,11 @@
     if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lgam(1 - x); x -= 1; let a = c[0]; const t = x + g + 0.5; for (let i = 1; i < 9; i++) a += c[i] / (x + i); return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a); };
   const nb = (mu, r, K) => { const q = r / (r + mu), o = []; for (let k = 0; k < K; k++) o.push(Math.exp(lgam(k + r) - lgam(r) - lgam(k + 1) + r * Math.log(q) + k * Math.log(1 - q))); return o; };
   const PCC = () => (AD.combinarModelo && AD.combinarModelo.P) || null;
-  const okCC = (c, v) => { if (!c) return true; if (c.includes('&')) return c.split('&').every((z) => okCC(z, v)); const [t, n0] = c.split(':'), n = Number(n0); return t === 'o' ? v > n : t === 'e' ? v === n : v < n; };
+  const okCC = (c, v) => { if (!c) return true; if (c.includes('&')) return c.split('&').every((z) => okCC(z, v)); const [t, n0] = c.split(':'), n = Number(n0); return t === 'o' ? v > n : t === 'e' ? v === n : t === 'a' ? v >= n : v < n; };
   const CC = {co: ['o:3.5', 'o:5.5', 'o:7.5', 'o:8.5', 'o:9.5', 'o:10.5', 'o:11.5', 'o:12.5', 'u:8.5', 'u:9.5', 'u:10.5', 'u:11.5', 'u:12.5', 'u:13.5', 'u:14.5', 'u:15.5'],
     c1: ['o:1.5', 'o:2.5', 'o:3.5', 'o:4.5', 'o:5.5', 'u:3.5', 'u:4.5', 'u:5.5', 'u:6.5', 'u:7.5'], c2: ['o:2.5', 'o:3.5', 'o:4.5', 'o:5.5', 'o:6.5', 'u:4.5', 'u:5.5', 'u:6.5', 'u:7.5'],
     am: ['o:0.5', 'o:1.5', 'o:2.5', 'o:3.5', 'o:4.5', 'o:5.5', 'o:6.5', 'u:2.5', 'u:3.5', 'u:4.5', 'u:5.5', 'u:6.5', 'u:7.5']};
-  const etqCC = (tipo, c) => { const [t, n0] = c.split(':'), n = nG(Number(n0)), w = tipo === 'co' ? Lg('córners', 'corners') : tipo === 'c1' ? Lg('córners en el 1.er tiempo', 'corners in the 1st half') : tipo === 'c2' ? Lg('córners en el 2.º tiempo', 'corners in the 2nd half') : Lg('tarjetas amarillas', 'yellow cards'); return t === 'o' ? Lg(`Más de ${n} ${w}`, `Over ${n} ${w}`) : t === 'e' ? Lg(`Exactamente ${n} ${w}`, `Exactly ${n} ${w}`) : Lg(`Menos de ${n} ${w}`, `Under ${n} ${w}`); };
+  const etqCC = (tipo, c) => { const [t, n0] = c.split(':'), n = nG(Number(n0)), w = tipo === 'co' ? Lg('córners', 'corners') : tipo === 'c1' ? Lg('córners en el 1.er tiempo', 'corners in the 1st half') : tipo === 'c2' ? Lg('córners en el 2.º tiempo', 'corners in the 2nd half') : Lg('tarjetas amarillas', 'yellow cards'); return t === 'o' ? Lg(`Más de ${n} ${w}`, `Over ${n} ${w}`) : t === 'a' ? Lg(`Al menos ${n} ${w}`, `At least ${n} ${w}`) : t === 'e' ? Lg(`Exactamente ${n} ${w}`, `Exactly ${n} ${w}`) : Lg(`Menos de ${n} ${w}`, `Under ${n} ${w}`); };
   const ligaMedida = (p) => { const P = PCC(); return !!(P && p && (P.co[p.c] != null || ccEq(p))); };
   /* córners y amarillas POR EQUIPO (8-dic, football-data.co.uk, 10 ligas 2020/21-2026/27; cálculo propio): fuerza a favor y en contra de cada
      equipo con olvido y encogimiento hacia su liga. Fuera de muestra (2025/26 y 2026/27, 4.455 partidos) mejora al promedio de liga en córners
@@ -302,19 +302,52 @@
   function items(x) {
     const o = [], off = x.off || [];
     if (x.k >= 0) o.push({campo: 'k', cod: String(x.k)});
-    for (const c of ['g', 'co', 'c1', 'c2', 'am']) for (const cod of SPL(x[c])) o.push({campo: c, cod});
+    for (const c of ['g', 'co', 'c1', 'c2', 'am', 'cl', 'cv', 'yl', 'yv']) for (const cod of SPL(x[c])) o.push({campo: c, cod});
     o.forEach((q) => { q.key = q.campo + '|' + q.cod; q.on = !off.includes(q.key); });
     return o;
   }
-  function arma(I) { const z = {k: -1, g: [], co: [], c1: [], c2: [], am: []}; for (const q of I) { if (q.campo === 'k') z.k = Number(q.cod); else z[q.campo].push(q.cod); } return z; }
-  const pI = (p, I) => { const z = arma(I); return pElec(p, z.k, z.g.join('&'), z.co.join('&'), z.am.join('&'), z.c1.join('&'), z.c2.join('&')); };
-  const pIV = (p, I, V) => { const z = arma(I); return pElecVivo(p, z.k, z.g.join('&'), z.co.join('&'), z.am.join('&'), z.c1.join('&'), V, z.c2.join('&')); };
-  function txtI(q, x) { const [l, v] = eq(x.t); return q.campo === 'k' ? nomK(Number(q.cod), l, v) : q.campo === 'g' ? etq(normG(q.cod)) : etqCC(q.campo, q.cod); }
+  function arma(I) { const z = {k: -1, g: [], co: [], c1: [], c2: [], am: [], cl: [], cv: [], yl: [], yv: []}; for (const q of I) { if (q.campo === 'k') z.k = Number(q.cod); else z[q.campo].push(q.cod); } return z; }
+  /* córners y amarillas POR EQUIPO (orden AD Live Analysis Builder, 8-dic): el total que falta sale del mismo modelo validado y se reparte
+     entre los equipos con una binomial. Reparto previo de córners = 0,317 + 0,424 × (goles esperados del local / total), que aprende de lo
+     que va con peso 20; amarillas = 0,590 − 0,223 × lo mismo, fijo (aprender empeoraba). Validado en 1.940 partidos de Wyscout con el minuto
+     de cada córner: a los 45' Brier 0,162 contra 0,202 de extrapolar el ritmo del equipo; calibración a ±4 pts. Así total, local y visitante
+     salen de UNA distribución conjunta y son coherentes entre sí. */
+  function partirCC(p, tipo, V) {
+    const P = PCC(), e = esper(p); if (!P || !e) return null; const co = tipo === 'co';
+    const oL = Number(co ? V.coL : V.amL), oV = Number(co ? V.coV : V.amV); if (!Number.isFinite(oL) || !Number.isFinite(oV)) return null;
+    const o = oL + oV, mu = co ? muCo(p) : muAm(p), r = co ? rCo(p) : rAm(p), t = Number(V.min) || 0, ef = Fr(tipo, t <= 45 ? t : 45 + (t - 45) * 0.9);
+    const th = mu / r, sh = r + o, mrem = ef >= 1 ? 0 : (sh * th * (1 - ef)) / (1 + ef * th), D = mrem > 0 ? nb(mrem, sh, 45) : [1];
+    const xs = e.eh / (e.eh + e.ea), s0 = co ? 0.317 + 0.424 * xs : 0.590 - 0.223 * xs, s = Math.max(0.05, Math.min(0.95, co ? (20 * s0 + oL) / (20 + o) : s0));
+    return {D, s, o, oL, oV, mrem, s0};
+  }
+  function pPartido(p, tipo, cT, cL, cV, V) {
+    if (!cT && !cL && !cV) return 1; const Z = partirCC(p, tipo, V); if (!Z) return null; let tot = 0;
+    Z.D.forEach((pn, n) => { if (pn < 1e-13 || !okCC(cT, Z.o + n)) return; if (!cL && !cV) { tot += pn; return; } binP(n, Z.s).forEach((b, j) => { if (okCC(cL, Z.oL + j) && okCC(cV, Z.oV + n - j)) tot += pn * b; }); });
+    return Math.max(0, Math.min(1, tot));
+  }
+  /* distribución de la cantidad final: 'T' total, 'L' local, 'V' visitante; suma 1 */
+  function distCC(p, tipo, V, lado) {
+    const Z = partirCC(p, tipo, V); if (!Z) return null; const base = lado === 'L' ? Z.oL : lado === 'V' ? Z.oV : Z.o, out = new Map();
+    Z.D.forEach((pn, n) => { if (pn < 1e-13) return; if (lado === 'T') { out.set(Z.o + n, (out.get(Z.o + n) || 0) + pn); return; } binP(n, Z.s).forEach((b, j) => { const k = lado === 'L' ? Z.oL + j : Z.oV + n - j; out.set(k, (out.get(k) || 0) + pn * b); }); });
+    return {base, P: out, Z};
+  }
+  const V00 = {min: 0, gl: 0, gv: 0, hl: 0, hv: 0, co: 0, coL: 0, coV: 0, am: 0, amL: 0, amV: 0, rl: 0, rv: 0};
+  function pZ(p, z, V) {
+    const eqC = z.cl.length || z.cv.length, eqA = z.yl.length || z.yv.length, J = (a) => a.join('&');
+    if (eqC && (z.c1.length || z.c2.length)) return null;   /* córners por tiempo + por equipo: sin modelo conjunto validado */
+    const base = V ? pElecVivo(p, z.k, J(z.g), eqC ? '' : J(z.co), eqA ? '' : J(z.am), J(z.c1), V, J(z.c2)) : pElec(p, z.k, J(z.g), eqC ? '' : J(z.co), eqA ? '' : J(z.am), J(z.c1), J(z.c2));
+    if (base == null) return null; const W = V || V00;
+    const a = eqC ? pPartido(p, 'co', J(z.co), J(z.cl), J(z.cv), W) : 1, b = eqA ? pPartido(p, 'am', J(z.am), J(z.yl), J(z.yv), W) : 1;
+    return a == null || b == null ? null : base * a * b;
+  }
+  const pI = (p, I) => pZ(p, arma(I), null);
+  const pIV = (p, I, V) => pZ(p, arma(I), V);
+  function txtI(q, x) { const [l, v] = eq(x.t); if (/^(cl|cv|yl|yv)$/.test(q.campo)) return `${q.campo[1] === 'l' ? l : v}: ${etqCC(q.campo[0] === 'c' ? 'co' : 'am', q.cod).replace(/^./, (m) => m.toLowerCase())}`; return q.campo === 'k' ? nomK(Number(q.cod), l, v) : q.campo === 'g' ? etq(normG(q.cod)) : etqCC(q.campo, q.cod); }
   /* partidos que están en la base pero sin % del modelo (por ejemplo, equipos con muy pocos datos): se muestran como s/d y no entran en el % conjunto */
   const conModelo = (x) => { const p = partido(x.id); return !!(p && p.m && p.m.p1 != null); };
   const activos = (L) => L.filter((x) => conModelo(x) && items(x).some((q) => q.on));
   const sinModelo = (L) => L.filter((x) => !conModelo(x) && items(x).some((q) => q.on));
-  const resto = (x) => !!(x.g || x.co || x.c1 || x.c2 || x.am);
+  const resto = (x) => !!(x.g || x.co || x.c1 || x.c2 || x.am || x.cl || x.cv || x.yl || x.yv);
   const VERSION_M = 'AD Mi análisis v3 (2026-12-08)';
   /* un solo formato para todo (orden 8-dic, punto 5): % con 1 decimal y cuota teórica 1/p con 2 decimales; adentro se calcula sin redondear */
   const P1 = (x) => (x == null ? Lg('s/d', 'n/a') : x > 0 && x < 0.001 ? '<0,1%' : nf(100 * x, 1) + '%');
@@ -424,6 +457,7 @@
     const v = x.vivo; if (!v || !num(v.min)) return '';
     const g0 = Number(v.gl) || 0, g1 = Number(v.gv) || 0, ht = num(v.hl);
     const cuenta = (val, t, n, w) => { if (val == null) return ''; const tx = Lg(`van ${val} ${w}`, `${val} ${w} so far`);
+      if (t === 'a') return val >= n ? `${tx} · <b class="ok">✓ ${Lg('ya se cumplió', 'already won')}</b>` : `${tx} · ${Lg('faltan', 'needs')} ${n - val}`;
       if (t === 'o') return val > n ? `${tx} · <b class="ok">✓ ${Lg('ya se cumplió', 'already won')}</b>` : `${tx} · ${Lg('faltan', 'needs')} ${Math.floor(n) + 1 - val}`;
       if (t === 'u') return val > n ? `${tx} · <b class="ko">✗ ${Lg('ya no se cumple', 'already lost')}</b>` : `${tx} · ${Lg('margen', 'room')} ${Math.ceil(n) - 1 - val}`;
       return tx; };
@@ -437,6 +471,7 @@
     if (q.campo === 'c1') return cuenta(num(v.co1) ? Number(v.co1) : v.min <= 45 && num(v.co) ? Number(v.co) : null, t, n, Lg('córners en el 1.er tiempo', '1st-half corners'));
     if (q.campo === 'c2') return cuenta(num(v.co) && num(v.co1) && v.min > 45 ? Number(v.co) - Number(v.co1) : v.min <= 45 ? 0 : null, t, n, Lg('córners en el 2.º tiempo', '2nd-half corners'));
     if (q.campo === 'am') return cuenta(num(v.am) ? Number(v.am) : null, t, n, Lg('amarillas', 'yellows'));
+    const vq = {cl: v.coL, cv: v.coV, yl: v.amL, yv: v.amV}[q.campo]; if (vq !== undefined) return cuenta(num(vq) ? Number(vq) : null, t, n, q.campo[0] === 'c' ? Lg('córners', 'corners') : Lg('amarillas', 'yellows'));
     return '';
   }
   const cabVivo = (x) => { const v = x.vivo; if (!v || !num(v.min)) return ''; const fin = v.estado === 'FINISHED';
@@ -494,6 +529,8 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
 .bj-resp{display:inline-block;margin:4px 6px 0 0;font:600 11.5px Inter;padding:2px 8px;border-radius:8px;background:#F59E0B22;color:#fbbf24;border:1px solid #F59E0B66}
 .lv-t th,.lv-t td{white-space:normal!important;padding:6px 5px;vertical-align:top}.lv-2 td:last-child{min-width:42%}.lv-p{list-style:none;padding:0}.lv-p li{display:block!important;margin:4px 0}
 .e1 .nota{overflow-wrap:anywhere}
+.lb-t td:first-child{min-width:9em}.lb-add{min-width:36px;min-height:34px;border-radius:10px;border:1px solid #33EBFF66;background:#0f1c33;color:#33EBFF;font:800 17px Inter;cursor:pointer}.lb-add.on{background:#33EBFF;color:#04121f}.lb-d .lb-add{min-height:28px;min-width:30px;font-size:14px;margin-top:2px}.lb-e{font:600 12px Inter;padding:2px 7px;border-radius:8px;white-space:nowrap}.lb-e.ok{background:#22C55E22;color:#4ade80}.lb-e.ko{background:#ef444422;color:#f87171}.lb-e.pe{background:#33EBFF14;color:#9fdcff}.lb-e.sd{color:#8aa0c2}.lb-h4{margin:12px 0 4px;font-size:14px}.lb-k{grid-template-columns:repeat(4,1fr)}.lb-k b{font-size:18px}.lb-mi b{display:inline-block;min-width:1.6em;border-radius:99px;background:#33EBFF;color:#04121f;margin-left:4px}.lb-tw{overflow-x:auto;contain:inline-size}
+@media(max-width:600px){.lb-k{grid-template-columns:1fr 1fr}.lb-t th:nth-child(3),.lb-t td:nth-child(3),.lb-t th:nth-child(4),.lb-t td:nth-child(4){display:none}.lb-t td:first-child{min-width:0}.lb-e{padding:2px 4px;font-size:11px}}
 @media(max-width:600px){.lv-1 th:nth-child(3),.lv-1 td:nth-child(3){display:none}.lv-t{font-size:13px}}`;
   function estilosLive() { if (document.getElementById('cssLive')) return; const st = document.createElement('style'); st.id = 'cssLive'; st.textContent = CSS_LIVE; document.head.appendChild(st); }
   function estilosBoleta() { if (document.getElementById('cssBoleta')) return; const st = document.createElement('style'); st.id = 'cssBoleta'; st.textContent = CSS_BOLETA; document.head.appendChild(st); }
@@ -778,7 +815,7 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
   const ponG = (G) => { try { localStorage.setItem(KG, JSON.stringify(G.slice(-50))); return true; } catch (e) { return false; } };
   function foto(L) {
     const A = activos(L), ahora = new Date().toISOString();
-    const P = A.map((x) => { const p = partido(x.id), R = sels(x, p); return {id: x.id, partido: x.t, competicion: x.c, fecha: p && p.f, eleccion: {k: x.k, g: x.g || '', co: x.co || '', c1: x.c1 || '', c2: x.c2 || '', am: x.am || '', off: x.off || []},
+    const P = A.map((x) => { const p = partido(x.id), R = sels(x, p); return {id: x.id, partido: x.t, competicion: x.c, fecha: p && p.f, eleccion: {k: x.k, g: x.g || '', co: x.co || '', c1: x.c1 || '', c2: x.c2 || '', am: x.am || '', cl: x.cl || '', cv: x.cv || '', yl: x.yl || '', yv: x.yv || '', off: x.off || []},
       acontecimientos: R.A.map((q) => ({clave: q.key, texto: q.txt, p_individual: q.p, p_acumulada: q.acum})), p_conjunta: R.J, p_independiente: R.ind, cuota_teorica: R.J > 0 ? 1 / R.J : null, cuota_comercial: x.casa > 1 ? x.casa : null, cuota_comercial_efectiva: casaB(x), cuotas_por_seleccion: Object.fromEntries(R.A.map((q) => [q.key, cuotaSel(x, q)])),
       vivo: x.vivo ? {datos: x.vivo, p: x.pv, hora: ahora} : null, goles_esperados: esper(p)}; });
     const T = P.reduce((a, q) => a * (q.p_conjunta == null ? 1 : q.p_conjunta), 1), ev = P.flatMap((q) => q.acontecimientos);
@@ -1131,7 +1168,7 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
       <div class="fila-btn"><a class="btn" href="#partidos">${Lg('Ir a Partidos', 'Go to Matches')}</a>${btnEj()}<button type="button" class="btn" data-bjvista="merc">${Lg('Cuotas de la casa vs % AD', 'Bookmaker odds vs AD %')}</button><button type="button" class="btn" data-bjvista="evol">${Lg('Simulador', 'Simulator')}</button><button type="button" class="btn" data-bjvista="cump">${Lg('Cumplimiento histórico', 'Historical compliance')}</button></div></section>${buscador(L)}${S.ui.bjVista === 'merc' ? mercadosV(L) : S.ui.bjVista === 'evol' ? simulador() : S.ui.bjVista === 'cump' && AD.cumplimiento ? AD.cumplimiento.panel() : ''}${guardados()}</div>`;
     const SM = sinModelo(L);
     const T = total(A), ev = A.flatMap((x) => sels(x, partido(x.id)).A), prom = ev.length ? ev.reduce((a, q) => a + (q.p || 0), 0) / ev.length : null;
-    const hayCC = A.some((x) => x.co || x.c1 || x.c2 || x.am), hayInc = ev.some((q) => q.inc), hayRed = ev.some((q) => q.red);
+    const hayCC = A.some((x) => x.co || x.c1 || x.c2 || x.am || x.cl || x.cv || x.yl || x.yv), hayInc = ev.some((q) => q.inc), hayRed = ev.some((q) => q.red);
     const kpi = (t, v, cl) => `<div class="ma-k ${cl || ''}"><span>${t}</span><b>${v}</b></div>`;
     const top = `<section class="pan ma-top"><div class="ma-h"><div><h1>${Lg('Mi análisis', 'My analysis')} <span class="tag">${Lg('estimación', 'estimate')}</span></h1><p class="sub">${Lg('Resumen de tu selección actual', 'Summary of your current selection')}</p></div>${btnAdd}</div>
       <div class="ma-kpis">${kpi(Lg('Partidos seleccionados', 'Selected matches'), A.length, 'cy')}${kpi(Lg('Acontecimientos', 'Events'), ev.length)}${kpi(Lg('Promedio individual', 'Average individual'), P1(prom), 'cy')}${kpi(Lg('Probabilidad conjunta', 'Joint probability'), P1(T), 'gr')}${kpi(Lg('Probabilidad de incumplimiento', 'Probability of failing'), P1(1 - T), 'am')}${kpi(Lg('Cuota teórica total', 'Total fair odds'), CT(T))}</div>
@@ -1239,11 +1276,73 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
     const n = C.length; if (!n) return {n: 0, tol}; const r = [0, 0, 0]; let mas = 0; C.forEach((q) => { r[q.gl > q.gv ? 0 : q.gl === q.gv ? 1 : 2]++; if (q.gl + q.gv > q.hl + q.hv) mas++; });
     return {n, tol, r, mas, ej: C.slice(-3).map((q) => `${nomE(q.l)} ${q.hl}-${q.hv} → ${q.gl}-${q.gv} ${nomE(q.v)}`)};
   }
+
+  /* ---------- AD Live Analysis Builder (orden de FAVIO 8-dic, 16 puntos): elegir condiciones desde el partido en vivo ----------
+     Cada fila: lo que va, la meta, cuánto falta, el % AD (de una distribución completa y coherente) y el botón para sumarla a Mi análisis.
+     'a:N' = alcanzar N (N o más), 'e:N' = exactamente N, 'o:N,5' = más de, 'u:N,5' = menos de: códigos y cálculos distintos. */
+  function builder(p, V, st) {
+    const nl = nomE(p.l), nv = nomE(p.v), L = lee(), x = L.find((z) => String(z.id) === String(p.id)), tab = (S.ui.lbTab || {})[p.id] || 'res';
+    const ya = (campo, cod) => !!x && (campo === 'k' ? x.k === Number(cod) : SPL(x[campo]).includes(cod));
+    const btn = (campo, cod) => { const on = ya(campo, cod); return `<button type="button" class="lb-add${on ? ' on' : ''}" data-mkadd="${p.id}|${campo}|${cod}" aria-pressed="${on}" title="${on ? Lg('Quitar de Mi análisis', 'Remove') : Lg('Sumar a Mi análisis', 'Add to My analysis')}">${on ? '✓' : '+'}</button>`; };
+    const est = (q) => (q == null ? `<span class="lb-e sd">s/d</span>` : q >= 0.9995 ? `<span class="lb-e ok">${Lg('cumplida*', 'done*')}</span>` : q <= 0.0005 ? `<span class="lb-e ko">${Lg('imposible', 'impossible')}</span>` : `<span class="lb-e pe">${Lg('pendiente', 'pending')}</span>`);
+    const fila = (t, act, meta, q, campo, cod) => { const falta = act == null || meta == null ? '' : typeof meta === 'number' ? Math.max(0, meta - act) : ''; return `<tr><td>${t}</td><td>${act == null ? '—' : act}</td><td>${meta == null ? '—' : meta}</td><td>${falta === '' ? '—' : falta}</td><td><b>${P1(q)}</b>${q != null && q > 0 && q < 1 ? `<br><small>${CT(q)}</small>` : ''}</td><td>${est(q)}</td><td>${campo && q != null ? btn(campo, cod) : ''}</td></tr>`; };
+    const thead = `<thead><tr><th>${Lg('Condición', 'Condition')}</th><th>${Lg('Va', 'Now')}</th><th>${Lg('Meta', 'Target')}</th><th>${Lg('Falta', 'Left')}</th><th>% AD<br><small>${Lg('cuota teórica', 'fair odds')}</small></th><th>${Lg('Estado', 'Status')}</th><th></th></tr></thead>`;
+    const tabla = (rows) => `<div class="lb-tw"><table class="t mini lv-t lb-t">${thead}<tbody>${rows.join('')}</tbody></table></div>`;
+    const pg = (k, g) => pGolVivo(p, k, g || '', V), G = V.gl + V.gv;
+    let body = '';
+    if (tab === 'res') {
+      const lid = V.gl > V.gv ? 0 : V.gl < V.gv ? 2 : -1, R0 = [];
+      R0.push(fila(Lg(`Gana ${nl}`, `${nl} win`), `${V.gl}-${V.gv}`, null, pg(0), 'k', '0'), fila(Lg('Empate', 'Draw'), `${V.gl}-${V.gv}`, null, pg(1), 'k', '1'), fila(Lg(`Gana ${nv}`, `${nv} win`), `${V.gl}-${V.gv}`, null, pg(2), 'k', '2'));
+      R0.push(fila(Lg(`${nl} gana o empata`, `${nl} win or draw`), '', null, pg(3), 'k', '3'), fila(Lg(`${nv} gana o empata`, `${nv} win or draw`), '', null, pg(5), 'k', '5'));
+      if (lid >= 0) { const lw = lid === 0 ? nl : nv, tw = lid === 0 ? nv : nl; R0.push(fila(Lg(`${lw} conserva la ventaja (gana)`, `${lw} holds the lead`), `${V.gl}-${V.gv}`, null, pg(lid), 'k', String(lid)), fila(Lg(`Remontada: gana ${tw}`, `Comeback: ${tw} win`), `${V.gl}-${V.gv}`, null, pg(2 - lid), 'k', String(2 - lid))); }
+      if (V.min >= 45 && num(V.hl)) ['1', 'X', '2'].forEach((r) => R0.push(fila(Lg(`2.º tiempo: ${r === '1' ? nl : r === '2' ? nv : 'empate'}`, `2nd half: ${r}`), `${V.gl - V.hl}-${V.gv - V.hv}`, null, pg(-1, `R2:${r}`), 'g', `R2:${r}`)));
+      const ex = []; for (let i = V.gl; i <= V.gl + 3; i++) for (let j = V.gv; j <= V.gv + 3; j++) ex.push([i, j, pg(-1, `L:e:${i}&V:e:${j}`)]);
+      ex.sort((a, b) => b[2] - a[2]); ex.slice(0, 6).forEach(([i, j, q]) => R0.push(fila(Lg(`Resultado exacto ${i}-${j}`, `Correct score ${i}-${j}`), `${V.gl}-${V.gv}`, `${i}-${j}`, q, 'g', `L:e:${i}&V:e:${j}`)));
+      body = tabla(R0) + `<p class="nota">${Lg('Resultado exacto: los 6 más probables desde el marcador actual. Mismo motor AD Live que el 1X2.', 'Top 6 correct scores.')}</p>`;
+    } else if (tab === 'gol') {
+      const R0 = [], prox = proxGol(p, V);
+      for (let j = 1; j <= 4; j++) R0.push(fila(Lg(`Al menos ${G + j} goles (${j} más)`, `At least ${G + j} goals`), G, G + j, pg(-1, `T:o:${G + j - 0.5}`), 'g', `T:o:${G + j - 0.5}`));
+      R0.push(fila(Lg('Ningún gol más', 'No more goals'), G, G, pg(-1, `T:u:${G + 0.5}`), 'g', `T:u:${G + 0.5}`));
+      for (let j = 0; j <= 3; j++) R0.push(fila(Lg(`Exactamente ${G + j} goles`, `Exactly ${G + j} goals`), G, G + j, pg(-1, `T:e:${G + j}`), 'g', `T:e:${G + j}`));
+      R0.push(fila(Lg(`${nl} marca otro`, `${nl} scores again`), V.gl, V.gl + 1, pg(-1, `L:o:${V.gl + 0.5}`), 'g', `L:o:${V.gl + 0.5}`), fila(Lg(`${nv} marca otro`, `${nv} scores again`), V.gv, V.gv + 1, pg(-1, `V:o:${V.gv + 0.5}`), 'g', `V:o:${V.gv + 0.5}`));
+      R0.push(fila(Lg('Ambos marcan', 'Both score'), `${V.gl}-${V.gv}`, null, V.gl && V.gv ? 1 : pg(-1, 'btts'), 'g', 'btts'));
+      if (V.min < 45) R0.push(fila(Lg('Más de 1,5 goles en el 1.er tiempo', 'Over 1.5 1st-half goals'), G, 2, pg(-1, 'H1:o:1.5'), 'g', 'H1:o:1.5'));
+      else if (num(V.hl)) { const g2 = G - V.hl - V.hv; R0.push(fila(Lg(`Al menos ${g2 + 1} goles en el 2.º tiempo`, '2nd-half goals'), g2, g2 + 1, pg(-1, `H2:o:${g2 + 0.5}`), 'g', `H2:o:${g2 + 0.5}`)); }
+      body = tabla(R0) + (prox ? `<p class="nota">${Lg('Próximo gol', 'Next goal')}: ${esc(nl)} <b>${P1(prox.l)}</b> · ${esc(nv)} <b>${P1(prox.v)}</b> · ${Lg('nadie', 'none')} <b>${P1(prox.nadie)}</b> ${Lg('(se muestra; todavía no se puede sumar a Mi análisis)', '(display only)')}</p>` : '');
+    } else if (tab === 'co' || tab === 'am') {
+      const tipo = tab, w = tipo === 'co' ? Lg('córners', 'corners') : Lg('amarillas', 'yellows'), cT = tipo === 'co' ? 'co' : 'am', cL = tipo === 'co' ? 'cl' : 'yl', cV = tipo === 'co' ? 'cv' : 'yv';
+      const DT = distCC(p, tipo, V, 'T');
+      if (!DT) body = `<p class="nota">${Lg(`s/d: falta lo que va de ${w} por equipo en el proveedor o el modelo de la liga.`, 'n/a')}</p>`;
+      else {
+        const bloque = (lado, nom, campo) => { const D = distCC(p, tipo, V, lado), b = D.base, R0 = []; let cum = 1;
+          const ks = [...D.P.keys()].sort((a, c) => a - c); const top = Math.max(b + 6, ...ks.filter((k) => D.P.get(k) > 0.01));
+          for (let n = b; n <= Math.min(top, b + 9); n++) { const pe = D.P.get(n) || 0; R0.push(`<tr><td><b>${n}</b></td><td>${P1(pe)}<br>${btn(campo, `e:${n}`)}</td><td>${n === b ? '100,0%<br><small>' + Lg('ya está', 'done') + '</small>' : P1(cum) + '<br>' + btn(campo, `a:${n}`)}</td><td>${n === b ? '—' : '+' + (n - b)}</td></tr>`); cum -= pe; }
+          return `<h4 class="lb-h4">${esc(nom)} <small>${Lg('va', 'now')} ${b}</small></h4><div class="lb-tw"><table class="t mini lv-t lb-d"><thead><tr><th>${Lg('Final', 'Final')}</th><th>${Lg('Exactamente', 'Exactly')}</th><th>${Lg('Alcanzar (o más)', 'Reach (or more)')}</th><th>${Lg('Adicionales', 'More')}</th></tr></thead><tbody>${R0.join('')}</tbody></table></div>`; };
+        const Z = DT.Z, sumT = [...DT.P.values()].reduce((a, c) => a + c, 0);
+        let masL = 0, masV = 0, igu = 0; Z.D.forEach((pn, n) => binP(n, Z.s).forEach((bb, j) => { const fl = Z.oL + j, fv = Z.oV + n - j, q = pn * bb; if (fl > fv) masL += q; else if (fl < fv) masV += q; else igu += q; }));
+        const p0 = Z.D[0] || 0, lin = [Z.o + 0.5, Z.o + 1.5, Z.o + 2.5, Z.o + 3.5].map((h) => fila(Lg(`Más de ${nf(h, 1)} ${w}`, `Over ${nf(h, 1)} ${w}`), Z.o, Math.ceil(h), pPartido(p, tipo, `o:${h}`, '', '', V), cT, `o:${h}`) + fila(Lg(`Menos de ${nf(h, 1)} ${w}`, `Under ${nf(h, 1)} ${w}`), Z.o, Math.floor(h), pPartido(p, tipo, `u:${h}`, '', '', V), cT, `u:${h}`));
+        body = `<div class="e1-k lb-k"><div><small>${Lg('Se esperan en lo que falta', 'Expected remaining')}</small><b>${nf(Z.mrem, 1)}</b></div><div><small>${Lg(`Próximo de ${nl}`, `Next: ${nl}`)}</small><b>${P1((1 - p0) * Z.s)}</b></div><div><small>${Lg(`Próximo de ${nv}`, `Next: ${nv}`)}</small><b>${P1((1 - p0) * (1 - Z.s))}</b></div><div><small>${Lg(`Ningún ${tipo === 'co' ? 'córner' : 'amarilla'} más`, 'No more')}</small><b>${P1(p0)}</b></div></div>
+          <p class="nota">${Lg(`Termina con más ${w}`, `Ends with more ${w}`)}: ${esc(nl)} <b>${P1(masL)}</b> · ${Lg('igualdad', 'level')} <b>${P1(igu)}</b> · ${esc(nv)} <b>${P1(masV)}</b>. ${Lg(`Promedio histórico de referencia: ${nf(tipo === 'co' ? muCo(p) : muAm(p), 1)} ${w} por partido; reparto previo ${nf(100 * Z.s0, 0)} % local, ahora ${nf(100 * Z.s, 0)} %.`, '')}</p>
+          ${tabla(lin)}${bloque('T', Lg(`Total de ${w}: distribución del final`, `Total ${w}: final distribution`), cT)}${bloque('L', `${nl}`, cL)}${bloque('V', `${nv}`, cV)}
+          <p class="nota">${Lg(`Chequeo de coherencia: la distribución suma ${nf(100 * sumT, 1)} %, "alcanzar N+1" nunca supera a "alcanzar N" y lo que ya pasó figura al 100 %. "Alcanzar 7" (7 o más), "exactamente 7", "más de 7,5" (8 o más) y "menos de 7,5" (7 o menos) son condiciones distintas, con su propio código. Total, local y visitante salen de una sola distribución conjunta, así que se pueden combinar sin multiplicarlas a ciegas. ${tipo === 'co' ? 'Validado en 1.940 partidos (Wyscout): a los 45\' Brier 0,162 contra 0,202 de extrapolar el ritmo; calibración a ±4 pts.' : 'Amarillas por equipo: reparto validado (Wyscout); el total no depende del marcador en vivo.'} * "Cumplida" se confirma al final: el proveedor puede corregir datos.`, 'Coherent joint distribution.')}</p>`;
+      }
+    } else if (tab === 'rem') {
+      const K = [['Total Shots', Lg('Remates totales', 'Total shots')], ['Shots on Goal', Lg('Remates al arco', 'On target')], ['Shots off Goal', Lg('Desviados', 'Off target')], ['Blocked Shots', Lg('Bloqueados', 'Blocked')], ['Shots insidebox', Lg('Dentro del área', 'Inside box')], ['Shots outsidebox', Lg('Fuera del área', 'Outside box')], ['Fouls', Lg('Faltas', 'Fouls')], ['Offsides', Lg('Fueras de juego', 'Offsides')], ['Goalkeeper Saves', Lg('Atajadas', 'Saves')], ['Red Cards', Lg('Rojas', 'Reds')]];
+      body = `<div class="lb-tw"><table class="t mini lv-t"><thead><tr><th></th><th>${esc(nl)}</th><th>${esc(nv)}</th><th>% AD</th></tr></thead><tbody>${K.map(([k, t]) => { const a = SV(st, k); return `<tr><td>${t}</td><td>${a ? a[0] : 's/d'}</td><td>${a ? a[1] : 's/d'}</td><td><small>${Lg('pendiente', 'pending')}</small></td></tr>`; }).join('')}</tbody></table></div>
+        <p class="nota">${Lg('Remates, faltas, fueras de juego, atajadas y rojas: se muestran pero todavía no se pueden sumar, porque no hay un modelo validado de lo que falta. Se está juntando el historial minuto a minuto de cada partido para validarlo (etapa 2). No se inventan porcentajes.', 'Shown only; no validated model yet.')}</p>`;
+    }
+    const n = L.reduce((a, z) => a + items(z).filter((q) => q.on).length, 0), resta = Math.max(0, VP.fin - V.min);
+    const tabs = [['res', Lg('Resultado', 'Result')], ['gol', Lg('Goles', 'Goals')], ['co', Lg('Córners', 'Corners')], ['am', Lg('Tarjetas', 'Cards')], ['rem', Lg('Remates y más', 'Shots & more')]];
+    return `<section class="pan e1 lb" id="builder-${p.id}"><div class="e1-h"><h2 style="margin:0">AD Live Analysis Builder</h2><button type="button" class="btn lb-mi" data-bjhoja="1">${Lg('Mi análisis', 'My analysis')} <b>${n}</b></button></div>
+      <p class="nota" style="margin:4px 0 8px">${Lg(`Minuto ${V.min}' · quedan unos ${resta}' con el descuento · tocá + para sumar una condición a Mi análisis; podés sumar de varios partidos y no se borra al cambiar de partido.`, `Minute ${V.min}' · about ${resta}' left · tap + to add.`)}</p>
+      <div class="e1-t" role="tablist">${tabs.map(([k, t]) => `<button type="button" data-lbtab="${p.id}|${k}" aria-pressed="${k === tab}">${t}</button>`).join('')}</div>${body}</section>`;
+  }
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-lbtab]'); if (!b) return; const [id, k] = b.dataset.lbtab.split('|'); S.ui.lbTab = S.ui.lbTab || {}; S.ui.lbTab[id] = k; AD.rerender(); });
   function panelLive(p, R) {
     const {M, vd} = R, act = M[M.length - 1]; if (!act.v || !act.p) return '';
     const V = Object.assign({}, act.v), nl = nomE(p.l), nv = nomE(p.v), AX = window.ADX; let st = null;
     try { const ia = AX.idApiDeBase(p.id), fa = ia && AX.fichaAF(ia); st = fa && fa.stats; } catch (e) { st = null; }
-    const co = SV(st, 'Corner Kicks'), am = SV(st, 'Yellow Cards'); if (co) V.co = co[0] + co[1]; if (am) V.am = am[0] + am[1];
+    const co = SV(st, 'Corner Kicks'), am = SV(st, 'Yellow Cards'); if (co) { V.co = co[0] + co[1]; V.coL = co[0]; V.coV = co[1]; } if (am) { V.am = am[0] + am[1]; V.amL = am[0]; V.amV = am[1]; }
     const G = V.gl + V.gv, pg = (k, g) => pGolVivo(p, k, g || '', V), pre = M[0].p;
     /* previa / inicio / actual / última actualización */
     const ini = [0, 1, 2].map((k) => pGolVivo(p, k, '', {min: 0, gl: 0, gv: 0, hl: 0, hv: 0, rl: 0, rv: 0}));
@@ -1298,7 +1397,7 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
     const hora = (d) => (d ? new Date(d).toLocaleTimeString(en() ? 'en-GB' : 'es-AR', {hour: '2-digit', minute: '2-digit', second: '2-digit'}) : 's/d');
     const horas = `<p class="nota">${Lg('Dato del proveedor', 'Provider data')}: ${hora(vd.hora)} · ${Lg('recibido', 'received')}: ${hora(window.ADX.vivoAFHora && window.ADX.vivoAFHora())} · ${Lg('procesado', 'processed')}: ${hora(Date.now())}${vd.hora && Date.now() - vd.hora > 5 * 60000 && !/FT|AET|PEN/.test(vd.estado) ? ` · <b class="warn">${Lg('datos desactualizados (más de 5 minutos)', 'stale data (5+ min)')}</b>` : ''}</p>`;
     return `<section class="pan e1"><h2 style="margin:0 0 6px">${Lg('AD Live Intelligence', 'AD Live Intelligence')} <small>${Lg('motor dinámico · etapa 1', 'dynamic engine · stage 1')}</small></h2>${horas}
-      <h3 style="margin:10px 0 6px;font-size:15px">${Lg('Previa, inicio y ahora', 'Pre-match, kick-off and now')}</h3>${tabla}${porque}
+      <h3 style="margin:10px 0 6px;font-size:15px">${Lg('Previa, inicio y ahora', 'Pre-match, kick-off and now')}</h3>${tabla}${porque}</section>${builder(p, V, st)}<section class="pan e1">
       <h3 style="margin:14px 0 6px;font-size:15px">${Lg('Qué puede pasar en lo que falta', 'What can still happen')}</h3>${mercados}
       <h3 style="margin:14px 0 6px;font-size:15px">AD Match Momentum <small style="font-weight:400;color:#fbbf24">${Lg('estimación, no validada', 'estimate, not validated')}</small></h3>${momen}
       <h3 style="margin:14px 0 6px;font-size:15px">AD Historical Match Similarity</h3>${sim}</section>`;
@@ -1331,6 +1430,9 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
       <p class="nota">${Lg('Tocá Previa, el minuto de cada gol o Actual para ver cómo cambió. Se recalcula con el marcador, el minuto y las rojas (AD Live: goles que faltan con el ritmo del modelo previo). La previa y cada momento quedan registrados para calibrar. Estimación, no garantía.', 'Tap each moment to see how it changed. Estimate, not a guarantee.')}</p></section>${panelLive(p, R)}`;
   }
   AD.jugada.evol1x2 = evol1x2;
+  AD.jugada._test = {distCC, unoConModelo: () => (S.P || []).find((q) => q.m && q.m.p1 != null && esper(q) && PCC()),
+    pC: (p, campo, cod, V) => pZ(p, arma([{campo, cod}]), V),
+    pJ: (p, o, V) => { const I = []; for (const [c, v] of Object.entries(o)) for (const cod of v.split('&')) I.push({campo: c, cod}); return pZ(p, arma(I), V); }};
 
 
   /* =====================================================================================================
@@ -1395,8 +1497,9 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
       val = am === 'T' ? g0 + g1 : am === 'L' ? g0 : am === 'V' ? g1 : am === 'H1' ? (ht ? Number(v.hl) + Number(v.hv) : v.min <= 45 ? g0 + g1 : null) : (ht ? g0 + g1 - Number(v.hl) - Number(v.hv) : v.min <= 45 ? 0 : null); }
     else if (q.campo === 'co' || q.campo === 'am' || q.campo === 'c1' || q.campo === 'c2') { const z = String(q.cod).split(':'); t = z[0]; n = Number(z[1]);
       val = q.campo === 'co' ? (num(v.co) ? Number(v.co) : null) : q.campo === 'am' ? (num(v.am) ? Number(v.am) : null) : q.campo === 'c1' ? (num(v.co1) ? Number(v.co1) : v.min <= 45 && num(v.co) ? Number(v.co) : null) : (num(v.co) && num(v.co1) && v.min > 45 ? Number(v.co) - Number(v.co1) : v.min <= 45 ? 0 : null); }
+    else if (/^(cl|cv|yl|yv)$/.test(q.campo)) { const z = String(q.cod).split(':'); t = z[0]; n = Number(z[1]); const w = {cl: v.coL, cv: v.coV, yl: v.amL, yv: v.amV}[q.campo]; val = num(w) ? Number(w) : null; }
     if (val == null || !t) return null;
-    return {val, t, n, meta: t === 'o' ? Math.floor(n) + 1 : t === 'u' ? Math.ceil(n) : n};
+    return {val, t, n, meta: t === 'o' ? Math.floor(n) + 1 : t === 'u' ? Math.ceil(n) : n};   /* 'a' y 'e': la meta es n */
   }
   function seCumpleAhora(q, x) {
     const v = x.vivo; if (!v) return null; const g0 = Number(v.gl) || 0, g1 = Number(v.gv) || 0;
@@ -1437,7 +1540,7 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
   function resumenBoleta(L, A, T) {
     const nC = A.reduce((s0, x) => s0 + items(x).filter((q) => q.on).length, 0), T0 = A.reduce((s0, x) => s0 * (x.p ?? 1), 1);
     const cf = A.map((x) => confiab(partido(x.id)).n), niv = cf.includes('baja') ? 'baja' : cf.includes('media') ? 'media' : 'alta';
-    const hayCC = A.some((x) => x.co || x.c1 || x.c2 || x.am), vivoSin = A.some((x) => { const p = partido(x.id); return p && empezo(p) && !(x.vivo && num(x.vivo.min)); });
+    const hayCC = A.some((x) => x.co || x.c1 || x.c2 || x.am || x.cl || x.cv || x.yl || x.yv), vivoSin = A.some((x) => { const p = partido(x.id); return p && empezo(p) && !(x.vivo && num(x.vivo.min)); });
     const cal = vivoSin ? Lg('media (falta el vivo de algún partido)', 'medium') : hayCC ? Lg('media (córners y tarjetas: modelo por liga/equipo)', 'medium') : Lg('alta', 'high');
     const fila = (ic, t, sub, val, cl) => `<div class="bx-r"><i>${ic}</i><div>${t}${sub ? `<small>${sub}</small>` : ''}</div><b class="${cl || ''}">${val}</b></div>`;
     const a = A.length ? Math.round(1000 * T) / 10 : 0;
@@ -1571,7 +1674,7 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
         if (c >= 3) x.k = x.k === c ? -1 : c;
         else { let R0 = x.k >= 0 ? RS(x.k).slice() : []; R0 = R0.includes(c) ? R0.filter((q) => q !== c) : R0.concat(c).sort(); x.k = R0.length === 1 ? R0[0] : R0.length === 2 ? {'0,1': 3, '0,2': 4, '1,2': 5}[R0.join()] : -1;
           if (R0.length === 3) setTimeout(() => alert(Lg('Marcar 1, X y 2 cubre todos los resultados: es lo mismo que no elegir resultado.', 'Picking 1, X and 2 covers every result: same as no result pick.')), 0); }
-      } else if (['g', 'co', 'c1', 'c2', 'am'].includes(campo)) { const Ls = SPL(x[campo]); x[campo] = (Ls.includes(cod) ? Ls.filter((z) => z !== cod) : Ls.concat(cod)).join('&'); }
+      } else if (['g', 'co', 'c1', 'c2', 'am', 'cl', 'cv', 'yl', 'yv'].includes(campo)) { const Ls = SPL(x[campo]); x[campo] = (Ls.includes(cod) ? Ls.filter((z) => z !== cod) : Ls.concat(cod)).join('&'); }
       limpiaOff(x); listo(L, x.id); return;
     }
     if (d.bjon) {   /* check: activar o desactivar sin borrar, todas las veces que quieras */
