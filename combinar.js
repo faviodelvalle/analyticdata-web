@@ -64,7 +64,17 @@
   const guardarL = (L) => { try { localStorage.setItem(CL, JSON.stringify(L.slice(-12))); } catch (e) { /* sin almacenamiento */ } };
   const EST = new Map();   // partido -> condiciones elegidas
   const DEF = {goles: ['min', 2], corners: ['min', 6], amarillas: ['min', 4]};
-  const pc = (x) => (AD.vista ? AD.vista.fmt(x) : x < 0.005 && x > 0 ? '<1%' : nf(100 * x, x < 0.1 ? 1 : 0) + '%');   /* selector de vista (banca.js) */
+  /* un solo formato en toda la web (orden 8-dic): % con 1 decimal y cuota teórica 1/p */
+  const pc = (x) => (x == null ? 's/d' : `${x > 0 && x < 0.001 ? '<0,1%' : nf(100 * x, 1) + '%'} <small>(${x > 0 ? nf(1 / x, 1 / x >= 100 ? 0 : 2) : '—'})</small>`);
+  /* fuente única (83 vs 84 % de "más de 1,5"): si está AD Mi análisis, se usa su grilla de marcadores ajustada al 1X2 del modelo */
+  const codJ = {goles: (c) => (c[0] === 'min' ? (c[1] <= 0 ? '' : `T:o:${c[1] - 0.5}`) : c[0] === 'max' ? `T:u:${c[1] + 0.5}` : `T:e:${c[1]}`),
+    cc: (c) => (c[0] === 'min' ? (c[1] <= 0 ? '' : `o:${c[1] - 0.5}`) : c[0] === 'max' ? `u:${c[1] + 0.5}` : `e:${c[1]}`)};
+  function calc2(p, pr, u) {
+    const J = AD.jugada; if (!J || !J.pElec) return calcular(pr, p.c, u);
+    const g = u.goles ? codJ.goles(u.goles) : '', co = u.corners ? codJ.cc(u.corners) : '', am = u.amarillas ? codJ.cc(u.amarillas) : '', f = (a, b, c) => J.pElec(p, -1, a, b, c, '');
+    const r = {goles: u.goles ? f(g, '', '') : null, corners: u.corners ? f('', co, '') : null, amarillas: u.amarillas ? f('', '', am) : null, juntos: f(g, co, am), liga_medida: p.c in P.co, version: VERSION + ' (fuente: AD Mi análisis)'};
+    return r.juntos == null ? calcular(pr, p.c, u) : r;
+  }
   const NOMB = {goles: () => Lg('Goles', 'Goals'), corners: () => Lg('Córners', 'Corners'), amarillas: () => Lg('Amarillas', 'Yellow cards')};
   const TIPO = () => [['min', Lg('al menos', 'at least')], ['eq', Lg('exactamente', 'exactly')], ['max', Lg('como máximo', 'at most')]];
   const desc = (k, c) => `${(TIPO().find((t) => t[0] === c[0]) || [])[1]} ${c[1]} ${NOMB[k]().toLowerCase()}`;
@@ -73,7 +83,7 @@
     const pr = pre(p); if (!pr || fin(p)) return '';
     const cond = EST.get(p.id) || JSON.parse(JSON.stringify(DEF)); EST.set(p.id, cond);
     const usadas = Object.fromEntries(Object.entries(cond).filter(([k, v]) => v && k[0] !== '_'));
-    const r = calcular(pr, p.c, usadas);
+    const r = calc2(p, pr, usadas);
     const fila = (k, max) => {
       const c = cond[k], on = !!c, v = c || DEF[k];
       return `<div class="cb-f"><label class="cb-on"><input type="checkbox" data-cb="${k}" data-cbp="${p.id}" ${on ? 'checked' : ''}> ${NOMB[k]()}</label>
@@ -84,7 +94,6 @@
     const n = Object.keys(usadas).length, L = leerL();
     return `<section class="pan cb" data-cbid="${p.id}"><h3>${ic('target', 16)} ${Lg('Combinar condiciones del partido', 'Combine match conditions')} <span class="tag">${Lg('estimación', 'estimate')}</span></h3>
       <p class="nota">${Lg('Elegí goles, córners y amarillas del partido completo. Ves la probabilidad de cada uno y la de que se cumplan todos juntos.', 'Pick goals, corners and yellow cards for the full match. You see the probability of each and of all of them happening together.')}</p>
-      ${AD.vista ? AD.vista.selector() : ''}
       ${fila('goles', 10)}${fila('corners', 30)}${fila('amarillas', 15)}
       ${n ? `<p class="cb-tot"><b>${Lg('Todo junto', 'All together')}: ${pc(r.juntos)}</b>${usadas.goles && usadas.amarillas ? ` <small>${Lg('(no es la multiplicación: el modelo tiene en cuenta que los partidos parejos tienen más tarjetas)', '(not a plain product: the model accounts for close matches having more cards)')}</small>` : ''}</p>
         <div class="fila-btn"><button class="btn" data-cbadd="${p.id}">${Lg('Sumar a mi combinación de partidos', 'Add to my multi-match combination')}</button></div>` : ''}
@@ -117,7 +126,7 @@
     let L = leerL();
     if (b.dataset.cbadd) {
       const id = Number(b.dataset.cbadd), p = S.byId.get(id), pr = pre(p), c = EST.get(id); if (!pr || !c) return;
-      const u = Object.fromEntries(Object.entries(c).filter(([k, v]) => v && k[0] !== '_')), r = calcular(pr, p.c, u);
+      const u = Object.fromEntries(Object.entries(c).filter(([k, v]) => v && k[0] !== '_')), r = calc2(p, pr, u);
       L = L.filter((x) => x.id !== id);
       L.push({id, titulo: `${nom(p.l)}-${nom(p.v)}`, texto: Object.entries(u).map(([k, v]) => desc(k, v)).join(', '), p: r.juntos, v: VERSION});
     } else if (b.dataset.cbdel) L.splice(Number(b.dataset.cbdel), 1);
