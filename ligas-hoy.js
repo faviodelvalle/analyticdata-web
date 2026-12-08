@@ -54,16 +54,17 @@
         vafPend = false; if (!Array.isArray(filas)) return; vafOk = true; vafHora = Date.now();
         let cambio = false;
         for (const f of filas) {
+          const ant = VAF.get(Number(f.id)); if (ant && ant.actualizado !== f.actualizado && /^#(partido|ficha)/.test(location.hash)) cambio = true;
           VAF.set(Number(f.id), f);
           const p = LH && LH.partidos.find((q) => q.id === Number(f.id));
           if (p && (p.st !== f.estado || p.gl !== f.gl || p.gv !== f.gv || p.min !== f.minuto)) {
             Object.assign(p, {st: f.estado, gl: f.gl ?? p.gl, gv: f.gv ?? p.gv, hl: f.hl ?? p.hl, hv: f.hv ?? p.hv, min: f.minuto ?? p.min, ex: f.extra ?? undefined}); cambio = true;
           }
         }
-        if (cambio && /^#(hoy|partido)/.test(location.hash) && !document.querySelector('#app input:focus')) A.rerender();
+        if (cambio && /^#(hoy|partido|ficha)/.test(location.hash) && !document.querySelector('#app input:focus')) A.rerender();
       }).catch(() => { vafPend = false; });
   }
-  setInterval(() => { if (!document.hidden && /^#(hoy|partido)/.test(location.hash) && hayVentanaViva()) leerVivo(); }, 60e3);
+  setInterval(() => { if (!document.hidden && /^#(hoy|partido|ficha)/.test(location.hash) && hayVentanaViva()) leerVivo(); }, 60e3);
   A.vivoAFHora = () => vafHora;
   cargar();
   /* mientras la pantalla #hoy está abierta, se vuelve a leer el archivo cada 5 minutos */
@@ -194,7 +195,17 @@
   const {esc} = A;
   let FA = null;
   fetch('data/fichas_af.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.fichas) { FA = d; if (/^#(partido|ficha|hoy|admin)/.test(location.hash)) A.rerender(); } }).catch(() => {});
-  A.fichaAF = (idApi) => (FA && FA.fichas[String(idApi)]) || null;
+  /* la ficha se completa con lo que llega en vivo cada minuto (vivo_af): estado, marcador, TODAS las estadísticas y TODOS los eventos */
+  A.fichaAF = (idApi) => {
+    const f = (FA && FA.fichas[String(idApi)]) || null, v = A.vivoAF && A.vivoAF(idApi);
+    if (!v) return f;
+    const vAct = Date.parse(v.actualizado || 0), fAct = f ? Date.parse(f.act || 0) : 0;
+    if (f && vAct <= fAct) return f;
+    const o = Object.assign({lg: v.liga, f: v.inicio, l: v.l, v: v.v}, f || {}, {st: v.estado, min: v.minuto, gl: v.gl, gv: v.gv, act: v.actualizado, vivoAF: true});
+    if (Array.isArray(v.stats) && v.stats.length) o.stats = v.stats;
+    if (Array.isArray(v.ev)) o.ev = v.ev;
+    return o;
+  };
   const loc = () => (window.ADI18N && window.ADI18N.locale()) || 'es-AR';
   const hora = (iso) => new Date(iso).toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
   const POS = {G: 'Arquero', D: 'Defensor', M: 'Mediocampista', F: 'Delantero'};
@@ -207,6 +218,27 @@
     'Hamstring Injury': 'Lesión en isquiotibiales', 'Muscle Injury': 'Lesión muscular', 'Ankle Injury': 'Lesión de tobillo', 'Groin Injury': 'Lesión en la ingle', 'Calf Injury': 'Lesión en el gemelo',
     'Thigh Injury': 'Lesión en el muslo', 'Foot Injury': 'Lesión en el pie', 'Back Injury': 'Lesión de espalda', 'Hip Injury': 'Lesión de cadera', 'Shoulder Injury': 'Lesión de hombro', Knock: 'Golpe', 'Coach\'s decision': 'Decisión técnica', 'Inactive': 'Inactivo'};
   const EVT = {'Normal Goal': 'Gol', 'Own Goal': 'Gol en contra', Penalty: 'Gol de penal', 'Missed Penalty': 'Penal errado', 'Yellow Card': 'Amarilla', 'Red Card': 'Roja', 'Second Yellow card': 'Doble amarilla'};
+  const nfL = (n) => n.toLocaleString(loc());
+  const MERC_ES = {'Match Winner': 'Resultado final (1X2)', 'Home/Away': 'Ganador sin empate', 'Second Half Winner': 'Resultado del 2.º tiempo', 'Asian Handicap': 'Hándicap asiático',
+    'Goals Over/Under': 'Total de goles', 'Goals Over/Under First Half': 'Goles del 1.er tiempo', 'Goals Over/Under - Second Half': 'Goles del 2.º tiempo', 'HT/FT Double': 'Entretiempo / final',
+    'Both Teams Score': 'Ambos marcan', 'Exact Score': 'Resultado exacto', 'Highest Scoring Half': 'Tiempo con más goles', 'Correct Score - First Half': 'Resultado exacto del 1.er tiempo',
+    'Double Chance': 'Doble oportunidad', 'First Half Winner': 'Resultado del 1.er tiempo', 'Total - Home': 'Goles del local', 'Total - Away': 'Goles del visitante',
+    'Asian Handicap First Half': 'Hándicap asiático 1.er tiempo', 'Double Chance - First Half': 'Doble oportunidad 1.er tiempo', 'Double Chance - Second Half': 'Doble oportunidad 2.º tiempo',
+    'Both Teams Score - First Half': 'Ambos marcan en el 1.er tiempo', 'Both Teams To Score - Second Half': 'Ambos marcan en el 2.º tiempo', 'Odd/Even': 'Goles pares o impares',
+    'Home win both halves': 'Local gana los dos tiempos', 'Away win both halves': 'Visitante gana los dos tiempos', 'Exact Goals Number': 'Cantidad exacta de goles', 'To Win Either Half': 'Gana algún tiempo',
+    'Home Team Exact Goals Number': 'Goles exactos del local', 'Away Team Exact Goals Number': 'Goles exactos del visitante', 'Results/Both Teams Score': 'Resultado y ambos marcan',
+    'First 10 min Winner': 'Resultado a los 10 minutos', 'Corners 1x2': 'Más córners (1X2)', 'Corners Over Under': 'Total de córners', 'Exact Goals Number - First Half': 'Goles exactos del 1.er tiempo',
+    'Home Team Total Goals(1st Half)': 'Goles del local en el 1.er tiempo', 'Away Team Total Goals(1st Half)': 'Goles del visitante en el 1.er tiempo', 'Home Team Total Goals(2nd Half)': 'Goles del local en el 2.º tiempo',
+    'Away Team Total Goals(2nd Half)': 'Goles del visitante en el 2.º tiempo', 'Draw No Bet (1st Half)': 'Sin empate 1.er tiempo', 'Draw No Bet (2nd Half)': 'Sin empate 2.º tiempo',
+    'Home team will score in both halves': 'Local marca en los dos tiempos', 'Away team will score in both halves': 'Visitante marca en los dos tiempos', 'To Score in Both Halves': 'Hay gol en los dos tiempos',
+    'Corners Asian Handicap': 'Hándicap de córners', 'Home Corners Over/Under': 'Córners del local', 'Away Corners Over/Under': 'Córners del visitante', 'Own Goal': 'Gol en contra',
+    '1x2 - 60 minutes': 'Resultado a los 60 minutos', '1x2 - 30 minutes': 'Resultado a los 30 minutos', 'Total Corners (1st Half)': 'Córners del 1.er tiempo', 'Corners. Odd/Even': 'Córners pares o impares',
+    'Cards Over/Under': 'Total de tarjetas', 'Cards Asian Handicap': 'Hándicap de tarjetas', 'Home Team Total Cards': 'Tarjetas del local', 'Away Team Total Cards': 'Tarjetas del visitante',
+    'Anytime Goal Scorer': 'Marca en cualquier momento', 'First Goal Scorer': 'Primer goleador', 'Home Anytime Goal Scorer': 'Local: marca en cualquier momento', 'Away Anytime Goal Scorer': 'Visitante: marca en cualquier momento',
+    'Home First Goal Scorer': 'Local: primer goleador', 'Away First Goal Scorer': 'Visitante: primer goleador', 'Player to Score or Assist': 'Marca o asiste', 'Home Player Shots': 'Local: remates por jugador',
+    'Away Player Shots': 'Visitante: remates por jugador', 'Away Player Shots On Target Total': 'Visitante: remates al arco por jugador', 'Home Player Shots On Target Total': 'Local: remates al arco por jugador',
+    'Away Player Shots Total': 'Visitante: remates totales por jugador', 'Home Player Shots Total': 'Local: remates totales por jugador', 'First Card Received (3 way)': 'Primera tarjeta'};
+  const VAL_ES = (v) => String(v).replace(/^Over /, 'Más de ').replace(/^Under /, 'Menos de ').replace(/^Home\b/, 'Local').replace(/^Away\b/, 'Visitante').replace(/^Draw\b/, 'Empate').replace(/\/Draw\b/, '/Empate').replace(/\/Home\b/, '/Local').replace(/\/Away\b/, '/Visitante').replace(/^Yes$/, 'Sí').replace(/\/Yes$/, '/Sí').replace(/\/No$/, '/No').replace(/^Odd$/, 'Impar').replace(/^Even$/, 'Par');
   const num = (v) => (v == null ? null : typeof v === 'string' ? parseFloat(v) : v);
 
   function alineacion(a) {
@@ -222,7 +254,7 @@
     const bj = f.bajas ? `<div class="fa-cols">${[f.l, f.v].map((eq) => `<div><h4>${esc(eq)}</h4>${bajas(eq).length ? `<ul class="fa-b">${bajas(eq).map((b) => `<li><b>${esc(b.jug)}</b> · ${esc(TIPO_BAJA[b.tipo] || b.tipo || '')}${b.motivo ? ' · ' + esc(MOTIVO[b.motivo] || b.motivo) : ''}</li>`).join('')}</ul>` : '<p class="nota">Sin bajas informadas.</p>'}</div>`).join('')}</div>` : '';
     const al = f.alin && f.alin.length === 2 ? `<div class="fa-cols">${f.alin.map(alineacion).join('')}</div>`
       : !fin && !vivo ? `<p class="nota">Las alineaciones se publican alrededor de una hora antes del partido (cerca de las ${hora(new Date(Date.parse(f.f) - 3600e3).toISOString())}). Aparecen acá solas.</p>` : '';
-    const S = f.stats ? ORDEN_ST.map((t) => f.stats.find((s) => s[0] === t)).filter((s) => s && (s[1] != null || s[2] != null)) : [];
+    const S = f.stats ? [...ORDEN_ST.map((t) => f.stats.find((s) => s[0] === t)), ...f.stats.filter((s) => !ORDEN_ST.includes(s[0]))].filter((s) => s && (s[1] != null || s[2] != null)) : [];   /* todas las que da API-Football, las principales primero */
     const st = S.length ? `<div class="fa-st">${S.map(([t, a, b]) => { const x = num(a) || 0, y = num(b) || 0, tot = x + y || 1; return `<div class="fa-sr"><b>${esc(a ?? 0)}</b><span>${esc(STAT[t] || t)}<i class="fa-bar"><i style="width:${(100 * x / tot).toFixed(1)}%"></i></i></span><b>${esc(b ?? 0)}</b></div>`; }).join('')}</div>` : '';
     const ev = (f.ev || []).filter((e) => e[3] === 'Goal' || e[3] === 'Card' || e[3] === 'Var' || e[3] === 'subst');
     const evH = ev.length ? `<ol class="fa-ev">${ev.map((e) => `<li class="${e[2] === f.l ? 'l' : 'v'}"><b>${esc(e[0])}'${e[1] ? '+' + esc(e[1]) : ''}</b> ${e[3] === 'subst' ? `Cambio: entra ${esc(e[6] || '')}, sale ${esc(e[5] || '')}` : `${esc(EVT[e[4]] || e[4] || e[3])} · ${esc(e[5] || '')}${e[6] && e[3] === 'Goal' ? ` (asist. ${esc(e[6])})` : ''}`} <small>${esc(e[2])}</small></li>`).join('')}</ol>` : '';
@@ -241,10 +273,18 @@
         ${otras.length ? `<p class="nota">${otras.map(([t, k]) => `${esc(t)}: <b>${M[k].toFixed(2)}</b>`).join(' · ')}</p>` : ''}
         <p class="nota">Cuotas de ${esc(f.cuotas.casa)} a las ${hora(f.cuotas.hora)} vía API-Football. La comparación completa, línea por línea, está en Mi análisis › Cuotas vs % AD, donde se precargan solas. No es una recomendación de apuesta.</p>`;
     }
+    /* FAVIO 8-dic: todos los mercados de la casa, cuotas por jugador y planteles con la temporada y los últimos 5 partidos */
+    const pcI = (o) => (o > 1 ? (100 / o).toLocaleString(loc(), {maximumFractionDigits: 1}) + '%' : '—');
+    const TODAS = f.cuotas && f.cuotas.todas ? Object.entries(f.cuotas.todas) : [];
+    const tm = TODAS.length ? `<p class="nota">${nfL(TODAS.length)} mercados de ${esc(f.cuotas.casa)}. El % es el implícito de cada cuota (incluye el margen de la casa).</p>${TODAS.map(([n, vs]) => `<details class="fa-m"><summary>${esc(MERC_ES[n] || n)} <small>(${vs.length})</small></summary><div class="fa-mv">${vs.map(([v, o]) => `<span><i>${esc(VAL_ES(v))}</i><b>${o.toFixed(2)}</b><small>${pcI(o)}</small></span>`).join('')}</div></details>`).join('')}` : '';
+    const JM = f.cuotas && f.cuotas.jug ? Object.entries(f.cuotas.jug.m) : [];
+    const jm = JM.length ? `<p class="nota">Cuotas por jugador de ${esc(f.cuotas.jug.casa)} (Betano no las publica en la API).</p>${JM.map(([n, vs]) => `<details class="fa-m"><summary>${esc(MERC_ES[n] || n)} <small>(${vs.length})</small></summary><div class="fa-mv">${vs.map(([v, o]) => `<span><i>${esc(v)}</i><b>${o.toFixed(2)}</b><small>${pcI(o)}</small></span>`).join('')}</div></details>`).join('')}` : '';
+    const POSI = {Goalkeeper: 'ARQ', Defender: 'DEF', Midfielder: 'MED', Attacker: 'DEL'};
+    const pl = f.plantel ? f.plantel.map((t) => `<div><h4>${esc(t.eq)}</h4><div class="scroll"><table class="t fa-jt"><thead><tr><th>#</th><th>Jugador</th><th>Pos</th><th>PJ</th><th>Min</th><th>Rem</th><th>Al arco</th><th>G</th><th>A</th><th>Am</th><th>R</th><th title="Remates al arco en los últimos 5 partidos, del más reciente al más viejo (– = no jugó)">Últ. 5 al arco</th></tr></thead><tbody>${t.j.map((j) => `<tr><td>${esc(j[1] ?? '')}</td><td>${esc(j[0])}</td><td>${esc(POSI[j[2]] || j[2] || '')}</td><td>${j[3]}</td><td>${j[4]}</td><td>${j[5]}</td><td>${j[6]}</td><td>${j[7]}</td><td>${j[8]}</td><td>${j[9]}</td><td>${j[10]}</td><td class="fa-u5">${(j[11] || []).map((x) => (x == null ? '–' : x)).join(' · ')}</td></tr>`).join('')}</tbody></table></div></div>`).join('') : '';
     const sec = (t, h, abierto) => (h ? `<details class="fa-s" ${abierto ? 'open' : ''}><summary>${t}</summary>${h}</details>` : '');
     return `<section class="pan fa" aria-label="Ficha completa del partido"><h3>Ficha completa del partido <span class="tag">datos reales · API-Football</span></h3>
-      <p class="nota">${esc(f.l)} – ${esc(f.v)} · actualizado a las ${hora(f.act)}.</p>
-      ${sec('Cuotas de la casa y % AD', cu, !fin && !vivo)}${sec('Estadísticas del partido', st, true)}${sec('Goles, tarjetas y cambios', evH, fin || vivo)}${sec('Alineaciones', al, true)}${sec('Bajas: lesionados y suspendidos', bj, !fin)}${sec('Estadísticas por jugador', jg ? `<div class="fa-cols">${jg}</div>` : '', false)}
+      <p class="nota">${esc(f.l)} – ${esc(f.v)} · actualizado a las ${hora(f.act)}${f.vivoAF ? ' · en vivo, se actualiza solo cada minuto' : ''}.</p>
+      ${sec('Cuotas de la casa y % AD', cu, !fin && !vivo)}${sec('Estadísticas del partido', st, true)}${sec('Goles, tarjetas y cambios', evH, fin || vivo)}${sec('Alineaciones', al, true)}${sec('Bajas: lesionados y suspendidos', bj, !fin)}${sec('Estadísticas por jugador', jg ? `<div class="fa-cols">${jg}</div>` : '', false)}${sec('Todos los mercados de la casa', tm, false)}${sec('Cuotas por jugador', jm, false)}${sec('Jugadores: temporada y últimos 5 partidos', pl ? `<div class="fa-cols">${pl}</div><p class="nota">Temporada en curso, todas las competiciones del club. Remates al arco de los últimos 5 partidos del equipo, del más reciente al más viejo.</p>` : '', false)}
       <p class="nota">Datos de terceros con licencia de uso de API-Football (plan Pro). Las probabilidades de abajo son cálculo propio de AD Analytics.</p></section>`;
   }
   /* consumo de consultas en la consola de administración (#admin-analytics). Regla permanente de FAVIO (8-dic):
@@ -293,6 +333,7 @@
   };
   const st = document.createElement('style');
   st.textContent = `.fa h4{display:flex;align-items:center;gap:6px;margin:6px 0;font-size:15px}.fa h4 img{background:#fff;border-radius:4px;padding:1px}.fa h4 small{color:#8fb4e6;font-weight:600}
+.fa-m{border-top:1px dashed #22304d}.fa-m>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px}.fa-mv{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;padding:4px 0 10px}.fa-mv span{display:grid;grid-template-columns:1fr auto;gap:0 6px;background:#0f1a30;border-radius:8px;padding:6px 8px}.fa-mv i{font-style:normal;grid-column:1/3;font-size:13px;overflow-wrap:anywhere}.fa-mv b{font-size:15px}.fa-mv small{color:#8fb4e6;text-align:right}.fa-u5{white-space:nowrap}
 .fa-s{border-top:1px solid #22304d;padding:6px 0}.fa-s>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
 .fa-cols{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:768px){.fa-cols{grid-template-columns:1fr 1fr}}
 .fa-l{list-style:none;padding:0;margin:0}.fa-l li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:6px;padding:5px 0;border-bottom:1px solid #1b2742;font-size:14px}
