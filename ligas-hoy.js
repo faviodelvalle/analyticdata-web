@@ -35,7 +35,7 @@
   }
   A.ligasHoy = () => LH;
 
-  /* ---------- en vivo minuto a minuto (tabla pública vivo_af de Supabase, función vivo-apif cada 2 min) ----------
+  /* ---------- en vivo minuto a minuto (tabla pública vivo_af de Supabase, función vivo-apif cada 1 min) ----------
      Si la función todavía no está activa, la consulta falla en silencio y queda lo del archivo (cada 3 h). */
   const VAF = new Map();   // id API-Football -> fila de vivo_af (minuto, marcador, rojas, remates, xG...)
   let vafHora = 0, vafPend = false, vafOk = null;
@@ -148,7 +148,7 @@
     const fecha = tab[2] == null ? '' : ref.toLocaleDateString(loc(), {weekday: 'long', day: 'numeric', month: 'long'});
     return `<nav class="migas"><a href="#partidos">Partidos</a><span>›</span><span>${esc(titulo)}</span></nav>
       <h1>${esc(titulo)}</h1>
-      <p class="sub">${fecha ? esc(fecha) + ', en tu hora local. ' : ''}${nf(lista.length)} partidos de ${nf(new Set(lista.map((p) => p.lg)).size)} ligas principales que siguen en competencia. Datos de API-Football al ${hora(new Date(vafHora || datosDe).toISOString())} (hace ${nf(Math.max(0, minDesde))} min)${vafOk ? ', en vivo cada 2 minutos' : ''}.</p>
+      <p class="sub">${fecha ? esc(fecha) + ', en tu hora local. ' : ''}${nf(lista.length)} partidos de ${nf(new Set(lista.map((p) => p.lg)).size)} ligas principales que siguen en competencia. Datos de API-Football al ${hora(new Date(vafHora || datosDe).toISOString())} (hace ${nf(Math.max(0, minDesde))} min)${vafOk ? ', en vivo cada 1 minuto' : ''}.</p>
       <nav class="lh-tabs" aria-label="Elegir día">${TABS.map((t) => `<a href="#hoy${t[0] ? '-' + t[0] : ''}" aria-current="${t === tab ? 'page' : 'false'}">${esc(t[1])}</a>`).join('')}</nav>
       ${vivos.length ? `<section class="lh-vivo" aria-label="En vivo"><h2><i class="lh-pt" aria-hidden="true"></i>${minDesde <= 15 ? 'En vivo ahora' : `Se estaban jugando a las ${hora(new Date(vafHora || datosDe).toISOString())}`} · ${nf(vivos.length)}</h2><div class="hy-l">${vivos.map((p) => ({...p})).map(fila).join('')}</div></section>` : ''}
       ${lista.length ? grupos(lista) : `<div class="vacio">No hay partidos de las ligas principales en este día.</div>`}
@@ -156,7 +156,7 @@
       <details class="lh-act"><summary>Ligas en curso (${nf(LH.ligas.length)}) y ligas sin partidos esta semana</summary>
         <p>${LH.ligas.map((l) => `${esc(l.n)} (${nf(l.partidos)})`).join(' · ')}</p>
         <p class="nota">Sin partidos entre ayer y dentro de 7 días (temporada terminada o en pausa): ${esc((LH.sin_actividad || []).join(', ') || 'ninguna')}.</p></details>
-      <p class="nota">${vafOk ? 'Marcadores y minutos en vivo: se actualizan cada 2 minutos.' : 'Marcadores y minutos: se actualizan cada 3 horas; el minuto en vivo es el del momento de la actualización.'} Tocá un partido con "Análisis" para ver nuestras probabilidades. Fuente: API-Football.</p>`;
+      <p class="nota">${vafOk ? 'Marcadores y minutos en vivo: se actualizan cada 1 minuto.' : 'Marcadores y minutos: se actualizan cada 3 horas; el minuto en vivo es el del momento de la actualización.'} Tocá un partido con "Análisis" para ver nuestras probabilidades. Fuente: API-Football.</p>`;
   };
 
   const I = window.ADI18N;
@@ -263,7 +263,12 @@
       <div class="ak"><span>Estimado del día</span><b>${nf(c.estimado_dia)}</b><small>${nf(c.partidos_seguidos)} partidos seguidos, ${nf(c.pendientes)} por jugarse</small></div>
       <div class="ak"><span>Le quedan a la cuenta hoy</span><b>${nf(c.restantes_cuenta)}</b><small>según API-Football, sumando todo</small></div></div>
       <h4 style="margin:12px 0 6px">Por bolsa (usadas / tope)</h4><div class="fa-st">${fil}</div>
-      <p class="nota">Estimado por partido: unas ${c.estimado.previa_por_partido} consultas antes del partido (cuotas cada 3 h, bajas, alineaciones), unas ${c.estimado.en_vivo_por_partido} en vivo (solo los 4 destacados) y ${c.estimado.final_por_partido} al terminar. La función en vivo de Supabase tiene su propio tope de 500 por día.</p>
+      <p class="nota">Estimado por partido: unas ${c.estimado.previa_por_partido} consultas antes del partido (cuotas cada 3 h, bajas, alineaciones), unas ${c.estimado.en_vivo_por_partido} en vivo (solo los 4 destacados) y ${c.estimado.final_por_partido} al terminar. La función en vivo de Supabase tiene su propio tope de 450 por día (entre las dos, 1.000).</p>
+      ${c.alerta ? `<p class="alerta ${c.alerta >= 95 ? 'err' : 'warn'}" role="status">Alerta: se usó más del ${c.alerta} % del tope diario.</p>` : ''}
+      ${c.por_endpoint && Object.keys(c.por_endpoint).length ? `<h4 style="margin:12px 0 6px">Por endpoint</h4><p class="nota">${Object.entries(c.por_endpoint).map(([k, n]) => `<code>${esc(k)}</code> ${nf(n)}`).join(' · ')}</p>` : ''}
+      ${c.por_hora_utc && Object.keys(c.por_hora_utc).length ? `<h4 style="margin:12px 0 6px">Por hora (Argentina)</h4><p class="nota">${Object.entries(c.por_hora_utc).map(([h, n]) => `${String((+h + 21) % 24).padStart(2, '0')} h: ${nf(n)}`).join(' · ')}</p>` : ''}
+      ${c.por_competicion && Object.keys(c.por_competicion).length ? `<h4 style="margin:12px 0 6px">Por competición</h4><p class="nota">${Object.entries(c.por_competicion).map(([k, n]) => `${esc((A.ligasHoy() && A.ligasHoy().L.get(+k) && A.ligasHoy().L.get(+k).n) || (k === 'varias' ? 'Varias ligas a la vez' : 'Liga ' + k))} ${nf(n)}`).join(' · ')}</p>` : ''}
+      <p class="nota">Alertas internas al 70, 85 y 95 % del tope. Matriz de cobertura de endpoints y competiciones: docs/auditoria/API_FOOTBALL_MATRIZ.md.</p>
       <p class="nota">Partidos excluidos de las consultas: ${c.excluidos.length ? c.excluidos.map((id) => esc(nombre(id))).join(', ') : 'ninguno'}. Para excluir uno, decile a Claude cuál.</p></section>`;
     const k = h.lastIndexOf('</div>');
     return k > 0 ? h.slice(0, k) + sec + h.slice(k) : h + sec;
