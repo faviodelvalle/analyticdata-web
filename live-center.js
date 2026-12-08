@@ -225,9 +225,10 @@
       <dt>Minuto informado</dt><dd>${v.minuto != null ? v.minuto + "'" + (v.extra ? '+' + v.extra : '') : 's/d'}</dd>
       <dt>Recibido</dt><dd>${v.actualizado ? hms(v.actualizado) : 's/d'}</dd>
       <dt>Estadísticas</dt><dd>${v.stats_hora ? 'recibidas a las ' + hms(v.stats_hora) : 's/d'}</dd>
-      <dt>Desfase del reloj</dt><dd>${v.desfase_s != null ? `${v.desfase_s >= 0 ? '+' : ''}${nf(v.desfase_s)} s (aprox. ±60 s: diferencia entre el reloj real desde el inicio del tiempo y el minuto que informa el proveedor)` : 'se mide desde el 8-dic con la nueva versión del servidor'}</dd>
+      <dt>Latencia de cuotas</dt><dd>${v.cuotas_act && v.cuotas_hora ? `${nf(Math.max(0, Math.round((Date.parse(v.cuotas_hora) - Date.parse(v.cuotas_act)) / 1000)))} s entre la actualización del proveedor (${hms(v.cuotas_act)}) y nuestra recepción (${hms(v.cuotas_hora)})` : 's/d'}</dd>
+      <dt>Desfase del reloj</dt><dd>${v.desfase_s != null ? `${v.desfase_s >= 0 ? '+' : ''}${nf(v.desfase_s)} s (aprox. ±60 s)` : 'no se puede medir: en vivo el proveedor no informa la hora de inicio de cada tiempo'}</dd>
       <dt>Correcciones</dt><dd>${cs.length ? `${nf(cs.length)} registradas` : corrOk ? 'ninguna en este partido' : 'se registran desde la nueva versión del servidor'}</dd></dl>
-      ${cs.length ? `<ul class="lmc-co">${cs.slice(0, 12).map((c) => `<li><b>${esc(TIPO[c.tipo] || c.tipo)}</b> ${esc(((ST.find((z) => z[0] === c.campo) || [])[1]) || c.campo.replace(/^ev:\d+:/, ''))} · min ${c.minuto ?? '–'} · ${hms(c.recibido)}<br><small>antes: ${esc(fmt(c.antes))} → ahora: ${esc(fmt(c.despues))}</small></li>`).join('')}</ul>` : ''}
+      ${cs.length ? `<ul class="lmc-co">${cs.filter((c) => c && c.campo).slice(0, 12).map((c) => `<li><b>${esc(TIPO[c.tipo] || c.tipo)}</b> ${esc(((ST.find((z) => z[0] === c.campo) || [])[1]) || c.campo.replace(/^ev:\d+:/, ''))} · min ${c.minuto ?? '–'} · ${hms(c.recibido)}<br><small>antes: ${esc(fmt(c.antes))} → ahora: ${esc(fmt(c.despues))}</small></li>`).join('')}</ul>` : ''}
       <details class="lmc-qd"><summary>Cómo define cada dato el proveedor</summary><ul class="lmc-co">${DEF.map(([a, b]) => `<li><b>${esc(a)}</b>: ${esc(b)}</li>`).join('')}</ul></details>
       <p class="nota">Si otra página muestra otro número, puede ser por demora, por otra definición o por otro proveedor. No damos por buena ninguna de las dos fuentes: guardamos cada versión y cada corrección.</p>`;
   }
