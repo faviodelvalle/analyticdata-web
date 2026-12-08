@@ -52,3 +52,17 @@
 #app .fp-vd p{margin:0 0 6px;font-size:14px;line-height:1.45}#app .fp-vd .cy{color:#4ADE80}
 #app .fp-h3{margin:14px 0 6px;font-size:15px}
 @media (max-width:479px){#app .fp-lin{min-width:0;width:100%}#app .fp-lin td,#app .fp-lin th{font-size:12px;padding:5px 2px;white-space:nowrap}#app .fp-lin th{font-size:11px;white-space:normal;line-height:1.15}#app .fp-sec .fp-lin td small{font-size:10.5px}}
+/* jugadores antes del partido y todos los mercados */
+#app .fp-sub{margin:18px 2px 6px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#7FD6E6}
+#app .fp-jp td.fp-jn{position:sticky;left:0;background:#111A2E;z-index:1;min-width:128px;max-width:170px;white-space:normal}
+#app .fp-jp td.fp-jn b{display:block;line-height:1.2}#app .fp-jp td.fp-jn small{display:block;opacity:.75;font-size:11px}
+#app .fp-jp td.fp-jn .crest{vertical-align:middle;margin-right:4px}#app .fp-jp td.fp-jn .tag{margin-top:2px;font-size:10px}
+#app .fp-jp td small{display:block;font-size:10.5px;opacity:.7}
+#app .fp-u5{display:inline-flex;gap:2px}#app .fp-u5 i{font-style:normal;display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:4px;background:#1B2742;font-size:11px}
+#app .fp-u5 i.a1{background:#145566}#app .fp-u5 i.a2{background:#19ABC4;color:#04121A;font-weight:700}#app .fp-u5 i.nj{opacity:.45}
+#app .fp-mk{border-top:1px solid rgba(255,255,255,.08)}#app .fp-mk>summary{display:flex;justify-content:space-between;gap:8px;padding:10px 2px;min-height:44px;align-items:center;cursor:pointer}
+#app .fp-mk>summary small{opacity:.6}
+#app .fp-mkl{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+#app .fp-mkl li{display:grid;grid-template-columns:1fr auto;gap:0 6px;padding:6px 8px;border-radius:6px;background:#162038;font-size:12.5px}
+#app .fp-mkl li span{overflow-wrap:anywhere}#app .fp-mkl li small{grid-column:2;text-align:right;opacity:.65;font-size:10.5px}
+@media (min-width:768px) and (max-width:1599px){#app .fp-2c.fp-2cw{grid-template-columns:minmax(0,1fr)}}
