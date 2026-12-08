@@ -303,11 +303,104 @@
       <p class="cv2-sub">${nombre ? `${Lg('Hola', 'Hi')}, <b>${esc(nombre)}</b>. ` : ''}${Lg('Tu identificador público. Nadie ve tu correo.', 'Your public ID. Nobody sees your email.')}</p></div></div>
     <div class="cv2-hero-acc">${rol ? `<a class="btn pri" href="#admin-usuarios">${icono.escudo}<span>${Lg('Consola de administración', 'Admin console')}</span></a>` : ''}<a class="btn pri" href="#seguimiento">${icono.analytics}<span>${Lg('Seguimiento de ROI', 'ROI tracking')}</span></a><a class="btn" href="#panel">${Lg('Panel central', 'Main panel')}</a><button class="btn" data-salir="1" type="button">${Lg('Cerrar sesión', 'Log out')}</button></div>
   </section>
+  ${panelCapital('cuenta')}
   <div class="cv2-kpis">${kpi(Lg('Pronósticos', 'Forecasts'), nf(D.n), `${nf(D.pend)} ${Lg('pendientes', 'pending')}`, icono.analytics)}${kpi(Lg('Acierto', 'Hit rate'), pc(acierto), ev ? `${D.ok}/${ev}` : Lg('sin evaluar', 'not evaluated'), icono.escudo, acierto == null ? '' : acierto >= 0.5 ? 'pos' : 'neg')}${kpi('Brier', D.brier == null ? '—' : nf(D.brier, 3), Lg('más bajo es mejor', 'lower is better'), icono.tactical)}${kpi(Lg('Días activos', 'Active days'), nf(D.dias), Lg('con al menos un registro', 'with at least one log'), icono.usuario)}</div>
   ${!hayDatos && !D.curva ? `<section class="cv2-graf cv2-g-full cv2-inicio">${ilusAcceso()}<div><h3>${Lg('Tu panel se arma solo', 'Your dashboard builds itself')}</h3><p class="cv2-sub">${Lg('Cuando registres pronósticos o cargues tu banca, acá aparecen tu actividad por semana, tus resultados, el acierto por tipo, tu calibración y la evolución de tu banca.', 'Once you log forecasts or set up your bankroll, your activity, results, hit rate by type, calibration and bankroll appear here.')}</p><div class="cv2-ctas cv2-izq"><a class="btn pri" href="#partidos">${Lg('Registrar un pronóstico', 'Log a forecast')}</a><a class="btn" href="#banca">${Lg('Abrir Mi banca', 'Open my bankroll')}</a><button class="btn" type="button" data-cv2ej="1">${Lg('Ver ejemplo', 'View example')}</button></div></div></section>` : `<div class="cv2-grafs">${g1}${g2}${g3}${g4}${g5}${g6}${g7}</div>`}
   <section class="cv2-prods" aria-label="${Lg('Tus productos', 'Your products')}">${prods.map(([k, n, s, h]) => `<a class="cv2-prod p-${k}" href="${h}"><span class="cv2-ico">${icono[k]}</span><div><b>${n}</b><small>${s}</small></div><span class="cv2-flecha" aria-hidden="true">›</span></a>`).join('')}</section>
   ${serv}
 </div>`;
+  }
+
+  /* =================== Mi capital (FAVIO, 8-dic-2026 10:45 ART): capital, boletas, saldo y distribución a la vista =================== */
+  /* Reusa los formularios de banca.js (data-bkform="cfg" y "reg"): pasan por los mismos bloqueos de plan.js y banca-control.js. */
+  const hoyL = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  const MONEDAS = ['ARS', 'USD', 'EUR', 'BRL', 'CLP', 'UYU', 'PYG', 'MXN', 'COP', 'PEN', 'u.'];
+  const tieneCapital = (b) => b.inicial > 0 || b.reg.length > 0 || b.mov.length > 0;
+  function panelCapital(donde) {
+    const BK = A.banca; if (!BK) return '';
+    const b = BK.leer(), M = BK.metricas(b), f = (v) => BK.fmtM(v, b), virt = b.modo === 'virtual';
+    const pausa = b.lim && b.lim.pausaHasta && b.lim.pausaHasta >= hoyL();
+    const aviso = U.bkAviso ? `<p class="alerta warn cv2-cap-av" role="status">${esc(U.bkAviso)}</p>` : '';
+    const dondeG = real() && sesReal() ? Lg('Se guarda en tu cuenta y en este navegador.', 'Saved to your account and this browser.') : Lg('Se guarda en este navegador. Con cuenta real también queda en tu cuenta.', 'Saved in this browser. With a real account it is also saved to your account.');
+    const cab = (sub) => `<header class="cv2-cap-h"><span class="cv2-ico">${icono.banca}</span><div><h2>${Lg('Mi capital', 'My capital')}${virt ? ` <span class="cv2-ej">${Lg('SIMULACIÓN', 'SIMULATION')}</span>` : ''}</h2><p class="cv2-sub">${sub}</p></div></header>`;
+    if (!tieneCapital(b)) {
+      return `<section class="cv2-cap cv2-cap-ini" id="mi-capital" aria-label="${Lg('Mi capital', 'My capital')}">${cab(Lg('Empezá en dos pasos. ', 'Start in two steps. ') + dondeG)}
+  ${aviso}<form class="cv2-capf" data-bkform="cfg"><input type="hidden" name="modo" value="personal">
+    <p class="cv2-paso"><b>1</b><span>${Lg('Cargá el capital con el que empezás', 'Enter your starting capital')}</span></p>
+    <label>${Lg('Capital inicial', 'Starting capital')}<input name="inicial" type="number" min="1" step="0.01" inputmode="decimal" required placeholder="${Lg('Ej.: 100000', 'E.g. 1000')}"></label>
+    <label>${Lg('Moneda', 'Currency')}<select name="moneda">${MONEDAS.map((m) => `<option ${m === (b.moneda || 'ARS') ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
+    <button class="btn pri" type="submit">${Lg('Guardar mi capital', 'Save my capital')}</button></form>
+  <p class="cv2-paso cv2-paso2"><b>2</b><span>${Lg('Después cargás cada boleta (importe, cuota y resultado) y el saldo se actualiza solo.', 'Then add each slip (amount, odds, result) and the balance updates itself.')}</span></p>
+</section>`;
+    }
+    const tono = (v) => (v > 0 ? 'pos' : v < 0 ? 'neg' : '');
+    const kpi = (t, v, s, tn = '') => `<div class="cv2-kpi ${tn}"><div><small>${t}</small><b>${v}</b>${s ? `<em>${s}</em>` : ''}</div></div>`;
+    const kpis = `<div class="cv2-cap-k">${kpi(Lg('Capital inicial', 'Starting capital'), f(b.inicial), M.aportes || M.retiros ? Lg(`+ aportes ${f(M.aportes)} · retiros ${f(M.retiros)}`, `+ deposits ${f(M.aportes)} · withdrawals ${f(M.retiros)}`) : '')}
+      ${kpi(Lg('Saldo actual', 'Current balance'), f(M.actual), Lg('capital + resultado', 'capital + result'), tono(M.neto))}
+      ${kpi(Lg('Disponible', 'Available'), f(M.disp), Lg('saldo menos lo que está en juego', 'balance minus what is in play'))}
+      ${kpi(Lg('En juego', 'In play'), f(M.expo), `${nf(M.pend)} ${M.pend === 1 ? Lg('boleta pendiente', 'pending slip') : Lg('boletas pendientes', 'pending slips')}`)}
+      ${kpi(Lg('Resultado', 'Result'), (M.neto > 0 ? '+' : '') + f(M.neto), `${nf(M.gan)} ${M.gan === 1 ? Lg('ganada', 'won') : Lg('ganadas', 'won')} · ${nf(M.per)} ${M.per === 1 ? Lg('perdida', 'lost') : Lg('perdidas', 'lost')}`, tono(M.neto))}
+      ${kpi('ROI', M.roi == null ? '—' : (M.roi > 0 ? '+' : '') + pc(M.roi, 1), M.imp ? Lg(`sobre ${f(M.imp)} apostado`, `on ${f(M.imp)} staked`) : Lg('sin boletas liquidadas', 'no settled slips'), tono(M.roi || 0))}</div>`;
+    const ESTB = [['pendiente', Lg('Pendiente', 'Pending')], ['ganado', Lg('Ganada', 'Won')], ['perdido', Lg('Perdida', 'Lost')], ['anulado', Lg('Anulada (devuelta)', 'Void (refunded)')]];
+    const form = pausa ? `<p class="alerta info">${Lg(`Pausa voluntaria activa hasta el ${esc(b.lim.pausaHasta)}. La carga de boletas vuelve después.`, `Voluntary break active until ${esc(b.lim.pausaHasta)}.`)}</p>` : `<form class="cv2-capf cv2-bol" data-bkform="reg">
+      <input type="hidden" name="categoria" value="${Lg('Otro', 'Other')}"><input type="hidden" name="acontecimiento" value=""><input type="hidden" name="competicion" value=""><input type="hidden" name="prob" value=""><input type="hidden" name="modoImp" value="fijo"><input type="hidden" name="nota" value="">
+      <label class="cv2-bol-p">${Lg('Boleta o partido', 'Slip or match')}<input name="partido" required maxlength="120" placeholder="${Lg('Ej.: Boca-River o combinada de 3', 'E.g. match or 3-leg multiple')}"></label>
+      <label>${Lg('Importe', 'Amount')}<input name="importe" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+      <label>${Lg('Cuota', 'Odds')}<input name="cuota" type="number" min="1.01" step="0.01" inputmode="decimal" required></label>
+      <label>${Lg('Estado', 'Status')}<select name="estado">${ESTB.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+      <label>${Lg('Fecha', 'Date')}<input name="fecha" type="date" value="${hoyL()}" required></label>
+      <label class="cv2-chk"><input type="checkbox" name="conjunto"> ${Lg('Combinada', 'Multiple')}</label>
+      <button class="btn pri" type="submit">${Lg('Agregar boleta', 'Add slip')}</button></form>`;
+    const ult = M.R.slice().reverse().slice(0, donde === 'banca' ? 5 : 6);
+    const lista = ult.length ? `<ul class="cv2-bols">${ult.map((r) => { const g = BK.liquidado(r) ? BK.ganancia(r) : null;
+      return `<li class="e-${r.estado}"><div class="cv2-bols-a"><b>${esc(r.partido || '—')}</b><small>${esc(r.fecha || '')} · ${Lg('cuota', 'odds')} ${nf(r.cuota, 2)} · ${f(r.importe)}${r.conjunto ? ' · ' + Lg('combinada', 'multiple') : ''}</small></div>
+        <select data-bkest="${esc(r.t)}" aria-label="${Lg('Resultado de', 'Result of')} ${esc(r.partido || '')}">${[...ESTB, ['parcial', Lg('Parcial', 'Partial')]].map(([k, l]) => `<option value="${k}" ${r.estado === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <span class="cv2-bols-g ${g == null ? '' : g >= 0 ? 'pos' : 'neg'}">${g == null ? (r.estado === 'pendiente' ? Lg('en juego', 'in play') : '—') : (g > 0 ? '+' : '') + f(g)}</span></li>`; }).join('')}</ul>` : `<p class="cv2-sub">${Lg('Todavía no cargaste boletas. Cargá la primera arriba.', 'No slips yet. Add the first one above.')}</p>`;
+    const pie = `<div class="cv2-ctas cv2-izq">${donde === 'banca' ? '' : `<a class="btn" href="#banca">${Lg('Ver todo en Mi banca', 'Open my bankroll')}</a>`}<a class="btn" href="#seguimiento">${icono.analytics}<span>${Lg('Seguimiento de ROI', 'ROI tracking')}</span></a>${donde === 'banca' ? '' : `<a class="btn" href="#banca" data-cv2capcfg="1">${Lg('Cambiar capital o aportes', 'Change capital or deposits')}</a>`}</div>`;
+    if (donde === 'banca') {
+      return `<section class="cv2-cap cv2-cap-b" id="mi-capital">${cab(Lg(`Saldo <b>${f(M.actual)}</b> · disponible <b>${f(M.disp)}</b> · en juego <b>${f(M.expo)}</b>. `, `Balance <b>${f(M.actual)}</b> · available <b>${f(M.disp)}</b> · in play <b>${f(M.expo)}</b>. `) + dondeG)}${aviso}
+  <h3 class="cv2-cap-t">${Lg('Cargar una boleta', 'Add a slip')}</h3>${form}<h3 class="cv2-cap-t">${Lg('Últimas boletas', 'Latest slips')}</h3>${lista}${pie}</section>`;
+    }
+    const dist = dona([{t: Lg('Disponible', 'Available'), v: Math.max(0, M.disp), c: PAL[0]}, {t: Lg('En juego', 'In play'), v: M.expo, c: PAL[1]}], pc(M.actual > 0 ? M.expo / M.actual : null), Lg('en juego', 'in play'));
+    const gp = barrasH([{t: Lg('Ganancias', 'Gains'), v: M.bruG, max: Math.max(M.bruG, M.bruP, 1), c: EST.ok, txt: '+' + f(M.bruG)}, {t: Lg('Pérdidas', 'Losses'), v: M.bruP, max: Math.max(M.bruG, M.bruP, 1), c: EST.err, txt: '−' + f(M.bruP)}, {t: Lg('Neto', 'Net'), v: Math.abs(M.neto), max: Math.max(M.bruG, M.bruP, 1), c: M.neto >= 0 ? EST.ok : EST.err, txt: (M.neto > 0 ? '+' : M.neto < 0 ? '−' : '') + f(Math.abs(M.neto))}]);
+    const cv = M.curva.length > 1 ? M.curva.map((x, i) => ({t: x.f ? x.f.slice(5).split('-').reverse().join('/') : Lg('inicio', 'start'), v: x.c, tt: `${x.f || Lg('inicio', 'start')}: ${f(x.c)}`})) : null;
+    const g1 = tarjeta(Lg('Cómo está tu capital', 'Your capital split'), Lg('Disponible y en juego (boletas pendientes)', 'Available and in play (pending slips)'), dist);
+    const g2 = tarjeta(Lg('Ganancias y pérdidas', 'Gains and losses'), Lg('Sobre boletas liquidadas', 'On settled slips'), gp);
+    const g3 = tarjeta(Lg('Evolución del saldo', 'Balance over time'), Lg('Después de cada boleta liquidada, aporte o retiro', 'After each settled slip, deposit or withdrawal'),
+      cv && cv.length > 2 ? adapt(linea, cv, {color: PAL[0], cero: false, fmt: (v) => f(v)}) + tablaDe([Lg('Fecha', 'Date'), Lg('Saldo', 'Balance')], cv.map((x) => [x.t, f(x.v)])) : vacio(Lg('La curva aparece con la segunda boleta liquidada.', 'The curve appears after the second settled slip.')), false, 'cv2-g-ancho');
+    return `<section class="cv2-cap" id="mi-capital" aria-label="${Lg('Mi capital', 'My capital')}">${cab(dondeG)}${aviso}${kpis}
+  <div class="cv2-cap-g">${g1}${g2}${g3}</div>
+  <div class="cv2-cap-2"><div><h3 class="cv2-cap-t">${Lg('Cargar una boleta', 'Add a slip')}</h3>${form}</div><div><h3 class="cv2-cap-t">${Lg('Últimas boletas', 'Latest slips')}</h3>${lista}</div></div>${pie}</section>`;
+  }
+  /* acceso evidente: botón "Mi capital" en el encabezado, entradas en el menú lateral y aviso en Inicio */
+  function accesoCapital(v) {
+    const BK = A.banca, b = BK ? BK.leer() : null, M = b && tieneCapital(b) ? BK.metricas(b) : null;
+    const marca = document.querySelector('header.top .marca');
+    if (marca) {
+      let a = marca.querySelector('.cv2-capbtn');
+      if (!a) { a = document.createElement('a'); a.className = 'cv2-capbtn'; a.href = '#cuenta'; const m = marca.querySelector('#btnModo'); marca.insertBefore(a, m || null); marca.classList.add('cv2-hcap'); }
+      const txt = M ? BK.fmtM(M.actual, b) : Lg('Cargar', 'Set up');
+      a.innerHTML = `${icono.banca}<span class="cv2-capbtn-t"><small>${Lg('Mi capital', 'My capital')}</small><b>${esc(txt)}</b></span>`;
+      a.setAttribute('aria-label', Lg('Mi capital', 'My capital') + (M ? ': ' + txt : ''));
+      a.toggleAttribute('aria-current', v === 'cuenta' && !/admin/.test(location.hash));
+    }
+    const side = document.querySelector('#side nav');
+    if (side && !side.querySelector('[href="#cuenta"]')) {
+      const ref = side.querySelector('[href="#analisis"]');
+      const it = (h, t, ico) => `<a class="it" href="#${h}">${ico.replace('width="22" height="22"', 'width="20" height="20"')}<span>${t}</span></a>`;
+      const html = it('cuenta', Lg('Mi capital y cuenta', 'My capital & account'), icono.banca) + it('banca', Lg('Mi banca (boletas)', 'My bankroll (slips)'), icono.banca) + it('seguimiento', Lg('Seguimiento de ROI', 'ROI tracking'), icono.analytics);
+      if (ref) ref.insertAdjacentHTML('beforebegin', html); else side.insertAdjacentHTML('afterbegin', html);
+    }
+    const menu = document.getElementById('menu');
+    if (menu && !menu.querySelector('[href="#cuenta"]')) menu.insertAdjacentHTML('beforeend', `<a href="#cuenta">${icono.banca.replace('width="22" height="22"', 'width="20" height="20"')}<span>${Lg('Mi capital', 'My capital')}</span></a>`);
+    if (v === 'inicio') {
+      const app = document.getElementById('app');
+      if (app && !app.querySelector('.cv2-capini')) app.insertAdjacentHTML('afterbegin', `<a class="cv2-capini" href="#cuenta"><span class="cv2-ico">${icono.banca}</span><span><b>${Lg('Mi capital', 'My capital')}${M ? ': ' + esc(BK.fmtM(M.actual, b)) : ''}</b><small>${M ? Lg(`Disponible ${esc(BK.fmtM(M.disp, b))} · en juego ${esc(BK.fmtM(M.expo, b))} · resultado ${esc(BK.fmtM(M.neto, b))}`, `Available ${esc(BK.fmtM(M.disp, b))} · in play ${esc(BK.fmtM(M.expo, b))}`) : Lg('Cargá tu capital y tus boletas, y seguí tu saldo y tu ROI.', 'Set up your capital and slips, and track your balance and ROI.')}</small></span><span class="cv2-flecha" aria-hidden="true">›</span></a>`);
+    }
+    if (v === 'banca' && !location.hash.replace('#', '').split('-')[1]) {
+      const app = document.getElementById('app'), ya = app && app.querySelector('#mi-capital');
+      if (app && !ya && !app.querySelector('.cv2-puerta')) { const ancla = app.querySelector('.akg'); const h = `<div class="cv2 cv2-capw">${panelCapital('banca')}</div>`; if (ancla) ancla.insertAdjacentHTML('beforebegin', h); }
+    }
   }
 
   /* =================== consola: usuarios (administrador) =================== */
@@ -454,6 +547,7 @@
   A.despues = (v) => {
     if (typeof d0 === 'function') d0(v);
     iniciarEsferas();
+    try { accesoCapital(v); } catch (e) { /* nada */ }
     if (v === 'admin' && !location.hash.startsWith('#admin-usuarios')) { const n = document.querySelector('#app .adx-tabs'); if (n && !n.querySelector('[href="#admin-usuarios"]')) n.insertAdjacentHTML('beforeend', `<a href="#admin-usuarios" style="--dc:#00E5FF"><b>${Lg('Usuarios', 'Users')}</b><span>${Lg('Cuentas y roles', 'Accounts and roles')}</span></a>`); }
   };
 
