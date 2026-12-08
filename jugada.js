@@ -368,20 +368,25 @@
   };
 
   /* ---------- barra fija: siempre visible con selecciones, link directo a #jugada ---------- */
+  /* objetivo que elige el usuario (FAVIO 8-dic: "ver con todas mis selecciones si llego a un 30 % o no") */
+  const objetivo = () => { try { const v = Number(localStorage.getItem('ad_objetivo')); return v >= 1 && v <= 99 ? v : 30; } catch (e) { return 30; } };
+  const estadoObj = (T) => { const o = objetivo() / 100; return T >= o ? {ok: true, t: Lg(`llegás al objetivo de ${objetivo()} %`, `you reach your ${objetivo()}% target`)} : {ok: false, t: Lg(`te faltan ${nf(100 * (o - T), 1)} pts para tu ${objetivo()} %`, `${nf(100 * (o - T), 1)} pts short of your ${objetivo()}%`)}; };
   function barra() {
     let b = document.getElementById('barraJug');
     if (!b) { b = document.createElement('div'); b.id = 'barraJug'; b.className = 'barra-sel bj'; b.setAttribute('role', 'region'); document.body.appendChild(b); }
     const L = recalc(lee()), A = activos(L), sel = document.getElementById('barraSel');
-    const ocultar = !A.length || (sel && !sel.hidden) || /^#(banca|admin|jugada)/.test(location.hash);
+    const ocultar = !A.length || (sel && !sel.hidden) || /^#(banca|admin)/.test(location.hash), enJ = /^#jugada/.test(location.hash);
     b.hidden = ocultar; document.body.classList.toggle('con-jugada', !ocultar);
     if (ocultar) return;
     b.setAttribute('aria-label', Lg('Mi análisis', 'My analysis'));
     const tb = document.getElementById('tabbar'), hTb = tb && getComputedStyle(tb).display !== 'none' ? Math.round(tb.getBoundingClientRect().height) : 0;
     b.style.bottom = hTb + 'px'; document.documentElement.style.setProperty('--bj-alto', (hTb + 74) + 'px');
-    const T = total(A), n = A.reduce((s0, x) => s0 + items(x).filter((q) => q.on).length, 0);
-    b.innerHTML = `<a class="bj-ir" href="#jugada"><span class="bj-tx"><span class="bj-n1"><b>${Lg('Mi análisis', 'My analysis')}</b> · ${A.length} ${A.length === 1 ? Lg('partido', 'match') : Lg('partidos', 'matches')} · ${n} ${Lg('acont.', 'events')}</span>
-      <span class="bj-n2">${Lg('Todo junto', 'All together')} <b>${P1(T)}</b> · ${Lg('cuota teórica', 'fair odds')} <b>${CT(T)}</b></span></span>
-      <span class="btn pri bj-ver">${Lg('Ver', 'View')} →</span></a>`;
+    const T = total(A), Ev = A.flatMap((x) => items(x).filter((q) => q.on).map((q) => pI(partido(x.id), [q]))).filter((v) => v != null), n = Ev.length, prom = n ? Ev.reduce((a, v) => a + v, 0) / n : null;
+    const T0 = A.length > 1 ? total(A.slice(0, -1)) : null, eo = estadoObj(T);
+    b.innerHTML = `<a class="bj-ir" href="#jugada"><span class="bj-tx"><span class="bj-n1"><b>${Lg('Mi análisis', 'My analysis')}</b> · ${A.length} ${A.length === 1 ? Lg('partido', 'match') : Lg('partidos', 'matches')} · ${n} ${Lg('acont.', 'events')} · ${Lg('promedio', 'average')} ${P1(prom)}</span>
+      <span class="bj-n2">${Lg('Total real', 'Real total')} <b class="bj-tot">${P1(T)}</b> <small>(${CT(T)})</small>${T0 != null ? ` <small class="bj-baja">${Lg('último partido', 'last match')} −${nf(100 * (T0 - T), 1)} pts</small>` : ''}</span>
+      <span class="bj-n3 ${eo.ok ? 'ok' : 'no'}">${eo.ok ? '✓' : '✗'} ${eo.t}</span></span>
+      ${enJ ? '' : `<span class="btn pri bj-ver">${Lg('Ver', 'View')} →</span>`}</a>`;
   }
   const pulso = () => { const b = document.getElementById('barraJug'); if (!b || b.hidden) return; b.classList.remove('bj-pulso'); void b.offsetWidth; b.classList.add('bj-pulso'); };
 
@@ -498,6 +503,8 @@
       ${V ? `<div class="ma-kv"><span>${Lg('Antes del partido', 'Before kick-off')}</span><b class="ma-ot">${P1(R.J)}</b></div>` : ''}
       ${R.A.length ? `<div class="ma-kv"><span>${Lg('Condiciones', 'Conditions')}: ${R.A.length} · ${Lg('promedio', 'average')}</span><b class="ma-pa">${P1(R.A.reduce((a, q) => a + (q.p || 0), 0) / R.A.length)}</b></div><div class="ma-kv"><span>${Lg('Falla al menos una', 'At least one fails')}</span><b class="ma-ot">${R.J == null ? 's/d' : P1(1 - R.J)}</b></div>` : ''}
       ${R.A.length > 1 && R.J > 0 ? `<p class="ma-ind">${Lg(`Si fueran independientes: ${P1(R.ind)}. Con la relación real dentro del partido: ${P1(R.J)}.`, `If independent: ${P1(R.ind)}. With the real relation within the match: ${P1(R.J)}.`)}</p>` : ''}
+      ${R.A.length > 1 ? (() => { const P0 = R.A.map((q) => q.p).filter((v) => v != null); if (P0.length < 2) return ''; const lo = Math.max(0, P0.reduce((s1, v) => s1 + v, 0) - (P0.length - 1)), hi = Math.min(...P0), cc = R.A.some((q) => ['co', 'c1', 'c2'].includes(q.campo)) && R.A.some((q) => !['co', 'c1', 'c2'].includes(q.campo));
+        return `<p class="ma-fr">${Lg(`Límites matemáticos (Fréchet), sin suponer ninguna relación: entre <b>${P1(lo)}</b> y <b>${P1(hi)}</b>. El cálculo AD cae dentro de ese rango.`, `Mathematical bounds (Fréchet), assuming no relation: between <b>${P1(lo)}</b> and <b>${P1(hi)}</b>.`)}${cc ? ' ' + Lg('Ojo: la relación entre córners y goles no está medida; el modelo los toma como independientes, por eso el rango importa.', 'Note: the corners-goals relation is not measured; the model treats them as independent.') : ''}</p>`; })() : ''}
       ${(() => { const cb = casaB(x); return `<label class="ma-casa"><span>${Lg('Cuota de la casa del partido (todo junto)', 'Bookmaker odds for the match (all together)')}</span><input type="number" min="1.01" step="0.01" inputmode="decimal" value="${x.casa > 1 ? x.casa : ''}" data-bjcasa="${i}" placeholder="${cb && cb.auto ? nf(cb.c, 2) : '—'}"></label>
       ${cb ? `<p class="ma-cmp">${imp(cb.c)}${cb.auto ? ` <small>(${Lg('auto', 'auto')})</small>` : ''}<br>${Lg('Modelo', 'Model')} <b class="ma-pj">${P1(R.J)}</b> · ${CT(R.J)}: ${Math.abs(R.J - 1 / cb.c) < 0.005 ? Lg('casi lo mismo', 'about the same') : `${nf(Math.abs(100 * (R.J - 1 / cb.c)), 1)} ${Lg('puntos', 'points')} ${R.J > 1 / cb.c ? Lg('más', 'more') : Lg('menos', 'less')}`}</p>` : `<p class="ma-cmp"><span class="ma-com nd">${Lg('Para combinados la casa ajusta la cuota: escribí la que te muestra.', 'For combos the bookmaker adjusts the odds: type the one it shows.')}</span></p>`}`; })()}</div>`;
     const alerta = R.A.some((q) => q.inc) ? `<p class="ma-alerta no">${Lg('Hay condiciones incompatibles: no pueden cumplirse a la vez, por eso este partido da 0 %. Desactivá o quitá una.', 'Some conditions are incompatible: they cannot happen together, so this match is 0%. Turn one off or remove it.')}</p>`
@@ -629,7 +636,148 @@
         <li class="${red.length ? 'am' : 'ok'}"><b>${Lg('Redundantes', 'Redundant')}:</b> ${red.length ? Lg(`${red.map((s0) => esc(s0.q.txt)).join(', ')}: ya incluida en otra, no se penaliza dos veces.`, `${red.map((s0) => esc(s0.q.txt)).join(', ')}: already implied, not penalised twice.`) : Lg('ninguna.', 'none.')}</li>
         <li class="${inc.length ? 'no' : 'ok'}"><b>${Lg('Incompatibles', 'Incompatible')}:</b> ${inc.length ? Lg(`${inc.map((s0) => esc(s0.q.txt)).join(', ')}: no pueden cumplirse a la vez.`, `${inc.map((s0) => esc(s0.q.txt)).join(', ')}: cannot happen together.`) : Lg('ninguna.', 'none.')}</li></ul></div>
       <p class="ma-imp"><b>${Lg('Importante', 'Important')}</b> ${Lg('Dentro de cada partido AD calcula la relación real entre acontecimientos con su modelo de marcadores; entre partidos distintos se asume independencia. Córners y tarjetas usan el promedio de la liga. Es una estimación, no una recomendación.', 'Within each match AD computes the real relation between events with its score model; different matches are assumed independent. Corners and cards use the league average. It is an estimate, not a recommendation.')}</p>
-      ${guia}</section>${sist}`;
+      ${guia}</section>${simulador()}${sist}`;
+  }
+
+  /* ---------- CUOTAS VS % AD, línea por línea (capturas de FAVIO, 8-dic 02:58 UTC) ----------
+     Cada línea que muestra la casa lleva al lado el % del modelo AD. Nunca "Pendiente": si no hay dato, "s/d";
+     si sale del promedio de la liga, se dice. Tocar el % muestra de dónde sale. */
+  const KM = 'ad_mercado_cuotas';
+  const leeM = () => { try { const o = JSON.parse(localStorage.getItem(KM) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+  const ponM = (o) => { try { localStorage.setItem(KM, JSON.stringify(o)); } catch (e) { /* sin almacenamiento */ } };
+  /* amarillas: de cada amarilla, 35,1 % cae en el 1.er tiempo (mismo reparto por tramos de 15' del en vivo, validado ±1,1 pts) */
+  const S1A = CDF.am[3];
+  const binSum = (n, q, f) => { let t = Math.pow(1 - q, n), s0 = f(0) ? t : 0; for (let k = 1; k <= n; k++) { t *= ((n - k + 1) / k) * (q / (1 - q)); if (f(k)) s0 += t; } return s0; };
+  /* distribución de amarillas del partido: promedio de la liga ajustado por la diferencia de goles esperada (más diferencia, menos tarjetas) */
+  function amDist(p) {
+    const P = PCC(), e = esper(p); if (!P || !e) return null;
+    const key = `amd|${p.id}|${e.eh}|${e.ea}|${p.c}`; if (CACHE.has(key)) return CACHE.get(key);
+    const H = pois(e.eh), A = pois(e.ea), w = [0, 0, 0, 0];
+    for (let i = 0; i < 11; i++) for (let j = 0; j < 11; j++) w[Math.min(3, Math.abs(i - j))] += H[i] * A[j];
+    const sw = w.reduce((a, b) => a + b, 0), D = new Array(25).fill(0);
+    w.forEach((wi, d) => nb((P.am[p.c] ?? P.amG) * P.amM[d], P.amR, 25).forEach((v, n) => { D[n] += (wi / sw) * v; }));
+    CACHE.set(key, D); return D;
+  }
+  const pAmX = (p, f) => { const D = amDist(p); return D ? D.reduce((s0, v, n) => s0 + v * f(n), 0) : null; };
+  /* primer gol: carrera entre dos Poisson con los goles esperados de cada equipo */
+  const pPrimer = (p, lado) => { const e = esper(p); if (!e) return null; const t = e.eh + e.ea, p0 = pElec(p, -1, 'T:e:0'); if (p0 == null) return null; return lado === 'N' ? p0 : (lado === 'L' ? e.eh : e.ea) / t * (1 - p0); };
+  const LIN = (a, b) => { const o = []; for (let n = a; n <= b + 1e-9; n += 1) o.push(n); return o; };
+  const ou = (pre, nombre, lineas, fp, extra) => lineas.flatMap((n) => [['o', Lg('Más de', 'Over')], ['u', Lg('Menos de', 'Under')]].map(([t, w]) => ({key: `${pre}|${t}:${n}`, par: `${pre}|${n}`, txt: `${w} ${nG(n)}${nombre ? ' ' + nombre : ''}`, p: fp(t, n), ...(extra ? extra(t, n) : {})})));
+  function mercados(p, x) {
+    const [l, v] = eq(x.t), m = p && p.m, ok = !!(m && m.p1 != null), G = (c) => (ok ? pElec(p, -1, c) : null), P = PCC();
+    const ligaAm = ok && P && P.am[p.c] != null, ligaCo = ok && P && P.co[p.c] != null;
+    return [
+      {t: Lg('Resultado final (1X2)', 'Match result (1X2)'), tipo: 'k', filas: [0, 1, 2].map((k) => ({key: `k|${k}`, par: 'k', txt: nomK(k, l, v), p: ok ? [m.p1, m.px, m.p2][k] : null, add: `k|${k}`}))},
+      {t: Lg('Goles totales Más/Menos', 'Total goals Over/Under'), tipo: 'g', filas: ou('g', '', LIN(0.5, 8.5), (t, n) => G(`T:${t}:${n}`), (t, n) => ({add: `g|T:${t}:${n}`, g: `T:${t}:${n}`}))},
+      {t: Lg('Ambos equipos anotarán', 'Both teams to score'), tipo: 'g', filas: [['btts', Lg('Sí', 'Yes')], ['nbtts', Lg('No', 'No')]].map(([c, w]) => ({key: `g|${c}`, par: 'btts', txt: w, p: G(c), add: `g|${c}`, g: c}))},
+      {t: Lg('Goles en el 1.er tiempo', 'First-half goals'), tipo: 'g', filas: ou('h1', '', LIN(0.5, 2.5), (t, n) => G(`H1:${t}:${n}`), (t, n) => ({add: `g|H1:${t}:${n}`, g: `H1:${t}:${n}`}))},
+      {t: Lg(`Goles de ${l}`, `${l} goals`), tipo: 'g', filas: ou('gl', '', LIN(0.5, 3.5), (t, n) => G(`L:${t}:${n}`), (t, n) => ({add: `g|L:${t}:${n}`, g: `L:${t}:${n}`}))},
+      {t: Lg(`Goles de ${v}`, `${v} goals`), tipo: 'g', filas: ou('gv', '', LIN(0.5, 3.5), (t, n) => G(`V:${t}:${n}`), (t, n) => ({add: `g|V:${t}:${n}`, g: `V:${t}:${n}`}))},
+      {t: Lg('Primer gol (gol 1)', 'First goal'), tipo: 'pg', filas: [['L', l], ['N', Lg('Sin goles', 'No goals')], ['V', v]].map(([c, w]) => ({key: `pg|${c}`, par: 'pg', txt: w, p: ok ? pPrimer(p, c) : null}))},
+      {t: Lg('Tarjetas totales Más/Menos', 'Total cards Over/Under'), tipo: 'am', liga: ligaAm, nota: Lg('AD cuenta amarillas. Algunas casas cuentan la roja como 2 tarjetas: con una roja la línea de la casa sube.', 'AD counts yellow cards. Some bookmakers count a red as 2 cards.'), filas: ou('am', '', LIN(0.5, 8.5), (t, n) => (ok && P ? pElec(p, -1, '', '', `${t}:${n}`) : null), (t, n) => ({add: `am|${t}:${n}`}))},
+      {t: Lg('Tarjetas en el 1.er tiempo', 'First-half cards'), tipo: 'am1', liga: ligaAm, filas: ou('am1', '', LIN(0.5, 2.5), (t, n) => (ok ? pAmX(p, (N) => binSum(N, S1A, (k) => okCC(`${t}:${n}`, k))) : null))},
+      {t: Lg('Ambos equipos reciben una tarjeta', 'Both teams get a card'), tipo: 'amb', liga: ligaAm, filas: [['si', Lg('Sí', 'Yes')], ['no', Lg('No', 'No')]].map(([c, w]) => ({key: `amb1|${c}`, par: 'amb1', txt: w, p: ok ? (c === 'si' ? 0 : 1) + (c === 'si' ? 1 : -1) * pAmX(p, (N) => binSum(N, 0.5, (k) => k >= 1 && N - k >= 1)) : null}))},
+      {t: Lg('Ambos equipos reciben 2 tarjetas o más', 'Both teams get 2+ cards'), tipo: 'amb', liga: ligaAm, filas: [['si', Lg('Sí', 'Yes')], ['no', Lg('No', 'No')]].map(([c, w]) => ({key: `amb2|${c}`, par: 'amb2', txt: w, p: ok ? (c === 'si' ? 0 : 1) + (c === 'si' ? 1 : -1) * pAmX(p, (N) => binSum(N, 0.5, (k) => k >= 2 && N - k >= 2)) : null}))},
+      {t: Lg('Tarjetas rojas', 'Red cards'), tipo: 'roja', filas: ou('roja', '', [0.5, 1.5], () => null)},
+      {t: Lg('Córners totales', 'Total corners'), tipo: 'co', liga: ligaCo, filas: ou('co', '', LIN(6.5, 12.5), (t, n) => (ok && P ? pCorner(p, `${t}:${n}`, '') : null), (t, n) => ({add: `co|${t}:${n}`}))},
+      {t: Lg('Córners en el 1.er tiempo', 'First-half corners'), tipo: 'c1', liga: ligaCo, filas: ou('c1', '', LIN(2.5, 5.5), (t, n) => (ok && P ? pCorner(p, '', `${t}:${n}`) : null), (t, n) => ({add: `c1|${t}:${n}`}))}];
+  }
+  /* historial de una condición de resultado/goles desde el lugar del equipo, con filtros (FAVIO: 5/10/20/50/100, 365 días, local/visitante, competición) */
+  function histF(tid, rol, p, k, g, filtro) {
+    if (!AD.CP.ultimosDe) return null; let U = AD.CP.ultimosDe(Number(tid), p.f, 400);
+    if (filtro === '365') { const d0 = new Date(new Date(p.f).getTime() - 365 * 864e5).toISOString(); U = U.filter((q) => q.f >= d0); }
+    else if (filtro === 'sede') U = U.filter((q) => (rol === 'L' ? q.l === Number(tid) : q.v === Number(tid)));
+    else if (filtro === 'comp') U = U.filter((q) => String(q.c) === String(p.c));
+    else U = U.slice(0, Number(filtro));
+    let ok = 0, n = 0;
+    for (const q of U) {
+      const ht = q.hl != null && q.hv != null; if (usaTiempos(g) && !ht) continue;
+      const yo = q.l === Number(tid), gf = yo ? q.gl : q.gv, gc = yo ? q.gv : q.gl, f1 = ht ? (yo ? q.hl : q.hv) : 0, c1 = ht ? (yo ? q.hv : q.hl) : 0;
+      const c = rol === 'L' ? {h1: f1, a1: c1, h2: gf - f1, a2: gc - c1} : {h1: c1, a1: f1, h2: gc - c1, a2: gf - f1}, hh = c.h1 + c.h2, aa = c.a1 + c.a2, r = hh > aa ? 0 : hh === aa ? 1 : 2;
+      n++; if ((k < 0 || RS(k).includes(r)) && okG(g, c)) ok++;
+    }
+    return n ? [ok, n] : null;
+  }
+  function origen(p, x, f, gr) {
+    const [l, v] = eq(x.t), m = p && p.m, e = esper(p), P = PCC(), cf = confiab(p), li = [];
+    const sd = (t) => `<span class="cv-sd">${Lg('s/d', 'n/a')}</span>${t ? ` <small>${t}</small>` : ''}`;
+    if (!m || m.p1 == null) return `<div class="cv-or"><p>${Lg('Este partido no tiene modelo AD: todas las líneas quedan en s/d. No se inventa el número.', 'This match has no AD model: every line is n/a.')}</p></div>`;
+    const tg = gr.tipo, esGol = tg === 'g' || tg === 'k' || tg === 'pg';
+    li.push([Lg('Modelo AD', 'AD model'), esGol ? Lg(`Goles esperados: ${esc(l)} ${nf(e.eh, 2)} · ${esc(v)} ${nf(e.ea, 2)} (Poisson por equipo y por tiempo; 44,4 % de los goles caen en el 1.er tiempo, medido en 8.577 partidos). Resultado del modelo: ${P1(m.p1)} / ${P1(m.px)} / ${P1(m.p2)}${m.mod === 'eloCL' ? ' (Elo de Champions)' : ' (40 % Poisson + 60 % Elo)'}; los goles se ajustan a ese 1X2.`, `Expected goals: ${esc(l)} ${nf(e.eh, 2)} · ${esc(v)} ${nf(e.ea, 2)}.`)
+      : tg === 'roja' ? sd(Lg('no hay datos de expulsiones por liga con permiso de uso; no se calcula.', 'no licensed red-card data.'))
+      : tg === 'co' || tg === 'c1' ? Lg(`Promedio de córners ${gr.liga ? 'de esta liga' : 'general (la liga no tiene datos propios)'}: ${nf(P.co[p.c] ?? P.coG, 2)} por partido, binomial negativa. ${tg === 'c1' ? 'El 47,3 % cae en el 1.er tiempo (1.940 partidos de Wyscout; validado: 54,6 % vs 54,8 % real).' : ''} No distingue equipos.`, 'League corner average, negative binomial.')
+      : Lg(`Promedio de amarillas ${gr.liga ? 'de esta liga' : 'general (la liga no tiene datos propios)'}: ${nf(P.am[p.c] ?? P.amG, 2)} por partido, ajustado por la diferencia de goles esperada (partidos parejos, más tarjetas).${tg === 'am1' ? ' El 35,1 % de las amarillas cae en el 1.er tiempo (reparto por tramos de 15\', validado ±1,1 pts).' : ''}${tg === 'amb' ? ' Reparto entre equipos: 50/50 (supuesto; no hay tarjetas por equipo). Incertidumbre alta.' : ''}`, 'League yellow-card average adjusted by expected goal difference.')]);
+    if (esGol && tg !== 'pg') {
+      const k = tg === 'k' ? Number(f.key.split('|')[1]) : -1, g = f.g || '';
+      const FL = [['5', '5'], ['10', '10'], ['20', '20'], ['50', '50'], ['100', '100'], ['365', Lg('365 días', '365 days')], ['sede', Lg('misma sede', 'same venue')], ['comp', Lg('misma competición', 'same competition')]];
+      const fil = (tid, rol) => FL.map(([q]) => histF(tid, rol, p, k, g, q));
+      const H = [[x.l, 'L', l], [x.v, 'V', v]].map(([tid, rol, nm]) => [nm, rol, fil(tid, rol)]);
+      const cel = (c) => (c ? `<td><b>${c[0]}/${c[1]}</b><small>${pcT(c[0] / c[1])}</small></td>` : `<td class="nd">s/d</td>`);
+      const w20 = H[0][2][2]; let ic = '';
+      if (w20 && AD.prob) { const M = AD.prob.muestra(w20[0], w20[1]); ic = Lg(`Con ${w20[1]} partidos de ${esc(l)}, la frecuencia real puede estar entre ${pcT(M.ic[0])} y ${pcT(M.ic[1])} (95 %).`, `With ${w20[1]} matches, the true rate is between ${pcT(M.ic[0])} and ${pcT(M.ic[1])} (95%).`); }
+      li.push([Lg('Historial (desde el lugar de cada equipo en este partido)', 'History (from each team\'s side)'), `<div class="tabla-scroll"><table class="bj-evtab cv-ht"><thead><tr><th></th>${FL.map(([, t], i) => `<th>${i < 5 ? (i ? t : Lg('Últ. 5', 'Last 5')) : t}</th>`).join('')}</tr></thead><tbody>${H.map(([nm, rol, F]) => `<tr><th>${esc(nm)} <small>${rol === 'L' ? Lg('local', 'home') : Lg('visit.', 'away')}</small></th>${F.map(cel).join('')}</tr>`).join('')}</tbody></table></div>${ic ? `<small>${ic}</small>` : ''}`]);
+    } else li.push([Lg('Historial por equipo', 'Team history'), sd(tg === 'pg' ? Lg('no hay minuto de cada gol en la base.', 'no goal minutes in the data.') : Lg('no hay córners ni tarjetas por equipo con permiso de uso.', 'no licensed per-team corners/cards.'))]);
+    li.push([Lg('Nivel del rival', 'Opponent level'), esGol ? Lg('entra en el modelo: la fuerza de cada equipo sale de sus resultados contra rivales de distinto nivel.', 'built into the model (strength of both teams).') : sd(Lg('córners y tarjetas no se ajustan por rival.', 'corners and cards are not adjusted by opponent.'))]);
+    li.push([Lg('Competición y fase', 'Competition and stage'), esc(compN(p.c)) + (p.stg ? ` · ${esc(({LEAGUE_STAGE: Lg('fase de liga', 'league phase'), GROUP_STAGE: Lg('fase de grupos', 'group stage'), REGULAR_SEASON: Lg('fase regular', 'regular season'), ROUND_OF_16: Lg('octavos', 'round of 16'), QUARTER_FINALS: Lg('cuartos', 'quarter-finals'), SEMI_FINALS: Lg('semifinal', 'semi-finals'), FINAL: Lg('final', 'final'), PLAYOFFS: Lg('repechaje', 'play-offs')})[p.stg] || String(p.stg).toLowerCase().replace(/_/g, ' '))}` : '') + (esGol ? ` · ${Lg('ver columna "misma competición"', 'see "same competition" column')}` : '')]);
+    li.push([Lg('Alineaciones, lesiones y sanciones', 'Lineups, injuries and suspensions'), sd(Lg('sin fuente con permiso; las lesiones quedan internas hasta la revisión legal.', 'no licensed source.'))]);
+    li.push([Lg('Árbitro y su promedio de tarjetas', 'Referee and card average'), sd(Lg('no hay datos de árbitros todavía.', 'no referee data yet.'))]);
+    li.push([Lg('Correlaciones', 'Correlations'), tg === 'co' || tg === 'c1' ? Lg('córners: independientes del marcador en el modelo (no se mezclan con goles).', 'corners: independent of the score in the model.') : tg.startsWith('am') ? Lg('tarjetas: dependen de la diferencia del marcador (medido); con goles se combinan dentro del partido.', 'cards depend on the score difference (measured).') : tg === 'roja' ? sd('') : Lg('goles y resultado se calculan juntos con la grilla de marcadores: "ambos marcan" y "más de 1,5" no se castigan dos veces.', 'goals and result are computed together on the score grid.')]);
+    li.push([Lg('Calidad de los datos e incertidumbre', 'Data quality and uncertainty'), `${Lg('Confiabilidad del partido', 'Match reliability')}: <b>${{alta: Lg('alta', 'high'), media: Lg('media', 'medium'), baja: Lg('baja', 'low'), sd: 's/d'}[cf.n]}</b> <small>${esc(cf.t)}</small>${tg === 'amb' || tg === 'am1' || tg === 'c1' ? ` · ${Lg('incertidumbre alta', 'high uncertainty')}` : gr.liga === false ? ` · ${Lg('promedio general, incertidumbre alta', 'general average, high uncertainty')}` : ''}`]);
+    return `<div class="cv-or"><p class="cv-ort">${Lg('De dónde sale', 'Where it comes from')}: <b>${esc(f.txt)}</b> · ${Lg('AD', 'AD')} <b class="cy">${P1(f.p)}</b></p><dl>${li.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+      <p class="nota">${Lg('Una frecuencia histórica (por ejemplo "72 % de los últimos 54") es lo que pasó, no la probabilidad del próximo partido: el modelo mira también al rival y el contexto.', 'A historical frequency is what happened, not the next match probability.')}</p></div>`;
+  }
+  /* cuotas de las capturas de FAVIO (8-dic, 11:54-11:55 hora de su celular), cargables como ejemplo; sin marca de la casa */
+  const CAPT = {575417: {'k|0': 1.15, 'k|1': 8, 'k|2': 18, 'g|o:0.5': 1.01, 'g|u:0.5': 16, 'g|o:1.5': 1.07, 'g|u:1.5': 8.5, 'g|o:2.5': 1.24, 'g|u:2.5': 4.05, 'g|o:3.5': 1.6, 'g|u:3.5': 2.35, 'g|o:4.5': 2.3, 'g|u:4.5': 1.62, 'g|o:5.5': 3.6, 'g|u:5.5': 1.3, 'g|o:6.5': 5.9, 'g|u:6.5': 1.13, 'g|o:7.5': 9.75, 'g|u:7.5': 1.06, 'g|o:8.5': 14, 'g|u:8.5': 1.02, 'g|btts': 1.72, 'g|nbtts': 2.05, 'h1|o:0.5': 1.17, 'h1|u:0.5': 4.9, 'h1|o:1.5': 1.72, 'h1|u:1.5': 2.1, 'h1|o:2.5': 3.1, 'h1|u:2.5': 1.36, 'pg|L': 1.18, 'pg|N': 16, 'pg|V': 4.75, 'gl|o:2.5': 1.45, 'gl|u:2.5': 2.62},
+    575420: {'g|o:0.5': 1.02, 'g|u:0.5': 15, 'g|o:1.5': 1.1, 'g|u:1.5': 6.9, 'g|o:2.5': 1.34, 'g|u:2.5': 3.3, 'g|o:3.5': 1.82, 'g|u:3.5': 2, 'g|o:4.5': 2.77, 'g|u:4.5': 1.45, 'g|o:5.5': 4.6, 'g|u:5.5': 1.2, 'g|o:6.5': 7.8, 'g|u:6.5': 1.08, 'g|o:7.5': 12.5, 'g|u:7.5': 1.03, 'g|o:8.5': 16.5, 'g|u:8.5': 1.01,
+      'am|o:0.5': 1.03, 'am|u:0.5': 10.25, 'am|o:1.5': 1.15, 'am|u:1.5': 5.1, 'am|o:2.5': 1.4, 'am|u:2.5': 2.8, 'am|o:3.5': 1.9, 'am|u:3.5': 1.85, 'am|o:4.5': 2.75, 'am|u:4.5': 1.42, 'am|o:5.5': 4.2, 'am|u:5.5': 1.2, 'am|o:6.5': 6.4, 'am|u:6.5': 1.1, 'am|o:7.5': 9, 'am|u:7.5': 1.04, 'am|o:8.5': 11.5, 'am|u:8.5': 1.01,
+      'amb1|si': 1.35, 'amb1|no': 3.05, 'amb2|si': 2.67, 'amb2|no': 1.44, 'roja|o:0.5': 6.4, 'roja|u:0.5': 1.09, 'roja|o:1.5': 17.5, 'roja|u:1.5': 1.003, 'am1|o:0.5': 1.39, 'am1|u:0.5': 2.85, 'am1|o:1.5': 2.4, 'am1|u:1.5': 1.53}};
+  function mercadosV(L) {
+    const M = leeM(), ids = [...new Set(L.map((x) => String(x.id)).concat(Object.keys(M).filter((k) => Object.keys(M[k] || {}).length)))].filter((id) => partido(id));
+    const sel = ids.includes(String(S.ui.mkId)) ? String(S.ui.mkId) : ids[0];
+    const btnCap = `<button type="button" class="btn" data-mkej="1">${Lg('Cargar las cuotas de tus capturas (Bayern-Slavia y Man United-Leipzig, 8-dic)', 'Load the odds from your screenshots')}</button>`;
+    if (!sel) return `<section class="pan cvm"><h3>${Lg('Cuotas de la casa vs % AD', 'Bookmaker odds vs AD %')}</h3><p class="sub">${Lg('Agregá un partido a tu análisis o cargá el ejemplo de tus capturas.', 'Add a match or load the screenshot example.')}</p><div class="fila-btn">${btnCap}</div></section>`;
+    const p = partido(sel), x0 = L.find((z) => String(z.id) === sel) || {id: sel, t: `${nomE(p.l)} - ${nomE(p.v)}`, l: String(p.l), v: String(p.v)}, C = M[sel] || {}, G0 = mercados(p, x0), ok = conModelo(x0);
+    const chips = `<div class="cv-ps">${ids.map((id) => { const q = partido(id); return `<button type="button" class="ma-chip${id === sel ? ' sel' : ''}" data-mkid="${id}" aria-pressed="${id === sel}">${crest(q.l)}${esc(nomE(q.l))} - ${esc(nomE(q.v))}${crest(q.v)}</button>`; }).join('')}</div>`;
+    const imp0 = (c) => (c > 1 ? 1 / c : null);
+    const tabla = (gr) => {
+      const filas = gr.filas.map((f) => {
+        const c = C[f.key], pi = imp0(c), pares = gr.filas.filter((z) => z.par === f.par), sm = pares.every((z) => C[z.key] > 1) ? pi / pares.reduce((a, z) => a + 1 / C[z.key], 0) : null;
+        const dif = f.p != null && pi != null ? 100 * (f.p - pi) : null, sel0 = S.ui.mkSel === `${sel}|${f.key}`, enL = L.findIndex((z) => String(z.id) === sel);
+        const ya = f.add && enL >= 0 && items(L[enL]).some((q) => q.key === f.add);
+        const pAD = f.p == null ? `<span class="cv-sd">s/d</span>` : `${P1(f.p)}<small>${CT(f.p)}</small>`;
+        return `<tr class="${sel0 ? 'cv-on' : ''}"><td>${esc(f.txt)}</td><td><input type="text" inputmode="decimal" class="cv-in" value="${c > 1 ? nf(c, Math.abs(c * 100 - Math.round(c * 100)) > 1e-6 ? 3 : 2) : ''}" placeholder="—" data-mkc="${sel}|${f.key}" aria-label="${Lg('Cuota de la casa', 'Bookmaker odds')}: ${esc(f.txt)}"></td>
+          <td class="cv-imp">${pi != null ? `${P1(pi)}${sm != null ? `<small>${Lg('sin margen', 'no margin')} ${P1(sm)}</small>` : ''}` : '—'}</td>
+          <td><button type="button" class="cv-ad${f.p == null ? ' nd' : ''}" data-mko="${sel}|${f.key}" aria-expanded="${sel0}" title="${Lg('Tocá para ver de dónde sale', 'Tap to see where it comes from')}">${pAD}</button></td>
+          <td class="cv-dif ${dif == null ? '' : dif >= 0 ? 'pos' : 'neg'}">${dif == null ? '—' : (dif >= 0 ? '+' : '−') + nf(Math.abs(dif), 1)}</td>
+          <td>${f.add && ok ? `<button type="button" class="cv-add${ya ? ' sel' : ''}" data-mkadd="${sel}|${f.add}" aria-pressed="${!!ya}" title="${ya ? Lg('Quitar de Mi análisis', 'Remove from My analysis') : Lg('Sumar a Mi análisis', 'Add to My analysis')}">${ya ? '✓' : '+'}</button>` : ''}</td></tr>${sel0 ? `<tr class="cv-ort-r"><td colspan="6">${origen(p, x0, f, gr)}</td></tr>` : ''}`;
+      }).join('');
+      const margen = (() => { const pr = [...new Set(gr.filas.map((f) => f.par))].map((k0) => gr.filas.filter((f) => f.par === k0)).filter((z) => z.every((f) => C[f.key] > 1)); if (!pr.length) return ''; const mg = pr.map((z) => z.reduce((a, f) => a + 1 / C[f.key], 0) - 1); return ` <small class="cv-mg">${Lg('margen de la casa', 'bookmaker margin')} ${nf(100 * Math.min(...mg), 1)}${mg.length > 1 ? `–${nf(100 * Math.max(...mg), 1)}` : ''} %</small>`; })();
+      const tag = gr.tipo === 'roja' ? Lg('sin datos', 'no data') : gr.tipo === 'amb' || gr.tipo === 'am1' ? Lg('promedio de liga + supuesto', 'league average + assumption') : gr.liga === true ? Lg('promedio de liga', 'league average') : gr.liga === false ? Lg('promedio general', 'general average') : Lg('modelo AD', 'AD model');
+      return `<details class="cv-g"${gr.filas.some((f) => C[f.key] > 1) || S.ui.mkSel && S.ui.mkSel.startsWith(sel + '|') && gr.filas.some((f) => S.ui.mkSel === `${sel}|${f.key}`) ? ' open' : ''}><summary>${esc(gr.t)} <span class="tag">${tag}</span>${margen}</summary>${gr.nota ? `<p class="nota">${gr.nota}</p>` : ''}
+        <div class="tabla-scroll"><table class="cv-t"><thead><tr><th>${Lg('Línea', 'Line')}</th><th>${Lg('Cuota casa', 'Odds')}</th><th>${Lg('Casa %', 'Book %')}</th><th>${Lg('AD %', 'AD %')}</th><th>${Lg('AD − casa', 'AD − book')}</th><th></th></tr></thead><tbody>${filas}</tbody></table></div></details>`;
+    };
+    return `<section class="pan cvm"><h3>${Lg('Cuotas de la casa vs % AD', 'Bookmaker odds vs AD %')}</h3>
+      <p class="sub">${Lg('Cada línea con su % del modelo AD al lado. Escribí la cuota que ves y se calcula el % que supone la casa. <b>Tocá un % AD</b> para ver de dónde sale. Con <b>+</b> la sumás a Mi análisis.', 'Each line with its AD model % next to it. Type the odds you see; tap an AD % to see where it comes from.')}</p>
+      ${chips}<p class="cv-cab">${chipConf(p)} <small>${esc(fh(p.f))} · ${esc(compN(p.c))}</small></p>
+      ${ok ? '' : `<p class="ma-aviso no">${Lg('Este partido no tiene modelo AD: todas las líneas dicen s/d. No se inventa el número.', 'No AD model for this match: every line is n/a.')}</p>`}
+      ${G0.map(tabla).join('')}
+      <div class="fila-btn">${btnCap}${Object.keys(C).length ? `<button type="button" class="btn" data-mkborra="${sel}">${Lg('Borrar las cuotas de este partido', 'Clear this match odds')}</button>` : ''}</div>
+      <p class="nota">${Lg('Casa % = 1 ÷ cuota (incluye el margen de la casa). Sin margen = repartido entre las dos opciones de la línea. AD − casa en puntos: positivo = AD le da más chance que la casa. Es una estimación, no una recomendación. Las cuotas que escribís quedan solo en este navegador.', 'Book % = 1 ÷ odds (includes margin). AD − book in points. An estimate, not a recommendation. Odds stay in this browser only.')}</p></section>`;
+  }
+  /* simulador educativo con deslizadores (captura de FAVIO: 90 % y 6 condiciones → 53,14 %) */
+  function simOut(pp, n) {
+    const V0 = [1]; for (let i = 1; i <= n; i++) V0.push(V0[i - 1] * pp); const T = V0[n];
+    const filas = LIN(1, 12).map((k) => { const v = Math.pow(pp, k); return `<div class="ma-sb${k === n ? ' cv-sn' : ''}"><span class="bj-num">${k}</span><span class="ma-sbn">${k === 1 ? Lg('1 condición', '1 condition') : Lg(`${k} condiciones`, `${k} conditions`)}</span><b>${nf(100 * v, 2)}%</b><i><em style="width:${100 * v}%"></em></i></div>`; }).join('');
+    return `<div class="ma-k4"><div class="cy"><span>${Lg('Probabilidad conjunta', 'Joint probability')}</span><b>${nf(100 * T, 2)}%</b></div><div class="am"><span>${Lg('Al menos una no se cumple', 'At least one fails')}</span><b>${nf(100 * (1 - T), 2)}%</b></div><div><span>${Lg('Cuota teórica conjunta', 'Joint fair odds')}</span><b>${nf(1 / T, 2)}</b></div><div><span>${Lg('Cálculo', 'Calculation')}</span><b class="cv-fx">${nf(pp, 2)}<sup>${n}</sup></b></div></div>
+      ${curva(V0, V0.map((_, i) => String(i)))}<div class="ma-sbs cv-sbs">${filas}</div>`;
+  }
+  function simulador() {
+    const s0 = S.ui.sim || {p: 90, n: 6};
+    return `<section class="pan cv-sim"><h3>${Lg('Simulador: cómo baja el % al sumar condiciones', 'Simulator: how the % drops as you add conditions')}</h3>
+      <label class="cv-rg"><span>${Lg('Probabilidad individual', 'Individual probability')} <b data-simv="p">${s0.p}%</b></span><input type="range" min="50" max="99" step="1" value="${s0.p}" data-bjsim="p" aria-label="${Lg('Probabilidad individual', 'Individual probability')}"><small><span>50%</span><span>75%</span><span>99%</span></small></label>
+      <label class="cv-rg"><span>${Lg('Cantidad de condiciones', 'Number of conditions')} <b data-simv="n">${s0.n}</b></span><input type="range" min="1" max="12" step="1" value="${s0.n}" data-bjsim="n" aria-label="${Lg('Cantidad de condiciones', 'Number of conditions')}"><small><span>1</span><span>6</span><span>12</span></small></label>
+      <div id="mkSimOut">${simOut(s0.p / 100, s0.n)}</div>
+      <p class="nota">${Lg('Ejemplo bajo independencia estadística: no representa un partido real. En Mi análisis, dentro de un mismo partido AD no multiplica: calcula la relación real entre acontecimientos.', 'Example under statistical independence: not a real match.')}</p></section>`;
   }
 
   /* ---------- pantalla Mi análisis ---------- */
@@ -639,28 +787,29 @@
     const btnAdd = `<button type="button" class="btn pri ma-addb" data-bjadd="1"${L.length >= MAX ? ' disabled' : ''}>+ ${Lg('Agregar otro partido', 'Add another match')}</button>`;
     if (!L.length) return `<div class="pl-neo bj-pg ma-pg">${cab}<section class="pan ma-top"><div class="ma-h"><div><h1>${Lg('Mi análisis', 'My analysis')} <span class="tag">${Lg('estimación', 'estimate')}</span></h1><p class="sub">${Lg('Armá tu escenario: uno o varios partidos, varios acontecimientos por partido.', 'Build your scenario: one or more matches, several events per match.')}</p></div>${btnAdd}</div>
       <p>${Lg('Tocá <b>+ Agregar otro partido</b> para elegir un partido y después sus acontecimientos (resultado, goles, córners, tarjetas). También podés tocar 1, X o 2 en Partidos.', 'Tap <b>+ Add another match</b> to pick a match and then its events (result, goals, corners, cards). You can also tap 1, X or 2 in Matches.')}</p>
-      <div class="fila-btn"><a class="btn" href="#partidos">${Lg('Ir a Partidos', 'Go to Matches')}</a>${btnEj()}</div></section>${buscador(L)}${guardados()}</div>`;
+      <div class="fila-btn"><a class="btn" href="#partidos">${Lg('Ir a Partidos', 'Go to Matches')}</a>${btnEj()}<button type="button" class="btn" data-bjvista="merc">${Lg('Cuotas de la casa vs % AD', 'Bookmaker odds vs AD %')}</button><button type="button" class="btn" data-bjvista="evol">${Lg('Simulador', 'Simulator')}</button></div></section>${buscador(L)}${S.ui.bjVista === 'merc' ? mercadosV(L) : S.ui.bjVista === 'evol' ? simulador() : ''}${guardados()}</div>`;
     const SM = sinModelo(L);
     const T = total(A), ev = A.flatMap((x) => sels(x, partido(x.id)).A), prom = ev.length ? ev.reduce((a, q) => a + (q.p || 0), 0) / ev.length : null;
     const hayCC = A.some((x) => x.co || x.c1 || x.c2 || x.am), hayInc = ev.some((q) => q.inc), hayRed = ev.some((q) => q.red);
     const kpi = (t, v, cl) => `<div class="ma-k ${cl || ''}"><span>${t}</span><b>${v}</b></div>`;
     const top = `<section class="pan ma-top"><div class="ma-h"><div><h1>${Lg('Mi análisis', 'My analysis')} <span class="tag">${Lg('estimación', 'estimate')}</span></h1><p class="sub">${Lg('Resumen de tu selección actual', 'Summary of your current selection')}</p></div>${btnAdd}</div>
       <div class="ma-kpis">${kpi(Lg('Partidos seleccionados', 'Selected matches'), A.length, 'cy')}${kpi(Lg('Acontecimientos', 'Events'), ev.length)}${kpi(Lg('Promedio individual', 'Average individual'), P1(prom), 'cy')}${kpi(Lg('Probabilidad conjunta', 'Joint probability'), P1(T), 'gr')}${kpi(Lg('Probabilidad de incumplimiento', 'Probability of failing'), P1(1 - T), 'am')}${kpi(Lg('Cuota teórica total', 'Total fair odds'), CT(T))}</div>
+      ${(() => { const eo = estadoObj(T); return `<div class="ma-obj ${eo.ok ? 'ok' : 'no'}"><label>${Lg('Mi objetivo de probabilidad total', 'My total probability target')} <input type="number" inputmode="numeric" min="1" max="99" step="1" value="${objetivo()}" data-bjobj="1" aria-label="${Lg('Objetivo en %', 'Target %')}"> %</label><b>${eo.ok ? '✓' : '✗'} ${eo.t}</b><i><em style="width:${Math.min(100, 100 * T / (objetivo() / 100))}%"></em></i><small>${Lg('Se compara con el total real (todas tus selecciones juntas), no con el promedio.', 'Compared with the real total, not the average.')}</small></div>`; })()}
       ${SM.length ? `<p class="ma-aviso no">${Lg(`Sin datos del modelo: ${SM.map((x) => esc(x.t)).join(', ')}. No entran en la probabilidad conjunta (no se inventa el número); el total del modelo es de ${A.length} de ${A.length + SM.length} partidos.`, `No model data: ${SM.map((x) => esc(x.t)).join(', ')}. They are left out of the joint probability (no number is made up); the model total covers ${A.length} of ${A.length + SM.length} matches.`)}</p>` : ''}
       ${(() => { const A = activos(L).concat(SM), ok0 = A.length && A.every((x) => casaB(x)); if (!ok0) return `<p class="ma-cal"><span>${Lg('Cuota de la casa total', 'Total bookmaker odds')}: <small>${Lg(`falta en ${A.filter((x) => !casaB(x)).length} partido(s); escribila en cada tarjeta`, `missing in ${A.filter((x) => !casaB(x)).length} match(es); type it in each card`)}</small></span></p>`; const cT = A.reduce((a, x) => a * casaB(x).c, 1); return `<p class="ma-cas"><span>${Lg(`Cuota de la casa total (${A.length} partidos)`, `Total bookmaker odds (${A.length} matches)`)} <b>${nf(cT, 2)}</b> → ${Lg('la casa supone', 'the bookmaker implies')} <b>${P1(1 / cT)}</b></span><span>${Lg('Modelo AD', 'AD model')} <b class="cy">${P1(T)}</b> · ${CT(T)}${SM.length ? ` <small>(${Lg(`sin ${SM.length} partido(s) sin datos`, `without ${SM.length} match(es) with no data`)})</small>` : ''}</span></p>`; })()}
       <p class="ma-aviso${hayInc ? ' no' : ''}">${hayInc ? Lg('Hay condiciones incompatibles: el total da 0 %. Revisá el partido marcado.', 'There are incompatible conditions: the total is 0%. Check the flagged match.')
         : Lg('Dentro de cada partido se calcula la relación real entre acontecimientos; entre partidos distintos se asume independencia.', 'Within each match the real relation between events is computed; different matches are assumed independent.')}${hayRed ? ' ' + Lg('Hay condiciones redundantes: no bajan el %.', 'There are redundant conditions: they do not lower the %.') : ''}</p>
-      <div class="ma-acc"><button type="button" class="btn" data-bjadd="1"${L.length >= MAX ? ' disabled' : ''}>+ ${Lg('Agregar partido', 'Add match')}</button><button type="button" class="btn" data-bjcond="1">+ ${Lg('Agregar condición', 'Add condition')}</button><button type="button" class="btn" data-bjsave="1">${Lg('Guardar análisis', 'Save analysis')}</button><button type="button" class="btn" data-bjvista="detalle">${Lg('Comparar con mercado', 'Compare with market')}</button><button type="button" class="btn" data-bjviv="1">${Lg('Actualizar en vivo', 'Update live')}</button></div>
+      <div class="ma-acc"><button type="button" class="btn" data-bjadd="1"${L.length >= MAX ? ' disabled' : ''}>+ ${Lg('Agregar partido', 'Add match')}</button><button type="button" class="btn" data-bjcond="1">+ ${Lg('Agregar condición', 'Add condition')}</button><button type="button" class="btn" data-bjsave="1">${Lg('Guardar análisis', 'Save analysis')}</button><button type="button" class="btn" data-bjvista="merc">${Lg('Comparar con mercado', 'Compare with market')}</button><button type="button" class="btn" data-bjviv="1">${Lg('Actualizar en vivo', 'Update live')}</button></div>
       <p class="ma-cal"><span>${Lg('Calidad de los datos', 'Data quality')}: <b>${hayCC ? Lg('media', 'medium') : Lg('alta', 'high')}</b> <small>${hayCC ? Lg('(córners y tarjetas: promedio de la liga)', '(corners and cards: league average)') : Lg('(resultado y goles del modelo validado)', '(result and goals from the validated model)')}</small></span><span>${Lg('Incertidumbre del modelo', 'Model uncertainty')}: <small>${Lg('es una estimación; el 1X2 tiene Brier 0,60 fuera de muestra (al nivel de los modelos sin cuotas)', 'it is an estimate; the 1X2 has out-of-sample Brier 0.60 (on par with odds-free models)')}</small></span></p></section>`;
     const vista = S.ui.bjVista || 'partidos';
-    const tabs = `<div class="ma-vt" role="tablist">${[['partidos', `${Lg('Partidos', 'Matches')} (${L.length})`], ['detalle', Lg('Detalle del cálculo', 'Calculation detail')], ['evol', Lg('Evolución de la probabilidad', 'Probability evolution')]].map(([k, t]) => `<button type="button" role="tab" class="ma-vb${vista === k ? ' act' : ''}" data-bjvista="${k}" aria-selected="${vista === k}">${t}</button>`).join('')}</div>`;
+    const tabs = `<div class="ma-vt" role="tablist">${[['partidos', `${Lg('Partidos', 'Matches')} (${L.length})`], ['detalle', Lg('Detalle del cálculo', 'Calculation detail')], ['evol', Lg('Evolución de la probabilidad', 'Probability evolution')], ['merc', Lg('Cuotas vs % AD', 'Odds vs AD %')]].map(([k, t]) => `<button type="button" role="tab" class="ma-vb${vista === k ? ' act' : ''}" data-bjvista="${k}" aria-selected="${vista === k}">${t}</button>`).join('')}</div>`;
     const resumen = `<div class="ma-resg"><p><b>${Lg('Resumen general', 'Overall summary')}</b> (${A.length} ${A.length === 1 ? Lg('partido', 'match') : Lg('partidos', 'matches')} · ${ev.length} ${Lg('acontecimientos', 'events')})</p><p>${Lg('Prob. conjunta total', 'Total joint prob.')}: <b class="ma-pcb">${P1(T)}</b> <span>|</span> ${Lg('Cuota teórica total', 'Total fair odds')}: <b class="ma-pcb">${CT(T)}</b></p>
       <div class="fila-btn">${btnAdd}<button type="button" class="btn" data-bjsave="1">${Lg('Guardar análisis', 'Save analysis')}</button></div></div>`;
     const sig = `<section class="pan"><h3>${Lg('¿Y ahora?', 'What next?')}</h3><div class="bj-next">
       <button type="button" class="bj-nx" data-bjbanca="1"><b>${Lg('Registrarlo en Mi banca', 'Record it in My bankroll')} →</b><small>${Lg('Se carga con el % del modelo. Vos ponés la cuota y el importe. Solo 18+.', 'Loaded with the model %. You add odds and amount. 18+ only.')}</small></button>
       <a class="bj-nx" href="#banca-riesgo"><b>${Lg('Ver el riesgo con tus otras jugadas', 'See the risk with your other records')} →</b><small>${Lg('Qué partidos se repiten, qué es incompatible y cuánto depende de uno solo.', 'Which matches repeat, what is incompatible and how much depends on one match.')}</small></a>
       <button type="button" class="bj-nx bj-nx-v" data-bjvac="1"><b>${Lg('Empezar de nuevo', 'Start over')}</b><small>${Lg('Borra todos los partidos de este análisis.', 'Clears every match in this analysis.')}</small></button></div><div class="fila-btn">${btnEj()}</div></section>`;
-    const cuerpo = vista === 'detalle' ? detalle(L) : vista === 'evol' ? evolucion(L)
+    const cuerpo = vista === 'detalle' ? detalle(L) : vista === 'evol' ? evolucion(L) : vista === 'merc' ? mercadosV(L)
       : `<ol class="bj-lst ma-lst">${L.map((x, i) => tarjeta(x, i)).join('')}</ol>${resumen}${sig}`;
     return `<div class="pl-neo bj-pg ma-pg">${cab}${top}${buscador(L)}${tabs}<div class="ma-cuerpo">${cuerpo}</div>${guardados()}
       <p class="nota">${Lg('% del modelo AD. Cuota teórica = 1 ÷ %, sin margen; la cuota comercial la cargás vos. No es una recomendación ni una casa de apuestas.', 'AD model %. Fair odds = 1 ÷ %, no margin; you enter the bookmaker odds. Not a recommendation nor a bookmaker.')}</p></div>`;
@@ -686,8 +835,18 @@
   const nuevo = (id, d) => ({id: String(id), k: -1, p: 1, t: d.agt, l: d.agl, v: d.agv, c: d.agc, g: '', co: '', c1: '', c2: '', am: ''});
   const listo = (L, id) => { pon(recalc(L)); if (id != null) S.ui.bjAct = String(id); AD.rerender(); barra(); pulso(); };
   document.addEventListener('click', (e) => {
-    const t = e.target.closest && e.target.closest('[data-agpick],[data-bjdel],[data-bjvac],[data-bjbanca],[data-bjc],[data-bjq],[data-bjon],[data-bjej],[data-bjvq],[data-bjtab],[data-bjvista],[data-bjcol],[data-bjadd],[data-bjnuevo],[data-bjsave],[data-bjrest],[data-bjexp],[data-bjgdel],[data-bjir],[data-bjvauto],[data-bjcond],[data-bjviv]'); if (!t) return;
+    const t = e.target.closest && e.target.closest('[data-agpick],[data-bjdel],[data-bjvac],[data-bjbanca],[data-bjc],[data-bjq],[data-bjon],[data-bjej],[data-bjvq],[data-bjtab],[data-bjvista],[data-bjcol],[data-bjadd],[data-bjnuevo],[data-bjsave],[data-bjrest],[data-bjexp],[data-bjgdel],[data-bjir],[data-bjvauto],[data-bjcond],[data-bjviv],[data-mkej],[data-mko],[data-mkadd],[data-mkid],[data-mkborra]'); if (!t) return;
     let L = lee(); const d = t.dataset;
+    if (d.mkid) { S.ui.mkId = d.mkid; S.ui.mkSel = null; AD.rerender(); return; }
+    if (d.mko) { S.ui.mkSel = S.ui.mkSel === d.mko ? null : d.mko; S.ui.mkId = d.mko.split('|')[0]; AD.rerender(); setTimeout(() => { const o = document.querySelector('.cv-ort-r'); if (o) o.scrollIntoView({block: 'nearest'}); }, 0); return; }
+    if (d.mkej) { const M = leeM(); for (const id of Object.keys(CAPT)) if (partido(id)) M[id] = Object.assign({}, M[id] || {}, CAPT[id]); ponM(M); S.ui.bjVista = 'merc'; S.ui.mkId = '575420'; AD.rerender(); return; }
+    if (d.mkborra) { if (!confirm(Lg('¿Borrar las cuotas que cargaste en este partido?', 'Clear the odds of this match?'))) return; const M = leeM(); delete M[d.mkborra]; ponM(M); AD.rerender(); return; }
+    if (d.mkadd) {   /* sumar o quitar la línea en Mi análisis (crea el partido si no estaba) */
+      const [id, campo, cod] = d.mkadd.split('|'), p = partido(id); if (!p) return; let i = L.findIndex((x) => String(x.id) === String(id));
+      if (i < 0) { if (L.length >= MAX) return; L.push(nuevo(p.id, {agt: `${nomE(p.l)} - ${nomE(p.v)}`, agl: String(p.l), agv: String(p.v), agc: String(p.c)})); i = L.length - 1; }
+      const x = L[i]; if (campo === 'k') x.k = x.k === Number(cod) ? -1 : Number(cod); else { const Ls = SPL(x[campo]); x[campo] = (Ls.includes(cod) ? Ls.filter((z) => z !== cod) : Ls.concat(cod)).join('&'); }
+      limpiaOff(x); pon(recalc(L)); AD.rerender(); barra(); pulso(); return;
+    }
     if (d.agpick) {
       const id = d.agpick, k = Number(d.agk), i = L.findIndex((x) => String(x.id) === String(id));
       if (i >= 0 && L[i].k === k) { if (resto(L[i])) L[i].k = -1; else L.splice(i, 1); }
@@ -748,7 +907,8 @@
     barra();
   });
   document.addEventListener('input', (e) => {
-    const el = e.target; if (!el || !el.dataset || el.dataset.bjbus == null) return;
+    const el = e.target; if (el && el.dataset && el.dataset.bjsim) { const s0 = S.ui.sim = Object.assign({p: 90, n: 6}, S.ui.sim); s0[el.dataset.bjsim] = Number(el.value); const o = document.getElementById('mkSimOut'); if (o) o.innerHTML = simOut(s0.p / 100, s0.n); document.querySelectorAll('[data-simv]').forEach((b) => { b.textContent = b.dataset.simv === 'p' ? s0.p + '%' : s0.n; }); return; }
+    if (!el || !el.dataset || el.dataset.bjbus == null) return;
     const q = el.value.trim().toLowerCase(); document.querySelectorAll('.ma-bl li[data-q]').forEach((li) => { li.hidden = !!q && !li.dataset.q.includes(q); });
   });
   document.addEventListener('change', (e) => {
@@ -761,6 +921,11 @@
       if (Object.keys(v).length) x.vivo = v; else { delete x.vivo; delete x.pv; }
       pon(recalc(L)); AD.rerender(); barra(); pulso(); return;
     }
+    if (el.dataset.mkc != null) {
+      const [id, ...rk] = el.dataset.mkc.split('|'), key = rk.join('|'), M = leeM(), v = Number(String(el.value).replace(',', '.')); M[id] = M[id] || {};
+      if (v >= 1.001 && v <= 1000) M[id][key] = v; else delete M[id][key]; if (!Object.keys(M[id]).length) delete M[id]; ponM(M); S.ui.mkId = id; AD.rerender(); return;
+    }
+    if (el.dataset.bjobj != null) { const v = Math.round(Number(String(el.value).replace(',', '.'))); try { if (v >= 1 && v <= 99) localStorage.setItem('ad_objetivo', String(v)); else localStorage.removeItem('ad_objetivo'); } catch (er) { /* sin almacenamiento */ } AD.rerender(); barra(); return; }
     if (el.dataset.bjcs != null) {
       const L = lee(), [ix, campo, cod] = el.dataset.bjcs.split('|'), x = L[Number(ix)]; if (!x) return; const v = Number(String(el.value).replace(',', '.')), key = campo + '|' + cod;
       x.cs = x.cs || {}; if (v >= 1.01 && v <= 1000) x.cs[key] = v; else delete x.cs[key]; if (!Object.keys(x.cs).length) delete x.cs; pon(L); AD.rerender(); return;
