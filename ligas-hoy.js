@@ -215,7 +215,7 @@
       <p class="nota">DT: ${esc(a.dt || 's/d')}</p><ol class="fa-l">${a.xi.map(li).join('')}</ol>
       <details><summary>Suplentes (${a.sup.length})</summary><ol class="fa-l">${a.sup.map(li).join('')}</ol></details></div>`;
   }
-  function panel(f, idApi) {
+  function panel(f, idApi, pBase) {
     if (!f) return '';
     const fin = ['FT', 'AET', 'PEN'].includes(f.st), vivo = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE'].includes(f.st);
     const bajas = (eq) => (f.bajas || []).filter((b) => b.eq === eq);
@@ -227,10 +227,24 @@
     const ev = (f.ev || []).filter((e) => e[3] === 'Goal' || e[3] === 'Card' || e[3] === 'Var' || e[3] === 'subst');
     const evH = ev.length ? `<ol class="fa-ev">${ev.map((e) => `<li class="${e[2] === f.l ? 'l' : 'v'}"><b>${esc(e[0])}'${e[1] ? '+' + esc(e[1]) : ''}</b> ${e[3] === 'subst' ? `Cambio: entra ${esc(e[6] || '')}, sale ${esc(e[5] || '')}` : `${esc(EVT[e[4]] || e[4] || e[3])} · ${esc(e[5] || '')}${e[6] && e[3] === 'Goal' ? ` (asist. ${esc(e[6])})` : ''}`} <small>${esc(e[2])}</small></li>`).join('')}</ol>` : '';
     const jg = f.jug ? f.jug.map((t) => `<div><h4>${esc(t.eq)}</h4><div class="scroll"><table class="t fa-jt"><thead><tr><th>#</th><th>Jugador</th><th>Min</th><th>Nota</th><th>G</th><th>A</th><th>Rem</th><th>Pases</th></tr></thead><tbody>${t.j.filter((j) => j[3]).sort((a, b) => (num(b[4]) || 0) - (num(a[4]) || 0)).map((j) => `<tr><td>${esc(j[1] ?? '')}</td><td>${esc(j[0])}</td><td>${esc(j[3] ?? '')}</td><td>${esc(j[4] ?? '–')}</td><td>${esc(j[5] ?? 0)}</td><td>${esc(j[6] ?? 0)}</td><td>${esc(j[7] ?? 0)}</td><td>${esc(j[8] ?? 0)}${j[9] ? ` (${esc(j[9])}%)` : ''}</td></tr>`).join('')}</tbody></table></div></div>`).join('') : '';
+    /* cuotas de la casa (Betano) con su % implícito sin margen y, si el partido está en la base, el % del modelo AD */
+    let cu = '';
+    if (f.cuotas && f.cuotas.m) {
+      const M = f.cuotas.m, m = pBase && pBase.m;
+      const fil = [['Gana ' + f.l, 'k|0', m && m.p1], ['Empate', 'k|1', m && m.px], ['Gana ' + f.v, 'k|2', m && m.p2]];
+      const s1 = [0, 1, 2].reduce((a, k) => a + (M['k|' + k] > 1 ? 1 / M['k|' + k] : 0), 0);
+      const pc = (x) => (x == null ? '—' : (100 * x).toLocaleString(loc(), {maximumFractionDigits: 1}) + '%');
+      const otras = [['Más de 2,5 goles', 'g|o:2.5'], ['Menos de 2,5 goles', 'g|u:2.5'], ['Ambos marcan: sí', 'g|btts'], ['Ambos marcan: no', 'g|nbtts'], [f.l + ' o empate', 'k|3'], ['Empate o ' + f.v, 'k|5'], ['Más de 9,5 córners', 'co|o:9.5'], ['Menos de 9,5 córners', 'co|u:9.5']].filter((o) => M[o[1]] > 1);
+      const ref = f.cuotas.ref && f.cuotas.ref.k;
+      cu = `<div class="scroll"><table class="t fa-cu"><thead><tr><th>Resultado</th><th>Cuota ${esc(f.cuotas.casa)}</th><th>% de la casa sin margen</th>${ref ? '<th>Pinnacle</th>' : ''}<th>% AD</th></tr></thead><tbody>
+        ${fil.map(([t, k, pad], i) => `<tr><td>${esc(t)}</td><td><b>${M[k] ? M[k].toFixed(2) : '—'}</b></td><td>${M[k] && s1 ? pc(1 / M[k] / s1) : '—'}</td>${ref ? `<td>${ref[i] ? ref[i].toFixed(2) : '—'}</td>` : ''}<td><b>${pc(pad)}</b></td></tr>`).join('')}</tbody></table></div>
+        ${otras.length ? `<p class="nota">${otras.map(([t, k]) => `${esc(t)}: <b>${M[k].toFixed(2)}</b>`).join(' · ')}</p>` : ''}
+        <p class="nota">Cuotas de ${esc(f.cuotas.casa)} a las ${hora(f.cuotas.hora)} vía API-Football. La comparación completa, línea por línea, está en Mi análisis › Cuotas vs % AD, donde se precargan solas. No es una recomendación de apuesta.</p>`;
+    }
     const sec = (t, h, abierto) => (h ? `<details class="fa-s" ${abierto ? 'open' : ''}><summary>${t}</summary>${h}</details>` : '');
     return `<section class="pan fa" aria-label="Ficha completa del partido"><h3>Ficha completa del partido <span class="tag">datos reales · API-Football</span></h3>
       <p class="nota">${esc(f.l)} – ${esc(f.v)} · actualizado a las ${hora(f.act)}.</p>
-      ${sec('Estadísticas del partido', st, true)}${sec('Goles, tarjetas y cambios', evH, fin || vivo)}${sec('Alineaciones', al, true)}${sec('Bajas: lesionados y suspendidos', bj, !fin)}${sec('Estadísticas por jugador', jg ? `<div class="fa-cols">${jg}</div>` : '', false)}
+      ${sec('Cuotas de la casa y % AD', cu, !fin && !vivo)}${sec('Estadísticas del partido', st, true)}${sec('Goles, tarjetas y cambios', evH, fin || vivo)}${sec('Alineaciones', al, true)}${sec('Bajas: lesionados y suspendidos', bj, !fin)}${sec('Estadísticas por jugador', jg ? `<div class="fa-cols">${jg}</div>` : '', false)}
       <p class="nota">Datos de terceros con licencia de uso de API-Football (plan Pro). Las probabilidades de abajo son cálculo propio de AD Analytics.</p></section>`;
   }
   /* en el análisis de un partido de nuestra base */
@@ -238,7 +252,7 @@
     const prev = A.TAB.general;
     A.TAB.general = function (p) {
       let h = '';
-      try { const LH = A.ligasHoy && A.ligasHoy(), m = LH && A.idApiDeBase ? A.idApiDeBase(p.id) : null; if (m) h = panel(A.fichaAF(m), m); } catch (e) { h = ''; }
+      try { const LH = A.ligasHoy && A.ligasHoy(), m = LH && A.idApiDeBase ? A.idApiDeBase(p.id) : null; if (m) h = panel(A.fichaAF(m), m, p); } catch (e) { h = ''; }
       return h + prev(p);
     };
   }
@@ -257,7 +271,7 @@
 .fa-st{display:flex;flex-direction:column;gap:6px}.fa-sr{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;gap:8px;font-size:14px}.fa-sr>b{text-align:center;font-variant-numeric:tabular-nums}
 .fa-sr span{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font-size:12.5px;color:#b9c6e2}.fa-bar{display:block;width:100%;height:6px;border-radius:3px;background:#a78bfa}.fa-bar i{display:block;height:100%;border-radius:3px;background:#22d3ee}
 .fa-ev{list-style:none;padding:0;margin:0}.fa-ev li{padding:5px 0;border-bottom:1px solid #1b2742;font-size:14px}.fa-ev li.v{text-align:right}.fa-ev small{color:#8c9ab6;margin-left:4px}
-.fa-jt td,.fa-jt th{font-size:12.5px;white-space:nowrap}
+.fa-jt td,.fa-jt th{font-size:12.5px;white-space:nowrap}.fa-cu td,.fa-cu th{font-size:13px}.fa-cu td:not(:first-child),.fa-cu th:not(:first-child){text-align:center}
 .ev-auto{margin:4px 0 8px;padding:8px 10px;border-radius:10px;background:#0e2a2a;border:1px solid #1f5f5a;font-size:13.5px}`;
   document.head.appendChild(st);
 })();
