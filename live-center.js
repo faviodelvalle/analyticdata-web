@@ -114,10 +114,13 @@
   }
 
   /* ---------- probabilidad 1X2 en vivo (componente del Plan Maestro) con respaldo ---------- */
+  const sinStyle = (h) => String(h || '').replace(/<style>([\s\S]*?)<\/style>/g, (m, css) => { const k = 'lmc-css-' + css.length; if (!document.getElementById(k)) { const st = document.createElement('style'); st.id = k; st.textContent = css; const l = document.querySelector('link[href="diseno-v2.css"]'); if (l) l.before(st); else document.head.appendChild(st); } return ''; });
+  A.sinStyle = sinStyle;
   function prob(d) {
     let h = '';
     try { const b = d.base && ((A.S.byId && A.S.byId.get(d.base)) || (A.S.P || []).find((x) => x.id === d.base)); if (b && A.jugada && A.jugada.evol1x2) h = A.jugada.evol1x2(b) || ''; } catch (e) { h = ''; }
-    if (h) return h;
+    /* los <style> del componente van al <head> una sola vez: dentro de #app, diseno-v2.js movería su hoja detrás de ellos y se perdería al redibujar */
+    if (h) return sinStyle(h);
     const M = d.f.cuotas && d.f.cuotas.m;
     if (M && M['k|0'] > 1 && M['k|1'] > 1 && M['k|2'] > 1) {
       const s = 1 / M['k|0'] + 1 / M['k|1'] + 1 / M['k|2'], p = [1 / M['k|0'] / s, 1 / M['k|1'] / s, 1 / M['k|2'] / s];
