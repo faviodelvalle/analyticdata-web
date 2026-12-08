@@ -119,16 +119,19 @@
     mio: ['Lo que armás vos: tus análisis, tu banca y tu rendimiento.', 'What you build: your analyses, bankroll and performance.'],
     cuenta: ['Tu perfil, los roles, los planes y la ayuda.', 'Your profile, roles, plans and help.']};
 
+  /* regla de FAVIO (8-dic): el público nunca ve un ingreso de administración; solo quien tiene rol interno */
+  const conRol = () => { try { const c = A.cuenta && A.cuenta.sesion && A.cuenta.sesion(); return !!(c && c.rol); } catch (e) { return false; } };
   function menuLateral() {
     return `<nav class="ae-nav" data-nav aria-label="${L('Secciones de AD Analytics', 'AD Analytics sections')}">
       <a class="ae-volver" href="#portada">${ic('arrow', 16)}<span>${L('Volver a AnalyticData', 'Back to AnalyticData')}</span></a>
       <p class="ae-marca"><i aria-hidden="true"></i>AD Analytics</p>
       ${GRUPOS.map(([k, t, its]) => `<div class="ae-g" role="group" aria-labelledby="ae-g-${k}"><p class="ae-gt" id="ae-g-${k}">${esc(T(t))}</p>
-        ${its.map(([h, i, es, en]) => `<a class="it" href="#${h}">${ic(i, 19)}<span>${esc(L(es, en))}</span></a>`).join('')}</div>`).join('')}</nav>`;
+        ${its.filter(([h]) => h !== 'admin-usuarios' || conRol()).map(([h, i, es, en]) => `<a class="it" href="#${h}">${ic(i, 19)}<span>${esc(L(es, en))}</span></a>`).join('')}</div>`).join('')}</nav>`;
   }
   /* barra inferior del boceto de FAVIO (orden maestra 8-dic): Inicio · En vivo · Partidos · Simulador · Mi panel.
      El resto de las secciones está en el menú (botón de tres rayas arriba a la izquierda). */
-  const TAB = [['inicio', 'home', 'Inicio', 'Home'], ['envivo', 'play', 'En vivo', 'Live'], ['partidos', 'ball', 'Partidos', 'Matches'], ['jugada', 'target', 'Simulador', 'Simulator'], ['cuenta', 'user', 'Mi panel', 'My dashboard']];
+  /* orden maestra de implementación (8-dic 12:04, punto 20): Inicio · Partidos · Simulador · Mis análisis · Perfil. En vivo queda dentro de Partidos (pestaña En vivo) y en el menú. */
+  const TAB = [['inicio', 'home', 'Inicio', 'Home'], ['partidos', 'ball', 'Partidos', 'Matches'], ['jugada', 'target', 'Simulador', 'Simulator'], ['analisis', 'doc', 'Mis análisis', 'My analyses'], ['cuenta', 'user', 'Perfil', 'Profile']];
   function barraInferior() {
     return TAB.map(([h, i, es, en]) => `<a href="#${h}">${ic(i, 22)}<span>${esc(L(es, en))}</span></a>`).join('');
   }
@@ -137,11 +140,11 @@
     const side = document.getElementById('side'), tab = document.getElementById('tabbar');
     if (side && side.children.length) {
       const nueva = side.querySelector(':scope > nav.ae-nav');
-      if (!nueva || idioma !== LG()) {
+      if (!nueva || idioma !== LG() + conRol()) {
         const vieja = nueva || side.querySelector(':scope > nav[data-nav]');
         const t = document.createElement('div'); t.innerHTML = menuLateral();
         if (vieja) vieja.replaceWith(t.firstElementChild); else side.prepend(t.firstElementChild);
-        idioma = LG();
+        idioma = LG() + conRol();
         try { if (A.render && document.getElementById('app').innerHTML && !document.getElementById('carga')) marcarActual(); } catch (e) { }
       }
     }
@@ -149,7 +152,7 @@
   }
   /* marca la sección actual en los menús nuevos (la misma lógica de app.js, que corre en cada render) */
   const PADRE = {hoy: 'partidos', partido: 'partidos', favoritos: 'partidos', ligas: 'competiciones', competicion: 'competiciones', seleccion: 'selecciones', confederacion: 'selecciones', internacionales: 'selecciones',
-    equipo: 'estadisticas', equipos: 'estadisticas', motor: 'modelos', registro: 'analisis', estrategias: 'analisis', pronosticos: 'analisis', intuicion: 'analisis', jugar: 'simulador', configuracion: 'perfil', panel: 'cuenta', admin: 'admin-usuarios'};
+    equipo: 'estadisticas', equipos: 'estadisticas', motor: 'modelos', registro: 'analisis', estrategias: 'analisis', pronosticos: 'analisis', intuicion: 'analisis', jugar: 'simulador', configuracion: 'perfil', panel: 'cuenta', admin: 'admin-usuarios', envivo: 'partidos', calendario: 'partidos', ficha: 'partidos', banca: 'cuenta', seguimiento: 'cuenta', rendimiento: 'analisis'};
   function marcarActual() {
     const h = (location.hash.slice(1) || 'portada'), v = h.split(/-(.+)/)[0];
     for (const n of document.querySelectorAll('#side nav.ae-nav, #tabbar')) {

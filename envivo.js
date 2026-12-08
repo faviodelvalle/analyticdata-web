@@ -137,8 +137,24 @@
       <div class="ev-ley"><span><i style="background:#22d3ee"></i>${nom(p.l)}</span><span><i style="background:#94a3b8"></i>${Lg('Empate', 'Draw')}</span><span><i style="background:#a78bfa"></i>${nom(p.v)}</span></div>`;
   }
 
+  /* 8-dic (API-Football Pro): si hay datos en vivo del partido, se registra solo cada minuto nuevo, sin tipear nada.
+     Usa minuto, marcador, rojas, remates y xG de la tabla vivo_af (o del archivo de ligas en curso). */
+  function automatico(p, pr) {
+    const d = AD.vivoDeBase && AD.vivoDeBase(p.id);
+    if (!d || d.minuto == null) return null;
+    const L = leer(p.id), u = L[L.length - 1];
+    if (u && u.minuto >= d.minuto && u.auto) return d;
+    const est = {minuto: Math.min(120, d.minuto), marcador: d.marcador, rojas: d.rojas, xg: d.xg, remates: d.remates};
+    const r = calcular(pr, est);
+    if (r.invalido) return d;
+    const N = L.filter((s) => s.minuto !== r.minuto);
+    N.push({minuto: r.minuto, p: r.p, est, r, v: VERSION, h: new Date().toISOString(), auto: 'API-Football'}); N.sort((a, b) => a.minuto - b.minuto); guardar(p.id, N);
+    return d;
+  }
+
   function panel(p) {
     const pr = pre(p); if (!pr) return '';
+    let AUTO = null; try { AUTO = automatico(p, pr); } catch (e) { AUTO = null; }
     const L = leer(p.id), u = L[L.length - 1];
     if (fin(p) && !L.length) return '';
     const E = ERR.get(p.id), base = E ? E.est : u && u.est;   // si el último intento fue inválido, se conserva lo cargado
@@ -146,7 +162,8 @@
     const inp = (k, i, ph) => `<input type="number" inputmode="decimal" min="0" step="${k === 'xg' ? '0.01' : '1'}" data-ev="${k}" data-i="${i}" value="${v(k, i)}" placeholder="${ph}" aria-label="${k} ${i ? nom(p.v) : nom(p.l)}">`;
     const r = u ? u.r : null;
     const perd = r ? (r.marcador[0] > r.marcador[1] ? 2 : r.marcador[0] < r.marcador[1] ? 0 : null) : null;
-    return `<section class="pan ev" data-evid="${p.id}"><h3>${ic('play', 16)} ${Lg('En vivo: probabilidades durante el partido', 'Live: probabilities during the match')} <span class="tag">${Lg('estimación', 'estimate')}</span></h3>
+    const autoTx = AUTO ? `<p class="ev-auto"><b>${Lg('Automático', 'Automatic')}</b> · ${Lg(`Datos en vivo de API-Football: minuto ${AUTO.minuto}', ${AUTO.marcador[0]}-${AUTO.marcador[1]}${AUTO.rojas[0] + AUTO.rojas[1] ? `, rojas ${AUTO.rojas[0]}-${AUTO.rojas[1]}` : ''}${AUTO.remates ? `, remates ${AUTO.remates[0]}-${AUTO.remates[1]}` : ''}${AUTO.xg ? `, xG ${nf(AUTO.xg[0], 2)}-${nf(AUTO.xg[1], 2)}` : ''}. Cada minuto nuevo se registra solo; no hace falta tipear.`, `Live data from API-Football: minute ${AUTO.minuto}', ${AUTO.marcador[0]}-${AUTO.marcador[1]}. Each new minute is logged automatically.`)}</p>` : '';
+    return `<section class="pan ev" data-evid="${p.id}"><h3>${ic('play', 16)} ${Lg('En vivo: probabilidades durante el partido', 'Live: probabilities during the match')} <span class="tag">${Lg('estimación', 'estimate')}</span></h3>${autoTx}
       <div class="ev-f">
         <label>${Lg('Minuto', 'Minute')}<input type="number" inputmode="numeric" min="0" max="120" data-ev="minuto" value="${base && base.minuto != null ? base.minuto : ''}" placeholder="82"></label>
         <div class="ev-eq"><b>${nom(p.l)}</b><label>${Lg('Goles', 'Goals')}${inp('marcador', 0, '0')}</label><label>xG${inp('xg', 0, '—')}</label><label>${Lg('Remates', 'Shots')}${inp('remates', 0, '—')}</label><label>${Lg('Rojas', 'Reds')}${inp('rojas', 0, '0')}</label></div>

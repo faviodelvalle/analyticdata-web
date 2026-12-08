@@ -1,0 +1,301 @@
+/* LIGAS EN CURSO · AD Analytics (pedido de FAVIO del 2026-12-08, plan Pro de API-Football)
+   "Darle prioridad a las ligas que todavía tienen competencia activa dentro de las principales ligas del mundo."
+   - data/ligas_hoy.json lo arma build/api_football_ligas.py en la rutina de 3 h: partidos de ayer a +7 días de las
+     ligas principales que tienen partidos en esa ventana, con marcador y minuto de lo que se estaba jugando.
+   - #hoy pasa a mostrar: En vivo ahora, pestañas Ayer / Hoy / Mañana / 7 días y los partidos agrupados por liga,
+     en el orden de prioridad del demo (FAVIO 8-dic): Champions y Europa League, 5 grandes, sus copas, Argentina y Brasil.
+   - Si el partido también está en nuestra base (football-data.org) se enlaza con su análisis. Los de la base que
+     API-Football no trae se siguen mostrando abajo, así no se pierde nada de lo anterior.
+   - Si el archivo no existe o falla, #hoy queda exactamente como antes (datos-hoy.js). */
+(function () {
+  'use strict';
+  const A = window.ADX;
+  if (!A || !A.S || !A.V) return;
+  const {S, V, esc} = A;
+  const vHoyBase = V.hoy;
+  const loc = () => (window.ADI18N && window.ADI18N.locale()) || 'es-AR';
+  const nf = (x) => Number(x).toLocaleString(loc());
+  const diaLoc = (d) => d.toLocaleDateString('en-CA');
+  const hora = (iso) => new Date(iso).toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+  const VIVO = new Set(['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT', 'SUSP']);
+  const FIN = new Set(['FT', 'AET', 'PEN', 'AWD', 'WO']);
+  const EST = {NS: 'Programado', TBD: 'A confirmar', '1H': 'Primer tiempo', HT: 'Entretiempo', '2H': 'Segundo tiempo', ET: 'Alargue', BT: 'Descanso del alargue',
+    P: 'Penales', SUSP: 'Suspendido', INT: 'Interrumpido', FT: 'Finalizado', AET: 'Final con alargue', PEN: 'Final por penales', PST: 'Postergado',
+    CANC: 'Cancelado', ABD: 'Abandonado', AWD: 'Adjudicado', WO: 'Sin presentación', LIVE: 'En juego'};
+  const BASE_C = {39: 'PL', 140: 'PD', 135: 'SA', 78: 'BL1', 61: 'FL1', 71: 'BSA', 2: 'CL'};
+
+  let LH = null, cargando = false, ultimaCarga = 0;
+  function cargar(forzar) {
+    if (cargando || (!forzar && LH && Date.now() - ultimaCarga < 5 * 60e3)) return;
+    cargando = true;
+    fetch('data/ligas_hoy.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      cargando = false; ultimaCarga = Date.now();
+      if (d && Array.isArray(d.partidos)) { LH = d; LH.L = new Map(d.ligas.map((l) => [l.id, l])); for (const [k, f] of VAF) { const p = LH.partidos.find((q) => q.id === k); if (p) Object.assign(p, {st: f.estado, gl: f.gl, gv: f.gv, min: f.minuto}); } if (hayVentanaViva()) leerVivo(); if (/^#hoy/.test(location.hash)) A.rerender(); }
+    }).catch(() => { cargando = false; ultimaCarga = Date.now(); });
+  }
+  A.ligasHoy = () => LH;
+
+  /* ---------- en vivo minuto a minuto (tabla pública vivo_af de Supabase, función vivo-apif cada 2 min) ----------
+     Si la función todavía no está activa, la consulta falla en silencio y queda lo del archivo (cada 3 h). */
+  const VAF = new Map();   // id API-Football -> fila de vivo_af (minuto, marcador, rojas, remates, xG...)
+  let vafHora = 0, vafPend = false, vafOk = null;
+  A.vivoAF = (idApi) => VAF.get(Number(idApi)) || null;
+  function hayVentanaViva() {
+    if (!LH) return false; const t = Date.now();
+    return LH.partidos.some((p) => { const d = Date.parse(p.f); return d - 10 * 60e3 < t && t < d + 150 * 60e3; });
+  }
+  function leerVivo() {
+    const cfg = window.AD_CUENTAS_CONFIG; if (!cfg || !cfg.url || vafPend || vafOk === false) return;
+    vafPend = true;
+    const desde = new Date(Date.now() - 4 * 3600e3).toISOString(), hasta = new Date(Date.now() + 15 * 60e3).toISOString();
+    fetch(`${cfg.url}/rest/v1/vivo_af?select=*&inicio=gte.${encodeURIComponent(desde)}&inicio=lte.${encodeURIComponent(hasta)}`, {headers: {apikey: cfg.clave}})
+      .then((r) => { if (r.status === 404) vafOk = false; return r.ok ? r.json() : null; })
+      .then((filas) => {
+        vafPend = false; if (!Array.isArray(filas)) return; vafOk = true; vafHora = Date.now();
+        let cambio = false;
+        for (const f of filas) {
+          VAF.set(Number(f.id), f);
+          const p = LH && LH.partidos.find((q) => q.id === Number(f.id));
+          if (p && (p.st !== f.estado || p.gl !== f.gl || p.gv !== f.gv || p.min !== f.minuto)) {
+            Object.assign(p, {st: f.estado, gl: f.gl ?? p.gl, gv: f.gv ?? p.gv, hl: f.hl ?? p.hl, hv: f.hv ?? p.hv, min: f.minuto ?? p.min, ex: f.extra ?? undefined}); cambio = true;
+          }
+        }
+        if (cambio && /^#(hoy|partido)/.test(location.hash) && !document.querySelector('#app input:focus')) A.rerender();
+      }).catch(() => { vafPend = false; });
+  }
+  setInterval(() => { if (!document.hidden && /^#(hoy|partido)/.test(location.hash) && hayVentanaViva()) leerVivo(); }, 60e3);
+  A.vivoAFHora = () => vafHora;
+  cargar();
+  /* mientras la pantalla #hoy está abierta, se vuelve a leer el archivo cada 5 minutos */
+  setInterval(() => { if (/^#hoy/.test(location.hash) && !document.hidden) cargar(); }, 60e3);
+
+  /* ---------- enlace con nuestra base (para abrir el análisis del partido) ---------- */
+  const RUIDO = new Set(['fc', 'cf', 'ac', 'as', 'sc', 'ssc', 'afc', 'club', 'de', 'del', 'la', 'le', 'calcio', 'football', 'futbol', 'cd', 'ud', 'rc', 'sv', 'vfb', 'vfl', 'tsg', 'fsv', 'bc', 'rcd', 'ca', 'ec', 'se', 'fbpa', 'sad', '1', '04', '05', '1899', '1846', '1910', '1848', '1909', 'hotspur', 'united', 'city']);
+  const toks = (n) => String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter((t) => t.length > 2 && !RUIDO.has(t));
+  const parecido = (a, b) => { const x = toks(a), y = new Set(toks(b)); return x.some((t) => y.has(t) || [...y].some((u) => u.length > 4 && t.length > 4 && (u.startsWith(t) || t.startsWith(u)))); };
+  const nomBase = (id) => { const e = S.E && S.E[id]; return e ? `${e.n || ''} ${e.s || ''}` : ''; };
+  A.idApiDeBase = (idBase) => { if (!LH) return null; const L = LH.partidos.map((p) => ({...p})); enlazar(L); const p = L.find((q) => q.base === Number(idBase)); return p ? p.id : null; };
+  /* para AD Live (envivo.js): id de nuestra base -> datos en vivo de API-Football */
+  A.vivoDeBase = (idBase) => {
+    if (!LH) return null;
+    const L = LH.partidos.map((p) => ({...p})); enlazar(L);
+    const p = L.find((q) => q.base === Number(idBase)); if (!p) return null;
+    const f = VAF.get(p.id);
+    const st = f ? f.estado : p.st, min = f ? f.minuto : p.min;
+    if (!VIVO.has(st) && !FIN.has(st)) return null;
+    const n = (x) => (x == null || x === '' ? null : Number(x));
+    return {idApi: p.id, estado: st, minuto: FIN.has(st) ? 90 : min, marcador: [n(f ? f.gl : p.gl) || 0, n(f ? f.gv : p.gv) || 0],
+      rojas: f ? [n(f.rojas_l) || 0, n(f.rojas_v) || 0] : [0, 0], remates: f && f.remates_l != null ? [n(f.remates_l), n(f.remates_v)] : null,
+      xg: f && f.xg_l != null ? [n(f.xg_l), n(f.xg_v)] : null, hora: f ? Date.parse(f.actualizado) : null, eventos: (f && f.eventos) || []};
+  };
+  function enlazar(lista) {
+    const usados = new Set();
+    for (const p of lista) {
+      const c = BASE_C[p.lg]; if (!c || !S.P) continue;
+      const t = Date.parse(p.f);
+      const b = S.P.find((q) => q.c === c && !usados.has(q.id) && Math.abs(Date.parse(q.f) - t) < 3 * 3600e3 && parecido(p.l[1], nomBase(q.l)) && parecido(p.v[1], nomBase(q.v)));
+      if (b) { p.base = b.id; usados.add(b.id); }
+    }
+    return usados;
+  }
+
+  /* ---------- vista ---------- */
+  const TABS = [['ayer', 'Ayer', -1], ['', 'Hoy', 0], ['manana', 'Mañana', 1], ['semana', 'Próximos 7 días', null]];
+  const escudo = (u) => (u ? `<img class="crest sm" src="${esc(u)}" alt="" loading="lazy" width="20" height="20" onerror="this.remove()">` : '');
+  const PAIS = {World: 'Internacional', England: 'Inglaterra', Spain: 'España', Italy: 'Italia', Germany: 'Alemania', France: 'Francia', Brazil: 'Brasil', Netherlands: 'Países Bajos',
+    Belgium: 'Bélgica', Turkey: 'Turquía', Mexico: 'México', USA: 'Estados Unidos', 'Saudi-Arabia': 'Arabia Saudita', Portugal: 'Portugal', Argentina: 'Argentina', Paraguay: 'Paraguay', Uruguay: 'Uruguay', Colombia: 'Colombia', Chile: 'Chile'};
+  const pais = (x) => PAIS[x] || x;
+  function fila(p) {
+    const vivo = VIVO.has(p.st), fin = FIN.has(p.st);
+    const centro = p.gl != null && (vivo || fin) ? `<b>${p.gl} - ${p.gv}</b>` : `<b>${hora(p.f)}</b>`;
+    let est = EST[p.st] || p.st;
+    if (vivo && p.min != null && p.st !== 'HT') est = `${p.min}'${p.ex ? '+' + p.ex : ''}`;
+    if (p.st === 'PEN' && p.pl != null) est += ` (${p.pl}-${p.pv})`;
+    const eq = (e, lado) => `<span class="hy-e${lado ? ' l' : ''}">${lado ? `<span>${esc(e[1])}</span>${escudo(e[2])}` : `${escudo(e[2])}<span>${esc(e[1])}</span>`}</span>`;
+    const cuerpo = `${eq(p.l, true)}<span class="hy-m${vivo ? ' vivo' : ''}">${centro}<small>${vivo ? '<i class="lh-pt" aria-hidden="true"></i>' : ''}${esc(est)}</small></span>${eq(p.v, false)}`;
+    return p.base ? `<a class="hy lh-f" href="#partido-${p.base}" aria-label="${esc(p.l[1])} contra ${esc(p.v[1])}: ver análisis">${cuerpo}<span class="lh-an">Análisis ›</span></a>` : A.fichaAF && A.fichaAF(p.id) ? `<a class="hy lh-f" href="#ficha-${p.id}" aria-label="${esc(p.l[1])} contra ${esc(p.v[1])}: ver ficha">${cuerpo}<span class="lh-an">Ficha ›</span></a>` : `<div class="hy lh-f">${cuerpo}</div>`;
+  }
+  function grupos(lista) {
+    const porLiga = new Map();
+    for (const p of lista) { if (!porLiga.has(p.lg)) porLiga.set(p.lg, []); porLiga.get(p.lg).push(p); }
+    const orden = LH.ligas.map((l) => l.id).filter((id) => porLiga.has(id));
+    let nivel = null, h = '';
+    for (const id of orden) {
+      const L = LH.L.get(id), ps = porLiga.get(id);
+      if (L.nivel !== nivel) { nivel = L.nivel; h += `<h2 class="lh-nv">${esc((LH.niveles && LH.niveles[nivel]) || '')}</h2>`; }
+      const nv = ps.filter((p) => VIVO.has(p.st)).length;
+      h += `<section class="lh-g" aria-label="${esc(L.n)}"><h3 class="lh-t">${L.logo ? `<img src="${esc(L.logo)}" alt="" width="22" height="22" loading="lazy" onerror="this.remove()">` : ''}<span>${esc(L.n)}</span><small>${esc(pais(L.pais))} · ${nf(ps.length)} ${ps.length === 1 ? 'partido' : 'partidos'}${nv ? ` · <b class="lh-v">${nf(nv)} en vivo</b>` : ''}</small></h3>
+        <div class="hy-l">${ps.map(fila).join('')}</div></section>`;
+    }
+    return h;
+  }
+
+  V.hoy = (arg) => {
+    if (!LH) { cargar(); return vHoyBase(arg); }
+    const tab = TABS.find((t) => t[0] === (arg || '')) || TABS[1];
+    const ref = new Date(); if (tab[2]) ref.setDate(ref.getDate() + tab[2]);
+    const hoyL = diaLoc(new Date()), fin7 = new Date(); fin7.setDate(fin7.getDate() + 7);
+    const lista = LH.partidos.filter((p) => { const d = diaLoc(new Date(p.f)); return tab[2] == null ? d >= hoyL && d <= diaLoc(fin7) : d === diaLoc(ref); }).map((p) => ({...p}));
+    const usados = enlazar(lista);
+    const vivos = tab[2] === 0 ? LH.partidos.filter((p) => VIVO.has(p.st)) : [];
+    const datosDe = new Date(LH.generado.replace(' UTC', 'Z').replace(' ', 'T'));
+    const minDesde = Math.round((Date.now() - (vafHora || datosDe)) / 60e3);
+    /* partidos de la base que API-Football no trajo (solo en Ayer/Hoy/Mañana) */
+    const resto = tab[2] == null ? [] : (S.P || []).filter((q) => diaLoc(new Date(q.f)) === diaLoc(ref) && !usados.has(q.id) && Object.values(BASE_C).includes(q.c) && !LH.partidos.some((p) => BASE_C[p.lg] === q.c && Math.abs(Date.parse(p.f) - Date.parse(q.f)) < 3 * 3600e3 && parecido(p.l[1], nomBase(q.l))));
+    const nomEq = (id) => esc((S.E && S.E[id] && (S.E[id].s || S.E[id].n)) || '?');
+    const filaBase = (q) => `<a class="hy lh-f" href="#partido-${q.id}"><span class="hy-e l"><span>${nomEq(q.l)}</span></span><span class="hy-m">${q.gl != null ? `<b>${q.gl} - ${q.gv}</b>` : `<b>${hora(q.f)}</b>`}<small>${q.gl != null ? 'Finalizado' : 'Programado'}</small></span><span class="hy-e"><span>${nomEq(q.v)}</span></span><span class="lh-an">Análisis ›</span></a>`;
+    const titulo = tab[2] == null ? 'Próximos 7 días' : tab[2] === 0 ? 'Partidos de hoy' : tab[2] === 1 ? 'Partidos de mañana' : 'Partidos de ayer';
+    const fecha = tab[2] == null ? '' : ref.toLocaleDateString(loc(), {weekday: 'long', day: 'numeric', month: 'long'});
+    return `<nav class="migas"><a href="#partidos">Partidos</a><span>›</span><span>${esc(titulo)}</span></nav>
+      <h1>${esc(titulo)}</h1>
+      <p class="sub">${fecha ? esc(fecha) + ', en tu hora local. ' : ''}${nf(lista.length)} partidos de ${nf(new Set(lista.map((p) => p.lg)).size)} ligas principales que siguen en competencia. Datos de API-Football al ${hora(new Date(vafHora || datosDe).toISOString())} (hace ${nf(Math.max(0, minDesde))} min)${vafOk ? ', en vivo cada 2 minutos' : ''}.</p>
+      <nav class="lh-tabs" aria-label="Elegir día">${TABS.map((t) => `<a href="#hoy${t[0] ? '-' + t[0] : ''}" aria-current="${t === tab ? 'page' : 'false'}">${esc(t[1])}</a>`).join('')}</nav>
+      ${vivos.length ? `<section class="lh-vivo" aria-label="En vivo"><h2><i class="lh-pt" aria-hidden="true"></i>${minDesde <= 15 ? 'En vivo ahora' : `Se estaban jugando a las ${hora(new Date(vafHora || datosDe).toISOString())}`} · ${nf(vivos.length)}</h2><div class="hy-l">${vivos.map((p) => ({...p})).map(fila).join('')}</div></section>` : ''}
+      ${lista.length ? grupos(lista) : `<div class="vacio">No hay partidos de las ligas principales en este día.</div>`}
+      ${resto.length ? `<h2 class="lh-nv">Otros partidos de nuestra base</h2><div class="hy-l">${resto.map(filaBase).join('')}</div>` : ''}
+      <details class="lh-act"><summary>Ligas en curso (${nf(LH.ligas.length)}) y ligas sin partidos esta semana</summary>
+        <p>${LH.ligas.map((l) => `${esc(l.n)} (${nf(l.partidos)})`).join(' · ')}</p>
+        <p class="nota">Sin partidos entre ayer y dentro de 7 días (temporada terminada o en pausa): ${esc((LH.sin_actividad || []).join(', ') || 'ninguna')}.</p></details>
+      <p class="nota">${vafOk ? 'Marcadores y minutos en vivo: se actualizan cada 2 minutos.' : 'Marcadores y minutos: se actualizan cada 3 horas; el minuto en vivo es el del momento de la actualización.'} Tocá un partido con "Análisis" para ver nuestras probabilidades. Fuente: API-Football.</p>`;
+  };
+
+  const I = window.ADI18N;
+  if (I && I.frases) I.frases('en', {'Ayer': 'Yesterday', 'Mañana': 'Tomorrow', 'Próximos 7 días': 'Next 7 days', 'Partidos de mañana': "Tomorrow's matches", 'Partidos de ayer': "Yesterday's matches",
+    'Análisis ›': 'Analysis ›', 'Otros partidos de nuestra base': 'Other matches in our database', 'No hay partidos de las ligas principales en este día.': 'No matches from the main leagues on this day.',
+    'Copas europeas': 'European cups', 'Las 5 grandes de Europa': "Europe's big 5", 'Argentina y Brasil': 'Argentina and Brazil', 'Copas nacionales': 'Domestic cups',
+    'Primer tiempo': 'First half', 'Segundo tiempo': 'Second half', 'Alargue': 'Extra time', 'Penales': 'Penalties', 'Final con alargue': 'Full time (a.e.t.)', 'Final por penales': 'Full time (pens)', 'A confirmar': 'TBC'});
+
+  const st = document.createElement('style');
+  st.textContent = `.lh-tabs{display:flex;gap:6px;overflow-x:auto;margin:10px 0 14px;padding-bottom:2px;scrollbar-width:none}
+.lh-tabs a{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid #2E4A78;color:#cfe0ff;text-decoration:none;font-size:14px;font-weight:600}
+.lh-tabs a[aria-current=page]{background:#00E5FF;color:#04121f;border-color:#00E5FF}
+.lh-nv{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#8fb4e6;margin:18px 0 6px}
+.lh-g{margin:0 0 12px}.lh-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px;margin:6px 0}.lh-t img{background:#fff;border-radius:4px;padding:1px;object-fit:contain}
+.lh-t small{font-weight:400;font-size:12px;color:#8c9ab6}.lh-v{color:#ff5a6e}
+.hy.lh-f{grid-template-columns:minmax(0,1fr) 96px minmax(0,1fr) 72px}.lh-an{font-size:12px;color:var(--cy,#00E5FF);text-align:right}
+.hy-m.vivo b{color:#37c46f}.lh-pt{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff5a6e;margin-right:5px;vertical-align:middle;animation:lhp 1.4s infinite}
+@keyframes lhp{50%{opacity:.3}}@media(prefers-reduced-motion:reduce){.lh-pt{animation:none}}
+.lh-vivo{border:1px solid #5a2a3a;background:#1a1424;border-radius:12px;padding:8px 10px;margin-bottom:12px}.lh-vivo h2{font-size:14px;margin:2px 0 8px}
+.lh-act{margin:16px 0 8px;font-size:13px;color:#b9c6e2}.lh-act summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+@media(max-width:760px){.hy.lh-f{grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr)}.lh-an{grid-column:1/-1;text-align:center}.hy.lh-f .hy-e span{font-size:13px}}
+@media(min-width:768px) and (max-width:1199px){.lh-g .hy-l{display:grid;grid-template-columns:1fr 1fr;gap:6px}.lh-g .hy.lh-f{grid-template-columns:minmax(0,1fr) 80px minmax(0,1fr)}.lh-g .lh-an{grid-column:1/-1;text-align:center}}
+@media(min-width:1200px){.lh-g .hy-l{display:grid;grid-template-columns:1fr 1fr;gap:6px}}`;
+  document.head.appendChild(st);
+})();
+
+/* FICHA COMPLETA DEL PARTIDO · API-Football Pro (FAVIO 8-dic: "alineaciones, nombres, número, estadísticas más completas")
+   data/fichas_af.json (build/api_football_fichas.py): bajas, alineaciones con número, posición y DT, estadísticas del
+   partido, eventos con minuto y estadísticas por jugador. Se muestra arriba en el análisis del partido (#partido-<id>)
+   y en #ficha-<id API-Football> para los partidos que no están en nuestra base. */
+(function () {
+  'use strict';
+  const A = window.ADX;
+  if (!A || !A.S || !A.V) return;
+  const {esc} = A;
+  let FA = null;
+  fetch('data/fichas_af.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.fichas) { FA = d; if (/^#(partido|ficha|hoy|admin)/.test(location.hash)) A.rerender(); } }).catch(() => {});
+  A.fichaAF = (idApi) => (FA && FA.fichas[String(idApi)]) || null;
+  const loc = () => (window.ADI18N && window.ADI18N.locale()) || 'es-AR';
+  const hora = (iso) => new Date(iso).toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+  const POS = {G: 'Arquero', D: 'Defensor', M: 'Mediocampista', F: 'Delantero'};
+  const STAT = {'Shots on Goal': 'Remates al arco', 'Shots off Goal': 'Remates afuera', 'Total Shots': 'Remates', 'Blocked Shots': 'Remates bloqueados', 'Shots insidebox': 'Remates dentro del área',
+    'Shots outsidebox': 'Remates fuera del área', Fouls: 'Faltas', 'Corner Kicks': 'Córners', Offsides: 'Fuera de juego', 'Ball Possession': 'Posesión', 'Yellow Cards': 'Amarillas', 'Red Cards': 'Rojas',
+    'Goalkeeper Saves': 'Atajadas', 'Total passes': 'Pases', 'Passes accurate': 'Pases precisos', 'Passes %': 'Precisión de pases', expected_goals: 'Goles esperados (xG)', goals_prevented: 'Goles evitados', 'Free Kicks': 'Tiros libres'};
+  const ORDEN_ST = ['expected_goals', 'Ball Possession', 'Total Shots', 'Shots on Goal', 'Shots insidebox', 'Corner Kicks', 'Fouls', 'Yellow Cards', 'Red Cards', 'Goalkeeper Saves', 'Total passes', 'Passes %', 'Offsides'];
+  const TIPO_BAJA = {'Missing Fixture': 'Baja', Questionable: 'Duda'};
+  const MOTIVO = {Injury: 'Lesión', Suspended: 'Suspendido', 'Red Card': 'Expulsión', 'Yellow Cards': 'Acumulación de amarillas', Illness: 'Enfermedad', 'Knee Injury': 'Lesión de rodilla',
+    'Hamstring Injury': 'Lesión en isquiotibiales', 'Muscle Injury': 'Lesión muscular', 'Ankle Injury': 'Lesión de tobillo', 'Groin Injury': 'Lesión en la ingle', 'Calf Injury': 'Lesión en el gemelo',
+    'Thigh Injury': 'Lesión en el muslo', 'Foot Injury': 'Lesión en el pie', 'Back Injury': 'Lesión de espalda', 'Hip Injury': 'Lesión de cadera', 'Shoulder Injury': 'Lesión de hombro', Knock: 'Golpe', 'Coach\'s decision': 'Decisión técnica', 'Inactive': 'Inactivo'};
+  const EVT = {'Normal Goal': 'Gol', 'Own Goal': 'Gol en contra', Penalty: 'Gol de penal', 'Missed Penalty': 'Penal errado', 'Yellow Card': 'Amarilla', 'Red Card': 'Roja', 'Second Yellow card': 'Doble amarilla'};
+  const num = (v) => (v == null ? null : typeof v === 'string' ? parseFloat(v) : v);
+
+  function alineacion(a) {
+    const li = (j) => `<li><span class="fa-n">${esc(j[0] ?? '–')}</span><span class="fa-j">${esc(j[1] || '')}</span><span class="fa-p">${esc(POS[j[2]] || j[2] || '')}</span></li>`;
+    return `<div class="fa-eq"><h4>${a.logo ? `<img src="${esc(a.logo)}" alt="" width="22" height="22" loading="lazy" onerror="this.remove()">` : ''}${esc(a.eq)} <small>${esc(a.form || '')}</small></h4>
+      <p class="nota">DT: ${esc(a.dt || 's/d')}</p><ol class="fa-l">${a.xi.map(li).join('')}</ol>
+      <details><summary>Suplentes (${a.sup.length})</summary><ol class="fa-l">${a.sup.map(li).join('')}</ol></details></div>`;
+  }
+  function panel(f, idApi, pBase) {
+    if (!f) return '';
+    const fin = ['FT', 'AET', 'PEN'].includes(f.st), vivo = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE'].includes(f.st);
+    const bajas = (eq) => (f.bajas || []).filter((b) => b.eq === eq);
+    const bj = f.bajas ? `<div class="fa-cols">${[f.l, f.v].map((eq) => `<div><h4>${esc(eq)}</h4>${bajas(eq).length ? `<ul class="fa-b">${bajas(eq).map((b) => `<li><b>${esc(b.jug)}</b> · ${esc(TIPO_BAJA[b.tipo] || b.tipo || '')}${b.motivo ? ' · ' + esc(MOTIVO[b.motivo] || b.motivo) : ''}</li>`).join('')}</ul>` : '<p class="nota">Sin bajas informadas.</p>'}</div>`).join('')}</div>` : '';
+    const al = f.alin && f.alin.length === 2 ? `<div class="fa-cols">${f.alin.map(alineacion).join('')}</div>`
+      : !fin && !vivo ? `<p class="nota">Las alineaciones se publican alrededor de una hora antes del partido (cerca de las ${hora(new Date(Date.parse(f.f) - 3600e3).toISOString())}). Aparecen acá solas.</p>` : '';
+    const S = f.stats ? ORDEN_ST.map((t) => f.stats.find((s) => s[0] === t)).filter((s) => s && (s[1] != null || s[2] != null)) : [];
+    const st = S.length ? `<div class="fa-st">${S.map(([t, a, b]) => { const x = num(a) || 0, y = num(b) || 0, tot = x + y || 1; return `<div class="fa-sr"><b>${esc(a ?? 0)}</b><span>${esc(STAT[t] || t)}<i class="fa-bar"><i style="width:${(100 * x / tot).toFixed(1)}%"></i></i></span><b>${esc(b ?? 0)}</b></div>`; }).join('')}</div>` : '';
+    const ev = (f.ev || []).filter((e) => e[3] === 'Goal' || e[3] === 'Card' || e[3] === 'Var' || e[3] === 'subst');
+    const evH = ev.length ? `<ol class="fa-ev">${ev.map((e) => `<li class="${e[2] === f.l ? 'l' : 'v'}"><b>${esc(e[0])}'${e[1] ? '+' + esc(e[1]) : ''}</b> ${e[3] === 'subst' ? `Cambio: entra ${esc(e[6] || '')}, sale ${esc(e[5] || '')}` : `${esc(EVT[e[4]] || e[4] || e[3])} · ${esc(e[5] || '')}${e[6] && e[3] === 'Goal' ? ` (asist. ${esc(e[6])})` : ''}`} <small>${esc(e[2])}</small></li>`).join('')}</ol>` : '';
+    const jg = f.jug ? f.jug.map((t) => `<div><h4>${esc(t.eq)}</h4><div class="scroll"><table class="t fa-jt"><thead><tr><th>#</th><th>Jugador</th><th>Min</th><th>Nota</th><th>G</th><th>A</th><th>Rem</th><th>Pases</th></tr></thead><tbody>${t.j.filter((j) => j[3]).sort((a, b) => (num(b[4]) || 0) - (num(a[4]) || 0)).map((j) => `<tr><td>${esc(j[1] ?? '')}</td><td>${esc(j[0])}</td><td>${esc(j[3] ?? '')}</td><td>${esc(j[4] ?? '–')}</td><td>${esc(j[5] ?? 0)}</td><td>${esc(j[6] ?? 0)}</td><td>${esc(j[7] ?? 0)}</td><td>${esc(j[8] ?? 0)}${j[9] ? ` (${esc(j[9])}%)` : ''}</td></tr>`).join('')}</tbody></table></div></div>`).join('') : '';
+    /* cuotas de la casa (Betano) con su % implícito sin margen y, si el partido está en la base, el % del modelo AD */
+    let cu = '';
+    if (f.cuotas && f.cuotas.m) {
+      const M = f.cuotas.m, m = pBase && pBase.m;
+      const fil = [['Gana ' + f.l, 'k|0', m && m.p1], ['Empate', 'k|1', m && m.px], ['Gana ' + f.v, 'k|2', m && m.p2]];
+      const s1 = [0, 1, 2].reduce((a, k) => a + (M['k|' + k] > 1 ? 1 / M['k|' + k] : 0), 0);
+      const pc = (x) => (x == null ? '—' : (100 * x).toLocaleString(loc(), {maximumFractionDigits: 1}) + '%');
+      const otras = [['Más de 2,5 goles', 'g|o:2.5'], ['Menos de 2,5 goles', 'g|u:2.5'], ['Ambos marcan: sí', 'g|btts'], ['Ambos marcan: no', 'g|nbtts'], [f.l + ' o empate', 'k|3'], ['Empate o ' + f.v, 'k|5'], ['Más de 9,5 córners', 'co|o:9.5'], ['Menos de 9,5 córners', 'co|u:9.5']].filter((o) => M[o[1]] > 1);
+      const ref = f.cuotas.ref && f.cuotas.ref.k;
+      cu = `<div class="scroll"><table class="t fa-cu"><thead><tr><th>Resultado</th><th>Cuota ${esc(f.cuotas.casa)}</th><th>% de la casa sin margen</th>${ref ? '<th>Pinnacle</th>' : ''}<th>% AD</th></tr></thead><tbody>
+        ${fil.map(([t, k, pad], i) => `<tr><td>${esc(t)}</td><td><b>${M[k] ? M[k].toFixed(2) : '—'}</b></td><td>${M[k] && s1 ? pc(1 / M[k] / s1) : '—'}</td>${ref ? `<td>${ref[i] ? ref[i].toFixed(2) : '—'}</td>` : ''}<td><b>${pc(pad)}</b></td></tr>`).join('')}</tbody></table></div>
+        ${otras.length ? `<p class="nota">${otras.map(([t, k]) => `${esc(t)}: <b>${M[k].toFixed(2)}</b>`).join(' · ')}</p>` : ''}
+        <p class="nota">Cuotas de ${esc(f.cuotas.casa)} a las ${hora(f.cuotas.hora)} vía API-Football. La comparación completa, línea por línea, está en Mi análisis › Cuotas vs % AD, donde se precargan solas. No es una recomendación de apuesta.</p>`;
+    }
+    const sec = (t, h, abierto) => (h ? `<details class="fa-s" ${abierto ? 'open' : ''}><summary>${t}</summary>${h}</details>` : '');
+    return `<section class="pan fa" aria-label="Ficha completa del partido"><h3>Ficha completa del partido <span class="tag">datos reales · API-Football</span></h3>
+      <p class="nota">${esc(f.l)} – ${esc(f.v)} · actualizado a las ${hora(f.act)}.</p>
+      ${sec('Cuotas de la casa y % AD', cu, !fin && !vivo)}${sec('Estadísticas del partido', st, true)}${sec('Goles, tarjetas y cambios', evH, fin || vivo)}${sec('Alineaciones', al, true)}${sec('Bajas: lesionados y suspendidos', bj, !fin)}${sec('Estadísticas por jugador', jg ? `<div class="fa-cols">${jg}</div>` : '', false)}
+      <p class="nota">Datos de terceros con licencia de uso de API-Football (plan Pro). Las probabilidades de abajo son cálculo propio de AD Analytics.</p></section>`;
+  }
+  /* consumo de consultas en la consola de administración (#admin-analytics). Regla permanente de FAVIO (8-dic):
+     estimado siempre a la vista; él dice qué partidos no consultar y se agregan a build/api_football_excluir.json */
+  const envolverAdmin = () => {   /* admin.js y otros se cargan después: se envuelve cuando ya están todos los scripts */
+  const vAdm = A.V.admin;
+  if (typeof vAdm === 'function') A.V.admin = (arg) => {
+    const h = vAdm(arg), c = FA && FA.consumo;
+    if (!c || !/^analytics/.test(String(arg || ''))) return h;
+    const nf = (x) => Number(x || 0).toLocaleString(loc()), pc = (a, b) => (b ? Math.min(100, 100 * a / b) : 0);
+    const NB = {calendario: 'Calendario y ligas', previa: 'Previas (cuotas, bajas, alineaciones)', vivo: 'En vivo (desde este servidor)', resultados: 'Resultados y estadísticas', historia: 'Historia (de noche)'};
+    const fil = Object.entries(c.bolsas).map(([k, [u, t]]) => `<div class="fa-sr"><b>${nf(u)}</b><span>${esc(NB[k] || k)}<i class="fa-bar" style="background:#22304d"><i style="width:${pc(u, t).toFixed(1)}%"></i></i></span><b>${nf(t)}</b></div>`).join('');
+    const nombre = (id) => { const f = FA.fichas[String(id)]; return f ? `${f.l} – ${f.v}` : String(id); };
+    const sec = `<section class="pan" id="adx-a-apif" style="margin-top:12px"><h3>Consultas de API-Football hoy</h3>
+      <div class="akg"><div class="ak"><span>Usadas hoy (servidor de datos)</span><b>${nf(c.usadas)}</b><small>corte automático en ${nf(c.tope)} · el plan da ${nf(c.plan_dia)} por día</small></div>
+      <div class="ak"><span>Estimado del día</span><b>${nf(c.estimado_dia)}</b><small>${nf(c.partidos_seguidos)} partidos seguidos, ${nf(c.pendientes)} por jugarse</small></div>
+      <div class="ak"><span>Le quedan a la cuenta hoy</span><b>${nf(c.restantes_cuenta)}</b><small>según API-Football, sumando todo</small></div></div>
+      <h4 style="margin:12px 0 6px">Por bolsa (usadas / tope)</h4><div class="fa-st">${fil}</div>
+      <p class="nota">Estimado por partido: unas ${c.estimado.previa_por_partido} consultas antes del partido (cuotas cada 3 h, bajas, alineaciones), unas ${c.estimado.en_vivo_por_partido} en vivo (solo los 4 destacados) y ${c.estimado.final_por_partido} al terminar. La función en vivo de Supabase tiene su propio tope de 500 por día.</p>
+      <p class="nota">Partidos excluidos de las consultas: ${c.excluidos.length ? c.excluidos.map((id) => esc(nombre(id))).join(', ') : 'ninguno'}. Para excluir uno, decile a Claude cuál.</p></section>`;
+    const k = h.lastIndexOf('</div>');
+    return k > 0 ? h.slice(0, k) + sec + h.slice(k) : h + sec;
+  };
+  if (/^#admin/.test(location.hash)) A.rerender();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', envolverAdmin); else setTimeout(envolverAdmin, 0);
+  /* en el análisis de un partido de nuestra base */
+  if (A.TAB && A.TAB.general) {
+    const prev = A.TAB.general;
+    A.TAB.general = function (p) {
+      let h = '';
+      try { const LH = A.ligasHoy && A.ligasHoy(), m = LH && A.idApiDeBase ? A.idApiDeBase(p.id) : null; if (m) h = panel(A.fichaAF(m), m, p); } catch (e) { h = ''; }
+      return h + prev(p);
+    };
+  }
+  /* #ficha-<id API-Football> para los que no están en la base */
+  A.V.ficha = (id) => {
+    const f = A.fichaAF(id);
+    return `<nav class="migas"><a href="#hoy">Partidos</a><span>›</span><span>Ficha del partido</span></nav><h1>${f ? esc(f.l) + ' – ' + esc(f.v) : 'Ficha del partido'}</h1>${f ? panel(f, id) : '<div class="vacio">Todavía no tenemos la ficha de este partido.</div>'}`;
+  };
+  const st = document.createElement('style');
+  st.textContent = `.fa h4{display:flex;align-items:center;gap:6px;margin:6px 0;font-size:15px}.fa h4 img{background:#fff;border-radius:4px;padding:1px}.fa h4 small{color:#8fb4e6;font-weight:600}
+.fa-s{border-top:1px solid #22304d;padding:6px 0}.fa-s>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+.fa-cols{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:768px){.fa-cols{grid-template-columns:1fr 1fr}}
+.fa-l{list-style:none;padding:0;margin:0}.fa-l li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:6px;padding:5px 0;border-bottom:1px solid #1b2742;font-size:14px}
+.fa-n{font-weight:800;color:#00E5FF;text-align:right;font-variant-numeric:tabular-nums}.fa-p{font-size:12px;color:#8c9ab6}.fa-j{overflow-wrap:anywhere}
+.fa-b{margin:0;padding-left:18px;font-size:14px}.fa-b li{margin:3px 0}
+.fa-st{display:flex;flex-direction:column;gap:6px}.fa-sr{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;gap:8px;font-size:14px}.fa-sr>b{text-align:center;font-variant-numeric:tabular-nums}
+.fa-sr span{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font-size:12.5px;color:#b9c6e2}.fa-bar{display:block;width:100%;height:6px;border-radius:3px;background:#a78bfa}.fa-bar i{display:block;height:100%;border-radius:3px;background:#22d3ee}
+.fa-ev{list-style:none;padding:0;margin:0}.fa-ev li{padding:5px 0;border-bottom:1px solid #1b2742;font-size:14px}.fa-ev li.v{text-align:right}.fa-ev small{color:#8c9ab6;margin-left:4px}
+.fa-jt td,.fa-jt th{font-size:12.5px;white-space:nowrap}.fa-cu td,.fa-cu th{font-size:13px}.fa-cu td:not(:first-child),.fa-cu th:not(:first-child){text-align:center}
+.ev-auto{margin:4px 0 8px;padding:8px 10px;border-radius:10px;background:#0e2a2a;border:1px solid #1f5f5a;font-size:13.5px}`;
+  document.head.appendChild(st);
+})();
