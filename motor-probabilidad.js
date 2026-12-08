@@ -8,7 +8,7 @@
   /* probabilidad conjunta de acontecimientos INDEPENDIENTES, paso a paso: cuánto queda y cuánto baja con cada uno */
   function conjunta(P) {
     let a = 1;
-    return P.map((p) => { const antes = a; a *= p; return {agrega: p, conjunta: a, baja_puntos: 100 * (antes - a)}; });
+    return P.map((p) => { const antes = a; a *= p; return {agrega: p, anterior: antes, conjunta: a, baja_puntos: 100 * (antes - a), baja_relativa: antes > 0 ? (antes - a) / antes : 0, complementaria: 1 - a, cuota_teorica: a > 0 ? 1 / a : Infinity}; });
   }
   /* distribución de aciertos (Poisson-binomial) y "al menos k de n" */
   function aciertos(P) {

@@ -862,6 +862,27 @@ body.con-jugada main{padding-bottom:calc(var(--bj-alto,150px) + 40px)}
 .cap-l{margin:8px 0 4px;font-size:13px;color:#b5c3dc}.cap-ch{display:flex;flex-wrap:wrap;gap:6px}.cap-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin:10px 0}.cap-in label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:#b5c3dc}
 .cap-g{width:100%;height:auto;display:block;margin:8px 0}
 .cv-ia{margin:.6rem 0}.cv-ia-b{position:relative;cursor:pointer;overflow:hidden}.cv-ia-f{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.cv-ia-b:focus-within{outline:2px solid var(--cian,#22d3ee);outline-offset:2px}.cv-ia-est{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.cv-ia-t td:first-child{width:2rem}
+/* Historical Compliance y Marginal Impact (orden Research V1.0, 8-dic) */
+.cum-sel{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}.cum-sel label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:#b5c3dc;min-width:120px}
+.cum-h{font:700 14px Inter,system-ui;margin:14px 0 4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cum-k,.cv-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px;margin:8px 0}
+.cum-k>div,.cv-4>div{border:1px solid #2a4366;border-radius:12px;padding:8px 10px;background:#0a1426;display:flex;flex-direction:column;gap:2px;min-width:0}
+.cum-k span,.cv-4 span{font-size:11.5px;color:#b5c3dc}.cum-k b,.cv-4 b{font:800 21px/1.15 Montserrat,Inter,sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+.cum-k small,.cv-4 small{font-size:11px;color:#8c9ab6;overflow-wrap:anywhere}
+.cum-k .cy b,.cv-4 .cy b{color:#00E5FF}.cum-k .ok b{color:#4ade80}.cum-k .am b{color:#fbbf24}
+.cum-fig{margin:10px 0}.cum-fig svg{width:100%;max-width:520px;height:auto;display:block}.cum-fig text{font:10px Inter,system-ui;fill:#8c9ab6}.cum-fig .cum-ax{font-size:11px;fill:#b5c3dc}
+.cum-gr{stroke:#1e2d4a;stroke-width:1}.cum-id{stroke:#8c9ab6;stroke-width:1.5;stroke-dasharray:5 4;fill:none}.cum-vl{fill:none;stroke:#00E5FF;stroke-width:2}
+circle.cum-v{fill:#00E5FF;stroke:#0a1426;stroke-width:1.5}rect.cum-r{fill:#a78bfa;stroke:#0a1426;stroke-width:1.5}
+.cum-fig figcaption{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:#b5c3dc;margin-top:4px}.cum-fig figcaption i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.cum-fig figcaption i.cum-v{background:#00E5FF}.cum-fig figcaption i.cum-r{background:#a78bfa;border-radius:2px}.cum-fig figcaption i.cum-id{width:14px;height:0;border-top:2px dashed #8c9ab6;border-radius:0;vertical-align:3px}
+.cum-t tr.cum-on td{background:#0B3A5E66}.cum-t td.neg{color:#fca5a5}.cum-t td.pos{color:#4ade80}
+.cum-l{margin:6px 0;padding-left:18px;font-size:13px;color:#cdd8ee}.cum-l li{margin:4px 0}
+.cv-evq{font-size:12.5px;color:#cdd8ee;border-left:3px solid #fbbf24;padding:4px 0 4px 8px;margin:6px 0}.cv-evq.ok{border-left-color:#4ade80}.cv-evq b{color:#fff}
+.cv-mas>summary{color:#00E5FF}
+.cv-bq{margin:10px 0 4px}.cv-bq figcaption{font-size:12px;color:#b5c3dc;margin-bottom:4px}
+.cv-bqf{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12px}.cv-bqf>span{text-align:right;color:#b5c3dc}.cv-bqf svg{width:100%;height:14px}.cv-bqf small{color:#8c9ab6;white-space:nowrap}
+.cv-bq0{stroke:#1e2d4a;stroke-width:1}.cv-bq1{stroke:#22b8d8;stroke-width:3;stroke-linecap:round;vector-effect:non-scaling-stroke}.cv-bq2{fill:#00E5FF}
+.ma-rel{display:block;font-size:10.5px;color:#8c9ab6}.ma-c0{color:#4ade80;font-size:12px}.cv-var{grid-column:2/-1;font-size:10.5px;color:#8c9ab6}
 body.con-jugada .nav-subir{bottom:calc(var(--bj-alto,150px) + 12px)}
 @media (max-width:359px){.bj-ev{padding:8px 5px}.bj-evtab{font-size:11px}.bj-evtab th,.bj-evtab td{padding:3px 1px}.bj-evtab td small{font-size:10px}.bj-evtab tbody th{max-width:62px}}
 .ev-res{margin:10px 0}.ev-rg{white-space:nowrap}.ev-g{width:100%;max-width:520px;height:auto;display:block;margin-top:8px}.ev-ley{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut,#94a3b8)}.ev-ley i{display:inline-block;width:10px;height:3px;margin-right:5px;vertical-align:middle}
@@ -926,8 +947,9 @@ body.con-jugada .nav-subir{bottom:calc(var(--bj-alto,150px) + 12px)}
 <script src="plan.js"></script>
 <script src="riesgo.js"></script>
 <script src="capital.js?v=20261208"></script>
-<script src="motor-probabilidad.js"></script>
-<script src="jugada.js?v=20261208f"></script>
+<script src="motor-probabilidad.js?v=20261208b"></script>
+<script src="jugada.js?v=20261208g"></script>
+<script src="cumplimiento.js?v=20261208"></script>
 <script src="mercado-vs.js"></script>
 <script src="creator.js"></script>
 <script src="tactical.js"></script>
