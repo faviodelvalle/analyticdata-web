@@ -106,7 +106,7 @@
       ['mercados', 'grid', 'Mercados', 'Markets'], ['destacados', 'fire', 'Destacados del analista', 'Analyst picks'],
       ['modelos', 'cpu', 'Modelos y precisión', 'Models and accuracy'], ['fuentes', 'news', 'Fuentes de datos', 'Data sources']]],
     ['mio', ['Mi espacio', 'My space'], [
-      ['jugada', 'target', 'Simulador · Mi análisis', 'Simulator · My analysis'], ['analisis', 'layers', 'Análisis guardados', 'Saved analyses'],
+      ['jugada', 'target', 'Simulador · Mi análisis', 'Simulator · My analysis'], ['boleta', 'layers', 'Mi Boleta AD', 'My AD Slip'], ['lab', 'cpu', 'Research Lab', 'Research Lab'], ['analisis', 'layers', 'Análisis guardados', 'Saved analyses'],
       ['banca', 'scale', 'Mi banca', 'My bankroll'], ['seguimiento', 'chart', 'Seguimiento y ROI', 'Tracking and ROI'],
       ['rendimiento', 'history', 'Mi rendimiento', 'My performance'], ['simulador', 'target', 'Simulador histórico', 'Historical simulator'],
       ['desafio', 'trophy', 'Desafío del finde', 'Weekend challenge']]],
