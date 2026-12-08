@@ -55,6 +55,15 @@ const texto = (p) => p.evaluate(() => document.getElementById('app').innerText);
   ok('4b Validación: las predicciones se congelan y no se corrigen después', /nunca se corrigen después/.test(t));
   await tab(p, 'contexto'); t = await texto(p);
   ok('4c Contexto: días de descanso y partidos en 14 días de cada equipo', /Días de descanso/.test(t) && /Partidos en 14 días/.test(t));
+  // 4d. jugadores antes del partido (plantel 2026/27 + cuotas por jugador) y todos los mercados de la casa
+  await ir(p, '#partido-575415', 900); await tab(p, 'jugadores'); t = await texto(p);
+  ok('4d Jugadores: remates al arco por jugador con últimos 5 y 1+/2+/3+ AD', /Al arco por PJ/.test(t) && /Últimos 5/.test(t) && /1\+ AD/.test(t) && (await p.$$('#app .fp-u5')).length >= 10);
+  const cuJ = await p.$$eval('#app .fp-jp td small', s => s.filter(x => /%$/.test(x.textContent)).length);
+  ok('4e Jugadores: goleadores y remates totales con cuota por jugador de la casa y su % implícito', /Goleadores/.test(t) && /remates totales/i.test(t) && /Bet365/.test(t) && cuJ >= 10, cuJ + ' cuotas cruzadas');
+  ok('4f Jugadores: tarjetas por jugador y método explicado (no es recomendación)', /Amonestado · AD/.test(t) && /Poisson/.test(t) && /No es una recomendación/.test(t));
+  await tab(p, 'probabilidades'); t = await texto(p);
+  const nM = await p.$$eval('#app details.fp-mk', d => d.length);
+  ok('4g Probabilidades: todos los mercados de la casa, con fuente y hora', /Todos los mercados de la casa/.test(t) && nM >= 40, nM + ' mercados');
   // 5. enlaces viejos y partido sin modelo
   await ir(p, '#partido-575415/mercado', 900);
   ok('5 un enlace viejo (/mercado) abre la pestaña nueva que lo contiene', (await p.$eval('#app .tabs [aria-selected="true"]', b => b.dataset.tab)) === 'probabilidades');

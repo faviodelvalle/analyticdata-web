@@ -78,6 +78,16 @@
 
   /* ---------- pestañas ---------- */
   const N = {};
+  /* los 54 mercados de la casa, tal como los publica (nombre traducido cuando es claro) */
+  const MERC = {'Match Winner': '1X2 del partido', 'Home/Away': 'Local o visitante (sin empate)', 'Second Half Winner': '1X2 del 2.º tiempo', 'Asian Handicap': 'Hándicap asiático', 'Goals Over/Under': 'Goles: más/menos', 'Goals Over/Under First Half': 'Goles 1.er tiempo: más/menos', 'Goals Over/Under - Second Half': 'Goles 2.º tiempo: más/menos', 'HT/FT Double': 'Medio tiempo / final', 'Both Teams Score': 'Ambos marcan', 'Exact Score': 'Resultado exacto', 'Highest Scoring Half': 'Tiempo con más goles', 'Correct Score - First Half': 'Resultado exacto 1.er tiempo', 'Double Chance': 'Doble oportunidad', 'First Half Winner': '1X2 del 1.er tiempo', 'Total - Home': 'Goles del local', 'Total - Away': 'Goles del visitante', 'Asian Handicap First Half': 'Hándicap asiático 1.er tiempo', 'Double Chance - First Half': 'Doble oportunidad 1.er tiempo', 'Double Chance - Second Half': 'Doble oportunidad 2.º tiempo', 'Both Teams Score - First Half': 'Ambos marcan 1.er tiempo', 'Both Teams To Score - Second Half': 'Ambos marcan 2.º tiempo', 'Odd/Even': 'Goles par/impar', 'Home win both halves': 'Local gana ambos tiempos', 'Away win both halves': 'Visitante gana ambos tiempos', 'Exact Goals Number': 'Cantidad exacta de goles', 'To Win Either Half': 'Gana al menos un tiempo', 'Home Team Exact Goals Number': 'Goles exactos del local', 'Away Team Exact Goals Number': 'Goles exactos del visitante', 'Results/Both Teams Score': 'Resultado y ambos marcan', 'First 10 min Winner': 'Gana los primeros 10 minutos', 'Corners 1x2': 'Córners 1X2', 'Corners Over Under': 'Córners: más/menos', 'Exact Goals Number - First Half': 'Goles exactos 1.er tiempo', 'Home Team Total Goals(1st Half)': 'Goles del local 1.er tiempo', 'Away Team Total Goals(1st Half)': 'Goles del visitante 1.er tiempo', 'Home Team Total Goals(2nd Half)': 'Goles del local 2.º tiempo', 'Away Team Total Goals(2nd Half)': 'Goles del visitante 2.º tiempo', 'Draw No Bet (1st Half)': 'Empate no válido 1.er tiempo', 'Draw No Bet (2nd Half)': 'Empate no válido 2.º tiempo', 'Home team will score in both halves': 'Local marca en ambos tiempos', 'Away team will score in both halves': 'Visitante marca en ambos tiempos', 'To Score in Both Halves': 'Hay gol en ambos tiempos', 'Corners Asian Handicap': 'Córners hándicap asiático', 'Home Corners Over/Under': 'Córners del local', 'Away Corners Over/Under': 'Córners del visitante', 'Own Goal': 'Gol en contra', '1x2 - 60 minutes': '1X2 a los 60 minutos', '1x2 - 30 minutes': '1X2 a los 30 minutos', 'Total Corners (1st Half)': 'Córners 1.er tiempo', 'Corners. Odd/Even': 'Córners par/impar', 'Cards Over/Under': 'Tarjetas: más/menos', 'Cards Asian Handicap': 'Tarjetas hándicap asiático', 'Home Team Total Cards': 'Tarjetas del local', 'Away Team Total Cards': 'Tarjetas del visitante'};
+  const VAL = (v, p) => { if (en()) return String(v); return String(v).replace(/^Over /, 'Más de ').replace(/^Under /, 'Menos de ').replace(/^Home$/, nom(p.l)).replace(/^Away$/, nom(p.v)).replace(/^Draw$/, 'Empate').replace(/^Yes$/, 'Sí').replace(/^Odd$/, 'Impar').replace(/^Even$/, 'Par').replace(/^Home\//, 'Local/').replace(/^Draw\//, 'Empate/').replace(/^Away\//, 'Visitante/').replace(/\/Home$/, '/Local').replace(/\/Draw$/, '/Empate').replace(/\/Away$/, '/Visitante').replace(/(\d)\.(\d)/g, '$1,$2'); };
+  function todosMercados(p, f) {
+    const T = f && f.cuotas && f.cuotas.todas; if (!T || !Object.keys(T).length) return '';
+    const k = Object.keys(T);
+    return sec(`${Lg('Todos los mercados de la casa', 'All bookmaker markets')} (${k.length})`, `<p class="nota">${Lg(`Cuotas de ${esc(f.cuotas.casa || 'la casa')} vía API-Football, ${fechaC(f.cuotas.hora)} ${hora(f.cuotas.hora)}. Debajo de cada cuota va su % implícito (precio de la casa, con margen). Donde AD tiene modelo, la comparación está en las pestañas Goles, Córners y Tarjetas.`, `${esc(f.cuotas.casa || 'Book')} prices via API-Football. Implied % shown under each price.`)}</p>
+      ${k.map((n) => { const L = (T[n] || []).map((x, i) => [x, i]).sort((x, y) => { const nx = parseFloat(String(x[0][0]).replace(/^[^\d-]*/, '')), ny = parseFloat(String(y[0][0]).replace(/^[^\d-]*/, '')); return isFinite(nx) && isFinite(ny) && nx !== ny ? nx - ny : x[1] - y[1]; }).map((x) => x[0]); let s = 0; L.forEach(([, c]) => { if (c > 1) s += 1 / c; });
+        return `<details class="fp-mk"><summary><span>${esc(en() ? n : MERC[n] || n)}</span><small>${L.length}</small></summary><ul class="fp-mkl">${L.map(([v, c]) => `<li><span>${esc(VAL(v, p))}</span><b>${c > 1 ? nf(c, 2) : '—'}</b><small>${c > 1 ? pc(1 / c) : ''}</small></li>`).join('')}</ul></details>`; }).join('')}`, ` <span class="tag">${Lg('dato del proveedor', 'provider data')}</span>`);
+  }
   N.probabilidades = (p) => {
     const f = af(p), M = f && f.cuotas && f.cuotas.m, m = p.m;
     let cuotas = '';
@@ -88,7 +98,7 @@
         ${fil.map(([t, pa, c]) => { const sm = c > 1 && s ? 1 / c / s : null, d = pa != null && sm != null ? pa - sm : null; return `<tr><td>${t}</td><td><b>${pc(pa)}</b></td><td>${ct(pa)}</td><td>${c > 1 ? nf(c, 2) : '—'}</td><td>${c > 1 ? pc(1 / c) : '—'}</td><td>${pc(sm)}</td><td class="${d == null ? '' : d > 0 ? 'pos' : 'neg'}">${d == null ? '—' : (d > 0 ? '+' : '') + nf(100 * d, 1) + ' pp'}</td></tr>`; }).join('')}</tbody></table></div>
         <p class="nota">${Lg(`Fuente de la cuota: ${esc(f.cuotas.casa || 'casa')} vía API-Football, ${fechaC(f.cuotas.hora)} ${hora(f.cuotas.hora)}. Margen de la casa en 1X2: ${mg != null ? nf(100 * mg, 1) + ' %' : 's/d'} (suma de los tres % implícitos menos 100). El % sin margen reparte ese margen en proporción; es una aproximación. La probabilidad implícita de una cuota no es una probabilidad estadística: es el precio de la casa.`, `Price source: ${esc(f.cuotas.casa || 'book')} via API-Football. 1X2 margin: ${mg != null ? nf(100 * mg, 1) + '%' : 'n/a'}.`)}</p>`, ` <span class="tag">${Lg('dato del proveedor + cálculo propio', 'provider data + own calculation')}</span>`);
     } else cuotas = sec(Lg('Cuota de la casa', 'Bookmaker price'), pend(Lg('Todavía no hay cuotas cargadas para este partido. No se muestran cuotas viejas ni inventadas.', 'No prices loaded for this match yet.'), '/odds', Lg('cada 3 h antes del partido', 'every 3 h before kickoff')));
-    return cuotas + ok(() => O.probabilidades(p)) + ok(() => O.mercado(p));
+    return cuotas + ok(() => todosMercados(p, f)) + ok(() => O.probabilidades(p)) + ok(() => O.mercado(p));
   };
   /* Goles: líneas como en la casa (total 0,5 a 8,5; por equipo; por tiempo) con el mismo modelo que Mi análisis */
   N.estadisticas = (p) => {
@@ -130,12 +140,71 @@
     if (real) return sec(estadoAF(f) === 'vivo' ? Lg('Remates, posesión y pases (en vivo)', 'Shots, possession and passes (live)') : Lg('Remates, posesión y pases del partido', 'Shots, possession and passes'), cabEq(p) + real + fuenteAF(f), ` <span class="tag">${Lg('dato real', 'real data')}</span>`) + pre;
     return sec(Lg('Remates del partido', 'Match shots'), pend(estadoAF(f) === 'pre' || !terminado(p) ? Lg('Las estadísticas de remates, posesión y pases llegan cuando empieza el partido (en vivo, solo destacados) o cuando termina.', 'Shot stats arrive when the match starts (live, featured only) or ends.') : Lg('Este partido terminado todavía no tiene estadísticas cargadas.', 'No stats loaded yet for this finished match.'), '/fixtures/statistics', '')) + pre;
   };
+  /* ---------- jugadores antes del partido: plantel 2026/27 + cuotas por jugador (como en las capturas de Betano) ---------- */
+  const sinAc = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 .'-]/g, ' ').replace(/\s+/g, ' ').trim();
+  /* "P. Christiansen" (plantel) ↔ "Peter Christiansen" (cuotas): inicial + apellido; si no, apellido único */
+  function claveNom(n) { const s = sinAc(n), m = s.match(/^([a-z])\.\s*(.+)$/); if (m) return {ini: m[1], ape: m[2]}; const t = s.split(' '); return {ini: t[0][0], ape: t.length > 1 ? t.slice(1).join(' ') : t[0], ult: t[t.length - 1]}; }
+  function cruzador(plantel) {
+    const J = []; (plantel || []).forEach((t, ti) => (t.j || []).forEach((j) => J.push({ti, j, k: claveNom(j[0])})));
+    const cache = {};
+    return (nombre) => {
+      if (nombre in cache) return cache[nombre];
+      const k = claveNom(nombre), ult = sinAc(nombre).split(' ').pop();
+      let c = J.filter((x) => x.k.ape === k.ape && x.k.ini === k.ini);
+      if (c.length !== 1) c = J.filter((x) => x.k.ini === k.ini && (x.k.ape === ult || x.k.ape.split(' ').pop() === ult));
+      if (c.length !== 1) c = J.filter((x) => x.k.ape.split(' ').pop() === ult);
+      if (c.length !== 1) { const T = sinAc(nombre).split(' ').filter((w) => w.length > 1), dentro = (A0, B0) => A0.length && A0.every((w) => B0.includes(w));   /* "Fermín" ↔ "Fermin Lopez", "Pau Cubarsí Paredes" ↔ "Pau Cubarsi" */
+        c = J.filter((x) => { const P0 = sinAc(x.j[0]).split(' ').filter((w) => w.length > 1 && !/\.$/.test(w)); return dentro(P0, T) || dentro(T, P0); }); }
+      return (cache[nombre] = c.length === 1 ? c[0] : null);
+    };
+  }
+  const pois = (lam, n) => { if (!(lam >= 0)) return null; let s = 0, t = Math.exp(-lam); for (let k = 0; k < n; k++) { s += t; t *= lam / (k + 1); } return Math.max(0, 1 - s); };   /* P(X ≥ n) */
+  const POSJ = {Goalkeeper: Lg('ARQ', 'GK'), Defender: Lg('DEF', 'DEF'), Midfielder: Lg('MED', 'MID'), Attacker: Lg('DEL', 'FWD'), Forward: Lg('DEL', 'FWD')};
+  const cuotaTd = (c) => (c > 1 ? `<td>${nf(c, 2)}<small>${pc(1 / c)}</small></td>` : '<td>—</td>');
+  const u5 = (a) => `<span class="fp-u5" aria-label="${Lg('Últimos 5 partidos, del más reciente al más viejo', 'Last 5 matches, newest first')}">${(a || []).map((x) => x == null ? `<i class="nj" title="${Lg('no jugó', 'did not play')}">–</i>` : `<i class="${x >= 2 ? 'a2' : x >= 1 ? 'a1' : ''}">${esc(x)}</i>`).join('')}</span>`;
+  function titulares(f) { const S0 = new Set(); (f.alin || []).forEach((a) => (a.xi || []).forEach((j) => S0.add(sinAc(j[1])))); return S0; }
+  function jugPre(p, f) {
+    const PL = f.plantel, cj = f.cuotas && f.cuotas.jug, M = (cj && cj.m) || {}, casaJ = esc((cj && cj.casa) || 'casa'), cruz = cruzador(PL);
+    const XI = titulares(f), hayXI = XI.size > 0;
+    const xi = (j) => (hayXI ? (XI.has(sinAc(j[0])) ? `<span class="tag ok">${Lg('titular', 'starter')}</span>` : '') : '');
+    /* cuotas por jugador indexadas por fila del plantel */
+    const idx = (merc, conLinea) => { const o = new Map(); (M[merc] || []).forEach(([n, c]) => { let nombre = n, lin = 1; if (conLinea) { const m = String(n).match(/^(.*) - (\d+)$/); if (!m) return; nombre = m[1]; lin = +m[2]; } const x = cruz(nombre); if (!x) return; if (!o.has(x.j)) o.set(x.j, {}); o.get(x.j)[lin] = c; }); return o; };
+    const tirosC = new Map([...idx('Home Player Shots', true), ...idx('Away Player Shots', true)]);
+    const arcoC = idx('Away Player Shots On Target Total'), golC = idx('Anytime Goal Scorer'), goaC = idx('Player to Score or Assist');
+    const esc0 = (ti) => { const id = ti ? p.v : p.l; return escudo(id); };
+    const util = (j) => j[3] > 0 && j[4] >= 90;   /* al menos 90 minutos en la temporada */
+    const porPJ = (j, i) => j[i] / j[3];
+    /* 1) Remates al arco */
+    const arco = PL.map((t, ti) => { const L = t.j.filter((j) => util(j) && j[2] !== 'Goalkeeper').sort((a, b) => porPJ(b, 6) - porPJ(a, 6));
+      const fila = (j) => { const lam = porPJ(j, 6), c = arcoC.get(j); return `<tr><td class="fp-jn"><b>${esc(j[0])}</b><small>${[POSJ[j[2]], j[3] + ' PJ'].filter(Boolean).join(' · ')}</small>${xi(j)}</td><td>${nf(lam, 2)}</td><td>${u5(j[11])}</td><td><b>${pcL(pois(lam, 1))}</b></td><td>${pcL(pois(lam, 2))}</td><td>${pcL(pois(lam, 3))}</td>${cuotaTd(c && c[1])}</tr>`; };
+      const cab = `<thead><tr><th>${Lg('Jugador', 'Player')}</th><th>${Lg('Al arco por PJ', 'On target per app')}</th><th>${Lg('Últimos 5', 'Last 5')}</th><th>1+ AD</th><th>2+ AD</th><th>3+ AD</th><th>${casaJ}</th></tr></thead>`;
+      return sec(`${esc0(ti)}${esc(t.eq)}`, `<div class="scroll"><table class="t fp-jt fp-jp">${cab}<tbody>${L.slice(0, 8).map(fila).join('')}</tbody></table></div>${L.length > 8 ? `<details class="fp-mas"><summary>${Lg(`Ver los ${L.length} jugadores`, `See all ${L.length} players`)}</summary><div class="scroll"><table class="t fp-jt fp-jp">${cab}<tbody>${L.slice(8).map(fila).join('')}</tbody></table></div></details>` : ''}`); }).join('');
+    /* 2) Remates totales con cuota de la casa por línea */
+    const tiros = PL.map((t, ti) => { const L = t.j.filter((j) => util(j) && j[2] !== 'Goalkeeper').sort((a, b) => porPJ(b, 5) - porPJ(a, 5)).slice(0, 8);
+      return sec(`${esc0(ti)}${esc(t.eq)} · ${Lg('remates totales', 'total shots')}`, `<div class="scroll"><table class="t fp-jt fp-jp"><thead><tr><th>${Lg('Jugador', 'Player')}</th><th>${Lg('Remates por PJ', 'Shots per app')}</th>${[1, 2, 3].map((n) => `<th>${n}+ AD</th><th>${n}+ ${casaJ}</th>`).join('')}</tr></thead><tbody>
+        ${L.map((j) => { const lam = porPJ(j, 5), c = tirosC.get(j) || {}; return `<tr><td class="fp-jn"><b>${esc(j[0])}</b><small>${POSJ[j[2]] || ''}</small>${xi(j)}</td><td>${nf(lam, 2)}</td>${[1, 2, 3].map((n) => `<td><b>${pcL(pois(lam, n))}</b></td>${cuotaTd(c[n])}`).join('')}</tr>`; }).join('')}</tbody></table></div>`); }).join('');
+    /* 3) Goleadores */
+    const G = []; PL.forEach((t, ti) => t.j.forEach((j) => { if (util(j)) G.push({ti, j, ad: pois(porPJ(j, 7), 1), c: (golC.get(j) || {})[1], ga: (goaC.get(j) || {})[1], adga: pois((j[7] + j[8]) / j[3], 1)}); }));
+    G.sort((a, b) => b.ad - a.ad);
+    const filG = (g) => `<tr><td class="fp-jn"><b>${esc0(g.ti)}${esc(g.j[0])}</b><small>${g.j[7]} ${Lg('goles', 'goals')} · ${g.j[8]} ${Lg('asist.', 'ast.')} · ${g.j[3]} PJ</small>${xi(g.j)}</td><td><b>${pcL(g.ad)}</b></td>${cuotaTd(g.c)}<td><b>${pcL(g.adga)}</b></td>${cuotaTd(g.ga)}</tr>`;
+    const cabG = `<thead><tr><th>${Lg('Jugador', 'Player')}</th><th>${Lg('Marca · AD', 'Scores · AD')}</th><th>${Lg('Marca', 'Scores')} · ${casaJ}</th><th>${Lg('Marca o asiste · AD', 'Score or assist · AD')}</th><th>${Lg('Marca o asiste', 'Score or assist')} · ${casaJ}</th></tr></thead>`;
+    const goles = sec(Lg('Goleadores: marca en cualquier momento', 'Anytime goalscorer'), `<div class="scroll"><table class="t fp-jt fp-jp">${cabG}<tbody>${G.slice(0, 10).map(filG).join('')}</tbody></table></div><details class="fp-mas"><summary>${Lg(`Ver los ${G.length} jugadores`, `See all ${G.length} players`)}</summary><div class="scroll"><table class="t fp-jt fp-jp">${cabG}<tbody>${G.slice(10).map(filG).join('')}</tbody></table></div></details>`);
+    /* 4) Tarjetas por jugador */
+    const tarj = PL.map((t, ti) => { const L = t.j.filter(util).sort((a, b) => porPJ(b, 9) - porPJ(a, 9)).slice(0, 8);
+      return sec(`${esc0(ti)}${esc(t.eq)} · ${Lg('tarjetas', 'cards')}`, `<div class="scroll"><table class="t fp-jt fp-jp"><thead><tr><th>${Lg('Jugador', 'Player')}</th><th>${Lg('Amarillas', 'Yellows')}</th><th>${Lg('Rojas', 'Reds')}</th><th>PJ</th><th>${Lg('Amonestado · AD', 'Booked · AD')}</th></tr></thead><tbody>
+        ${L.map((j) => `<tr><td class="fp-jn"><b>${esc(j[0])}</b><small>${POSJ[j[2]] || ''}</small>${xi(j)}</td><td>${j[9]}</td><td>${j[10]}</td><td>${j[3]}</td><td><b>${pcL(pois(porPJ(j, 9), 1))}</b></td></tr>`).join('')}</tbody></table></div>`); }).join('');
+    const fc = M['First Card Received (3 way)'];
+    const primera = fc ? `<p class="nota">${Lg('Primera tarjeta del partido', 'First card of the match')} (${casaJ}): ${fc.map(([n, c]) => `${esc(n === 'Home' ? nom(p.l) : n === 'Away' ? nom(p.v) : Lg('ninguna', 'none'))} <b>${nf(c, 2)}</b> (${pc(1 / c)})`).join(' · ')}.</p>` : '';
+    const metodo = `<div class="fp-lim"><b>${Lg('Cómo se calcula el % AD por jugador', 'How the AD % per player is computed')}</b><p>${Lg(`Con los números de cada jugador en la temporada 2026/27 (todas las competiciones de su club, API-Football): promedio por partido jugado y distribución de Poisson. Es una estimación simple: supone que juega los minutos de siempre y no ajusta por el rival ni por la localía. Solo jugadores con 90 minutos o más. Las cuotas por jugador son de ${casaJ} porque Betano no publica mercados de jugadores en la API; si una cuota no aparece es porque la casa no la ofrece o el nombre no se pudo cruzar sin dudas. ${hayXI ? 'La marca "titular" sale de la alineación confirmada.' : 'Las alineaciones confirmadas llegan cerca de una hora antes del partido.'} No es una recomendación de apuesta.`, `Season 2026/27 per-appearance averages with a Poisson distribution. Simple estimate: assumes usual minutes, no opponent or venue adjustment. Player prices from ${casaJ}. Not betting advice.`)}</p></div>`;
+    return `<p class="fp-sub">${Lg('Remates al arco', 'Shots on target')}</p><div class="fp-2c fp-2cw">${arco}</div>${goles}<p class="fp-sub">${Lg('Remates totales', 'Total shots')}</p><div class="fp-2c fp-2cw">${tiros}</div><p class="fp-sub">${Lg('Tarjetas', 'Cards')}</p><div class="fp-2c">${tarj}</div><section class="pan">${primera}${metodo}${fuenteAF(f)}</section>`;
+  }
   N.jugadores = (p) => {
-    const f = af(p);
+    const f = af(p), pre = f && Array.isArray(f.plantel) && f.plantel.length ? ok(() => jugPre(p, f)) : '';
     if (f && Array.isArray(f.jug) && f.jug.length) {
       return f.jug.map((t) => sec(esc(t.eq), `<div class="scroll"><table class="t fp-jt"><thead><tr><th>#</th><th>${Lg('Jugador', 'Player')}</th><th>${Lg('Pos.', 'Pos.')}</th><th>Min</th><th>${Lg('Nota', 'Rating')}</th><th>G</th><th>A</th><th>${Lg('Rem.', 'Shots')}</th><th>${Lg('Pases', 'Passes')}</th><th>%</th></tr></thead><tbody>
-        ${t.j.filter((j) => j[3] > 0).map((j) => `<tr><td>${esc(j[1] ?? '')}</td><td class="fp-jn">${esc(j[0])}</td><td>${esc(j[2] || '')}</td><td>${esc(j[3] ?? '')}</td><td>${j[4] ? esc(j[4]) : '—'}</td><td>${esc(j[5] ?? 0)}</td><td>${esc(j[6] ?? 0)}</td><td>${esc(j[7] ?? 0)}</td><td>${esc(j[8] ?? 0)}</td><td>${j[9] != null ? esc(j[9]) : '—'}</td></tr>`).join('')}</tbody></table></div>`)).join('') + `<section class="pan">${fuenteAF(f)}<p class="nota">${Lg('La nota es la calificación del proveedor, no de AnalyticData.', 'Rating is the provider\'s, not AnalyticData\'s.')}</p></section>`;
+        ${t.j.filter((j) => j[3] > 0).map((j) => `<tr><td>${esc(j[1] ?? '')}</td><td class="fp-jn">${esc(j[0])}</td><td>${esc(j[2] || '')}</td><td>${esc(j[3] ?? '')}</td><td>${j[4] ? esc(j[4]) : '—'}</td><td>${esc(j[5] ?? 0)}</td><td>${esc(j[6] ?? 0)}</td><td>${esc(j[7] ?? 0)}</td><td>${esc(j[8] ?? 0)}</td><td>${j[9] != null ? esc(j[9]) : '—'}</td></tr>`).join('')}</tbody></table></div>`)).join('') + `<section class="pan">${fuenteAF(f)}<p class="nota">${Lg('La nota es la calificación del proveedor, no de AnalyticData.', 'Rating is the provider\'s, not AnalyticData\'s.')}</p></section>` + (pre ? `<details class="fp-mas"><summary>${Lg('Datos de la temporada antes del partido', 'Pre-match season data')}</summary>${pre}</details>` : '');
     }
+    if (pre) return pre;
     return sec(Lg('Jugadores', 'Players'), pend(Lg('Las estadísticas individuales (minutos, goles, asistencias, remates, pases, duelos, tarjetas, atajadas) llegan cuando termina el partido. El rendimiento reciente de cada jugador sale del banco histórico.', 'Individual stats arrive after the match.'), '/fixtures/players', Lg('al terminar', 'after full time')));
   };
   N.alineaciones = (p) => {
