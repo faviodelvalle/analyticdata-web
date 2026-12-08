@@ -400,6 +400,8 @@
 .bjh-pt .bj-cr{width:18px;height:18px;object-fit:contain;display:inline-block;vertical-align:middle}
 .bjh-s{display:grid;grid-template-columns:44px 1fr auto auto 44px;gap:4px;align-items:center;border-top:1px solid #16263f;padding:4px 0;font-size:13px}
 .bjh-s.off{opacity:.5}.bjh-s.off .bjh-et{text-decoration:line-through}
+.bjh-s .bjh-ac{grid-column:2/-1;font-size:12px;color:#9fb3d4;display:flex;gap:10px;flex-wrap:wrap;margin-top:-2px}.bjh-s .bjh-ac b{color:#33EBFF}.bjh-s .bjh-ac .baja{color:#fbbf24}
+.bjh-ley{display:grid;grid-template-columns:44px 1fr auto auto 44px;gap:4px;font-size:11px;color:#8aa0c2;padding:0 0 2px}.bjh-ley span:nth-child(3),.bjh-ley span:nth-child(4){text-align:right}
 .bjh-s button{min-width:44px;min-height:40px;border-radius:9px;border:1px solid #2a3d5c;background:#0f1c33;color:#cfe;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .bjh-s .bjh-on[aria-pressed="true"]{background:#00e5ff22;border-color:#00e5ff88;color:#00e5ff}
 .bjh-p{font-weight:700;color:#e6f7ff;text-align:right;min-width:52px}.bjh-c{color:#9fb0cc;font-size:12px;text-align:right;min-width:52px}
@@ -417,14 +419,21 @@
   function casaTotal(A) { let c = 1, falta = 0; for (const x of A) { const q = casaB(x); if (q && q.c > 1) c *= q.c; else falta++; } return {c: falta ? null : c, falta}; }
   function hojaBoleta(L, A, T) {
     const enJ = /^#jugada/.test(location.hash), nSel = A.reduce((s0, x) => s0 + items(x).filter((q) => q.on).length, 0);
+    /* acumulado (FAVIO 8-dic): cómo baja el % total a medida que se suma cada condición, en el orden de la boleta */
+    let acc = 1, accC = 1, accCok = true;
     const filas = L.map((x, i) => {
       const p = partido(x.id), I = items(x); if (!I.length) return '';
-      const nm = eq(x.t), cm = conModelo(x), pc = cm ? x.p : null, cb = casaB(x);
+      const nm = eq(x.t), cm = conModelo(x), pc = cm ? x.p : null, cb = casaB(x), ON = I.filter((q) => q.on), cuenta = !!(cm && p && A.includes(x)), acc0 = acc;
+      let prev = acc0;
       const sel = I.map((q) => { const v = cm && p ? pI(p, [q]) : null, cq = cuotaSel(x, q), arg = `${i}|${q.campo}|${q.cod}`;
+        let ac = '';
+        if (cuenta && q.on) { const j = ON.indexOf(q), pj = pI(p, ON.slice(0, j + 1)); if (pj != null) { const a = acc0 * pj, baja = prev - a; prev = a; if (cq) accC *= cq.c; else accCok = false;
+          ac = `<span class="bjh-ac">${Lg('Acumulado', 'Running total')}: <b>${P1(a)}</b> <span>${Lg('cuota teórica', 'fair odds')} ${CT(a)}</span>${baja > 1e-9 ? `<span class="baja">↓ ${nf(100 * baja, 1)} pts</span>` : `<span>${Lg('no baja: ya estaba cubierta', 'no drop: already covered')}</span>`}${accCok ? `<span>${Lg('casa acumulada', 'book running')} ${nf(accC, 2)}</span>` : ''}</span>`; } }
         return `<div class="bjh-s${q.on ? '' : ' off'}"><button type="button" class="bjh-on" data-bjon="${esc(arg)}" aria-pressed="${q.on}" aria-label="${q.on ? Lg('Desactivar', 'Turn off') : Lg('Activar', 'Turn on')}">${q.on ? CHECK : ''}</button>
           <span class="bjh-et">${esc(txtI(q, x))}</span><span class="bjh-p" title="${Lg('Probabilidad AD de esta condición sola', 'AD probability of this condition alone')}">${v == null ? `<span class="bjh-sd">s/d</span>` : P1(v)}</span>
-          <span class="bjh-c" title="${Lg('Cuota de la casa', 'Bookmaker odds')}">${cq ? nf(cq.c, 2) : '—'}</span><button type="button" data-bjq="${esc(arg)}" aria-label="${Lg('Quitar', 'Remove')}">${TACHO}</button></div>`; }).join('');
-      return `<section class="bjh-pt"><h3>${crest(x.l)}${esc(nm[0] || '')} <small>vs</small> ${crest(x.v)}${esc(nm[1] || '')}${p ? ` <small>· ${esc(compN(p.c))} · ${esc(fh(p.f))}</small>` : ''}</h3>${sel}
+          <span class="bjh-c" title="${Lg('Cuota de la casa', 'Bookmaker odds')}">${cq ? nf(cq.c, 2) : '—'}</span><button type="button" data-bjq="${esc(arg)}" aria-label="${Lg('Quitar', 'Remove')}">${TACHO}</button>${ac}</div>`; }).join('');
+      if (cuenta) acc *= pe(x);
+      return `<section class="bjh-pt"><h3>${crest(x.l)}${esc(nm[0] || '')} <small>vs</small> ${crest(x.v)}${esc(nm[1] || '')}${p ? ` <small>· ${esc(compN(p.c))} · ${esc(fh(p.f))}</small>` : ''}</h3><div class="bjh-ley"><span></span><span>${Lg('Condición', 'Condition')}</span><span>% AD</span><span>${Lg('Cuota casa', 'Book')}</span><span></span></div>${sel}
         <div class="bjh-pie"><span>${Lg('Conjunta del partido', 'Match joint')}: <b>${cm ? P1(pc) : 's/d'}</b> <small>(${Lg('cuota teórica', 'fair odds')} ${cm ? CT(pc) : '—'})</small></span><span>${Lg('Casa', 'Book')}: ${cb ? `<b style="color:#fff">${nf(cb.c, 2)}</b> <small>→ ${P1(1 / cb.c)}</small>` : `<small>${Lg('s/d: escribí la cuota combinada en el análisis', 'n/a: type the combined odds in the analysis')}</small>`}</span></div>
         ${cm ? '' : `<p class="bjh-nota bjh-sd">${Lg('Este partido no tiene modelo: no entra en el total.', 'No model for this match: not in the total.')}</p>`}</section>`;
     }).join('');
@@ -454,7 +463,7 @@
     const T = total(A), nSel = A.reduce((s0, x) => s0 + items(x).filter((q) => q.on).length, 0);
     const T0 = A.length > 1 ? total(A.slice(0, -1)) : null, eo = estadoObj(T), ct = casaTotal(A);
     const sc = b.querySelector('.bjh'), top0 = sc ? sc.scrollTop : 0;
-    b.innerHTML = `<section class="bjh" ${ab ? '' : 'hidden'} aria-label="${Lg('Detalle de la boleta', 'Slip detail')}">${ab ? hojaBoleta(L, A, T) : ''}</section>
+    b.innerHTML = `<section class="bjh" ${ab ? '' : 'hidden'} aria-label="${Lg('Detalle de la boleta', 'Slip detail')}">${ab ? (() => { try { return hojaBoleta(L, A, T); } catch (e) { console.error(e); return `<p class="bjh-nota">${Lg('No se pudo armar el detalle de la boleta. Tocá "Ver el análisis completo".', 'Could not build the slip detail.')}</p><a class="btn pri" href="#jugada" data-bjhoja="0">${Lg('Ver el análisis completo', 'See the full analysis')} →</a>`; } })() : ''}</section>
       <button type="button" class="bj-ir" data-bjhoja="${ab ? 0 : 1}" aria-expanded="${ab}"><span class="bj-tx"><span class="bj-n1"><b>${Lg('Mi boleta', 'My slip')}</b> · ${A.length} ${A.length === 1 ? Lg('partido', 'match') : Lg('partidos', 'matches')} · ${nSel} ${nSel === 1 ? Lg('condición', 'condition') : Lg('condiciones', 'conditions')}</span>
       <span class="bj-n2">${Lg('Total AD', 'AD total')} <b class="bj-tot">${P1(T)}</b> <small>(${Lg('cuota teórica', 'fair odds')} ${CT(T)})</small>${ct.c ? ` <small>· ${Lg('casa', 'book')} ${nf(ct.c, 2)}</small>` : ''}${T0 != null ? ` <small class="bj-baja">${Lg('último partido', 'last match')} −${nf(100 * (T0 - T), 1)} pts</small>` : ''}</span>
       <span class="bj-n3 ${eo.ok ? 'ok' : 'no'}">${eo.ok ? '✓' : '✗'} ${eo.t}</span></span>
