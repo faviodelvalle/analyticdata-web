@@ -1,0 +1,30 @@
+/* SEGUIMIENTO DE ROI (#seguimiento) · Mobile First, usa las piezas de cuentas-v2.css */
+#app .sg-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-start;justify-content:space-between;margin:6px 0 8px}
+#app .sg-head>div{min-width:0;flex:1 1 260px}
+#app .sg-head .cv2-sub{margin-bottom:0}
+#app .sg-chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;margin:0 0 4px;scrollbar-width:none;position:sticky;top:65px;z-index:3;background:linear-gradient(var(--bg,#0A1020) 82%,transparent)}
+#app .sg-chips::-webkit-scrollbar{display:none}
+#app .sg-chips button{flex:none;min-height:44px;min-width:56px;padding:0 14px;border:1px solid var(--cv2-l2,#2A3A5A);border-radius:999px;background:var(--cv2-c,#111A2E);color:var(--dv-tx2,#B6C3DE);font:600 var(--t3,13px) Inter,sans-serif;cursor:pointer}
+#app .sg-chips button.on{background:#0F2A22;border-color:#22C55E;color:#EEF3FF}
+#app .sg-chips button:focus-visible,#app .sg-tabs button:focus-visible{outline:2px solid #00E5FF;outline-offset:2px}
+#app .sg-kpis .cv2-kpi{min-height:74px}
+#app .sg-tabs{max-width:420px;grid-template-columns:repeat(3,1fr)}
+#app .sg-tabs button{min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--mute);font:600 var(--t3,13px) Inter;cursor:pointer}
+#app .sg-tabs button.on{background:#0B3346;color:#EEF3FF;box-shadow:inset 0 0 0 1px #00E5FF55}
+#app .sg-roi{margin:0 0 12px}
+#app .sg-roi-c{display:grid;gap:12px}
+#app .sg-roi-c>div:first-child{container-type:inline-size;min-width:0}
+#app .sg-t{width:100%}
+#app .sg-t td,#app .sg-t th{white-space:nowrap}
+#app .sg-pos{color:#4ADE80}#app .sg-neg{color:#F87171}
+#app .sg-nota{font-size:var(--t2,12px);color:var(--mute)}
+#app .sg-ir{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 12px}
+#app .sg-vacio-ilus{max-width:360px;width:100%;margin:0 auto}
+@media (min-width:768px){
+  #app .sg-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width:1200px){
+  #app .sg-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #app .sg-roi-c{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}
+  #app .sg-chips{top:100px}
+}

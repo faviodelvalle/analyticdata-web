@@ -105,7 +105,7 @@
     const vs = d.map((x) => x.v), lo = Math.min(...vs), hi = Math.max(...vs), pad = (hi - lo) * 0.12 || 1, mn = cero ? Math.min(0, lo) : lo - pad, mx = cero ? Math.max(hi, mn + 1) : hi + pad, X = (i) => 6 + (W - 12) * i / (n - 1), Y = (v) => pt + (H - pt - pb) * (1 - (v - mn) / (mx - mn));
     const pts = d.map((x, i) => `${X(i).toFixed(1)},${Y(x.v).toFixed(1)}`).join(' ');
     const area = `M${X(0)} ${H - pb} L${pts.split(' ').join(' L')} L${X(n - 1)} ${H - pb} Z`;
-    const hits = d.map((x, i) => `<g class="cv2-hit" data-tt="${esc(x.tt || x.t + ': ' + fmt(x.v))}" tabindex="0"><rect x="${X(i) - (W / n) / 2}" y="${pt}" width="${W / n}" height="${H - pt}" fill="transparent"/><circle cx="${X(i)}" cy="${Y(x.v)}" r="4" fill="${color}" stroke="#111A2E" stroke-width="2" class="cv2-pt"/></g>`).join('');
+    const hits = d.map((x, i) => `<g class="cv2-hit" data-tt="${esc(x.tt || x.t + ': ' + fmt(x.v))}" tabindex="0"><rect x="${X(i) - (W / n) / 2}" y="${pt}" width="${W / n}" height="${H - pt}" fill="transparent"/><circle cx="${X(i)}" cy="${Y(x.v)}" r="${n > 40 ? 0 : n > 20 ? 2.5 : 4}" fill="${color}" stroke="#111A2E" stroke-width="2" class="cv2-pt"/></g>`).join('');
     const rot = [...new Set(W > 400 ? [0, Math.floor((n - 1) / 4), Math.floor((n - 1) / 2), Math.floor(3 * (n - 1) / 4), n - 1] : [0, Math.floor((n - 1) / 2), n - 1])].map((i) => `<text x="${X(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}" class="cv2-ax">${esc(d[i].t)}</text>`).join('');
     const ref = (cero ? [mx] : [hi]).map((v) => `<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" class="cv2-grid"/><text x="0" y="${Y(v) - 3}" class="cv2-ax">${fmt(v)}</text>`).join('');
     return `<svg class="cv2-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(Lg('Serie de', 'Series of') + ' ' + n + ' ' + Lg('puntos, último', 'points, last') + ' ' + fmt(vs[n - 1]))}">${ref}<line x1="0" x2="${W}" y1="${H - pb}" y2="${H - pb}" class="cv2-base"/><path d="${area}" fill="${color}" opacity=".14"/><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${hits}${rot}</svg>`;
@@ -251,7 +251,7 @@
   <section class="cv2-hero">
     <div class="cv2-hero-id">${avatar(fan, 76)}<div><p class="cv2-chip ${sr ? 'ok' : 'demo'}">${sr ? Lg('Cuenta real', 'Real account') : Lg('Cuenta de demostración', 'Demo account')}${rol ? ` · ${esc(rol)}` : ''}</p><h1>${esc(fan)}</h1>
       <p class="cv2-sub">${nombre ? `${Lg('Hola', 'Hi')}, <b>${esc(nombre)}</b>. ` : ''}${Lg('Tu identificador público. Nadie ve tu correo.', 'Your public ID. Nobody sees your email.')}</p></div></div>
-    <div class="cv2-hero-acc">${rol ? `<a class="btn pri" href="#admin-usuarios">${icono.escudo}<span>${Lg('Consola de administración', 'Admin console')}</span></a>` : ''}<a class="btn" href="#panel">${Lg('Panel central', 'Main panel')}</a><button class="btn" data-salir="1" type="button">${Lg('Cerrar sesión', 'Log out')}</button></div>
+    <div class="cv2-hero-acc">${rol ? `<a class="btn pri" href="#admin-usuarios">${icono.escudo}<span>${Lg('Consola de administración', 'Admin console')}</span></a>` : ''}<a class="btn pri" href="#seguimiento">${icono.analytics}<span>${Lg('Seguimiento de ROI', 'ROI tracking')}</span></a><a class="btn" href="#panel">${Lg('Panel central', 'Main panel')}</a><button class="btn" data-salir="1" type="button">${Lg('Cerrar sesión', 'Log out')}</button></div>
   </section>
   <div class="cv2-kpis">${kpi(Lg('Pronósticos', 'Forecasts'), nf(D.n), `${nf(D.pend)} ${Lg('pendientes', 'pending')}`, icono.analytics)}${kpi(Lg('Acierto', 'Hit rate'), pc(acierto), ev ? `${D.ok}/${ev}` : Lg('sin evaluar', 'not evaluated'), icono.escudo, acierto == null ? '' : acierto >= 0.5 ? 'pos' : 'neg')}${kpi('Brier', D.brier == null ? '—' : nf(D.brier, 3), Lg('más bajo es mejor', 'lower is better'), icono.tactical)}${kpi(Lg('Días activos', 'Active days'), nf(D.dias), Lg('con al menos un registro', 'with at least one log'), icono.usuario)}</div>
   ${!hayDatos && !D.curva ? `<section class="cv2-graf cv2-g-full cv2-inicio">${ilusAcceso()}<div><h3>${Lg('Tu panel se arma solo', 'Your dashboard builds itself')}</h3><p class="cv2-sub">${Lg('Cuando registres pronósticos o cargues tu banca, acá aparecen tu actividad por semana, tus resultados, el acierto por tipo, tu calibración y la evolución de tu banca.', 'Once you log forecasts or set up your bankroll, your activity, results, hit rate by type, calibration and bankroll appear here.')}</p><div class="cv2-ctas cv2-izq"><a class="btn pri" href="#partidos">${Lg('Registrar un pronóstico', 'Log a forecast')}</a><a class="btn" href="#banca">${Lg('Abrir Mi banca', 'Open my bankroll')}</a><button class="btn" type="button" data-cv2ej="1">${Lg('Ver ejemplo', 'View example')}</button></div></div></section>` : `<div class="cv2-grafs">${g1}${g2}${g3}${g4}${g5}</div>`}
@@ -393,5 +393,80 @@
   document.addEventListener('toggle', (ev) => { if (ev.target.dataset && ev.target.dataset.cv2serv) U.cv2Serv = ev.target.open; }, true);
   document.addEventListener('submit', (ev) => { const f = ev.target.closest && ev.target.closest('[data-cv2admin]'); if (f) { try { sessionStorage.setItem('cv2_ir_admin', '1'); } catch (e) { /* nada */ } } }, true);
 
-  window.ADX = Object.assign(window.ADX, {cuentasV2: {avatar, barrasV, linea, dona, barrasH}});
+  /* =================== ingreso obligatorio antes de calcular (FAVIO, 7-dic-2026 23:26 ART) =================== */
+  /* Mi análisis / Mi jugada (#jugada), Mi banca (#banca), Mis análisis (#analisis) y el seguimiento (#seguimiento) piden perfil.
+     Con servidor: cuenta real. Sin servidor (vista privada de claude.ai): cuenta de demostración. Ver partidos sigue libre. */
+  const conPerfil = () => (real() ? !!(sesReal() && sesReal().fan_id) : !!S.cfg.sesion);
+  const RUTAS_PERFIL = ['jugada', 'banca', 'analisis', 'seguimiento'];
+  const NOMBRE = () => ({jugada: Lg('Mi análisis', 'My analysis'), banca: Lg('Mi banca', 'My bankroll'), analisis: Lg('Mis análisis', 'My analyses'), seguimiento: Lg('Seguimiento de ROI', 'ROI tracking')});
+  function puerta(ruta, arg) {
+    try { sessionStorage.setItem('cv2_volver', ruta + (arg ? '-' + arg : '')); } catch (e) { /* nada */ }
+    const base = real() ? vCuenta() : '';
+    const html = acceso(undefined, base);
+    return html.replace('<p class="cv2-sub">', `<p class="alerta info cv2-puerta" role="status">${icono.escudo}<span>${Lg(`Para usar <b>${NOMBRE()[ruta]}</b> ingresá con tu perfil. Así tus cálculos, tu banca y tu ROI quedan guardados a tu nombre y podés seguirlos día a día.`, `Log in to use <b>${NOMBRE()[ruta]}</b>, so your calculations, bankroll and ROI are saved to your profile.`)}</span></p><p class="cv2-sub">`);
+  }
+  function volver() { let v = null; try { v = sessionStorage.getItem('cv2_volver'); sessionStorage.removeItem('cv2_volver'); } catch (e) { /* nada */ } if (v) setTimeout(() => { location.hash = v; }, 0); return !!v; }
+  for (const r of RUTAS_PERFIL) {
+    const prev = V[r];
+    if (typeof prev !== 'function' && r !== 'seguimiento') continue;
+    V[r] = (arg) => (conPerfil() ? (typeof V['_' + r] === 'function' ? V['_' + r](arg) : prev(arg)) : puerta(r, arg));
+  }
+  /* al ingresar, volver a la pantalla que se quería usar */
+  const vCuenta2 = V.cuenta;
+  V.cuenta = (arg) => { const h = vCuenta2(arg); if (conPerfil() && !/data-cuform="nueva"/.test(h)) { let v = null; try { v = sessionStorage.getItem('cv2_volver'); } catch (e) { /* nada */ } if (v && arg !== 'admin') volver(); } return h; };
+  const vPanel2 = V.panel;
+  V.panel = (arg) => { if (conPerfil()) { let v = null; try { v = sessionStorage.getItem('cv2_volver'); } catch (e) { /* nada */ } if (v) volver(); } return vPanel2(arg); };
+
+  /* =================== Mi banca guardada en la cuenta (Supabase, tabla banca_usuario, 005_banca_usuario.sql) =================== */
+  /* Formato intacto: se guarda el mismo objeto de localStorage 'ad_banca'. Reglas:
+     - primera vez en este navegador con esta cuenta: se unen servidor y navegador por el campo t (no se pierde nada);
+     - después, el navegador manda; si en el servidor hay algo más nuevo y acá no hubo cambios, se trae lo del servidor. */
+  const SY = {estado: 'sin_cuenta', at: null, ultimo: null, err: null};
+  const K_SY = 'ad_banca_sync';
+  const crudo = () => { try { return localStorage.getItem('ad_banca') || ''; } catch (e) { return ''; } };
+  function unir(a, b) {
+    const porT = (x, y) => { const m = new Map(); for (const r of x || []) m.set(r.t, r); for (const r of y || []) { const o = m.get(r.t); if (!o || (o.estado === 'pendiente' && r.estado && r.estado !== 'pendiente')) m.set(r.t, r); } return [...m.values()]; };
+    return Object.assign({}, b, a, {reg: porT(a.reg, b.reg), mov: porT(a.mov, b.mov), inicial: a.inicial || b.inicial, moneda: a.moneda || b.moneda});
+  }
+  function aplicar(obj) {
+    if (!A.banca) return;
+    const B = A.banca.leer(); for (const k of Object.keys(B)) if (!(k in obj)) delete B[k]; Object.assign(B, obj); A.banca.guardar();
+  }
+  async function bajar() {
+    const sr = sesReal(); if (!sr || !sr.fan_id || !A.banca) { SY.estado = real() ? 'sin_cuenta' : 'sin_servidor'; return; }
+    const uid = (LSg('ad_sb_sesion', {}) || {}).uid, mk = LSg(K_SY, {}) || {};
+    try {
+      const f = await CU().rest('banca_usuario?select=datos,actualizado&limit=1');
+      const srv = f && f[0], loc = A.banca.leer(), locStr = crudo();
+      if (!srv) { await subir(true); return; }
+      if (mk.uid !== uid) aplicar(unir(loc, srv.datos || {}));                       /* primera vez acá */
+      else if (srv.actualizado > (mk.at || '') && locStr === mk.hash) aplicar(srv.datos || {});  /* cambió en otro dispositivo */
+      SY.estado = 'ok'; SY.at = srv.actualizado;
+      if (crudo() !== (srv.datos ? JSON.stringify(srv.datos) : '')) await subir(true);
+      else { localStorage.setItem(K_SY, JSON.stringify({uid, at: srv.actualizado, hash: crudo()})); SY.ultimo = crudo(); }
+    } catch (e) { SY.estado = /banca_usuario|PGRST205|42P01|404/i.test(String(e.message) + (e.code || '') + (e.status || '')) ? 'sin_sql' : 'error'; SY.err = e.message; }
+  }
+  async function subir(forzar) {
+    const sr = sesReal(); if (!sr || !sr.fan_id || !A.banca) return;
+    const c = crudo(); if (!c || (!forzar && c === SY.ultimo)) return;
+    const uid = (LSg('ad_sb_sesion', {}) || {}).uid;
+    try {
+      const r = await CU().rest('banca_usuario?on_conflict=user_id', {metodo: 'POST', cuerpo: {datos: JSON.parse(c)}, extra: {Prefer: 'resolution=merge-duplicates,return=representation'}});
+      const at = (r && r[0] && r[0].actualizado) || new Date().toISOString();
+      SY.estado = 'ok'; SY.at = at; SY.ultimo = c; localStorage.setItem(K_SY, JSON.stringify({uid, at, hash: c}));
+    } catch (e) { SY.estado = /banca_usuario|PGRST205|42P01|404/i.test(String(e.message) + (e.code || '') + (e.status || '')) ? 'sin_sql' : 'error'; SY.err = e.message; }
+  }
+  let syInicio = false;
+  setInterval(() => { if (!syInicio && sesReal() && sesReal().fan_id) { syInicio = true; bajar().then(() => { if (/^#(banca|seguimiento|cuenta)/.test(location.hash)) A.rerender(); }); } else if (syInicio && SY.estado === 'ok') subir(false); if (!sesReal()) syInicio = false; }, 4000);
+  addEventListener('pagehide', () => { if (SY.estado === 'ok') subir(false); });
+  const estadoSync = () => {
+    if (!real()) return {c: 'demo', t: Lg('Demostración: tus datos quedan en este navegador', 'Demo: data stays in this browser')};
+    if (!sesReal()) return {c: 'demo', t: Lg('Sin ingresar', 'Not logged in')};
+    if (SY.estado === 'ok') return {c: 'ok', t: Lg('Guardado en tu cuenta', 'Saved to your account') + (SY.at ? ' · ' + new Date(SY.at).toLocaleTimeString(LOC(), {hour: '2-digit', minute: '2-digit'}) : '')};
+    if (SY.estado === 'sin_sql') return {c: 'demo', t: Lg('Solo en este navegador: falta activar 005_banca_usuario.sql', 'Browser only: 005_banca_usuario.sql not enabled')};
+    if (SY.estado === 'error') return {c: 'demo', t: Lg('No se pudo guardar en la cuenta; queda en este navegador', 'Could not save to account; kept in this browser')};
+    return {c: 'demo', t: Lg('Conectando con tu cuenta…', 'Connecting to your account…')};
+  };
+
+  window.ADX = Object.assign(window.ADX, {cuentasV2: {avatar, barrasV, linea, dona, barrasH, adapt, tarjeta, tablaDe, vacio, marcaEj, PAL, EST, icono, migas, conPerfil, estadoSync, subirBanca: () => subir(true)}});
 })();

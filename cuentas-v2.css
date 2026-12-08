@@ -228,3 +228,4 @@ body.sin-anim #app .cv2-pases path{stroke-dashoffset:0}
 @media (min-width:768px) and (max-width:1023px){#app .cv2-tu tr{grid-template-columns:repeat(3,minmax(0,1fr))}#app .cv2-tu td:first-child,#app .cv2-tu td:last-child,#app .cv2-tu td:nth-child(5){grid-column:auto}#app .cv2-tu td:first-child{grid-column:1/-1}}
 #app .cv2-inicio{display:grid;gap:12px;align-items:center;margin:0 0 12px}#app .cv2-inicio .cv2-ilus{max-height:200px}#app .cv2-izq{justify-content:flex-start}
 @media (min-width:768px){#app .cv2-inicio{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);padding:18px}}
+#app .cv2-puerta{display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px}#app .cv2-puerta svg{flex:none;margin-top:1px}
