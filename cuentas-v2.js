@@ -131,6 +131,49 @@
     return `<svg class="cv2-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${Lg('Calibración: probabilidad elegida contra acierto real', 'Calibration: chosen probability vs real hit rate')}">${ejes}<line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" stroke="#8796B5" stroke-dasharray="4 4" stroke-width="1.5"/>${pts}</svg><p class="cv2-leyl"><span><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="#8796B5" stroke-dasharray="4 4" stroke-width="1.5"/></svg>${Lg('calibración perfecta', 'perfect calibration')}</span><span><i style="background:${PAL[2]}"></i>${Lg('tus tramos (tamaño = cantidad)', 'your bands (size = count)')}</span></p>`;
   }
 
+  /* =================== visual futurista: esfera 3D liviana (canvas) y anillos =================== */
+  /* Esfera: cada punto es un registro o un usuario. Sin librerías; se detiene sola fuera de pantalla y con movimiento reducido queda quieta. */
+  const ESF = new Map(); let esN = 0;
+  function esfera(puntos, etiqueta, alto = 260) {
+    const id = 'cv2es' + (++esN); ESF.set(id, (puntos || []).slice(0, 500));
+    return `<div class="cv2-esf"><canvas id="${id}" class="cv2-esf-c" style="height:${alto}px" role="img" aria-label="${esc(etiqueta || '')}"></canvas></div>`;
+  }
+  function fib(n) { const P = [], g = Math.PI * (3 - Math.sqrt(5)); for (let i = 0; i < n; i++) { const y = 1 - (i / Math.max(1, n - 1)) * 2, r = Math.sqrt(1 - y * y), t = g * i; P.push([Math.cos(t) * r, y, Math.sin(t) * r]); } return P; }
+  function arrancarEsfera(cv) {
+    if (cv.dataset.on) return; cv.dataset.on = '1';
+    const P = ESF.get(cv.id) || [], base = fib(Math.max(P.length, 1)), ctx = cv.getContext('2d'); if (!ctx) return;
+    const quieto = S.cfg.sinAnim || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let ang = 0.6, visible = true, raf = 0; const tilt = 0.38, ct = Math.cos(tilt), st = Math.sin(tilt);
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver((e) => { visible = e[0].isIntersecting; if (visible && !raf && !quieto) raf = requestAnimationFrame(frame); }) : null; if (io) io.observe(cv);
+    const rot = (x, y, z) => { const ca = Math.cos(ang), sa = Math.sin(ang); const x1 = x * ca + z * sa, z1 = -x * sa + z * ca; return [x1, y * ct - z1 * st, y * st + z1 * ct]; };
+    function frame() {
+      raf = 0; if (!cv.isConnected) { if (io) io.disconnect(); return; }
+      const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+      const R = Math.min(w, h) * 0.4, cx = w / 2, cy = h / 2;
+      const gr = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 1.25); gr.addColorStop(0, 'rgba(0,229,255,0.10)'); gr.addColorStop(1, 'rgba(0,229,255,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,229,255,0.16)';
+      for (let k = -2; k <= 2; k++) { const la = k * 0.5, y = Math.sin(la), r = Math.cos(la); ctx.beginPath(); for (let i = 0; i <= 48; i++) { const t = i / 48 * Math.PI * 2, p = rot(Math.cos(t) * r, y, Math.sin(t) * r); i ? ctx.lineTo(cx + p[0] * R, cy - p[1] * R) : ctx.moveTo(cx + p[0] * R, cy - p[1] * R); } ctx.stroke(); }
+      for (let m = 0; m < 6; m++) { const lo = m / 6 * Math.PI; ctx.beginPath(); for (let i = 0; i <= 48; i++) { const t = i / 48 * Math.PI * 2, p = rot(Math.cos(t) * Math.cos(lo), Math.sin(t), Math.cos(t) * Math.sin(lo)); i ? ctx.lineTo(cx + p[0] * R, cy - p[1] * R) : ctx.moveTo(cx + p[0] * R, cy - p[1] * R); } ctx.stroke(); }
+      const Q = P.map((p, i) => { const q = rot(...base[i]); return {x: cx + q[0] * R, y: cy - q[1] * R, z: q[2], c: p.c || '#00E5FF', s: p.s || 1}; }).sort((a, b) => a.z - b.z);
+      for (const q of Q) { const d = (q.z + 1) / 2; ctx.globalAlpha = 0.25 + 0.75 * d; ctx.fillStyle = q.c; ctx.shadowColor = q.c; ctx.shadowBlur = d > 0.6 ? 10 : 0; ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(1.6, (2.2 + 2.2 * Math.min(3, q.s)) * (0.55 + 0.45 * d)), 0, Math.PI * 2); ctx.fill(); }
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+      if (!quieto && visible) { ang += 0.0045; raf = requestAnimationFrame(frame); }
+    }
+    frame();
+  }
+  const iniciarEsferas = () => document.querySelectorAll('#app canvas.cv2-esf-c').forEach(arrancarEsfera);
+  addEventListener('resize', () => document.querySelectorAll('#app canvas.cv2-esf-c').forEach((c) => { delete c.dataset.on; arrancarEsfera(c); }));
+  /* anillos concéntricos: a = [{t, v (0 a 1), c, txt}] */
+  function anillos(a, centro, sub) {
+    const R0 = 62, paso = 13;
+    const arcos = a.slice(0, 4).map((x, i) => { const r = R0 - i * paso, C = 2 * Math.PI * r, v = Math.max(0, Math.min(1, x.v || 0));
+      return `<circle cx="80" cy="80" r="${r}" fill="none" stroke="#18233B" stroke-width="8"/><circle class="cv2-hit cv2-anillo" data-tt="${esc(x.t + ': ' + (x.txt || pc(v)))}" tabindex="0" cx="80" cy="80" r="${r}" fill="none" stroke="${x.c}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C * v).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 80 80)" style="--cv2g:${x.c}"/>`; }).join('');
+    return `<div class="cv2-dona cv2-anillos"><svg viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="${esc(a.map((x) => x.t + ' ' + (x.txt || pc(x.v))).join(', '))}">${arcos}<text x="80" y="80" text-anchor="middle" class="cv2-dn">${centro || ''}</text><text x="80" y="97" text-anchor="middle" class="cv2-ax">${sub || ''}</text></svg>
+  <ul class="cv2-ley">${a.map((x) => `<li><i style="background:${x.c};box-shadow:0 0 8px ${x.c}"></i><span>${x.t}</span><b>${x.txt || pc(x.v)}</b><small></small></li>`).join('')}</ul></div>`;
+  }
+
   /* tooltip único para todos los gráficos */
   let tip = null;
   function mostrarTip(el) {
@@ -244,6 +287,13 @@
       D.tram.some((t) => t.n) ? calibracion(D.tram) + tablaDe([Lg('Tramo', 'Band'), Lg('Elegido', 'Chosen'), Lg('Real', 'Real'), 'n'], D.tram.map((t) => [t.t, pc(t.esp), pc(t.real), nf(t.n)])) : vacio(Lg('Hace falta al menos un partido terminado con probabilidad.', 'Needs at least one finished match with probability.')), ej);
     const g5 = tarjeta(Lg('Evolución de mi banca', 'My bankroll'), Lg('Privada: vive solo en este navegador', 'Private: stays in this browser'),
       D.curva ? adapt(linea, D.curva, {color: PAL[1], cero: false, fmt: (v) => nf(v) + (D.moneda ? ' ' + D.moneda : '')}) : vacio(Lg('Cargá tu banca para ver la curva.', 'Set up your bankroll to see the curve.'), `<div class="cv2-ctas"><a class="btn" href="#banca">${Lg('Abrir Mi banca', 'Open my bankroll')}</a></div>`), ej);
+    const BR = ej ? Array.from({length: 44}, (_, i) => ({estado: i < D.ok ? 'ganado' : i < D.ok + D.mal ? 'perdido' : 'pendiente'})) : ((A.banca && A.banca.leer().reg) || []);
+    const nG = BR.filter((r) => r.estado === 'ganado').length, nP = BR.filter((r) => r.estado === 'perdido').length, nPe = BR.filter((r) => r.estado === 'pendiente').length;
+    const ptsU = BR.map((r) => ({c: r.estado === 'ganado' ? '#22C55E' : r.estado === 'perdido' ? '#F05252' : '#7EEBFF', s: 1}));
+    const g6 = tarjeta(Lg('Mi esfera de jugadas', 'My picks sphere'), Lg('Cada punto es un registro de Mi banca: verde ganado, rojo perdido, celeste pendiente.', 'Each dot is a bankroll record: green won, red lost, cyan pending.'),
+      ptsU.length ? esfera(ptsU, Lg(`${ptsU.length} registros: ${nG} ganados, ${nP} perdidos, ${nPe} pendientes`, `${ptsU.length} records`)) + `<p class="cv2-leyl"><span><i style="background:#22C55E"></i>${Lg('Ganados', 'Won')} <b>${nf(nG)}</b></span><span><i style="background:#F05252"></i>${Lg('Perdidos', 'Lost')} <b>${nf(nP)}</b></span><span><i style="background:#7EEBFF"></i>${Lg('Pendientes', 'Pending')} <b>${nf(nPe)}</b></span></p>` : vacio(Lg('Registrá jugadas en Mi banca y aparecen acá.', 'Log picks in My bankroll to see them here.'), `<div class="cv2-ctas"><a class="btn" href="#banca">${Lg('Abrir Mi banca', 'Open my bankroll')}</a></div>`), ej, 'cv2-g-ancho cv2-neo');
+    const g7 = tarjeta(Lg('Mis anillos', 'My rings'), Lg('Acierto, precisión del pronóstico y constancia del mes', 'Hit rate, forecast precision and monthly consistency'),
+      anillos([{t: Lg('Acierto', 'Hit rate'), v: acierto || 0, c: '#00E5FF', txt: pc(acierto)}, {t: Lg('Precisión (1 − Brier)', 'Precision (1 − Brier)'), v: D.brier == null ? 0 : 1 - D.brier, c: '#8F7BEA', txt: D.brier == null ? '—' : pc(1 - D.brier)}, {t: Lg('Días activos (de 30)', 'Active days (of 30)'), v: Math.min(1, D.dias / 30), c: '#22C55E', txt: `${nf(Math.min(D.dias, 30))}/30`}], pc(acierto), Lg('acierto', 'hit rate')), ej, 'cv2-neo cv2-g-tab');
     const prods = [['analytics', 'AD Analytics', Lg('Estadísticas y probabilidades', 'Stats and probabilities'), '#partidos'], ['tactical', 'AD Tactical', Lg('Pizarra e inteligencia táctica', 'Tactical board'), '#tactical'], ['creator', 'AD Creator Studio', Lg('Videos de análisis', 'Analysis videos'), '#creator']];
     const serv = sr && base ? `<details class="cv2-serv" ${U.cv2Serv ? 'open' : ''} data-cv2serv="1"><summary>${icono.escudo}<span>${Lg('Datos del servidor: perfil público, pronósticos sellados, estrategias y logros', 'Server data: public profile, sealed forecasts, strategies, achievements')}</span></summary><div class="cv2-serv-c">${base.replace(/<nav class="migas">[\s\S]*?<\/nav>/, '').replace(/<h1>[\s\S]*?<\/h1>\s*<p class="sub">[\s\S]*?<\/p>/, '')}</div></details>` : '';
     return `<div class="cv2 cv2-mia">${migas(Lg('Mi cuenta', 'My account'))}
@@ -254,21 +304,59 @@
     <div class="cv2-hero-acc">${rol ? `<a class="btn pri" href="#admin-usuarios">${icono.escudo}<span>${Lg('Consola de administración', 'Admin console')}</span></a>` : ''}<a class="btn pri" href="#seguimiento">${icono.analytics}<span>${Lg('Seguimiento de ROI', 'ROI tracking')}</span></a><a class="btn" href="#panel">${Lg('Panel central', 'Main panel')}</a><button class="btn" data-salir="1" type="button">${Lg('Cerrar sesión', 'Log out')}</button></div>
   </section>
   <div class="cv2-kpis">${kpi(Lg('Pronósticos', 'Forecasts'), nf(D.n), `${nf(D.pend)} ${Lg('pendientes', 'pending')}`, icono.analytics)}${kpi(Lg('Acierto', 'Hit rate'), pc(acierto), ev ? `${D.ok}/${ev}` : Lg('sin evaluar', 'not evaluated'), icono.escudo, acierto == null ? '' : acierto >= 0.5 ? 'pos' : 'neg')}${kpi('Brier', D.brier == null ? '—' : nf(D.brier, 3), Lg('más bajo es mejor', 'lower is better'), icono.tactical)}${kpi(Lg('Días activos', 'Active days'), nf(D.dias), Lg('con al menos un registro', 'with at least one log'), icono.usuario)}</div>
-  ${!hayDatos && !D.curva ? `<section class="cv2-graf cv2-g-full cv2-inicio">${ilusAcceso()}<div><h3>${Lg('Tu panel se arma solo', 'Your dashboard builds itself')}</h3><p class="cv2-sub">${Lg('Cuando registres pronósticos o cargues tu banca, acá aparecen tu actividad por semana, tus resultados, el acierto por tipo, tu calibración y la evolución de tu banca.', 'Once you log forecasts or set up your bankroll, your activity, results, hit rate by type, calibration and bankroll appear here.')}</p><div class="cv2-ctas cv2-izq"><a class="btn pri" href="#partidos">${Lg('Registrar un pronóstico', 'Log a forecast')}</a><a class="btn" href="#banca">${Lg('Abrir Mi banca', 'Open my bankroll')}</a><button class="btn" type="button" data-cv2ej="1">${Lg('Ver ejemplo', 'View example')}</button></div></div></section>` : `<div class="cv2-grafs">${g1}${g2}${g3}${g4}${g5}</div>`}
+  ${!hayDatos && !D.curva ? `<section class="cv2-graf cv2-g-full cv2-inicio">${ilusAcceso()}<div><h3>${Lg('Tu panel se arma solo', 'Your dashboard builds itself')}</h3><p class="cv2-sub">${Lg('Cuando registres pronósticos o cargues tu banca, acá aparecen tu actividad por semana, tus resultados, el acierto por tipo, tu calibración y la evolución de tu banca.', 'Once you log forecasts or set up your bankroll, your activity, results, hit rate by type, calibration and bankroll appear here.')}</p><div class="cv2-ctas cv2-izq"><a class="btn pri" href="#partidos">${Lg('Registrar un pronóstico', 'Log a forecast')}</a><a class="btn" href="#banca">${Lg('Abrir Mi banca', 'Open my bankroll')}</a><button class="btn" type="button" data-cv2ej="1">${Lg('Ver ejemplo', 'View example')}</button></div></div></section>` : `<div class="cv2-grafs">${g1}${g2}${g3}${g4}${g5}${g6}${g7}</div>`}
   <section class="cv2-prods" aria-label="${Lg('Tus productos', 'Your products')}">${prods.map(([k, n, s, h]) => `<a class="cv2-prod p-${k}" href="${h}"><span class="cv2-ico">${icono[k]}</span><div><b>${n}</b><small>${s}</small></div><span class="cv2-flecha" aria-hidden="true">›</span></a>`).join('')}</section>
   ${serv}
 </div>`;
   }
 
   /* =================== consola: usuarios (administrador) =================== */
-  const AD = {d: null, us: null, au: null, err: null, cargando: false, pedido: 0, msg: null};
+  const AD = {d: null, us: null, au: null, j: null, jerr: null, err: null, cargando: false, pedido: 0, msg: null};
   async function rpc(fn, cuerpo = {}) { return CU().rest('rpc/' + fn, {metodo: 'POST', cuerpo}); }
   async function cargarAdmin(forzar) {
     if (!real() || !sesReal() || AD.cargando || (!forzar && AD.pedido && Date.now() - AD.pedido < 60000)) return;
     AD.cargando = true; AD.pedido = Date.now(); AD.err = null;
-    try { const [d, us, au] = await Promise.all([rpc('admin_resumen'), rpc('admin_usuarios', {p_busca: '', p_limite: 300}), rpc('admin_auditoria', {p_limite: 12})]); AD.d = d; AD.us = us || []; AD.au = au || []; }
+    try { const [d, us, au] = await Promise.all([rpc('admin_resumen'), rpc('admin_usuarios', {p_busca: '', p_limite: 300}), rpc('admin_auditoria', {p_limite: 12})]); AD.d = d; AD.us = us || []; AD.au = au || [];
+      try { AD.j = await rpc('admin_juego'); AD.jerr = null; } catch (e2) { AD.j = null; AD.jerr = /admin_juego|function|404|PGRST202/i.test(String(e2.message) + (e2.code || '') + (e2.status || '')) ? 'sin_sql' : String(e2.message || e2); } }
     catch (e) { AD.err = /admin_resumen|function|404|PGRST202/i.test(String(e.message) + (e.code || '') + (e.status || '')) ? 'sin_sql' : /permiso|permission|42501|solo admin/i.test(String(e.message) + (e.code || '')) ? 'sin_rol' : String(e.message || e); }
     AD.cargando = false; if (location.hash.startsWith('#admin-usuarios')) A.rerender();
+  }
+  /* ---- qué juegan los usuarios (admin_juego, SQL 005) ---- */
+  function ejemploJuego() {
+    let s = 11; const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+    const comps = ['Liga Profesional', 'Premier League', 'LaLiga', 'Serie A', 'Brasileirão', 'Champions League'];
+    const por_fan = Array.from({length: 38}, (_, i) => { const reg = 3 + Math.floor(rnd() * 60), ap = reg * (800 + Math.floor(rnd() * 2500)), neto = Math.round(ap * (rnd() * 0.5 - 0.22)), g = Math.round(reg * (0.35 + rnd() * 0.3));
+      return {fan_id: 'FAN #' + String(100000 + Math.floor(rnd() * 899999)), registros: reg, pendientes: Math.floor(rnd() * 4), apostado: ap, neto, ganados: g, perdidos: Math.max(0, reg - g - 2), ultimo: new Date(Date.now() - Math.floor(rnd() * 9) * DIA).toISOString().slice(0, 10), competicion: comps[Math.floor(rnd() * comps.length)], cuota_media: +(1.5 + rnd() * 1.6).toFixed(2)}; }).sort((a, b) => b.registros - a.registros);
+    const por_dia = Array.from({length: 30}, (_, i) => ({d: new Date(Date.now() - (29 - i) * DIA).toISOString().slice(0, 10), n: Math.round(20 + i * 1.6 + 14 * Math.sin(i / 2.6) + rnd() * 8), neto: Math.round((rnd() - 0.45) * 40000)}));
+    const sum = (k) => por_fan.reduce((t, f) => t + f[k], 0);
+    return {usuarios: por_fan.length, registros: sum('registros'), pendientes: sum('pendientes'), apostado: sum('apostado'), neto: sum('neto'), ganados: sum('ganados'), perdidos: sum('perdidos'), por_dia, por_fan,
+      competiciones: comps.map((t, i) => ({t, n: 260 - i * 38, neto: Math.round((rnd() - 0.4) * 60000), imp: (260 - i * 38) * 1500})),
+      cuotas: [['<1,50', 310, 220], ['1,50–1,99', 420, 230], ['2,00–2,99', 280, 110], ['3,00–4,99', 120, 30], ['5,00+', 40, 5]].map(([t, n, g]) => ({t, n, g}))};
+  }
+  function seccionJuego(ej) {
+    const J = ej ? ejemploJuego() : AD.j;
+    const cab = `<header><h3>${Lg('Qué juegan los usuarios', 'What users play')}</h3>${marcaEj(ej)}</header><p class="cv2-sub">${Lg('Sale de Mi banca de cada cuenta: competiciones, cuotas, resultado y ROI, en total y por FAN #. Nunca se muestra el correo.', 'From each account\'s bankroll: competitions, odds, result and ROI, overall and by FAN #. Email is never shown.')}</p>`;
+    if (!J) return `<section class="cv2-graf cv2-g-full cv2-juego" id="cv2-s-juego">${cab}${vacio(AD.jerr === 'sin_sql' ? Lg('Falta activar 005_banca_usuario.sql en el servidor para ver qué juegan los usuarios.', 'Run 005_banca_usuario.sql on the server first.') : real() ? Lg('Todavía no hay registros de banca guardados en cuentas.', 'No bankroll records saved in accounts yet.') : Lg('En la demostración no hay usuarios reales. Tocá "Ver ejemplo".', 'No real users in the demo. Tap "View example".'))}</section>`;
+    const liq = (J.ganados || 0) + (J.perdidos || 0), roi = J.apostado ? J.neto / J.apostado : null, enGan = (J.por_fan || []).filter((f) => f.neto > 0).length;
+    const mini = (t, v, tono = '') => `<div class="cv2-mini ${tono}"><small>${t}</small><b>${v}</b></div>`;
+    const ton = (v) => (v > 0 ? 'pos' : v < 0 ? 'neg' : '');
+    const puntos = (J.por_fan || []).map((f) => ({c: f.neto > 0 ? '#22C55E' : f.neto < 0 ? '#F05252' : '#7EEBFF', s: Math.sqrt(f.registros || 1) / 3}));
+    const dia = (J.por_dia || []).map((x) => { const f = new Date(x.d + 'T12:00:00'); const t = f.toLocaleDateString(LOC(), {day: '2-digit', month: '2-digit'}); return {t, v: x.n, tt: `${t}: ${nf(x.n)} ${Lg('registros', 'records')}`}; });
+    const comps = (J.competiciones || []).map((c) => ({t: esc(c.t), v: c.n, txt: `${nf(c.n)} · ROI ${c.imp ? (c.neto >= 0 ? '+' : '') + nf(100 * c.neto / c.imp, 0) + '%' : '—'}`, c: PAL[0]}));
+    const cuotas = (J.cuotas || []).map((c) => ({t: esc(c.t), v: c.n, txt: `${nf(c.n)} · ${c.n ? nf(100 * c.g / c.n, 0) : '—'}% ${Lg('acierto', 'hit')}`, c: PAL[2]}));
+    const F = J.por_fan || [];
+    const tabla = F.length ? `<div class="scroll"><table class="t cv2-tu cv2-tj"><thead><tr><th scope="col">FAN #</th><th scope="col">${Lg('Registros', 'Records')}</th><th scope="col">${Lg('Apostado', 'Staked')}</th><th scope="col">${Lg('Resultado', 'Result')}</th><th scope="col">ROI</th><th scope="col">${Lg('Acierto', 'Hit rate')}</th><th scope="col">${Lg('Cuota media', 'Avg odds')}</th><th scope="col">${Lg('Juega más', 'Plays most')}</th></tr></thead><tbody>${F.slice(0, U.cv2JTodo ? 300 : 15).map((f) => { const r = f.apostado ? f.neto / f.apostado : null, l = (f.ganados || 0) + (f.perdidos || 0);
+      return `<tr><td data-l="FAN #"><span class="cv2-tu-id">${avatar(f.fan_id, 28)}<span><b>${esc(f.fan_id)}</b><small>${f.ultimo ? fecC(f.ultimo + 'T12:00:00') : ''}</small></span></span></td><td data-l="${Lg('Registros', 'Records')}">${nf(f.registros)}${f.pendientes ? ` <small class="cv2-sub">(${nf(f.pendientes)} ${Lg('pend.', 'pend.')})</small>` : ''}</td><td data-l="${Lg('Apostado', 'Staked')}">${nf(f.apostado)}</td><td data-l="${Lg('Resultado', 'Result')}" class="${f.neto > 0 ? 'sg-pos' : f.neto < 0 ? 'sg-neg' : ''}">${f.neto > 0 ? '▲ +' : f.neto < 0 ? '▼ −' : ''}${nf(Math.abs(f.neto))}</td><td data-l="ROI" class="${r > 0 ? 'sg-pos' : r < 0 ? 'sg-neg' : ''}"><b>${r == null ? '—' : (r > 0 ? '+' : '') + nf(100 * r, 1) + '%'}</b></td><td data-l="${Lg('Acierto', 'Hit rate')}">${l ? nf(100 * f.ganados / l, 0) + '%' : '—'}</td><td data-l="${Lg('Cuota media', 'Avg odds')}">${f.cuota_media == null ? '—' : nf(f.cuota_media, 2)}</td><td data-l="${Lg('Juega más', 'Plays most')}">${esc(f.competicion || '—')}</td></tr>`; }).join('')}</tbody></table></div>` : '';
+    return `<section class="cv2-graf cv2-g-full cv2-juego" id="cv2-s-juego">${cab}
+    <div class="cv2-minis">${mini(Lg('Usuarios con banca', 'Users with bankroll'), nf(J.usuarios))}${mini(Lg('Registros', 'Records'), nf(J.registros))}${mini(Lg('Apostado', 'Staked'), nf(J.apostado))}${mini(Lg('Resultado', 'Result'), (J.neto > 0 ? '+' : '') + nf(J.neto), ton(J.neto))}${mini('ROI', roi == null ? '—' : (roi > 0 ? '+' : '') + nf(100 * roi, 1) + '%', ton(roi))}${mini(Lg('Acierto', 'Hit rate'), liq ? nf(100 * J.ganados / liq, 0) + '%' : '—')}</div>
+    <div class="cv2-grafs cv2-jg">
+      <div class="cv2-graf cv2-neo"><header><h3>${Lg('Esfera de usuarios', 'User sphere')}</h3></header><p class="cv2-sub">${Lg('Cada punto es un FAN #: verde en ganancia, rojo en pérdida; más grande, más registros.', 'Each dot is a FAN #: green in profit, red in loss; bigger means more records.')}</p>${esfera(puntos, Lg(`${puntos.length} usuarios, ${enGan} en ganancia`, `${puntos.length} users, ${enGan} in profit`))}<p class="cv2-leyl"><span><i style="background:#22C55E"></i>${Lg('En ganancia', 'In profit')}: <b>${nf(enGan)}</b></span><span><i style="background:#F05252"></i>${Lg('En pérdida', 'In loss')}: <b>${nf(F.filter((f) => f.neto < 0).length)}</b></span></p></div>
+      <div class="cv2-graf cv2-neo"><header><h3>${Lg('Anillos de rendimiento', 'Performance rings')}</h3></header><p class="cv2-sub">${Lg('Comunidad completa', 'Whole community')}</p>${anillos([{t: Lg('Acierto', 'Hit rate'), v: liq ? J.ganados / liq : 0, c: '#00E5FF', txt: liq ? nf(100 * J.ganados / liq, 0) + '%' : '—'}, {t: Lg('Usuarios en ganancia', 'Users in profit'), v: F.length ? enGan / F.length : 0, c: '#22C55E', txt: F.length ? nf(100 * enGan / F.length, 0) + '%' : '—'}, {t: Lg('Liquidados', 'Settled'), v: J.registros ? liq / J.registros : 0, c: '#8F7BEA', txt: J.registros ? nf(100 * liq / J.registros, 0) + '%' : '—'}], liq ? nf(100 * J.ganados / liq, 0) + '%' : '—', Lg('acierto', 'hit rate'))}</div>
+      <div class="cv2-graf cv2-neo cv2-g-ancho"><header><h3>${Lg('Registros por día', 'Records per day')}</h3></header><p class="cv2-sub">${Lg('Últimos 30 días', 'Last 30 days')}</p>${dia.length > 1 ? adapt(linea, dia, {color: '#00E5FF'}) : vacio('—')}</div>
+      <div class="cv2-graf"><header><h3>${Lg('Competiciones más jugadas', 'Most played competitions')}</h3></header>${comps.length ? barrasH(comps) : vacio('—')}</div>
+      <div class="cv2-graf"><header><h3>${Lg('Cuotas que eligen', 'Odds they pick')}</h3></header><p class="cv2-sub">${Lg('Cantidad y acierto por tramo', 'Count and hit rate by band')}</p>${cuotas.length ? barrasH(cuotas) : vacio('—')}</div>
+    </div>
+    <h3 class="cv2-h3t">${Lg('Por FAN #', 'By FAN #')}</h3>${tabla || vacio('—')}${F.length > 15 ? `<div class="cv2-ctas"><button class="btn" type="button" data-cv2jtodo="${U.cv2JTodo ? 0 : 1}">${U.cv2JTodo ? Lg('Ver menos', 'Show less') : Lg(`Ver los ${F.length} usuarios`, `Show all ${F.length} users`)}</button></div>` : ''}</section>`;
   }
   function ejemploAdmin() {
     const dias = (n, f) => Array.from({length: n}, (_, i) => { const d = new Date(Date.now() - (n - 1 - i) * DIA); return {d: d.toISOString().slice(0, 10), n: f(i)}; });
@@ -322,12 +410,13 @@
     const audit = au.length ? `<ul class="cv2-au">${au.map((a) => `<li><span class="cv2-ico">${icono.escudo}</span><div><b>${esc(a.accion)} · ${esc(a.objetivo || '')}</b><small>${fecC(a.fecha)} · ${esc(a.actor || '')} · ${esc(a.motivo || '')}</small></div></li>`).join('')}</ul>` : `<p class="cv2-sub">${Lg('Sin cambios registrados.', 'No changes logged.')}</p>`;
     return `<div class="cv2 cv2-adm">${migas(Lg('Administración › Usuarios', 'Admin › Users'))}
   <header class="adx-head cv2-adm-head"><div><p class="adx-ruta">AD ADMIN</p><h1>${Lg('Usuarios y roles', 'Users and roles')}</h1></div>${ej || !real() ? `<span class="cv2-badge">${icono.escudo}<span>${ej ? Lg('Datos de ejemplo', 'Example data') : Lg('Demostración', 'Demo')}</span></span>` : `<span class="cv2-badge ok">${icono.escudo}<span>${Lg('Servidor conectado', 'Server connected')}</span></span>`}</header>${tabsAdmin()}
-  <div class="cv2-adm-lay"><aside class="cv2-side" aria-label="${Lg('Secciones', 'Sections')}">${[['cv2-s-res', icono.analytics, Lg('Resumen', 'Overview')], ['cv2-s-graf', icono.tactical, Lg('Gráficos', 'Charts')], ['cv2-s-cu', icono.usuario, Lg('Cuentas', 'Accounts')], ['cv2-s-au', icono.escudo, Lg('Auditoría', 'Audit')]].map(([id, i, t], k) => `<button type="button" data-cv2ir="${id}" class="${k === 0 ? 'on' : ''}">${i}<span>${t}</span></button>`).join('')}</aside><div class="cv2-adm-main">
+  <div class="cv2-adm-lay"><aside class="cv2-side" aria-label="${Lg('Secciones', 'Sections')}">${[['cv2-s-res', icono.analytics, Lg('Resumen', 'Overview')], ['cv2-s-graf', icono.tactical, Lg('Gráficos', 'Charts')], ['cv2-s-juego', icono.banca, Lg('Qué juegan', 'What they play')], ['cv2-s-cu', icono.usuario, Lg('Cuentas', 'Accounts')], ['cv2-s-au', icono.escudo, Lg('Auditoría', 'Audit')]].map(([id, i, t], k) => `<button type="button" data-cv2ir="${id}" class="${k === 0 ? 'on' : ''}">${i}<span>${t}</span></button>`).join('')}</aside><div class="cv2-adm-main">
   ${ej ? `<p class="alerta warn cv2-ejb" role="status"><b>${Lg('EJEMPLO', 'EXAMPLE')}.</b> ${Lg('Usuarios y números inventados para mostrar el diseño. No son cuentas reales.', 'Made-up users and numbers to preview the design.')} <button class="btn" type="button" data-cv2eja="0">${Lg('Salir del ejemplo', 'Exit example')}</button></p>` : aviso}
   ${AD.msg && sr && sr.rol ? `<p class="alerta ok" role="status">${esc(AD.msg)}</p>` : ''}
   <div class="cv2-kpis" id="cv2-s-res">${kpi(Lg('Cuentas', 'Accounts'), nf(d.total), d.suspendidos ? `${nf(d.suspendidos)} ${Lg('suspendidas', 'suspended')}` : '', icono.usuario, d.suspendidos ? 'neg' : '')}${kpi(Lg('Altas 7 días', 'Sign-ups 7d'), nf(d.altas_7), '', icono.analytics, d.altas_7 ? 'pos' : '')}${kpi(Lg('Activos 7 días', 'Active 7d'), nf(d.activos_7), Lg('con un pronóstico o más', 'with 1+ forecast'), icono.tactical)}${kpi(Lg('Pronósticos sellados', 'Sealed forecasts'), nf(d.pron_total), '', icono.escudo)}</div>
   <div class="cv2-ctas cv2-der">${!ej ? `<button class="btn" type="button" data-cv2eja="1">${Lg('Ver ejemplo', 'View example')}</button>` : ''}${real() && sr && sr.rol && !ej ? `<button class="btn" type="button" data-cv2recargar="1">${Lg('Actualizar', 'Refresh')}</button>` : ''}</div>
   <div class="cv2-grafs" id="cv2-s-graf">${g.join('')}</div>
+  ${seccionJuego(ej)}
   <section class="cv2-graf cv2-g-full" id="cv2-s-cu"><header><h3>${Lg('Cuentas', 'Accounts')}</h3>${marcaEj(ej)}</header><p class="cv2-sub">${Lg('Solo se muestra el FAN #: el correo de cada persona es privado, también para la administración. Cada cambio de rol o estado pide un motivo y queda sellado en la auditoría.', 'Only FAN # is shown; emails stay private. Each role or status change asks for a reason and is sealed in the audit log.')}</p>${tabla}</section>
   <section class="cv2-graf cv2-g-full" id="cv2-s-au"><header><h3>${Lg('Auditoría reciente', 'Recent audit')}</h3>${marcaEj(ej)}</header>${audit}</section></div></div></div>`;
   }
@@ -364,12 +453,14 @@
   const d0 = A.despues;
   A.despues = (v) => {
     if (typeof d0 === 'function') d0(v);
+    iniciarEsferas();
     if (v === 'admin' && !location.hash.startsWith('#admin-usuarios')) { const n = document.querySelector('#app .adx-tabs'); if (n && !n.querySelector('[href="#admin-usuarios"]')) n.insertAdjacentHTML('beforeend', `<a href="#admin-usuarios" style="--dc:#00E5FF"><b>${Lg('Usuarios', 'Users')}</b><span>${Lg('Cuentas y roles', 'Accounts and roles')}</span></a>`); }
   };
 
   /* =================== eventos =================== */
   document.addEventListener('click', (ev) => {
     const ir = ev.target.closest('[data-cv2ir]'); if (ir) { const el = document.getElementById(ir.dataset.cv2ir); if (el) el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); document.querySelectorAll('[data-cv2ir]').forEach((b) => b.classList.toggle('on', b === ir)); return; }
+    const jt = ev.target.closest('[data-cv2jtodo]'); if (jt) { U.cv2JTodo = jt.dataset.cv2jtodo === '1'; A.rerender(); return; }
     const t = ev.target.closest('[data-cv2ej],[data-cv2eja],[data-cv2ver],[data-cv2rec],[data-cv2recargar],[data-cv2est]'); if (!t) return;
     if (t.dataset.cv2ej != null) { U.cv2Ej = t.dataset.cv2ej === '1'; A.rerender(); }
     else if (t.dataset.cv2eja != null) { U.cv2EjA = t.dataset.cv2eja === '1'; A.rerender(); }

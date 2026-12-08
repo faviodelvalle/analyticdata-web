@@ -229,3 +229,26 @@ body.sin-anim #app .cv2-pases path{stroke-dashoffset:0}
 #app .cv2-inicio{display:grid;gap:12px;align-items:center;margin:0 0 12px}#app .cv2-inicio .cv2-ilus{max-height:200px}#app .cv2-izq{justify-content:flex-start}
 @media (min-width:768px){#app .cv2-inicio{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);padding:18px}}
 #app .cv2-puerta{display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px}#app .cv2-puerta svg{flex:none;margin-top:1px}
+
+/* ---------- visual futurista (8-dic): esfera, anillos, líneas con brillo ---------- */
+#app .cv2-esf{position:relative;border-radius:14px;overflow:hidden;background:radial-gradient(60% 60% at 50% 50%,#0B2A3A55,transparent 70%)}
+#app .cv2-esf-c{display:block;width:100%}
+#app .cv2-neo{background:linear-gradient(180deg,#0F1D33,#0A1426);border-color:#1D3A55;box-shadow:inset 0 0 0 1px #00E5FF0D,0 0 24px #00E5FF0F}
+#app .cv2 .cv2-svg polyline{filter:drop-shadow(0 0 4px rgba(0,229,255,.45))}
+#app .cv2 .cv2-anillo{filter:drop-shadow(0 0 5px var(--cv2g,#00E5FF))}
+#app .cv2-anillos .cv2-ley li{grid-template-columns:12px 1fr auto}
+#app .cv2-anillos .cv2-ley small{display:none}
+#app .cv2-anillos .cv2-ley i{border-radius:50%}
+#app .cv2-minis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 12px}
+#app .cv2-mini{padding:10px 12px;border:1px solid var(--cv2-l2);border-radius:14px;background:#0E1628;min-width:0}
+#app .cv2-mini small{display:block;color:var(--dv-tx2,#B6C3DE);font-size:var(--t2,12px)}
+#app .cv2-mini b{display:block;font:800 var(--t5,16px)/1.25 Manrope,Inter,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#app .cv2-mini.pos{border-color:#1F5A43;background:#0F2A22}#app .cv2-mini.pos b{color:#4ADE80}
+#app .cv2-mini.neg{border-color:#5A2530;background:#2A1418}#app .cv2-mini.neg b{color:#F87171}
+#app .cv2-juego .cv2-grafs{margin-bottom:12px}
+#app .cv2-h3t{margin:6px 0 8px!important}
+#app .sg-pos{color:#4ADE80}#app .sg-neg{color:#F87171}
+@media (max-width:1023px){#app .cv2-tj td:nth-child(5){grid-column:auto}#app .cv2-tj td:last-child{grid-column:1/-1}}
+@media (min-width:768px){#app .cv2-minis{grid-template-columns:repeat(3,minmax(0,1fr))}#app .cv2-jg .cv2-g-ancho{grid-column:1/-1}}
+@media (min-width:768px) and (max-width:1199px){#app .cv2-grafs .cv2-g-tab{grid-column:1/-1}}
+@media (min-width:1200px){#app .cv2-minis{grid-template-columns:repeat(6,minmax(0,1fr))}#app .cv2-adm-main .cv2-jg{grid-template-columns:repeat(2,minmax(0,1fr))}#app .cv2-adm-main .cv2-jg .cv2-g-ancho{grid-column:1/-1}}
