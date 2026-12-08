@@ -38,7 +38,7 @@
   /* ---------- en vivo minuto a minuto (tabla pública vivo_af de Supabase, función vivo-apif cada 1 min) ----------
      Si la función todavía no está activa, la consulta falla en silencio y queda lo del archivo (cada 3 h). */
   const VAF = new Map();   // id API-Football -> fila de vivo_af (minuto, marcador, rojas, remates, xG...)
-  let vafHora = 0, vafPend = false, vafOk = null;
+  let vafHora = 0, vafPend = false, vafOk = null, vafFallo = false;
   A.vivoAF = (idApi) => VAF.get(Number(idApi)) || null;
   function hayVentanaViva() {
     if (!LH) return false; const t = Date.now();
@@ -62,7 +62,7 @@
           }
         }
         if ((cambio || /^#envivo/.test(location.hash)) && /^#(hoy|partido|ficha|envivo)/.test(location.hash) && !document.querySelector('#app input:focus')) A.rerender();
-      }).catch(() => { vafPend = false; });
+      }).catch(() => { vafPend = false; if (!vafFallo) { vafFallo = true; if (/^#envivo/.test(location.hash)) A.rerender(); } });
   }
   setInterval(() => { if (!document.hidden && /^#(hoy|partido|ficha|envivo)/.test(location.hash) && hayVentanaViva()) leerVivo(); }, 60e3);
   const leerYa = () => { if (/^#(hoy|partido|ficha|envivo)/.test(location.hash) && hayVentanaViva()) leerVivo(); };
@@ -171,6 +171,8 @@
     let cab = '';
     try { const h = vEnvivoPrev ? vEnvivoPrev(arg) : ''; const i = h.indexOf('<p class="sub">'); cab = i > 0 ? h.slice(0, i) : '<h1>En vivo</h1>'; } catch (e) { cab = '<h1>En vivo</h1>'; }
     const L = LH.partidos.map((p) => ({...p})); enlazar(L);
+    /* si no se pudo leer el en vivo (la versión dentro de Claude no deja conectarse a Supabase), los que ya empezaron según el horario van igual arriba */
+    if (!vafOk) for (const p of L) { const d = Date.parse(p.f); if (p.st === 'NS' && d < Date.now() && Date.now() - d < 115 * 60e3) { p.st = Date.now() - d > 45 * 60e3 && Date.now() - d < 62 * 60e3 ? 'HT' : (Date.now() - d < 47 * 60e3 ? '1H' : '2H'); p.min = Math.min(90, Math.round((Date.now() - d) / 60e3) - (Date.now() - d > 62 * 60e3 ? 17 : 0)); p.estim = true; } }
     const vivos = L.filter((p) => VIVO.has(p.st)).sort((a, b) => (LH.L.get(a.lg) || {}).nivel - (LH.L.get(b.lg) || {}).nivel || a.f.localeCompare(b.f));
     const t = Date.now();
     const prox = L.filter((p) => !VIVO.has(p.st) && !FIN.has(p.st) && Date.parse(p.f) > t - 15 * 60e3 && Date.parse(p.f) < t + 3 * 3600e3);
@@ -186,7 +188,7 @@
       return partes.length || evs ? `<p class="lh-vs">${partes.join(' · ')}${evs ? `${partes.length ? '<br>' : ''}${evs}` : ''}</p>` : '';
     };
     const hace = vafHora ? Math.round((t - vafHora) / 60e3) : null;
-    return `${cab}<p class="sub">Champions, Europa League, las 5 grandes, sus copas, Argentina y Brasil. ${vafOk ? `Se actualiza solo cada 1 minuto (última lectura ${hace != null ? `hace ${nf(Math.max(0, hace))} min` : 'recién'}).` : 'Conectando con el en vivo…'}</p>
+    return `${cab}<p class="sub">Champions, Europa League, las 5 grandes, sus copas, Argentina y Brasil. ${vafOk ? `Se actualiza solo cada 1 minuto (última lectura ${hace != null ? `hace ${nf(Math.max(0, hace))} min` : 'recién'}).` : (!vafFallo && vafOk === null ? 'Conectando con el en vivo…' : 'No se pudo conectar con el en vivo desde esta versión: el minuto es estimado por el horario y el marcador no se actualiza. Para verlo en vivo de verdad, abrí la web de GitHub: faviodelvalle.github.io/analyticdata-web/#envivo')}</p>
       ${vivos.length ? `<section class="lh-vivo" aria-label="En vivo"><h2><i class="lh-pt" aria-hidden="true"></i>En juego · ${nf(vivos.length)}</h2><div class="hy-l">${vivos.map((p) => fila(p) + extra(p)).join('')}</div></section>` : `<div class="vacio">No hay partidos de las ligas principales en juego en este momento.</div>`}
       ${prox.length ? `<h2 class="lh-nv">Empiezan en las próximas 3 horas</h2><div class="hy-l">${prox.map(fila).join('')}</div>` : ''}
       ${term.length ? `<h2 class="lh-nv">Terminados hace poco</h2><div class="hy-l">${term.map((p) => fila(p) + extra(p)).join('')}</div>` : ''}
