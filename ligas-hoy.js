@@ -169,6 +169,8 @@
   /* #envivo (FAVIO 8-dic 14:48: "no se actualizan los partidos en vivo"): la pantalla En vivo lee vivo_af cada minuto.
      Solo Champions, Europa y las ligas del demo. Mantiene el encabezado y el selector de la vista original. */
   const vEnvivoPrev = V.envivo;
+  const CERRADOS = new Set();   // paneles que la persona cerró: siguen cerrados aunque la pantalla se redibuje cada minuto
+  document.addEventListener('toggle', (e) => { const d = e.target; if (d && d.dataset && d.dataset.lhpan) { const id = Number(d.dataset.lhpan); if (d.open) CERRADOS.delete(id); else CERRADOS.add(id); } }, true);
   const ST_CORTA = [['Total Shots', 'Remates'], ['Shots on Goal', 'Al arco'], ['Corner Kicks', 'Córners'], ['Yellow Cards', 'Amarillas'], ['Red Cards', 'Rojas'], ['Ball Possession', 'Posesión'], ['expected_goals', 'xG']];
   V.envivo = (arg) => {
     if (!LH) return vEnvivoPrev ? vEnvivoPrev(arg) : '';
@@ -193,7 +195,7 @@
     };
     const hace = vafHora ? Math.round((t - vafHora) / 60e3) : null;
     return `${cab}<p class="sub">Champions, Europa League, las 5 grandes, sus copas, Argentina y Brasil. ${vafOk ? `Se actualiza solo cada 1 minuto (última lectura ${hace != null ? `hace ${nf(Math.max(0, hace))} min` : 'recién'}).` : (!vafFallo && vafOk === null ? 'Conectando con el en vivo…' : 'No se pudo conectar con el en vivo desde esta versión: el minuto es estimado por el horario y el marcador no se actualiza. Para verlo en vivo de verdad, abrí la web de GitHub: faviodelvalle.github.io/analyticdata-web/#envivo')}</p>
-      ${vivos.length ? `<section class="lh-vivo" aria-label="En vivo"><h2><i class="lh-pt" aria-hidden="true"></i>En juego · ${nf(vivos.length)}</h2><div class="hy-l">${vivos.map((p) => fila(p) + extra(p)).join('')}</div></section>` : `<div class="vacio">No hay partidos de las ligas principales en juego en este momento.</div>`}
+      ${vivos.length ? `<section class="lh-vivo" aria-label="En vivo"><h2><i class="lh-pt" aria-hidden="true"></i>En juego · ${nf(vivos.length)}</h2><div class="hy-l">${vivos.map((p) => fila(p) + extra(p) + (A.panelAF ? `<details class="lh-pan" data-lhpan="${p.id}" ${CERRADOS.has(p.id) ? '' : 'open'}><summary>Panel completo: estadísticas, proyección, eventos y alineaciones</summary>${A.panelAF(p.id)}</details>` : '')).join('')}</div></section>` : `<div class="vacio">No hay partidos de las ligas principales en juego en este momento.</div>`}
       ${prox.length ? `<h2 class="lh-nv">Empiezan en las próximas 3 horas</h2><div class="hy-l">${prox.map(fila).join('')}</div>` : ''}
       ${term.length ? `<h2 class="lh-nv">Terminados hace poco</h2><div class="hy-l">${term.map((p) => fila(p) + extra(p)).join('')}</div>` : ''}
       <p class="nota">Minuto, marcador, goles y tarjetas cada 1 minuto; estadísticas de Champions cada 2 minutos. Fuente: API-Football. Tocá un partido para ver el análisis o la ficha completa.</p>`;
@@ -216,6 +218,7 @@
 .hy-m.vivo b{color:#37c46f}.lh-pt{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff5a6e;margin-right:5px;vertical-align:middle;animation:lhp 1.4s infinite}
 @keyframes lhp{50%{opacity:.3}}@media(prefers-reduced-motion:reduce){.lh-pt{animation:none}}
 .lh-vivo{border:1px solid #5a2a3a;background:#1a1424;border-radius:12px;padding:8px 10px;margin-bottom:12px}.lh-vivo h2{font-size:14px;margin:2px 0 8px}
+.lh-pan{margin:0 0 12px;border:1px solid #22304d;border-radius:12px;padding:0 10px;background:#0c1426}.lh-pan>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:#00E5FF}.lh-pan .pan{margin:0;border:0;padding:0;background:none}
 .lh-vs{margin:-2px 0 8px;padding:0 10px 6px;font-size:12px;color:#b9c6e2;line-height:1.6}.lh-vs b{color:#e8f0ff}
 .lh-act{margin:16px 0 8px;font-size:13px;color:#b9c6e2}.lh-act summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 @media(max-width:760px){.hy.lh-f{grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr)}.lh-an{grid-column:1/-1;text-align:center}.hy.lh-f .hy-e span{font-size:13px}}
@@ -287,6 +290,30 @@
       <p class="nota">DT: ${esc(a.dt || 's/d')}</p><ol class="fa-l">${a.xi.map(li).join('')}</ol>
       <details><summary>Suplentes (${a.sup.length})</summary><ol class="fa-l">${a.sup.map(li).join('')}</ol></details></div>`;
   }
+  /* Proyección simple en vivo (FAVIO 8-dic 15:20: "la cantidad de córners que van y la probabilidad de más o menos").
+     Ritmo observado mezclado con un ritmo previo (30 minutos de peso) y Poisson para lo que falta. Es una estimación propia
+     y transparente; el recálculo completo de probabilidades lo hace el motor de AD Analytics. */
+  const poisCola = (lam, k) => { let p = Math.exp(-lam), c = p; for (let i = 1; i <= k; i++) { p *= lam / i; c += p; } return Math.max(0, 1 - c); };   // P(X > k)
+  function proyeccionVivo(f) {
+    const m = Math.max(1, Math.min(95, Number(f.min) || 0)), resto = Math.max(0, 94 - m);
+    const S = f.stats || [], v = (t) => { const x = S.find((z) => z[0] === t); return x ? (num(x[1]) || 0) + (num(x[2]) || 0) : null; };
+    const pc = (x) => (100 * x).toLocaleString(loc(), {maximumFractionDigits: 0}) + '%';
+    const filas = [];
+    const bloque = (nombre, actual, previo90, lineas) => {
+      if (actual == null) return;
+      const ritmo = (actual + previo90 * 30 / 90) / (m + 30), lam = ritmo * resto, esp = actual + lam;
+      filas.push(`<tr><th scope="row">${nombre}</th><td><b>${actual}</b></td><td>${esp.toLocaleString(loc(), {maximumFractionDigits: 1})}</td>${lineas.map((L) => `<td>${actual > L ? '<b>✓</b>' : pc(poisCola(lam, Math.floor(L - actual)))}</td>`).join('')}</tr>`);
+    };
+    const goles = (Number(f.gl) || 0) + (Number(f.gv) || 0);
+    filas.push('');
+    bloque('Partido', goles, 2.7, [0.5, 1.5, 2.5, 3.5, 4.5]);
+    const g = filas.pop(); filas.length = 0; if (g) filas.push(g);
+    const tabla = (titulo, lineas, cont) => `<div class="scroll"><table class="t fa-pv"><thead><tr><th>${titulo}</th><th>Van</th><th>Esperado al final</th>${lineas.map((L) => `<th>Más de ${String(L).replace('.', ',')}</th>`).join('')}</tr></thead><tbody>${cont}</tbody></table></div>`;
+    const tg = tabla('Goles', [0.5, 1.5, 2.5, 3.5, 4.5], filas.join(''));
+    filas.length = 0; bloque('Partido', v('Corner Kicks'), 10, [7.5, 8.5, 9.5, 10.5, 11.5]); const tc = filas.length ? tabla('Córners', [7.5, 8.5, 9.5, 10.5, 11.5], filas.join('')) : '';
+    filas.length = 0; const am = v('Yellow Cards'); bloque('Partido', am, 4.2, [2.5, 3.5, 4.5, 5.5, 6.5]); const tt = filas.length ? tabla('Amarillas', [2.5, 3.5, 4.5, 5.5, 6.5], filas.join('')) : '';
+    return `${tg}${tc}${tt}<p class="nota">Minuto ${m}. "Van" es lo que lleva el partido; el % es la probabilidad de terminar por encima de cada línea según el ritmo del partido mezclado con un promedio de referencia (goles 2,7, córners 10, amarillas 4,2 por partido). Estimación propia y simple, se recalcula sola cada minuto. No es una recomendación de apuesta.</p>`;
+  }
   function panel(f, idApi, pBase) {
     if (!f) return '';
     const fin = ['FT', 'AET', 'PEN'].includes(f.st), vivo = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE'].includes(f.st);
@@ -322,9 +349,10 @@
     const POSI = {Goalkeeper: 'ARQ', Defender: 'DEF', Midfielder: 'MED', Attacker: 'DEL'};
     const pl = f.plantel ? f.plantel.map((t) => `<div><h4>${esc(t.eq)}</h4><div class="scroll"><table class="t fa-jt"><thead><tr><th>#</th><th>Jugador</th><th>Pos</th><th>PJ</th><th>Min</th><th>Rem</th><th>Al arco</th><th>G</th><th>A</th><th>Am</th><th>R</th><th title="Remates al arco en los últimos 5 partidos, del más reciente al más viejo (– = no jugó)">Últ. 5 al arco</th></tr></thead><tbody>${t.j.map((j) => `<tr><td>${esc(j[1] ?? '')}</td><td>${esc(j[0])}</td><td>${esc(POSI[j[2]] || j[2] || '')}</td><td>${j[3]}</td><td>${j[4]}</td><td>${j[5]}</td><td>${j[6]}</td><td>${j[7]}</td><td>${j[8]}</td><td>${j[9]}</td><td>${j[10]}</td><td class="fa-u5">${(j[11] || []).map((x) => (x == null ? '–' : x)).join(' · ')}</td></tr>`).join('')}</tbody></table></div></div>`).join('') : '';
     const sec = (t, h, abierto) => (h ? `<details class="fa-s" ${abierto ? 'open' : ''}><summary>${t}</summary>${h}</details>` : '');
+    const pv = vivo ? proyeccionVivo(f) : '';
     return `<section class="pan fa" aria-label="Ficha completa del partido"><h3>Ficha completa del partido <span class="tag">datos reales · API-Football</span></h3>
       <p class="nota">${esc(f.l)} – ${esc(f.v)} · actualizado a las ${hora(f.act)}${f.vivoAF ? ' · en vivo, se actualiza solo cada minuto' : ''}.</p>
-      ${sec('Cuotas de la casa y % AD', cu, !fin && !vivo)}${sec('Estadísticas del partido', st, true)}${sec('Goles, tarjetas y cambios', evH, fin || vivo)}${sec('Alineaciones', al, true)}${sec('Bajas: lesionados y suspendidos', bj, !fin)}${sec('Estadísticas por jugador', jg ? `<div class="fa-cols">${jg}</div>` : '', false)}${sec('Todos los mercados de la casa', tm, false)}${sec('Cuotas por jugador', jm, false)}${sec('Jugadores: temporada y últimos 5 partidos', pl ? `<div class="fa-cols">${pl}</div><p class="nota">Temporada en curso, todas las competiciones del club. Remates al arco de los últimos 5 partidos del equipo, del más reciente al más viejo.</p>` : '', false)}
+      ${sec('Proyección en vivo: goles, córners y tarjetas', pv, true)}${sec('Cuotas de la casa y % AD', cu, !fin && !vivo)}${sec('Estadísticas del partido', st, true)}${sec('Goles, tarjetas y cambios', evH, fin || vivo)}${sec('Alineaciones', al, true)}${sec('Bajas: lesionados y suspendidos', bj, !fin)}${sec('Estadísticas por jugador', jg ? `<div class="fa-cols">${jg}</div>` : '', false)}${sec('Todos los mercados de la casa', tm, false)}${sec('Cuotas por jugador', jm, false)}${sec('Jugadores: temporada y últimos 5 partidos', pl ? `<div class="fa-cols">${pl}</div><p class="nota">Temporada en curso, todas las competiciones del club. Remates al arco de los últimos 5 partidos del equipo, del más reciente al más viejo.</p>` : '', false)}
       <p class="nota">Datos de terceros con licencia de uso de API-Football (plan Pro). Las probabilidades de abajo son cálculo propio de AD Analytics.</p></section>`;
   }
   /* consumo de consultas en la consola de administración (#admin-analytics). Regla permanente de FAVIO (8-dic):
@@ -367,13 +395,14 @@
     };
   }
   /* #ficha-<id API-Football> para los que no están en la base */
+  A.panelAF = (idApi) => { const f = A.fichaAF(idApi); return f ? panel(f, idApi, null) : ''; };
   A.V.ficha = (id) => {
     const f = A.fichaAF(id);
     return `<nav class="migas"><a href="#hoy">Partidos</a><span>›</span><span>Ficha del partido</span></nav><h1>${f ? esc(f.l) + ' – ' + esc(f.v) : 'Ficha del partido'}</h1>${f ? panel(f, id) : '<div class="vacio">Todavía no tenemos la ficha de este partido.</div>'}`;
   };
   const st = document.createElement('style');
   st.textContent = `.fa h4{display:flex;align-items:center;gap:6px;margin:6px 0;font-size:15px}.fa h4 img{background:#fff;border-radius:4px;padding:1px}.fa h4 small{color:#8fb4e6;font-weight:600}
-.fa-m{border-top:1px dashed #22304d}.fa-m>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px}.fa-mv{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;padding:4px 0 10px}.fa-mv span{display:grid;grid-template-columns:1fr auto;gap:0 6px;background:#0f1a30;border-radius:8px;padding:6px 8px}.fa-mv i{font-style:normal;grid-column:1/3;font-size:13px;overflow-wrap:anywhere}.fa-mv b{font-size:15px}.fa-mv small{color:#8fb4e6;text-align:right}.fa-u5{white-space:nowrap}
+.fa-m{border-top:1px dashed #22304d}.fa-m>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px}.fa-mv{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;padding:4px 0 10px}.fa-mv span{display:grid;grid-template-columns:1fr auto;gap:0 6px;background:#0f1a30;border-radius:8px;padding:6px 8px}.fa-mv i{font-style:normal;grid-column:1/3;font-size:13px;overflow-wrap:anywhere}.fa-mv b{font-size:15px}.fa-mv small{color:#8fb4e6;text-align:right}.fa-u5{white-space:nowrap}.fa-pv td,.fa-pv th{text-align:center}.fa-pv th[scope=row],.fa-pv thead th:first-child{text-align:left}
 .fa-s{border-top:1px solid #22304d;padding:6px 0}.fa-s>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
 .fa-cols{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:768px){.fa-cols{grid-template-columns:1fr 1fr}}
 .fa-l{list-style:none;padding:0;margin:0}.fa-l li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:6px;padding:5px 0;border-bottom:1px solid #1b2742;font-size:14px}
