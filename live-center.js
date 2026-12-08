@@ -41,14 +41,20 @@
   const histPedido = new Map();   // id -> hora del último pedido
   let histOk = null;
   function pedirHist(id) {
-    const cfg = window.AD_CUENTAS_CONFIG; if (!cfg || !cfg.url || histOk === false) return;
-    const t = histPedido.get(id) || 0; if (Date.now() - t < 55e3) return; histPedido.set(id, Date.now());
-    fetch(`${cfg.url}/rest/v1/vivo_af_hist?id=eq.${Number(id)}&select=minuto,gl,gv,stats&order=minuto`, {headers: {apikey: cfg.clave}})
+    const cfg = window.AD_CUENTAS_CONFIG; if (!cfg || !cfg.url || histOk === false) return Promise.resolve();
+    const t = histPedido.get(id) || 0; if (Date.now() - t < 55e3) return Promise.resolve(); histPedido.set(id, Date.now());
+    return fetch(`${cfg.url}/rest/v1/vivo_af_hist?id=eq.${Number(id)}&select=minuto,gl,gv,stats&order=minuto`, {headers: {apikey: cfg.clave}})
       .then((r) => { if (r.status === 404 || r.status === 400) histOk = false; return r.ok ? r.json() : null; })
       .then((filas) => { if (!Array.isArray(filas)) return; histOk = true; let m = FOTOS.get(id); if (!m) FOTOS.set(id, (m = new Map())); let n = 0;
         for (const f of filas) if (!m.has(f.minuto)) { m.set(f.minuto, {gl: f.gl, gv: f.gv, stats: f.stats}); n++; }
         if (n) { guardarFotos(); if (location.hash === '#envivo-' + id) A.rerender(); } }).catch(() => {});
   }
+  /* historial minuto a minuto para otros módulos (Momentum / AD Live Intelligence del Plan Maestro).
+     ADX.vivoHistYa(idApi) -> [{minuto, gl, gv, stats}] ordenado por minuto (lo que ya hay: servidor + fotos del dispositivo).
+     ADX.vivoHist(idApi) -> Promise del mismo arreglo, después de leer vivo_af_hist (la función guarda una fila cada vez que actualiza stats: cada 2 min en Champions/Europa).
+     Los eventos con minuto están completos en vivo_af.ev (ADX.vivoAF(id).ev), no hace falta historial para ellos. */
+  A.vivoHistYa = (id) => { const m = FOTOS.get(Number(id)); return m ? [...m].map(([minuto, f]) => ({minuto, gl: f.gl, gv: f.gv, stats: f.stats})).sort((a, b) => a.minuto - b.minuto) : []; };
+  A.vivoHist = (id) => { id = Number(id); histPedido.delete(id); return pedirHist(id).then(() => A.vivoHistYa(id)); };
   const valor = (stats, k, lado) => { const x = (stats || []).find((z) => z[0] === k); return x ? num(x[lado + 1]) : null; };
   /* foto de referencia (la más cercana anterior o igual al minuto pedido) */
   function fotoHasta(id, minuto) { const m = FOTOS.get(id); if (!m) return null; let mejor = null; for (const [mi, f] of m) if (mi <= minuto && (!mejor || mi > mejor[0])) mejor = [mi, f]; return mejor; }
