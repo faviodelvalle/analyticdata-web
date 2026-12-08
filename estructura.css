@@ -1,0 +1,185 @@
+/* estructura.css · 2026-12-08 · portada en árbol (1-2-3) y menú de AD Analytics por grupos. Ver estructura.js */
+
+/* ---------- Portada: la empresa y sus tres divisiones ---------- */
+.ae-home{gap:clamp(22px,4vw,44px)}
+.ae-hero{text-align:center;max-width:760px;margin:clamp(8px,3vw,28px) auto 0;display:flex;flex-direction:column;align-items:center;gap:14px}
+.ae-kick{display:inline-flex;align-items:center;gap:8px;font:600 12px/1.2 Inter,system-ui,sans-serif;color:var(--dv-tx2,#B6C3DE);border:1px solid var(--dv-borde,#2A3A5A);border-radius:999px;padding:7px 12px;background:#0E1628}
+.ae-kick i{width:8px;height:8px;border-radius:50%;background:var(--dv-cian,#00E5FF);box-shadow:0 0 8px #00E5FF99}
+.ae-hero h1{margin:0;font:800 clamp(30px,6.4vw,58px)/1.05 var(--dv-titulo,Manrope,Inter,sans-serif);letter-spacing:-.02em;color:var(--dv-tx,#EEF3FF)}
+.ae-hero h1 span{display:block;background:linear-gradient(90deg,#00E5FF,#2EE6A6 55%,#A98BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ae-hero p{margin:0;color:var(--dv-tx2,#B6C3DE);font-size:clamp(15px,1.9vw,18px);line-height:1.55;max-width:62ch}
+
+.ae-arbol{--linea:#2A3A5A;display:flex;flex-direction:column;align-items:stretch;max-width:1180px;width:100%;margin:0 auto}
+.ae-raiz{display:flex;align-items:center;gap:14px;align-self:center;max-width:560px;padding:14px 20px;border:1px solid var(--dv-borde,#2A3A5A);border-radius:16px;background:linear-gradient(180deg,#111A2E,#0E1628);position:relative}
+.ae-raiz-ic{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:12px;background:#0B3346}
+.ae-raiz-ic svg{width:34px;height:auto}
+.ae-raiz b{display:block;font:800 20px/1.2 var(--dv-titulo,Manrope,Inter,sans-serif);color:var(--dv-tx,#EEF3FF)}
+.ae-raiz small{display:block;color:var(--dv-tx2,#B6C3DE);font-size:14px;line-height:1.4;margin-top:2px}
+.ae-ramas{list-style:none;margin:0;padding:0;display:grid;gap:14px;position:relative}
+.ae-rama{position:relative;display:flex}
+.ae-div{flex:1;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"ilu cab" "para para" "it it" "ir ir";gap:12px 14px;align-content:start;padding:18px;border-radius:16px;border:1px solid var(--dv-borde-suave,#22304D);border-top:3px solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 7%,#111A2E),#0E1628 70%);color:inherit;text-decoration:none;position:relative;transition:border-color .2s,transform .2s,box-shadow .2s}
+.ae-div:hover{border-color:color-mix(in srgb,var(--c) 55%,#22304D);box-shadow:0 10px 30px -14px var(--c)}
+.ae-div:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+.ae-num{position:absolute;top:14px;right:16px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font:800 14px/1 var(--dv-titulo,Manrope,Inter,sans-serif);color:#04121F;background:var(--c)}
+.ae-ilu{grid-area:ilu;display:grid;place-items:center;width:56px;height:56px;border-radius:14px;background:color-mix(in srgb,var(--c) 12%,#0E1628);border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
+.ae-ilu svg{width:34px;height:34px}
+.ae-cab{grid-area:cab;align-self:center;padding-right:38px}
+.ae-cab b{display:block;font:800 19px/1.2 var(--dv-titulo,Manrope,Inter,sans-serif);color:var(--dv-tx,#EEF3FF)}
+.ae-cab small{display:block;font-weight:600;font-size:13.5px;color:var(--c);margin-top:3px}
+.ae-para{grid-area:para;color:var(--dv-tx,#EEF3FF);font-size:15px;line-height:1.5}
+.ae-it{grid-area:it;display:flex;flex-direction:column;gap:7px}
+.ae-it span{display:flex;gap:8px;align-items:flex-start;color:var(--dv-tx2,#B6C3DE);font-size:14px;line-height:1.4}
+.ae-it svg{flex:none;margin-top:2px;color:var(--c)}
+.ae-ir{grid-area:ir;display:inline-flex;align-items:center;gap:8px;justify-self:start;min-height:44px;padding:0 16px;margin-top:4px;border-radius:10px;font-weight:700;font-size:14.5px;color:#04121F;background:var(--c)}
+
+/* Celular: árbol vertical con la línea a la izquierda */
+.ae-ramas{margin-top:16px;padding-left:22px}
+.ae-ramas::before{content:"";position:absolute;left:8px;top:-16px;bottom:28px;width:2px;background:var(--linea)}
+.ae-rama::before{content:"";position:absolute;left:-14px;top:38px;width:14px;height:2px;background:var(--c)}
+.ae-raiz{align-self:stretch}
+
+/* Tablet: el árbol baja vertical y cada tarjeta usa dos columnas internas */
+@media (min-width:700px){
+  .ae-raiz{align-self:flex-start}
+  .ae-ramas{padding-left:34px}
+  .ae-ramas::before{left:20px}
+  .ae-rama::before{left:-14px}
+  .ae-div{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);grid-template-areas:"ilu cab it" "para para it" "ir ir it";column-gap:22px;padding:20px 22px}
+  .ae-it{padding-left:18px;border-left:1px solid var(--dv-borde-suave,#22304D);align-self:center}
+}
+/* Computadora: raíz arriba al centro y las tres ramas abajo */
+@media (min-width:1100px){
+  .ae-raiz{align-self:center}
+  .ae-ramas{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:34px 0 0;margin-top:0}
+  .ae-ramas::before{left:16.66%;right:16.66%;top:16px;bottom:auto;width:auto;height:2px}
+  .ae-rama::before{left:50%;top:-18px;width:2px;height:18px}
+  .ae-arbol>.ae-raiz::after{content:"";position:absolute;left:50%;bottom:-18px;width:2px;height:18px;background:var(--linea)}
+  .ae-div{grid-template-columns:auto 1fr;grid-template-areas:"ilu cab" "para para" "it it" "ir ir";padding:22px}
+  .ae-it{padding-left:0;border-left:0;align-self:start}
+  .ae-ir{align-self:end}
+}
+@media (min-width:1900px){.ae-arbol{max-width:1320px}.ae-para{font-size:16px}}
+
+.ae-flujo{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;text-align:center;max-width:900px;margin:0 auto}
+.ae-flujo span{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 40%,#22304D);color:var(--dv-tx,#EEF3FF);font-weight:600;font-size:14px}
+.ae-flujo i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-style:normal;font-weight:800;font-size:12px;color:#04121F;background:var(--c)}
+.ae-flujo>b{color:var(--dv-tx3,#8796B5)}
+.ae-flujo p{flex-basis:100%;margin:6px 0 0;color:var(--dv-tx3,#8796B5);font-size:14px}
+.ae-mas{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.ae-mas a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--dv-borde,#2A3A5A);color:var(--dv-tx2,#B6C3DE);text-decoration:none;font-weight:600;font-size:14px}
+.ae-mas a:hover,.ae-mas a:focus-visible{color:var(--dv-tx,#EEF3FF);border-color:var(--dv-cian,#00E5FF)}
+@media (prefers-reduced-motion:reduce){.ae-div{transition:none}}
+
+/* ---------- AD Analytics: menú lateral por grupos ---------- */
+.side .ae-nav{display:flex;flex-direction:column;gap:2px}
+.ae-volver{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 10px;margin-bottom:6px;border-radius:10px;border:1px solid var(--dv-borde-suave,#22304D);color:var(--dv-tx2,#B6C3DE);text-decoration:none;font-size:13px;font-weight:600}
+.ae-volver .ic{transform:rotate(180deg)}
+.ae-volver:hover,.ae-volver:focus-visible{color:var(--dv-tx,#EEF3FF);border-color:var(--dv-cian,#00E5FF)}
+.ae-marca{display:flex;align-items:center;gap:8px;margin:4px 10px 2px;font:800 15px/1.2 var(--dv-titulo,Manrope,Inter,sans-serif);color:var(--dv-tx,#EEF3FF)}
+.ae-marca i{width:9px;height:9px;border-radius:50%;background:var(--dv-analytic,#00E5FF);box-shadow:0 0 8px #00E5FF99}
+.ae-g{display:flex;flex-direction:column;gap:1px;padding-top:8px}
+.ae-gt{margin:4px 10px 3px;font:700 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--dv-tx3,#8796B5)}
+.side .ae-nav a.it{min-height:40px;font-size:14.5px}
+@media (pointer:coarse){.side .ae-nav a.it{min-height:44px}}
+
+/* barra inferior: cinco accesos (el último abre el menú completo) */
+.tabbar{grid-template-columns:repeat(5,minmax(0,1fr))}
+.tabbar .ae-masbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;background:none;border:0;color:var(--dv-tx3,#9fb0d0);font:600 11px Inter,system-ui,sans-serif;cursor:pointer}
+.tabbar .ae-masbtn.act{color:var(--dv-cian,#00E5FF)}
+
+/* ---------- Mapa de AD Analytics (arriba de su inicio) ---------- */
+.ae-mapa{margin:14px 0;padding:16px;border:1px solid var(--dv-borde-suave,#22304D);border-radius:16px;background:#0E1628}
+.ae-mapa-c{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.ae-mapa-c h2{margin:0;font:800 18px/1.2 var(--dv-titulo,Manrope,Inter,sans-serif)}
+.ae-mapa-c a{color:var(--dv-cian,#00E5FF);font-size:13.5px;font-weight:600;text-decoration:none;min-height:32px;display:inline-flex;align-items:center}
+.ae-mapa-g{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media (min-width:700px){.ae-mapa-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1280px){.ae-mapa-g{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ae-mg{padding:12px;border-radius:12px;background:#111A2E;border:1px solid var(--dv-borde-suave,#22304D)}
+.ae-mg>b{display:block;font-size:15px;color:var(--dv-tx,#EEF3FF)}
+.ae-mg>small{display:block;color:var(--dv-tx3,#8796B5);font-size:12.5px;line-height:1.35;margin:2px 0 8px}
+.ae-mg ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.ae-mg a{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border-radius:8px;background:#18233B;color:var(--dv-tx2,#B6C3DE);text-decoration:none;font-size:13px;font-weight:600}
+.ae-mg a:hover,.ae-mg a:focus-visible{color:var(--dv-tx,#EEF3FF);outline:1px solid var(--dv-cian,#00E5FF)}
+@media (pointer:coarse){.ae-mg a{min-height:44px}}
+/* la portada nueva no repite la franja de avance: tiene su botón "Avance del proyecto" */
+.ae-home .av-strip{display:none}
+@media (min-width:1100px){.ae-div{grid-template-rows:auto auto 1fr auto}}
+
+/* DataBank debajo del árbol: infraestructura compartida, no una cuarta división */
+.ae-db{display:flex;gap:12px;align-items:flex-start;margin-top:16px;padding:14px 16px;border-radius:14px;border:1px dashed var(--dv-borde,#2A3A5A);background:#0B1222}
+.ae-db-ic{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:10px;background:#18233B;color:var(--dv-tx2,#B6C3DE)}
+.ae-db b{display:block;font-size:15.5px;color:var(--dv-tx,#EEF3FF)}
+.ae-db small{display:block;color:var(--dv-tx2,#B6C3DE);font-size:13.5px;line-height:1.45;margin-top:2px}
+@media (min-width:1100px){.ae-db{align-self:center;max-width:760px;text-align:left}}
+
+/* Qué nos diferencia y metodología */
+.ae-sec{max-width:1180px;width:100%;margin:0 auto}
+.ae-sec h2{margin:0 0 14px;font:800 clamp(22px,3vw,30px)/1.15 var(--dv-titulo,Manrope,Inter,sans-serif);color:var(--dv-tx,#EEF3FF)}
+.ae-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:700px){.ae-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1100px){.ae-cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ae-card{padding:16px;border-radius:14px;border:1px solid var(--dv-borde-suave,#22304D);background:#0E1628}
+.ae-card .ic{color:var(--dv-cian,#00E5FF)}
+.ae-card b{display:block;margin:8px 0 4px;font-size:15.5px;color:var(--dv-tx,#EEF3FF)}
+.ae-card p{margin:0;color:var(--dv-tx2,#B6C3DE);font-size:14px;line-height:1.5}
+.ae-met{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;counter-reset:m}
+@media (min-width:700px){.ae-met{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1100px){.ae-met{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ae-met li{display:flex;gap:12px;padding:16px;border-radius:14px;background:linear-gradient(180deg,#111A2E,#0E1628);border:1px solid var(--dv-borde-suave,#22304D)}
+.ae-met i{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;font-style:normal;font-weight:800;font-size:14px;color:#04121F;background:var(--dv-cian,#00E5FF)}
+.ae-met b{display:block;font-size:15.5px;color:var(--dv-tx,#EEF3FF)}
+.ae-met p{margin:4px 0 0;color:var(--dv-tx2,#B6C3DE);font-size:14px;line-height:1.5}
+
+/* ---------- Inicio de AD Analytics: accesos rápidos y Champions ---------- */
+.home>.ae-mapa{grid-column:1/-1}
+.ae-ini{display:flex;flex-direction:column;gap:12px;margin:0 0 14px}
+.ae-acc{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+@media (min-width:600px){.ae-acc{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ae-ac{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 14px;border-radius:14px;border:1px solid var(--dv-borde,#2A3A5A);background:linear-gradient(180deg,#111A2E,#0E1628);color:inherit;text-decoration:none}
+.ae-ac>.ic{flex:none;color:var(--dv-cian,#00E5FF)}
+.ae-ac b{display:block;font-size:15px;color:var(--dv-tx,#EEF3FF)}
+.ae-ac small{display:block;font-size:12.5px;line-height:1.35;color:var(--dv-tx3,#8796B5)}
+.ae-ac:hover,.ae-ac:focus-visible{border-color:var(--dv-cian,#00E5FF)}
+.ae-cl{padding:14px;border-radius:16px;border:1px solid var(--dv-borde-suave,#22304D);background:#0E1628}
+.ae-cl-c{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ae-cl-c h2{margin:0;font:800 18px/1.2 var(--dv-titulo,Manrope,Inter,sans-serif)}
+.ae-cl-c h2 small{font:600 13px Inter,sans-serif;color:var(--dv-tx3,#8796B5)}
+.ae-cl-c a{color:var(--dv-cian,#00E5FF);font-size:13.5px;font-weight:600;text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
+.ae-dia{margin:10px 0 6px;font-size:13px;font-weight:700;text-transform:capitalize;color:var(--dv-tx2,#B6C3DE)}
+.ae-dia small{color:var(--dv-tx3,#8796B5);font-weight:600}
+.ae-lista{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+@media (min-width:1280px){.ae-lista{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ae-pt{display:grid;grid-template-columns:56px minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"st l mc v" "pr pr pr pr";align-items:center;gap:6px 8px;padding:10px;border-radius:12px;background:#111A2E;border:1px solid transparent;color:inherit;text-decoration:none}
+.ae-pt:hover,.ae-pt:focus-visible{border-color:var(--dv-cian,#00E5FF)}
+.ae-st{grid-area:st;font:700 13px/1.1 Inter,sans-serif;color:var(--dv-tx2,#B6C3DE);font-variant-numeric:tabular-nums}
+.ae-st.vivo{color:#22C55E}.ae-st.fin{color:var(--dv-tx3,#8796B5)}
+.ae-eq{grid-area:l;display:flex;align-items:center;gap:6px;min-width:0;font-size:14px;font-weight:600;color:var(--dv-tx,#EEF3FF)}
+.ae-eq>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ae-eqv{grid-area:v;justify-content:flex-end;text-align:right}
+.ae-mc{grid-area:mc;font-size:14px;font-variant-numeric:tabular-nums;color:var(--dv-tx,#EEF3FF)}
+.ae-vs{color:var(--dv-tx3,#8796B5);font-weight:600;font-size:12px}
+.ae-cr{width:22px;height:22px;object-fit:contain;flex:none}
+.ae-cr-ph{display:inline-grid;place-items:center;border-radius:50%;background:#22304D;font-size:8px;font-weight:700;color:var(--dv-tx2,#B6C3DE)}
+.ae-pr{grid-area:pr;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ae-pr>span{position:relative;display:flex;justify-content:space-between;padding:4px 8px 6px;border-radius:8px;background:#18233B;font-size:12.5px;font-weight:700;color:var(--dv-tx,#EEF3FF);font-variant-numeric:tabular-nums;overflow:hidden}
+.ae-pr i{font-style:normal;color:var(--dv-tx3,#8796B5)}
+.ae-pr u{position:absolute;left:0;bottom:0;height:3px;background:var(--dv-cian,#00E5FF);text-decoration:none}
+.ae-pr.ae-sd{display:block;font-size:12.5px;color:var(--dv-tx3,#8796B5)}
+.ae-fuente{margin:10px 0 0;font-size:12px;line-height:1.45;color:var(--dv-tx3,#8796B5)}
+
+/* encabezado de Analytics: el botón Volver no se estira y "Modo: producción" va en una sola línea */
+header.top .marca>.nav-volver{width:auto;max-width:max-content}
+@media (min-width:900px){header.top .marca>.nav-volver{flex:0 0 auto}}
+@media (min-width:900px){header.top #btnModo{white-space:nowrap}}
+/* otro módulo define .tx y .lg como grillas globales: dentro del encabezado vuelven a ser texto */
+@media (min-width:900px){header.top .nav-volver .tx{display:inline;grid-template-columns:none}}
+@media (min-width:900px){header.top #btnModo .lg{display:inline;grid-template-columns:none;background:none;border:0;padding:0;box-shadow:none}}
+@media (max-width:899px){header.top #btnModo .lg{display:none}}
+/* celular: menos desplazamiento en las tarjetas y el recorrido 1-2-3 en una sola línea */
+.ae-card{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center}
+.ae-card b{margin:0}
+.ae-card p{grid-column:1/-1;margin-top:6px}
+@media (max-width:479px){.ae-flujo{gap:6px 4px}.ae-flujo span{font-size:12.5px;padding:4px 8px 4px 4px;gap:5px}.ae-flujo i{width:20px;height:20px;font-size:11px}}
+/* celular angosto con sesión (Volver + menú + logo + Mi capital + modo): todo entra sin desbordar */
+@media (max-width:420px){header.top .marca{gap:5px;padding-left:8px;padding-right:8px}header.top .logo{gap:5px}header.top .logo .lt b{font-size:16px}header.top .logo svg{width:28px;height:auto}}
