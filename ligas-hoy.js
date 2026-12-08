@@ -193,7 +193,7 @@
   if (!A || !A.S || !A.V) return;
   const {esc} = A;
   let FA = null;
-  fetch('data/fichas_af.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.fichas) { FA = d; if (/^#(partido|ficha|hoy)/.test(location.hash)) A.rerender(); } }).catch(() => {});
+  fetch('data/fichas_af.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.fichas) { FA = d; if (/^#(partido|ficha|hoy|admin)/.test(location.hash)) A.rerender(); } }).catch(() => {});
   A.fichaAF = (idApi) => (FA && FA.fichas[String(idApi)]) || null;
   const loc = () => (window.ADI18N && window.ADI18N.locale()) || 'es-AR';
   const hora = (iso) => new Date(iso).toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
@@ -247,6 +247,30 @@
       ${sec('Cuotas de la casa y % AD', cu, !fin && !vivo)}${sec('Estadísticas del partido', st, true)}${sec('Goles, tarjetas y cambios', evH, fin || vivo)}${sec('Alineaciones', al, true)}${sec('Bajas: lesionados y suspendidos', bj, !fin)}${sec('Estadísticas por jugador', jg ? `<div class="fa-cols">${jg}</div>` : '', false)}
       <p class="nota">Datos de terceros con licencia de uso de API-Football (plan Pro). Las probabilidades de abajo son cálculo propio de AD Analytics.</p></section>`;
   }
+  /* consumo de consultas en la consola de administración (#admin-analytics). Regla permanente de FAVIO (8-dic):
+     estimado siempre a la vista; él dice qué partidos no consultar y se agregan a build/api_football_excluir.json */
+  const envolverAdmin = () => {   /* admin.js y otros se cargan después: se envuelve cuando ya están todos los scripts */
+  const vAdm = A.V.admin;
+  if (typeof vAdm === 'function') A.V.admin = (arg) => {
+    const h = vAdm(arg), c = FA && FA.consumo;
+    if (!c || !/^analytics/.test(String(arg || ''))) return h;
+    const nf = (x) => Number(x || 0).toLocaleString(loc()), pc = (a, b) => (b ? Math.min(100, 100 * a / b) : 0);
+    const NB = {calendario: 'Calendario y ligas', previa: 'Previas (cuotas, bajas, alineaciones)', vivo: 'En vivo (desde este servidor)', resultados: 'Resultados y estadísticas', historia: 'Historia (de noche)'};
+    const fil = Object.entries(c.bolsas).map(([k, [u, t]]) => `<div class="fa-sr"><b>${nf(u)}</b><span>${esc(NB[k] || k)}<i class="fa-bar" style="background:#22304d"><i style="width:${pc(u, t).toFixed(1)}%"></i></i></span><b>${nf(t)}</b></div>`).join('');
+    const nombre = (id) => { const f = FA.fichas[String(id)]; return f ? `${f.l} – ${f.v}` : String(id); };
+    const sec = `<section class="pan" id="adx-a-apif" style="margin-top:12px"><h3>Consultas de API-Football hoy</h3>
+      <div class="akg"><div class="ak"><span>Usadas hoy (servidor de datos)</span><b>${nf(c.usadas)}</b><small>corte automático en ${nf(c.tope)} · el plan da ${nf(c.plan_dia)} por día</small></div>
+      <div class="ak"><span>Estimado del día</span><b>${nf(c.estimado_dia)}</b><small>${nf(c.partidos_seguidos)} partidos seguidos, ${nf(c.pendientes)} por jugarse</small></div>
+      <div class="ak"><span>Le quedan a la cuenta hoy</span><b>${nf(c.restantes_cuenta)}</b><small>según API-Football, sumando todo</small></div></div>
+      <h4 style="margin:12px 0 6px">Por bolsa (usadas / tope)</h4><div class="fa-st">${fil}</div>
+      <p class="nota">Estimado por partido: unas ${c.estimado.previa_por_partido} consultas antes del partido (cuotas cada 3 h, bajas, alineaciones), unas ${c.estimado.en_vivo_por_partido} en vivo (solo los 4 destacados) y ${c.estimado.final_por_partido} al terminar. La función en vivo de Supabase tiene su propio tope de 500 por día.</p>
+      <p class="nota">Partidos excluidos de las consultas: ${c.excluidos.length ? c.excluidos.map((id) => esc(nombre(id))).join(', ') : 'ninguno'}. Para excluir uno, decile a Claude cuál.</p></section>`;
+    const k = h.lastIndexOf('</div>');
+    return k > 0 ? h.slice(0, k) + sec + h.slice(k) : h + sec;
+  };
+  if (/^#admin/.test(location.hash)) A.rerender();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', envolverAdmin); else setTimeout(envolverAdmin, 0);
   /* en el análisis de un partido de nuestra base */
   if (A.TAB && A.TAB.general) {
     const prev = A.TAB.general;
