@@ -373,22 +373,79 @@
   /* objetivo que elige el usuario (FAVIO 8-dic: "ver con todas mis selecciones si llego a un 30 % o no") */
   const objetivo = () => { try { const v = Number(localStorage.getItem('ad_objetivo')); return v >= 1 && v <= 99 ? v : 30; } catch (e) { return 30; } };
   const estadoObj = (T) => { const o = objetivo() / 100; return T >= o ? {ok: true, t: Lg(`llegás al objetivo de ${objetivo()} %`, `you reach your ${objetivo()}% target`)} : {ok: false, t: Lg(`te faltan ${nf(100 * (o - T), 1)} pts para tu ${objetivo()} %`, `${nf(100 * (o - T), 1)} pts short of your ${objetivo()}%`)}; };
+  /* Boleta flotante única (FAVIO 8-dic 12:33 ART): todas las selecciones, de varios partidos y de dentro de cada partido,
+     en un solo lugar. "Ver" la despliega encima de la página, sin salir; después se pasa al análisis completo. */
+  const CSS_BOLETA = `
+#barraJug .bjh{max-height:min(68vh,620px);overflow:auto;overscroll-behavior:contain;margin:-8px -12px 8px;padding:12px 14px 6px;border-bottom:1px solid #1d3050;background:#0a1426}
+#barraJug .bjh[hidden]{display:none}
+.bjh-cab{display:flex;align-items:center;gap:8px;justify-content:space-between;position:sticky;top:-12px;background:#0a1426;padding:4px 0 8px;z-index:1}
+.bjh-cab h2{font-size:17px;margin:0;display:flex;gap:8px;align-items:center}.bjh-cab h2 small{font-size:12px;background:#13233d;border-radius:8px;padding:2px 8px;color:#bcd}
+.bjh-x{min-width:44px;min-height:44px;border-radius:10px;border:1px solid #2a3d5c;background:#0f1c33;color:#fff;font-size:20px;cursor:pointer}
+.bjh-pt{border:1px solid #1d3050;border-radius:12px;padding:10px 10px 6px;margin:0 0 10px;background:#0d182c}
+.bjh-pt h3{font-size:14px;margin:0 0 6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.bjh-pt h3 small{color:#8aa0c2;font-weight:400}
+.bjh-pt .bj-cr{width:18px;height:18px;object-fit:contain;display:inline-block;vertical-align:middle}
+.bjh-s{display:grid;grid-template-columns:44px 1fr auto auto 44px;gap:4px;align-items:center;border-top:1px solid #16263f;padding:4px 0;font-size:13px}
+.bjh-s.off{opacity:.5}.bjh-s.off .bjh-et{text-decoration:line-through}
+.bjh-s button{min-width:44px;min-height:40px;border-radius:9px;border:1px solid #2a3d5c;background:#0f1c33;color:#cfe;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.bjh-s .bjh-on[aria-pressed="true"]{background:#00e5ff22;border-color:#00e5ff88;color:#00e5ff}
+.bjh-p{font-weight:700;color:#e6f7ff;text-align:right;min-width:52px}.bjh-c{color:#9fb0cc;font-size:12px;text-align:right;min-width:52px}
+.bjh-pie{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;border-top:1px dashed #24395a;margin-top:4px;padding-top:6px;font-size:12.5px;color:#9fb0cc}.bjh-pie b{color:#00e5ff}
+.bjh-tot{border:1px solid #00e5ff55;border-radius:12px;padding:10px 12px;background:linear-gradient(180deg,#0f2238,#0b1628);margin:0 0 8px}
+.bjh-tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bjh-tg div{background:#0a1426;border-radius:9px;padding:8px}.bjh-tg small{display:block;color:#8aa0c2;font-size:11.5px}.bjh-tg b{font-size:18px;color:#fff}.bjh-tg .t1 b{color:#00e5ff;font-size:22px}
+.bjh-nota{font-size:11.5px;color:#8aa0c2;margin:6px 0 0}
+.bjh-acc{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 6px}.bjh-acc .btn{flex:1 1 160px;justify-content:center;min-height:44px;display:inline-flex;align-items:center}
+.bjh-sd{color:#f5b971}
+.bj-ir{background:none;border:0;font:inherit;text-align:left;cursor:pointer}
+@media(min-width:900px){#barraJug.abierta{left:auto;right:16px;width:440px;border:1px solid #00e5ff55;border-radius:14px 14px 0 0}}
+`;
+  function estilosBoleta() { if (document.getElementById('cssBoleta')) return; const st = document.createElement('style'); st.id = 'cssBoleta'; st.textContent = CSS_BOLETA; document.head.appendChild(st); }
+  /* cuota de la casa del total: solo si cada partido tiene la suya (una selección con cuota o la combinada que escribió el usuario) */
+  function casaTotal(A) { let c = 1, falta = 0; for (const x of A) { const q = casaB(x); if (q && q.c > 1) c *= q.c; else falta++; } return {c: falta ? null : c, falta}; }
+  function hojaBoleta(L, A, T) {
+    const enJ = /^#jugada/.test(location.hash), nSel = A.reduce((s0, x) => s0 + items(x).filter((q) => q.on).length, 0);
+    const filas = L.map((x, i) => {
+      const p = partido(x.id), I = items(x); if (!I.length) return '';
+      const nm = eq(x.t), cm = conModelo(x), pc = cm ? x.p : null, cb = casaB(x);
+      const sel = I.map((q) => { const v = cm && p ? pI(p, [q]) : null, cq = cuotaSel(x, q), arg = `${i}|${q.campo}|${q.cod}`;
+        return `<div class="bjh-s${q.on ? '' : ' off'}"><button type="button" class="bjh-on" data-bjon="${esc(arg)}" aria-pressed="${q.on}" aria-label="${q.on ? Lg('Desactivar', 'Turn off') : Lg('Activar', 'Turn on')}">${q.on ? CHECK : ''}</button>
+          <span class="bjh-et">${esc(txtI(q, x))}</span><span class="bjh-p" title="${Lg('Probabilidad AD de esta condición sola', 'AD probability of this condition alone')}">${v == null ? `<span class="bjh-sd">s/d</span>` : P1(v)}</span>
+          <span class="bjh-c" title="${Lg('Cuota de la casa', 'Bookmaker odds')}">${cq ? nf(cq.c, 2) : '—'}</span><button type="button" data-bjq="${esc(arg)}" aria-label="${Lg('Quitar', 'Remove')}">${TACHO}</button></div>`; }).join('');
+      return `<section class="bjh-pt"><h3>${crest(x.l)}${esc(nm[0] || '')} <small>vs</small> ${crest(x.v)}${esc(nm[1] || '')}${p ? ` <small>· ${esc(compN(p.c))} · ${esc(fh(p.f))}</small>` : ''}</h3>${sel}
+        <div class="bjh-pie"><span>${Lg('Conjunta del partido', 'Match joint')}: <b>${cm ? P1(pc) : 's/d'}</b> <small>(${Lg('cuota teórica', 'fair odds')} ${cm ? CT(pc) : '—'})</small></span><span>${Lg('Casa', 'Book')}: ${cb ? `<b style="color:#fff">${nf(cb.c, 2)}</b> <small>→ ${P1(1 / cb.c)}</small>` : `<small>${Lg('s/d: escribí la cuota combinada en el análisis', 'n/a: type the combined odds in the analysis')}</small>`}</span></div>
+        ${cm ? '' : `<p class="bjh-nota bjh-sd">${Lg('Este partido no tiene modelo: no entra en el total.', 'No model for this match: not in the total.')}</p>`}</section>`;
+    }).join('');
+    const ct = casaTotal(A), pi = ct.c ? 1 / ct.c : null, eo = estadoObj(T);
+    return `<div class="bjh-cab"><h2>${Lg('Mi boleta AD', 'My AD slip')} <small>${A.length} ${A.length === 1 ? Lg('partido', 'match') : Lg('partidos', 'matches')} · ${nSel} ${nSel === 1 ? Lg('condición', 'condition') : Lg('condiciones', 'conditions')}</small></h2><button type="button" class="bjh-x" data-bjhoja="0" aria-label="${Lg('Cerrar la boleta', 'Close the slip')}">×</button></div>
+      ${filas}
+      <div class="bjh-tot"><div class="bjh-tg"><div class="t1"><small>${Lg('Probabilidad AD de que se cumpla todo', 'AD probability that everything happens')}</small><b>${P1(T)}</b></div>
+        <div><small>${Lg('Probabilidad de que falle algo', 'Probability that something fails')}</small><b>${P1(1 - T)}</b></div>
+        <div><small>${Lg('Cuota teórica AD (1 ÷ probabilidad)', 'AD fair odds (1 ÷ probability)')}</small><b>${CT(T)}</b></div>
+        <div><small>${Lg('Cuota de la casa (total)', 'Bookmaker odds (total)')}</small><b>${ct.c ? nf(ct.c, 2) : '—'}</b>${ct.c ? `<small>${Lg('implícito', 'implied')} ${P1(pi)} · ${Lg('diferencia', 'difference')} ${(T - pi >= 0 ? '+' : '−') + nf(Math.abs(100 * (T - pi)), 1)} pts</small>` : `<small>${Lg(`falta la cuota de ${ct.falta} ${ct.falta === 1 ? 'partido' : 'partidos'}`, `missing odds for ${ct.falta} match(es)`)}</small>`}</div></div>
+        <p class="bjh-nota ${eo.ok ? '' : 'bjh-sd'}">${eo.ok ? '✓' : '✗'} ${eo.t}</p>
+        <p class="bjh-nota">${Lg('Dentro de cada partido las condiciones se calculan juntas (no se multiplican si están relacionadas). Entre partidos distintos se toman como independientes: es una aproximación. La cuota implícita de la casa no es una probabilidad real: incluye su margen. Es una estimación, no una garantía.', 'Within a match conditions are computed jointly. Across matches they are treated as independent (an approximation). Implied odds include the bookmaker margin. This is an estimate, not a guarantee.')}</p></div>
+      <div class="bjh-acc">${enJ ? '' : `<a class="btn pri" href="#jugada" data-bjhoja="0">${Lg('Ver el análisis completo', 'See the full analysis')} →</a>`}<button type="button" class="btn" data-bjhoja="0">${Lg('Seguir eligiendo', 'Keep picking')}</button></div>`;
+  }
   function barra() {
+    estilosBoleta();
     let b = document.getElementById('barraJug');
     if (!b) { b = document.createElement('div'); b.id = 'barraJug'; b.className = 'barra-sel bj'; b.setAttribute('role', 'region'); document.body.appendChild(b); }
     const L = recalc(lee()), A = activos(L), sel = document.getElementById('barraSel');
-    const ocultar = !A.length || (sel && !sel.hidden) || /^#(banca|admin)/.test(location.hash), enJ = /^#jugada/.test(location.hash);
+    const ocultar = !A.length || (sel && !sel.hidden) || /^#(banca|admin)/.test(location.hash);
     b.hidden = ocultar; document.body.classList.toggle('con-jugada', !ocultar);
-    if (ocultar) return;
-    b.setAttribute('aria-label', Lg('Mi análisis', 'My analysis'));
+    if (ocultar) { S.ui.bjHoja = false; b.classList.remove('abierta'); return; }
+    const ab = !!S.ui.bjHoja; b.classList.toggle('abierta', ab);
+    b.setAttribute('aria-label', Lg('Mi boleta AD', 'My AD slip'));
     const tb = document.getElementById('tabbar'), hTb = tb && getComputedStyle(tb).display !== 'none' ? Math.round(tb.getBoundingClientRect().height) : 0;
     b.style.bottom = hTb + 'px'; document.documentElement.style.setProperty('--bj-alto', (hTb + 74) + 'px');
-    const T = total(A), Ev = A.flatMap((x) => items(x).filter((q) => q.on).map((q) => pI(partido(x.id), [q]))).filter((v) => v != null), n = Ev.length, prom = n ? Ev.reduce((a, v) => a + v, 0) / n : null;
-    const T0 = A.length > 1 ? total(A.slice(0, -1)) : null, eo = estadoObj(T);
-    b.innerHTML = `<a class="bj-ir" href="#jugada"><span class="bj-tx"><span class="bj-n1"><b>${Lg('Mi análisis', 'My analysis')}</b> · ${A.length} ${A.length === 1 ? Lg('partido', 'match') : Lg('partidos', 'matches')} · ${n} ${Lg('acont.', 'events')} · ${Lg('promedio', 'average')} ${P1(prom)}</span>
-      <span class="bj-n2">${Lg('Total real', 'Real total')} <b class="bj-tot">${P1(T)}</b> <small>(${CT(T)})</small>${T0 != null ? ` <small class="bj-baja">${Lg('último partido', 'last match')} −${nf(100 * (T0 - T), 1)} pts</small>` : ''}</span>
+    const T = total(A), nSel = A.reduce((s0, x) => s0 + items(x).filter((q) => q.on).length, 0);
+    const T0 = A.length > 1 ? total(A.slice(0, -1)) : null, eo = estadoObj(T), ct = casaTotal(A);
+    const sc = b.querySelector('.bjh'), top0 = sc ? sc.scrollTop : 0;
+    b.innerHTML = `<section class="bjh" ${ab ? '' : 'hidden'} aria-label="${Lg('Detalle de la boleta', 'Slip detail')}">${ab ? hojaBoleta(L, A, T) : ''}</section>
+      <button type="button" class="bj-ir" data-bjhoja="${ab ? 0 : 1}" aria-expanded="${ab}"><span class="bj-tx"><span class="bj-n1"><b>${Lg('Mi boleta', 'My slip')}</b> · ${A.length} ${A.length === 1 ? Lg('partido', 'match') : Lg('partidos', 'matches')} · ${nSel} ${nSel === 1 ? Lg('condición', 'condition') : Lg('condiciones', 'conditions')}</span>
+      <span class="bj-n2">${Lg('Total AD', 'AD total')} <b class="bj-tot">${P1(T)}</b> <small>(${Lg('cuota teórica', 'fair odds')} ${CT(T)})</small>${ct.c ? ` <small>· ${Lg('casa', 'book')} ${nf(ct.c, 2)}</small>` : ''}${T0 != null ? ` <small class="bj-baja">${Lg('último partido', 'last match')} −${nf(100 * (T0 - T), 1)} pts</small>` : ''}</span>
       <span class="bj-n3 ${eo.ok ? 'ok' : 'no'}">${eo.ok ? '✓' : '✗'} ${eo.t}</span></span>
-      ${enJ ? '' : `<span class="btn pri bj-ver">${Lg('Ver', 'View')} →</span>`}</a>`;
+      <span class="btn pri bj-ver">${ab ? Lg('Cerrar ▾', 'Close ▾') : Lg('Ver ▴', 'View ▴')}</span></button>`;
+    if (ab) { const n = b.querySelector('.bjh'); if (n) n.scrollTop = top0; }
   }
   const pulso = () => { const b = document.getElementById('barraJug'); if (!b || b.hidden) return; b.classList.remove('bj-pulso'); void b.offsetWidth; b.classList.add('bj-pulso'); };
 
@@ -964,8 +1021,9 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
   const nuevo = (id, d) => ({id: String(id), k: -1, p: 1, t: d.agt, l: d.agl, v: d.agv, c: d.agc, g: '', co: '', c1: '', c2: '', am: ''});
   const listo = (L, id) => { pon(recalc(L)); if (id != null) S.ui.bjAct = String(id); AD.rerender(); barra(); pulso(); };
   document.addEventListener('click', (e) => {
-    const t = e.target.closest && e.target.closest('[data-agpick],[data-bjdel],[data-bjvac],[data-bjbanca],[data-bjc],[data-bjq],[data-bjon],[data-bjej],[data-bjvq],[data-bjtab],[data-bjvista],[data-bjcol],[data-bjadd],[data-bjnuevo],[data-bjsave],[data-bjrest],[data-bjexp],[data-bjgdel],[data-bjir],[data-bjvauto],[data-bjcond],[data-bjviv],[data-mkej],[data-mko],[data-mkadd],[data-mkid],[data-mkborra],[data-mkimpok],[data-mkimpno],[data-mkimpstop]'); if (!t) return;
+    const t = e.target.closest && e.target.closest('[data-bjhoja],[data-agpick],[data-bjdel],[data-bjvac],[data-bjbanca],[data-bjc],[data-bjq],[data-bjon],[data-bjej],[data-bjvq],[data-bjtab],[data-bjvista],[data-bjcol],[data-bjadd],[data-bjnuevo],[data-bjsave],[data-bjrest],[data-bjexp],[data-bjgdel],[data-bjir],[data-bjvauto],[data-bjcond],[data-bjviv],[data-mkej],[data-mko],[data-mkadd],[data-mkid],[data-mkborra],[data-mkimpok],[data-mkimpno],[data-mkimpstop]'); if (!t) return;
     let L = lee(); const d = t.dataset;
+    if (d.bjhoja != null) { S.ui.bjHoja = d.bjhoja === '1'; barra(); if (S.ui.bjHoja) { const h = document.querySelector('#barraJug .bjh-x'); if (h) h.focus({preventScroll: true}); } return; }
     if (d.mkimpstop) { if (iaCtl) iaCtl.abort(); return; }
     if (d.mkimpno) { S.ui.mkImp = null; AD.rerender(); return; }
     if (d.mkimpok) { const I = S.ui.mkImp; if (!I || I.est !== 'rev') return; const M = leeM(), id = String(I.id); M[id] = M[id] || {}; let n0 = 0; I.filas.forEach((f) => { if (f.on && f.c >= 1.001 && f.c <= 1000) { M[id][f.k] = f.c; n0++; } }); if (!Object.keys(M[id]).length) delete M[id]; ponM(M); S.ui.mkImp = null; S.ui.mkId = id; AD.rerender(); return; }
@@ -1029,8 +1087,8 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
     if (d.bjviv) { leerVivo().then(() => { AD.rerender(); const m = vaErr ? Lg(`No se pudo leer el en vivo (${vaErr}). Si todavía no está la función de Supabase, se usa la carga manual.`, `Could not read live data (${vaErr}).`) : vaHora ? Lg(`En vivo leído a las ${vaHora.toLocaleTimeString()}.`, `Live data read at ${vaHora.toLocaleTimeString()}.`) : Lg('Ningún partido de tu análisis está en juego ahora.', 'None of your matches is in play now.'); alert(m); }); return; }
     if (d.bjej) { cargarEjemplo(d.bjej); return; }
     if (d.bjvq) { const x = L[Number(d.bjvq)]; if (x) { delete x.vivo; delete x.pv; x.vivoManual = true; } pon(recalc(L)); AD.rerender(); barra(); return; }
-    if (d.bjdel) { L.splice(Number(d.bjdel), 1); pon(L); AD.rerender(); }
-    else if (d.bjvac) { if (!confirm(Lg('¿Borrar todos los partidos de Mi análisis?', 'Clear every match from My analysis?'))) return; pon([]); AD.rerender(); }
+    if (d.bjdel) { L.splice(Number(d.bjdel), 1); pon(L); AD.rerender(); barra(); }
+    else if (d.bjvac) { if (!confirm(Lg('¿Borrar todos los partidos de Mi análisis?', 'Clear every match from My analysis?'))) return; pon([]); AD.rerender(); barra(); }
     else if (d.bjbanca) {
       const A = activos(L);
       S.ui.bkPre = {partido: A.map((x) => x.t).join(' + ').slice(0, 80), acontecimiento: A.map((x) => cod(x)).join(' · ').slice(0, 80), prob: Math.round(1000 * total(A)) / 10, cuota: A.every((x) => casaB(x)) ? Math.round(100 * A.reduce((s2, x) => s2 * casaB(x).c, 1)) / 100 : null, conjunto: A.length > 1, categoria: '1X2', piernas: A.map((x) => ({id: x.id, t: x.t, k: x.k, p: x.p, c: x.c, ev: items(x).filter((q) => q.on).map((q) => q.key).join(';'), evt: queElige(x)}))};
@@ -1080,6 +1138,7 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
       S.ui.bjIr = false; const c = document.querySelector(`[data-bjcard="${S.ui.bjAct}"]`); if (c) c.scrollIntoView({block: 'start'});
     }
   };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.ui.bjHoja) { S.ui.bjHoja = false; barra(); } });
   window.addEventListener('hashchange', () => { if (/^#jugada/.test(location.hash) && S.ui.bjAct) S.ui.bjIr = true; setTimeout(() => { barra(); destino(); }, 0); });
   window.addEventListener('storage', (e) => { if (e.key === K) barra(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', barra); else setTimeout(barra, 0);
