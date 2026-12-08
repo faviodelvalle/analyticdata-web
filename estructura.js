@@ -218,8 +218,20 @@
     } catch (e) { return h; }
   };
 
+  /* ---------- 4. Logo oficial de AnalyticData (FAVIO 8-dic): pelota con barras y flecha, en lugar del ícono anterior ---------- */
+  const LOGO = 'img/marca/logo-ad-oscuro-440.png', ICONO = 'img/marca/icono-ad-180.png';
+  const imgLogo = (cls) => `<img class="${cls}" src="${LOGO}" alt="AnalyticData" width="440" height="93" decoding="async">`;
+  function marca() {
+    const h = document.querySelector('header.top .logo');
+    if (h && !h.querySelector('.ad-logo')) { h.innerHTML = imgLogo('ad-logo'); h.setAttribute('aria-label', 'AnalyticData, inicio'); }
+    document.querySelectorAll('.lp-logo').forEach((a) => { if (!a.querySelector('.ad-logo')) a.innerHTML = imgLogo('ad-logo'); });
+    document.querySelectorAll('.cs-brand').forEach((a) => { if (!a.querySelector('.ad-ico')) { const svg = a.querySelector('svg'); const i = document.createElement('img'); i.className = 'ad-ico'; i.src = ICONO; i.alt = ''; i.width = 28; i.height = 28; if (svg) svg.replaceWith(i); else a.prepend(i); } });
+    document.querySelectorAll('.ae-raiz-ic').forEach((a) => { if (!a.querySelector('.ad-ico')) a.innerHTML = `<img class="ad-ico" src="${ICONO}" alt="" width="40" height="40">`; });
+  }
+  if (A.lpLogo) { const l0 = A.lpLogo; A.lpLogo = (sz) => `<img class="ad-ico" src="${ICONO}" alt="" width="${sz || 34}" height="${sz || 34}">`; A.lpLogo.anterior = l0; }
+
   let pend = false;
-  const prog = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; aplicarMarco(); marcarActual(); }); };
+  const prog = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; aplicarMarco(); marcarActual(); try { marca(); } catch (e) { } }); };
   for (const id of ['side', 'tabbar']) { const n = document.getElementById(id); if (n) new MutationObserver(prog).observe(n, {childList: true}); }
   addEventListener('hashchange', prog);
   const app = document.getElementById('app'); if (app) new MutationObserver(prog).observe(app, {childList: true});
