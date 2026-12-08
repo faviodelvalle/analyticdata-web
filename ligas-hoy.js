@@ -61,11 +61,15 @@
             Object.assign(p, {st: f.estado, gl: f.gl ?? p.gl, gv: f.gv ?? p.gv, hl: f.hl ?? p.hl, hv: f.hv ?? p.hv, min: f.minuto ?? p.min, ex: f.extra ?? undefined}); cambio = true;
           }
         }
-        if ((cambio || /^#envivo/.test(location.hash)) && /^#(hoy|partido|ficha|envivo)/.test(location.hash) && !document.querySelector('#app input:focus')) A.rerender();
+        /* todas las vistas que usan nuestra base (Partidos > En vivo, tarjetas, #envivo viejo, ficha) toman marcador y minuto en vivo */
+        try { if (S.P && LH) { const L2 = LH.partidos.map((q) => ({...q})); enlazar(L2); for (const q of L2) { const f = VAF.get(q.id); if (!q.base || !f) continue; const b = S.P.find((x) => x.id === q.base); if (!b || b.st === 'FINISHED') continue;
+          const st = VIVO.has(f.estado) ? (f.estado === 'HT' ? 'PAUSED' : 'IN_PLAY') : FIN.has(f.estado) ? 'FINISHED' : null; if (!st) continue;
+          if (b.st !== st || b.gl !== f.gl || b.gv !== f.gv || b.min !== f.minuto) { Object.assign(b, {st, gl: f.gl ?? 0, gv: f.gv ?? 0, min: f.minuto, vivoAF: true}); cambio = true; } } } } catch (e) { /* sin base */ }
+        if ((cambio || /^#envivo/.test(location.hash)) && /^#(hoy|partido|ficha|envivo|partidos|agenda)/.test(location.hash) && !document.querySelector('#app input:focus')) A.rerender();
       }).catch(() => { vafPend = false; if (!vafFallo) { vafFallo = true; if (/^#envivo/.test(location.hash)) A.rerender(); } });
   }
-  setInterval(() => { if (!document.hidden && /^#(hoy|partido|ficha|envivo)/.test(location.hash) && hayVentanaViva()) leerVivo(); }, 60e3);
-  const leerYa = () => { if (/^#(hoy|partido|ficha|envivo)/.test(location.hash) && hayVentanaViva()) leerVivo(); };
+  setInterval(() => { if (!document.hidden && /^#(hoy|partido|ficha|envivo|partidos|agenda|inicio|analytics)/.test(location.hash) && hayVentanaViva()) leerVivo(); }, 60e3);
+  const leerYa = () => { if (/^#(hoy|partido|ficha|envivo|partidos|agenda|inicio|analytics)/.test(location.hash) && hayVentanaViva()) leerVivo(); };
   window.addEventListener('hashchange', leerYa); setTimeout(leerYa, 1500);
   A.vivoAFHora = () => vafHora;
   cargar();

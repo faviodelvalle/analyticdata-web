@@ -70,7 +70,7 @@
   const pct = (x) => (x == null ? '—' : nf(100 * x) + '%');
   function tarjeta(x, conLiga) {
     const C = comp(x.c), m = x.m, fav = favs().has(String(x.id));
-    const centro = fin(x) ? `<b class="ag-sc">${x.gl} - ${x.gv}</b><small>Final</small>` : empezado(x) ? `<b class="ag-sc">${hora(x.f)}</b><small>${enJuego(x) ? 'Empezado' : 'Sin resultado aún'}</small>` : `<b class="ag-sc">${hora(x.f)}</b><small>${fechaCorta(x.f)}</small>`;
+    const centro = fin(x) ? `<b class="ag-sc">${x.gl} - ${x.gv}</b><small>Final</small>` : ['IN_PLAY', 'PAUSED'].includes(x.st) && x.gl != null ? `<b class="ag-sc" style="color:#37c46f">${x.gl} - ${x.gv}</b><small>${x.st === 'PAUSED' ? 'Entretiempo' : (x.min ?? ((window.ADX && window.ADX.S && (window.ADX.S.P || []).find((q) => q.id === x.id)) || {}).min) != null ? (x.min ?? window.ADX.S.P.find((q) => q.id === x.id).min) + "'" : 'En juego'} · en vivo</small>` : empezado(x) ? `<b class="ag-sc">${hora(x.f)}</b><small>${enJuego(x) ? 'Empezado' : 'Sin resultado aún'}</small>` : `<b class="ag-sc">${hora(x.f)}</b><small>${fechaCorta(x.f)}</small>`;
     let fila;
     if (m && m.p1 != null) {
       const mx = Math.max(m.p1, m.px, m.p2), r = fin(x) ? (x.gl > x.gv ? 0 : x.gl === x.gv ? 1 : 2) : -1;
@@ -149,7 +149,7 @@
   function enVivo(L) {
     const E = L.filter(enJuego);
     return `<p class="sub">Partidos que ya empezaron y todavía no tienen resultado en nuestra base. ${tag('pend')}</p>${E.length ? lista(E) : motivo(L, 'No hay partidos en juego de las competiciones que cubrimos.')}
-      <p class="nota">Todavía no hay datos minuto a minuto: el plan gratuito de football-data.org no los incluye. El resultado aparece en la próxima actualización (cada 3 horas).</p>`;
+      <p class="nota">${window.ADX && window.ADX.vivoAFHora && window.ADX.vivoAFHora() ? 'Marcador y minuto en vivo de API-Football: se actualizan solos cada 1 minuto.' : 'Todavía no hay datos minuto a minuto: el plan gratuito de football-data.org no los incluye. El resultado aparece en la próxima actualización (cada 3 horas).'}</p>`;
   }
   function proximos(L) {
     const u = ui(); if (!u.vent || !VENT.some(([k]) => k === u.vent)) u.vent = L.some((x) => enVent(x, 'hoy')) ? 'hoy' : '24h';
