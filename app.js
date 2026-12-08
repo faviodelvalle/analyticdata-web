@@ -17,7 +17,8 @@ const oculto = p => S.cfg.ciegas && !S.revelado && fin(p) && !location.hash.star
 const nf = (x, d = 2) => x == null || isNaN(x) ? '—' : x.toLocaleString(LOC(), {minimumFractionDigits: d, maximumFractionDigits: d});
 const sg = (x, d = 2) => x == null ? '—' : (x > 0 ? '+' : '') + nf(x, d);
 const cls = x => x == null || x === 0 ? 'neu' : x > 0 ? 'pos' : 'neg';
-const fecha = (s, h) => { const d = new Date(s); return d.toLocaleDateString(LOC(), {day: '2-digit', month: 'short', year: '2-digit'}) + (h ? ' ' + d.toLocaleTimeString(LOC(), {hour: '2-digit', minute: '2-digit'}) : ''); };
+const fechaD = s => { if (s instanceof Date || typeof s === 'number') return new Date(s); let t = String(s || '').trim().replace(/ UTC$/, 'Z'); if (/^\d{4}-\d{2}-\d{2} \d/.test(t)) t = t.replace(' ', 'T'); const d = new Date(t); return isNaN(d) ? new Date(String(s)) : d; };
+const fecha = (s, h) => { const d = fechaD(s); if (isNaN(d)) return String(s || '—'); return d.toLocaleDateString(LOC(), {day: '2-digit', month: 'short', year: '2-digit'}) + (h ? ' ' + d.toLocaleTimeString(LOC(), {hour: '2-digit', minute: '2-digit'}) : ''); };
 const HOY = new Date().toISOString();
 const res = p => p.gl > p.gv ? '1' : p.gl === p.gv ? 'X' : '2';
 const fin = p => p.st === 'FINISHED' && p.gl != null;
@@ -1039,7 +1040,7 @@ function comparativa2(p) {
 // forma reciente con V/E/D, diferencia de goles e índice 0-100
 const chipVED = (q, tid) => { const a = ldj(q, tid), d = a.gf - a.gc; return `<a class="ved ${a.r}" href="#partido-${q.id}" title="${fecha(q.f)} · ${nom(q.l)} ${q.gl}-${q.gv} ${nom(q.v)}">${a.r}<small>${d > 0 ? '+' : ''}${d}</small></a>`; };
 function filaHist(q, tid) { const a = ldj(q, tid), d = a.gf - a.gc;
-  return `<a class="hrow" href="#partido-${q.id}"><span class="hd">${fecha(q.f)}<small>${esc(comp(q.c).n)} · ${esc(etapa(q) || '—')}</small></span><span class="tg ${esCopa(q.c) ? 'copa' : 'liga'}">${esCopa(q.c) ? 'Copa' : 'Liga'}</span><span class="ht">${crest(q.l, 'sm')}<span>${nom(q.l)}</span></span><span class="hs">${q.gl} - ${q.gv}${q.hl != null ? `<small>1T ${q.hl}-${q.hv}</small>` : ''}</span><span class="ht">${crest(q.v, 'sm')}<span>${nom(q.v)}</span></span><span class="hc">${a.loc ? 'L' : 'V'}</span><span class="ved ${a.r}">${a.r}<small>${d > 0 ? '+' : ''}${d}</small></span></a>`; }
+  return `<a class="h2r" href="#partido-${q.id}" aria-label="${fecha(q.f)}: ${nom(q.l)} ${q.gl} a ${q.gv} ${nom(q.v)}"><span class="hd">${fecha(q.f)}<small>${esc(comp(q.c).n)} · ${esc(etapa(q) || '—')}</small></span><span class="tg ${esCopa(q.c) ? 'copa' : 'liga'}">${esCopa(q.c) ? 'Copa' : 'Liga'}</span><span class="ht l">${crest(q.l, 'sm')}<span>${nom(q.l)}</span></span><span class="hs">${q.gl} - ${q.gv}${q.hl != null ? `<small>1T ${q.hl}-${q.hv}</small>` : ''}</span><span class="ht v">${crest(q.v, 'sm')}<span>${nom(q.v)}</span></span><span class="hc">${a.loc ? 'L' : 'V'}</span><span class="ved ${a.r}">${a.r}<small>${d > 0 ? '+' : ''}${d}</small></span></a>`; }
 function forma2(p) {
   const f = AF(), nmax = S.ui.nh || 10;
   return filtrosAF(false) + `<p class="nota">${origenTxt()}</p><div class="vs2">${[[p.l, 'loc'], [p.v, 'vis']].map(([id, lado]) => { const L = muestra(id, p, f, lado), o = agregar(L, id), U5 = L.slice(0, 5).reverse();
