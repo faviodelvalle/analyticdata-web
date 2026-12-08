@@ -1659,6 +1659,7 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
   function estadoCond(q, x, pv) {
     const p = partido(x.id), v = x.vivo;
     if (!v || !num(v.min)) return p && empezo(p) ? ['sd', Lg('Sin información suficiente', 'Not enough information')] : ['pen', Lg('Pendiente', 'Pending')];
+    if (v.estado === 'FINISHED' && v.auto && Date.now() - new Date(v.auto).getTime() < 3 * 60000) { const ok = seCumpleAhora(q, x); if (ok != null) return ['prov', ok ? Lg('Final provisional: se cumple (se confirma en 3 min por si el proveedor corrige)', 'Provisional: met') : Lg('Final provisional: no se cumple (se confirma en 3 min)', 'Provisional: not met')]; }   /* correcciones de VAR o del proveedor después del final */
     if (v.estado === 'FINISHED') { const ok = seCumpleAhora(q, x); return ok == null ? ['sd', Lg('Sin información suficiente', 'Not enough information')] : ok ? ['ok', Lg('Cumplida', 'Won')] : ['ko', Lg('No cumplida', 'Lost')]; }
     if (v.auto && Date.now() - new Date(v.auto).getTime() > 6 * 60000) return ['sd', Lg('Datos desactualizados', 'Stale data')];
     if (pv != null && pv >= 0.9995) return ['prov', Lg('Umbral alcanzado (se confirma al final)', 'Threshold reached (confirmed at full time)')];
