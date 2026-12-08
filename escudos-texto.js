@@ -6,8 +6,10 @@
 (function () {
   'use strict';
   const A = window.ADX = window.ADX || {};
-  const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ç/g, 'c').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const RELLENO = /^(fc|cf|ac|as|sc|afc|ssc|club|cd|ca|sv|vfb|vfl|1 fc|rc|rcd|sl|ud|sd)\s+|\s+(fc|cf|ac|sc|afc|ssc)$/g;
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ç/g, 'c').replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/ß/g, 'ss').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const RELLENO = /^(fc|cf|ac|as|sc|afc|ssc|club|cd|ca|sv|vfb|vfl|1 fc|rc|rcd|sl|ud|sd|fk|pae)\s+|\s+(fc|cf|ac|sc|afc|ssc|fk|fa|sk)$/g;
+  /* nombres del proveedor (API-Football) que no se parecen al de la base */
+  const ALIAS = {'psv eindhoven': 'psv', 'aek athens': 'pae aek', 'aek athens fc': 'pae aek', 'atletico madrid': 'atleti', 'paris saint germain': 'paris saint germain fc', 'bayern munchen': 'fc bayern munchen', 'inter': 'fc internazionale milano', 'sporting cp': 'sporting clube de portugal', 'celta vigo': 'celta', 'olympiakos piraeus': 'olympiakos', 'estac troyes': 'troyes', 'racing santander': 'santander', 'union st gilloise': 'union sg'};
   const limpio = (k) => k.replace(RELLENO, '').replace(RELLENO, '').trim();
   let IDX = null, LIST = null, nE = 0, CIDX = null, nC = 0;
   function datos() { return A.S || null; }
@@ -27,6 +29,7 @@
     const I = indice(); if (!I) return null;
     const k = norm(lado); if (k.length < 3) return null;
     if (I.has(k)) return I.get(k);
+    if (ALIAS[k] && I.has(ALIAS[k])) return I.get(ALIAS[k]);
     const l = limpio(k); if (I.has(l)) return I.get(l);
     if (k.length < 4) return null;
     const pal = ' ' + k + ' ';
@@ -62,7 +65,7 @@
   function compDe(texto) {
     const S = datos(); const C = S && S.C; if (!Array.isArray(C)) return null;
     if (!CIDX || C.length !== nC) { nC = C.length; CIDX = new Map(); for (const c of C) { if (!c) continue; for (const x of [c.n, c.c, c.corto]) { const k = norm(x); if (k.length >= 2 && !CIDX.has(k)) CIDX.set(k, c); } } }
-    return CIDX.get(norm(texto)) || null;
+    const k = norm(texto); return CIDX.get(k) || CIDX.get(k.replace(/^uefa /, '')) || null;
   }
   /* decorar lo que ya está en pantalla, una sola vez por elemento */
   const OBJ = '.cv2-bols-a > b, table.bk-h td > b, .sg-part, [data-esc-texto]';
@@ -79,13 +82,38 @@
       el.classList.add('esc-con'); el.insertAdjacentHTML('afterbegin', `<img class="crest ce sm" src="${esc(c.e)}" alt="" width="18" height="18" loading="lazy" decoding="async">`);
     });
   }
+  /* Lista "Hoy" y ficha de API-Football (ligas-hoy.js): los escudos vienen de media.api-sports.io, que la web de prueba
+     (artifact) no deja cargar y entonces la imagen se borra sola. Si el equipo está en la base, se usa su escudo local
+     (img/equipo_*.png), que carga en todos lados; si no está, se deja el del proveedor y, si falla, una sigla. */
+  const EXT = /^https?:\/\/media\.api-sports\.io\//;
+  function localDe(nombre) { const id = equipo(nombre); const S = datos(); const e = id && S && S.E && S.E[id]; return e && e.e && !EXT.test(e.e) ? e.e : null; }
+  function sigla(nombre) { const t = norm(nombre).split(' ').filter((w) => w.length > 1 && !/^(fc|cf|ac|as|sc|afc|club|cd|ca|sv|fk|sk|nk)$/.test(w)); return (t.length > 1 ? t.slice(0, 3).map((w) => w[0]).join('') : (t[0] || '?').slice(0, 3)).toUpperCase(); }
+  function crestEquipos(raiz) {
+    (raiz || document).querySelectorAll('.hy-e, .fa-eq > h4').forEach((el) => {
+      const sp = el.matches('.hy-e') ? el.querySelector(':scope > span') : null;
+      const nombre = (sp ? sp.textContent : (el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild.textContent : el.textContent.replace(/\s*\S*$/, ''))).trim(); if (!nombre) return;
+      const img = el.querySelector(':scope > img'), ph = el.querySelector(':scope > .crest.ph');
+      if (img && !EXT.test(img.getAttribute('src') || '')) return;
+      const loc = localDe(nombre);
+      if (img) { if (loc) { img.removeAttribute('onerror'); img.src = loc; img.classList.add('crest'); } return; }
+      if (ph && el.dataset.escSig === '1') return;
+      const h = loc ? `<img class="crest sm" src="${esc(loc)}" alt="" width="20" height="20" decoding="async">` : `<span class="crest sm ph" aria-hidden="true">${esc(sigla(nombre))}</span>`;
+      el.dataset.escSig = loc ? '' : '1';
+      if (el.matches('.hy-e.l')) el.insertAdjacentHTML('beforeend', h); else el.insertAdjacentHTML('afterbegin', h);
+    });
+    (raiz || document).querySelectorAll('.lh-t').forEach((el) => {
+      const img = el.querySelector(':scope > img'); if (img && !EXT.test(img.getAttribute('src') || '')) return;
+      const c = compDe((el.querySelector(':scope > span') || el).textContent); if (!c || !c.e || EXT.test(c.e)) return;
+      if (img) { img.removeAttribute('onerror'); img.src = c.e; } else el.insertAdjacentHTML('afterbegin', `<img src="${esc(c.e)}" alt="" width="22" height="22" decoding="async">`);
+    });
+  }
   let pend = false;
-  function programar() { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; try { decorar(document.getElementById('app') || document); } catch (e) { /* nunca romper la página */ } }); }
+  function programar() { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; try { const r = document.getElementById('app') || document; decorar(r); crestEquipos(r); } catch (e) { /* nunca romper la página */ } }); }
   function iniciar() {
     const raiz = document.getElementById('app') || document.body; if (!raiz) return;
     new MutationObserver(programar).observe(raiz, {childList: true, subtree: true});
     programar();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
-  A.escudos = {equiposEn, escudosHTML, equipo, decorar};
+  A.escudos = {equiposEn, escudosHTML, equipo, decorar, crestEquipos};
 })();
