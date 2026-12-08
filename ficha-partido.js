@@ -71,7 +71,7 @@
     const filas = R.L.filter((x) => x.l >= desde && x.l <= hasta).map((x) => {
       const co = casa && casa['' + campoCasa + '|o:' + x.l], cu = casa && casa['' + campoCasa + '|u:' + x.l];
       return `<tr><td>${nf(x.l, 1)}</td><td><b>${pcL(x.mas)}</b><small>${ct(x.mas)}</small></td><td><b>${pcL(1 - x.mas)}</b><small>${ct(1 - x.mas)}</small></td><td>${co ? `${nf(co, 2)}<small>${pc(1 / co)}</small>` : '—'}</td><td>${cu ? `${nf(cu, 2)}<small>${pc(1 / cu)}</small>` : '—'}</td></tr>`; }).join('');
-    return `<div class="scroll"><table class="t fp-lin"><thead><tr><th>${Lg('Línea', 'Line')}</th><th>${Lg('Más de · % AD', 'Over · AD %')}</th><th>${Lg('Menos de · % AD', 'Under · AD %')}</th><th>${Lg('Casa: más de', 'Book: over')}</th><th>${Lg('Casa: menos de', 'Book: under')}</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+    return `<div class="scroll"><table class="t fp-lin"><thead><tr><th>${Lg('Línea', 'Line')}</th><th>${Lg('Más · AD', 'Over · AD')}</th><th>${Lg('Menos · AD', 'Under · AD')}</th><th>${Lg('Casa más', 'Book over')}</th><th>${Lg('Casa menos', 'Book under')}</th></tr></thead><tbody>${filas}</tbody></table></div>`;
   }
   const botonSim = (p, tab, txt) => { const t = `${nom(p.l)} - ${nom(p.v)}`.replace(/<[^>]+>/g, '');
     return `<div class="fila-btn"><button type="button" class="btn pri" data-fp-sim="${esc(tab)}" data-bjir="${p.id}" data-agt="${esc(t)}" data-agl="${p.l}" data-agv="${p.v}" data-agc="${esc(String(p.c))}">${txt}</button></div>`; };
@@ -89,6 +89,23 @@
         <p class="nota">${Lg(`Fuente de la cuota: ${esc(f.cuotas.casa || 'casa')} vía API-Football, ${fechaC(f.cuotas.hora)} ${hora(f.cuotas.hora)}. Margen de la casa en 1X2: ${mg != null ? nf(100 * mg, 1) + ' %' : 's/d'} (suma de los tres % implícitos menos 100). El % sin margen reparte ese margen en proporción; es una aproximación. La probabilidad implícita de una cuota no es una probabilidad estadística: es el precio de la casa.`, `Price source: ${esc(f.cuotas.casa || 'book')} via API-Football. 1X2 margin: ${mg != null ? nf(100 * mg, 1) + '%' : 'n/a'}.`)}</p>`, ` <span class="tag">${Lg('dato del proveedor + cálculo propio', 'provider data + own calculation')}</span>`);
     } else cuotas = sec(Lg('Cuota de la casa', 'Bookmaker price'), pend(Lg('Todavía no hay cuotas cargadas para este partido. No se muestran cuotas viejas ni inventadas.', 'No prices loaded for this match yet.'), '/odds', Lg('cada 3 h antes del partido', 'every 3 h before kickoff')));
     return cuotas + ok(() => O.probabilidades(p)) + ok(() => O.mercado(p));
+  };
+  /* Goles: líneas como en la casa (total 0,5 a 8,5; por equipo; por tiempo) con el mismo modelo que Mi análisis */
+  N.estadisticas = (p) => {
+    const J = A.jugada, f = af(p), M = f && f.cuotas && f.cuotas.m;
+    const base = ok(() => O.estadisticas(p));
+    if (!J || !J.golesModelo || !p.m) return base;
+    const linea = (pref, a, b) => { const L = []; for (let x = a; x <= b + 1e-9; x += 1) { const v = J.golesModelo(p, `${pref}:o:${x}`); if (v == null || !isFinite(v)) return null; L.push({l: x, mas: v}); } return {L}; };
+    const bloque = (tit, pref, casa, a, b, foco) => { const R = linea(pref, a, b); if (!R) return ''; return `<h3 class="fp-h3">${tit}</h3>` + (foco ? tablaLineas(R, M, casa, a, b, foco) : tablaL(R, M, casa, a, b)); };
+    const btts = (() => { const v = J.golesModelo(p, 'btts'); if (v == null) return ''; const cs = M && M['g|btts'], cn = M && M['g|nbtts'];
+      return `<h3 class="fp-h3">${Lg('Ambos equipos marcan', 'Both teams to score')}</h3><div class="scroll"><table class="t fp-lin"><thead><tr><th></th><th>% AD</th><th>${Lg('Cuota de la casa', 'Book odds')}</th></tr></thead><tbody><tr><td>${Lg('Sí', 'Yes')}</td><td><b>${pcL(v)}</b><small>${ct(v)}</small></td><td>${cs ? `${nf(cs, 2)}<small>${pc(1 / cs)}</small>` : '—'}</td></tr><tr><td>No</td><td><b>${pcL(1 - v)}</b><small>${ct(1 - v)}</small></td><td>${cn ? `${nf(cn, 2)}<small>${pc(1 / cn)}</small>` : '—'}</td></tr></tbody></table></div>`; })();
+    const h = bloque(Lg('Goles del partido · más y menos de 0,5 a 8,5', 'Match goals · over/under 0.5 to 8.5'), 'T', 'g', 0.5, 8.5, [0.5, 4.5])
+      + btts
+      + bloque(`${Lg('Goles de', 'Goals by')} ${nom(p.l)}`, 'L', 'gl', 0.5, 4.5)
+      + bloque(`${Lg('Goles de', 'Goals by')} ${nom(p.v)}`, 'V', 'gv', 0.5, 4.5)
+      + bloque(Lg('Goles del 1.er tiempo', '1st-half goals'), 'H1', 'h1', 0.5, 3.5)
+      + bloque(Lg('Goles del 2.º tiempo', '2nd-half goals'), 'H2', 'h2', 0.5, 2.5);
+    return sec(Lg('Líneas de goles: % AD y cuota de la casa', 'Goal lines: AD % and book odds'), h + `<p class="nota">${Lg('El % AD sale del modelo de goles (Poisson ajustado al 1X2 del modelo AD), el mismo que usa Mi análisis. La cuota de la casa es la última que trajo API-Football', 'AD % from the goals model, same as My analysis. Book odds: latest from API-Football')}${f && f.cuotas ? ` (${esc(f.cuotas.casa || '')}, ${fechaC(f.cuotas.hora)} ${hora(f.cuotas.hora)})` : ''}. ${Lg('Ninguna línea es una recomendación.', 'No line is a recommendation.')}</p>` + botonSim(p, 'gol', Lg('Sumar goles de este partido al Simulador', 'Add goals from this match to the Simulator')), ` <span class="tag">${Lg('estimación AD + cuota de la casa', 'AD estimate + book odds')}</span>`) + base;
   };
   N.corners = (p) => {
     const f = af(p), R = lineas(p, 'corners', 20), real = barrasStats(f, ['Corner Kicks']);

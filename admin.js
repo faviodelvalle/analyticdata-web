@@ -51,7 +51,7 @@
   }
   function cabecera(k) {
     return `<header class="adx-head"><p class="adx-ruta">${Lg('Administración interna', 'Internal admin')}</p><h1>${Lg('Consola de administración', 'Admin console')}</h1>
-  <div class="alerta info">${Lg('Prototipo interno, fuera del menú. Sin datos personales: todavía no hay cuentas. Los números salen de la base o de lo guardado en este navegador; donde dice "—" no existe aún el sistema que lo mide y no se completa con valores inventados. El ingreso con clave y roles reales llega con el servidor de cuentas.', 'Internal prototype, outside the menu. No personal data: there are no accounts yet. Figures come from the database or from what is stored in this browser; "—" means the system that measures it does not exist yet, and no values are invented. Real sign-in and roles arrive with the accounts server.')}</div>
+  <div class="alerta info">${Lg('Consola interna. Con el servidor de cuentas solo entra una cuenta con rol de administrador (hoy, solo la del dueño). Los números salen de la base, de API-Football o de lo guardado en este navegador; donde dice "—" no existe aún el sistema que lo mide y no se completa con valores inventados. Los correos nunca se muestran: solo el FAN #.', 'Internal console. With the accounts server only an admin-role account can enter. Figures come from the database, API-Football or this browser; "—" means not measured yet. Emails are never shown, only the FAN #.')}</div>
   ${pestañas(k)}</header>`;
   }
 
@@ -73,15 +73,15 @@
       [Lg('Respaldos', 'Backups'), Lg('Copias en la carpeta del proyecto', 'Copies in the project folder'), estado('on', Lg('Activo', 'Active'))],
       [Lg('Pruebas automáticas', 'Automated tests'), 'Playwright + axe-core, 10 anchos', estado('on', Lg('Activo', 'Active'))],
       [Lg('Versión de pruebas separada', 'Separate staging version'), '—', estado('off', Lg('Pendiente', 'Pending'))],
-      [Lg('Cuentas y base de datos', 'Accounts and database'), Lg('Plan gratuito de un servicio administrado', 'Free plan of a managed service'), estado('mid', Lg('En preparación', 'In preparation'))],
-      [Lg('Ingreso de administrador', 'Admin sign-in'), Lg('Clave, roles y mínimo privilegio', 'Password, roles, least privilege'), estado('off', Lg('Requiere cuentas', 'Needs accounts'))],
+      [Lg('Cuentas y base de datos', 'Accounts and database'), Lg('Supabase, plan gratuito', 'Supabase, free plan'), estado('on', Lg('Activo', 'Active'))],
+      [Lg('Ingreso de administrador', 'Admin sign-in'), Lg('Clave, roles y mínimo privilegio', 'Password, roles, least privilege'), estado('on', Lg('Activo: solo cuentas con rol', 'Active: role accounts only'))],
       [Lg('Dominio propio', 'Own domain'), '—', estado('off', Lg('Pendiente', 'Pending'))]];
     return `${cabecera('')}
   <div class="adx-kg">${kpi(Lg('Avance total estimado', 'Estimated total progress'), tot == null ? '—' : nf(tot) + '%', AV.d ? Lg('actualizado ', 'updated ') + fmtF(AV.d.actualizado) : '')}
    ${kpi(Lg('Divisiones', 'Divisions'), '3', 'Analytics · Tactical · Creator')}
    ${kpi(Lg('Partidos en la base', 'Matches in database'), nf((S.P || []).length), nf((S.C || []).length) + Lg(' competiciones', ' competitions'))}
-   ${kpi(Lg('Gasto en servicios', 'Service spend'), 'USD 0', Lg('sin contrataciones', 'nothing contracted'), 'ok')}
-   ${kpi(Lg('Usuarios registrados', 'Registered users'), '—', Lg('todavía no hay cuentas', 'no accounts yet'))}</div>
+   ${kpi(Lg('Gasto en servicios', 'Service spend'), Lg('USD 16 / mes', 'USD 16 / month'), Lg('API-Football Pro desde el 8-dic', 'API-Football Pro since 8 Dec'))}
+   ${kpi(Lg('Usuarios registrados', 'Registered users'), '—', Lg('ver la pestaña Usuarios', 'see the Users tab'))}</div>
   ${sec('adx-div', Lg('Divisiones', 'Divisions'), Lg('Tocá una división para abrir su panel.', 'Tap a division to open its panel.'), `<div class="adx-divg">${tarjetas}</div>`)}
   <div class="adx-2">
   ${sec('adx-infra', Lg('Infraestructura compartida', 'Shared infrastructure'), '', tabla([Lg('Pieza', 'Item'), Lg('Detalle', 'Detail'), Lg('Estado', 'Status')], infra))}
@@ -154,7 +154,7 @@
     <div><h3>${Lg('Resultados más elegidos', 'Most chosen outcomes')}</h3>${barras(top(porSel), 'var(--cy)')}</div></div>
     <h3>${Lg('Distribución de la probabilidad del modelo en lo elegido', 'Model probability distribution of picks')}</h3>${R.length ? barras(['0–20 %', '20–40 %', '40–60 %', '60–80 %', '80–100 %'].map((t, i) => [t, porProb[i], mProb]), 'var(--acc)') : barras([], '')}`)}
   ${sec('adx-comercial', Lg('Métricas comerciales', 'Commercial metrics'), Lg('Sin planes pagos: no hay ingresos, suscripciones ni cancelaciones que medir. Los costos de operación se estiman en el simulador de la pestaña Operación.', 'No paid plans: no revenue, subscriptions or cancellations to measure. Operating costs are estimated in the simulator on the Operations tab.'),
-    `<div class="adx-kg adx-kg-s">${kpi(Lg('Suscriptores', 'Subscribers'), '—', '')}${kpi(Lg('Ingresos', 'Revenue'), '—', '')}${kpi(Lg('Gasto en servicios', 'Service spend'), 'USD 0', '', 'ok')}</div>`)}`;
+    `<div class="adx-kg adx-kg-s">${kpi(Lg('Suscriptores', 'Subscribers'), '—', '')}${kpi(Lg('Ingresos', 'Revenue'), '—', '')}${kpi(Lg('Gasto en servicios', 'Service spend'), Lg('USD 16 / mes', 'USD 16 / month'), 'API-Football Pro')}</div>`)}`;
   }
 
   /* ---- servidor de cuentas (cuentas.js expone window.ADX.cuenta; se carga después de este archivo) ---- */

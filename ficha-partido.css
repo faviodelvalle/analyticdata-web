@@ -50,3 +50,5 @@
 #app .fp-vt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 #app .fp-vt span{font-weight:700}#app .fp-vt b{font-size:20px;color:#00E5FF;font-variant-numeric:tabular-nums}#app .fp-vt small{color:#8796B5;font-size:12px}
 #app .fp-vd p{margin:0 0 6px;font-size:14px;line-height:1.45}#app .fp-vd .cy{color:#4ADE80}
+#app .fp-h3{margin:14px 0 6px;font-size:15px}
+@media (max-width:479px){#app .fp-lin{min-width:0;width:100%}#app .fp-lin td,#app .fp-lin th{font-size:12px;padding:5px 2px;white-space:nowrap}#app .fp-lin th{font-size:11px;white-space:normal;line-height:1.15}#app .fp-sec .fp-lin td small{font-size:10.5px}}
