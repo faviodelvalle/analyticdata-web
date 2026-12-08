@@ -96,7 +96,7 @@
   const vI = V.inicio;
   if (typeof vI === 'function') V.inicio = (...a) => {
     const h = vI(...a);
-    try { const n = partidosDe(new Date()).length; return `<a class="hy-ban" href="#hoy"><b>Hoy: ${nf(n)} ${n === 1 ? 'partido' : 'partidos'}</b><span>Ver todos los partidos del día →</span></a>` + h; } catch (e) { return h; }
+    try { const LH = A.ligasHoy && A.ligasHoy(), hoyL = new Date().toLocaleDateString('en-CA'); const n = LH ? LH.partidos.filter((p) => new Date(p.f).toLocaleDateString('en-CA') === hoyL).length : partidosDe(new Date()).length; /* 8-dic: con ligas_hoy.json (API-Football) cuenta las ligas principales en curso */ return `<a class="hy-ban" href="#hoy"><b>Hoy: ${nf(n)} ${n === 1 ? 'partido' : 'partidos'}</b><span>Ver todos los partidos del día →</span></a>` + h; } catch (e) { return h; }
   };
 
   /* inglés (sistema común i18n.js) */

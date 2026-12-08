@@ -430,8 +430,13 @@
   const INCERT = (q, p) => { if (q.campo === 'c1' || q.campo === 'c2') return 'alta'; if (q.campo === 'co' || q.campo === 'am') return 'media'; const c = confiab(p).n; return c === 'alta' ? 'baja' : c === 'media' ? 'media' : 'alta'; };
   const INC_T = (n) => ({baja: Lg('baja', 'low'), media: Lg('media', 'medium'), alta: Lg('alta', 'high')}[n]);
   /* cuota de la casa de cada selección: la que escribe el usuario o, para 1, X y 2, la mediana de The Odds API que ya está en los datos */
+  /* 8-dic (API-Football Pro): cuotas pre-partido de Betano (o Pinnacle/Bet365) precargadas en "Cuotas vs % AD" y en la jugada.
+     Lo que escribe el usuario siempre manda. Las da ligas-hoy.js (data/fichas_af.json). */
+  const casaAF = (id) => { try { const ia = AD.idApiDeBase && AD.idApiDeBase(id), f = ia && AD.fichaAF && AD.fichaAF(ia); return f && f.cuotas && f.cuotas.m ? f.cuotas : null; } catch (e) { return null; } };
+  const horaAF = (c) => new Date(c.hora).toLocaleTimeString((window.ADI18N && window.ADI18N.locale()) || 'es-AR', {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
   function cuotaSel(x, q) {
     const u = x.cs && x.cs[q.key]; if (u > 1) return {c: u, auto: false};
+    { const ca = casaAF(x.id), c = ca && ca.m[q.key]; if (c > 1) return {c, auto: true, src: `${ca.casa}, ${horaAF(ca)} (API-Football)`}; }
     const rv = VA.get(String(x.id)); if (q.campo === 'k' && Number(q.cod) <= 2 && rv && rv.cuota_h && /IN_PLAY|PAUSED|LIVE/.test(rv.estado)) { const c = [rv.cuota_h, rv.cuota_d, rv.cuota_a][Number(q.cod)]; if (c > 1) return {c, auto: true, vivo: true, src: `The Odds API en vivo, mediana de ${rv.n_casas} casas, ${new Date(rv.cuotas_hora).toLocaleTimeString()}`}; }
     const o = (partido(x.id) || {}).o, pre = o && o.pre; if (q.campo === 'k' && pre && Number(q.cod) <= 2) { const c = [pre.h, pre.d, pre.a][Number(q.cod)]; if (c > 1) return {c, auto: true, src: `${pre.bk || 'The Odds API'}, ${pre.cap || ''}`}; }
     return null;
@@ -847,8 +852,9 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
     const sel = ids.includes(String(S.ui.mkId)) ? String(S.ui.mkId) : ids[0];
     const btnCap = `<button type="button" class="btn" data-mkej="1">${Lg('Cargar las cuotas de tus capturas (Bayern-Slavia y Man United-Leipzig, 8-dic)', 'Load the odds from your screenshots')}</button>`;
     if (!sel) return `<section class="pan cvm"><h3>${Lg('Cuotas de la casa vs % AD', 'Bookmaker odds vs AD %')}</h3><p class="sub">${Lg('Agregá un partido a tu análisis o cargá el ejemplo de tus capturas.', 'Add a match or load the screenshot example.')}</p><div class="fila-btn">${btnCap}</div></section>`;
-    const p = partido(sel), x0 = L.find((z) => String(z.id) === sel) || {id: sel, t: `${nomE(p.l)} - ${nomE(p.v)}`, l: String(p.l), v: String(p.v)}, C = M[sel] || {}, G0 = mercados(p, x0), ok = conModelo(x0);
+    const p = partido(sel), x0 = L.find((z) => String(z.id) === sel) || {id: sel, t: `${nomE(p.l)} - ${nomE(p.v)}`, l: String(p.l), v: String(p.v)}, CAF = casaAF(sel), C = Object.assign({}, CAF ? CAF.m : {}, M[sel] || {}), G0 = mercados(p, x0), ok = conModelo(x0);
     const chips = `<div class="cv-ps">${ids.map((id) => { const q = partido(id); return `<button type="button" class="ma-chip${id === sel ? ' sel' : ''}" data-mkid="${id}" aria-pressed="${id === sel}">${crest(q.l)}${esc(nomE(q.l))} - ${esc(nomE(q.v))}${crest(q.v)}</button>`; }).join('')}</div>`;
+    const notaAF = CAF ? `<p class="ev-auto"><b>${Lg('Cuotas precargadas', 'Preloaded odds')}</b> · ${Lg(`${esc(CAF.casa)}, actualizadas a las ${horaAF(CAF)} (API-Football). Si escribís otra cuota, manda la tuya.`, `${esc(CAF.casa)}, updated at ${horaAF(CAF)} (API-Football). Your own odds take priority.`)}</p>` : '';
     const imp0 = (c) => (c > 1 ? 1 / c : null);
     const tabla = (gr) => {
       const filas = gr.filas.map((f) => {
@@ -869,7 +875,7 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
     };
     return `<section class="pan cvm"><h3>${Lg('Cuotas de la casa vs % AD', 'Bookmaker odds vs AD %')}</h3>
       <p class="sub">${Lg('Cada línea con su % del modelo AD al lado. Escribí la cuota que ves y se calcula el % que supone la casa. <b>Tocá un % AD</b> para ver de dónde sale. Con <b>+</b> la sumás a Mi análisis.', 'Each line with its AD model % next to it. Type the odds you see; tap an AD % to see where it comes from.')}</p>
-      ${chips}${bloqueImport(sel)}<p class="cv-cab">${chipConf(p)} <small>${esc(fh(p.f))} · ${esc(compN(p.c))}</small></p>
+      ${chips}${notaAF}${bloqueImport(sel)}<p class="cv-cab">${chipConf(p)} <small>${esc(fh(p.f))} · ${esc(compN(p.c))}</small></p>
       ${ok ? '' : `<p class="ma-aviso no">${Lg('Este partido no tiene modelo AD: todas las líneas dicen s/d. No se inventa el número.', 'No AD model for this match: every line is n/a.')}</p>`}
       ${G0.map(tabla).join('')}
       <div class="fila-btn">${btnCap}${Object.keys(C).length ? `<button type="button" class="btn" data-mkborra="${sel}">${Lg('Borrar las cuotas de este partido', 'Clear this match odds')}</button>` : ''}</div>
