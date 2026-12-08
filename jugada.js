@@ -577,6 +577,34 @@
       for (const a of q.acontecimientos) { const [campo, cod] = a.clave.split('|'); if (campo === 'k') { if (!RS(Number(cod)).includes(r)) ok = ok === null ? null : false; } else if (campo === 'g') { if (usaTiempos(cod) && !ht) sd = true; else if (!okG(cod, c)) ok = ok === null ? null : false; } else sd = true; } }
     return {n, fin0, ok, sd};
   }
+  /* P5 (orden V3.0 y V2.0 punto 12): cómo le fue al modelo en tus análisis guardados. Cada condición verificable (resultado y goles) de un
+     partido terminado se cuenta una sola vez, con la estimación ORIGINAL (la del primer guardado). Brier, Log Loss y calibración por franja. */
+  function medicion(G) {
+    const vis = new Map(), J = new Map();
+    for (const g of G.slice().sort((a0, b0) => (a0.creado < b0.creado ? -1 : 1))) for (const q of g.partidos) {
+      const p = partido(q.id); if (!p || p.gl == null || !(AD.CP.fin && AD.CP.fin(p))) continue;
+      const hh = p.gl, aa = p.gv, ht = p.hl != null && p.hv != null, c = {h1: ht ? p.hl : 0, a1: ht ? p.hv : 0, h2: ht ? hh - p.hl : hh, a2: ht ? aa - p.hv : aa}, r = hh > aa ? 0 : hh === aa ? 1 : 2;
+      let todo = true, ok = true;
+      for (const a0 of q.acontecimientos) { const [campo, cod] = a0.clave.split('|'); let y = null;
+        if (campo === 'k') y = RS(Number(cod)).includes(r) ? 1 : 0; else if (campo === 'g' && !(usaTiempos(cod) && !ht)) y = okG(cod, c) ? 1 : 0;
+        if (y == null || a0.p_individual == null) { todo = false; continue; } if (!y) ok = false;
+        const k0 = `${q.id}|${a0.clave}`; if (!vis.has(k0)) vis.set(k0, {p: a0.p_individual, y}); }
+      if (todo && q.p_conjunta != null && q.acontecimientos.length > 1 && !J.has(q.id)) J.set(q.id, {p: q.p_conjunta, y: ok ? 1 : 0});
+    }
+    const met = (X) => { if (!X.length) return null; const cl = (v) => Math.min(1 - 1e-6, Math.max(1e-6, v)); return {n: X.length, brier: X.reduce((s0, z) => s0 + (z.p - z.y) ** 2, 0) / X.length, ll: X.reduce((s0, z) => s0 - (z.y ? Math.log(cl(z.p)) : Math.log(1 - cl(z.p))), 0) / X.length, acierto: X.reduce((s0, z) => s0 + z.y, 0) / X.length, media: X.reduce((s0, z) => s0 + z.p, 0) / X.length}; };
+    const I = [...vis.values()], F = [[0, 0.2], [0.2, 0.4], [0.4, 0.6], [0.6, 0.8], [0.8, 1.01]].map(([a0, b0]) => { const X = I.filter((z) => z.p >= a0 && z.p < b0); return {t: `${nf(100 * a0, 0)}–${nf(Math.min(100, 100 * b0), 0)}%`, n: X.length, p: X.length ? X.reduce((s0, z) => s0 + z.p, 0) / X.length : null, f: X.length ? X.reduce((s0, z) => s0 + z.y, 0) / X.length : null}; });
+    return {ind: met(I), conj: met([...J.values()]), F};
+  }
+  function seccionMedicion(G) {
+    const M = medicion(G), f3 = (v) => nf(v, 3);
+    if (!M.ind) return `<div class="ma-med"><p class="ma-st">${Lg('Cómo le fue al modelo', 'How the model did')}</p><p class="nota">${Lg('Todavía no hay partidos terminados en tus análisis guardados. Cuando terminen, acá se mide cada condición de resultado y goles con Brier y Log Loss (córners y tarjetas: s/d, no hay datos finales por partido).', 'No finished matches in your saved analyses yet.')}</p></div>`;
+    const fila = (t, m) => (m ? `<tr><th>${t}</th><td>${m.n}</td><td>${P1(m.media)}</td><td>${P1(m.acierto)}</td><td><b>${f3(m.brier)}</b></td><td>${f3(m.ll)}</td></tr>` : `<tr><th>${t}</th><td colspan="5" class="nd">s/d</td></tr>`);
+    return `<div class="ma-med"><p class="ma-st">${Lg('Cómo le fue al modelo en tus análisis', 'How the model did in your analyses')} <span class="tag">${Lg('medido', 'measured')}</span></p>
+      <div class="tabla-scroll"><table class="ma-tab-c"><thead><tr><th></th><th>n</th><th>${Lg('% medio AD', 'Avg AD %')}</th><th>${Lg('Se cumplió', 'Happened')}</th><th>Brier</th><th>Log Loss</th></tr></thead><tbody>${fila(Lg('Cada condición', 'Each condition'), M.ind)}${fila(Lg('Partido todo junto', 'Whole match'), M.conj)}</tbody></table></div>
+      <p class="ma-st">${Lg('Calibración: ¿lo que AD dijo X % pasó X % de las veces?', 'Calibration: did X% happen X% of the time?')}</p>
+      <div class="tabla-scroll"><table class="ma-tab-c"><thead><tr><th>${Lg('Franja', 'Band')}</th><th>n</th><th>${Lg('AD dijo', 'AD said')}</th><th>${Lg('Pasó', 'Happened')}</th></tr></thead><tbody>${M.F.map((z) => `<tr><td>${z.t}</td><td>${z.n}</td><td>${z.n ? P1(z.p) : '—'}</td><td>${z.n ? P1(z.f) : '—'}</td></tr>`).join('')}</tbody></table></div>
+      <p class="nota">${Lg(`Brier: 0 es perfecto; decir siempre 50 % da 0,250. Log Loss: más bajo es mejor; siempre 50 % da 0,693. Cada condición se cuenta una vez, con la estimación original del primer guardado. Con menos de 30 casos (hay ${M.ind.n}), la medición todavía es poco confiable.`, `Brier: 0 is perfect; always 50% gives 0.250. Log Loss: lower is better; always 50% gives 0.693. Fewer than 30 cases (there are ${M.ind.n}) is still unreliable.`)}</p></div>`;
+  }
   function guardados() {
     const G = leeG(); if (!G.length) return '';
     return `<details class="pan ma-gd"><summary>${Lg('Mis análisis guardados', 'My saved analyses')} (${G.length})</summary>
@@ -584,6 +612,7 @@
       <ul class="ma-gl">${G.slice().reverse().map((g) => { const v = verificar(g); return `<li><div><b>${esc(g.id)}</b> · ${esc(fh(g.creado))}<small>${g.partidos.length} ${Lg('partidos', 'matches')} · ${g.n_acontecimientos} ${Lg('acont.', 'events')} · ${Lg('total', 'total')} ${P1(g.p_total)} · ${Lg('cuota teórica', 'fair odds')} ${CT(g.p_total)}</small>
         <small>${v.fin0 < v.n ? Lg(`Terminados: ${v.fin0} de ${v.n}`, `Finished: ${v.fin0} of ${v.n}`) : v.ok === false ? `<span class="ma-es no">${Lg('no se cumplió', 'lost')}</span>` : v.sd ? Lg('resultado y goles cumplidos; córners/tarjetas: s/d', 'result and goals won; corners/cards: n/a') : `<span class="ma-es ok">${Lg('se cumplió', 'won')}</span>`}</small></div>
         <span class="fila-btn"><button type="button" class="btn" data-bjrest="${esc(g.id)}">${Lg('Abrir', 'Open')}</button><button type="button" class="btn" data-bjexp="${esc(g.id)}">JSON</button><button type="button" class="btn" data-bjgdel="${esc(g.id)}" aria-label="${Lg('Borrar', 'Delete')}">×</button></span></li>`; }).join('')}</ul>
+      ${seccionMedicion(G)}
       <div class="fila-btn"><button type="button" class="btn" data-bjexp="*">${Lg('Exportar todo (JSON para DataBank)', 'Export all (JSON for DataBank)')}</button></div></details>`;
   }
   const bajar = (nombre, obj) => { try { const b = new Blob([JSON.stringify(obj, null, 2)], {type: 'application/json'}), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nombre; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); } catch (e) { alert(Lg('No se pudo descargar en este navegador.', 'Could not download in this browser.')); } };
