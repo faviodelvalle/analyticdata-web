@@ -222,7 +222,24 @@
       ${kpi('xG propio · rival', `${prom(g('xg'))} · ${prom(g('xga'))}`, 'solo partidos con xG de la fuente ' + cob(g('xg')))}
       ${kpi('Racha actual', rc.act ? `${rc.act[1]} ${rc.act[0] === 'G' ? 'victorias' : rc.act[0] === 'E' ? 'empates' : 'derrotas'}` : '—', `invicto en los últimos ${rc.invic}`)}</div>
       <div class="ti-forma">${Y.slice(0, 10).map(x => `<a class="r${x.res}" href="${linkPartido(x) || '#'}" title="${esc(fechaC(x.f) + ' · ' + x.ci.n + ' · ' + nomAf(x.riv, doc) + ' ' + x.gf + '-' + x.gc)}">${x.res === 'G' ? 'G' : x.res === 'E' ? 'E' : 'P'}</a>`).join('')}<small>últimos ${Math.min(10, Y.length)}, el más reciente a la izquierda</small></div>
+      <div class="ti-dos">${ventanas(X, F)}${formaLista(Y, doc)}</div>
       <h3>Tendencias destacadas</h3>${tr.length ? `<div class="ti-tg">${tr.map(t => tarjetaTend(t, T, doc, D.ind.gen)).join('')}</div><p class="nota"><a href="${rutaEq(T, 'tendencias')}">Ver todas las tendencias →</a></p>` : '<p class="ti-sd">Sin tendencias con al menos 5 partidos y 75 % de cumplimiento en estos filtros.</p>'}`;
+  }
+  /* Comparación por ventanas (diseño Figma, escritorio y tablet): misma condición y competición, sin el tope de partidos */
+  function ventanas(X, F) {
+    const base = filtrar(X, {...F, n: 'todos'}, true), K = [5, 10, 20, 50, 100];
+    const fil = [['Victorias', x => x.res ? x.res === 'G' : null], ['Más de 2,5 goles', x => { const v = IND.gt[1](x, F.mom); return v == null ? null : v > 2.5; }],
+      ['Ambos marcan', x => { const a = IND.gf[1](x, F.mom), b = IND.gc[1](x, F.mom); return a == null || b == null ? null : a > 0 && b > 0; }],
+      ['Más de 8,5 córners', x => { const v = IND.ct[1](x); return v == null ? null : v > 8.5; }], ['Más de 5,5 remates al arco', x => { const v = IND.sa[1](x); return v == null ? null : v > 5.5; }]];
+    const celda = (f, k) => { if (base.length < k) return `<td class="ti-ins"><b>Insuficientes</b><small>hay ${base.length}</small></td>`;
+      const R = base.slice(0, k).map(f).filter(v => v != null); if (R.length < k) return `<td class="ti-ins"><b>Sin cobertura</b><small>${R.length} con dato</small></td>`;
+      const h = R.filter(Boolean).length, p = 100 * h / k; return `<td><b class="${p >= 75 ? 'pos' : ''}">${nf(p, 0)}%</b> <small>${h}/${k}</small></td>`; };
+    return `<section class="ti-vent"><h3>Cómo cambia según cuántos partidos mirás</h3><p class="nota">Mismos filtros de competición, condición y período. Cada celda: porcentaje y veces que se cumplió / partidos de la ventana.</p>
+      <div class="scroll"><table class="t ti-tab"><thead><tr><th class="ti-c1">Indicador</th>${K.map(k => `<th>Últ. ${k}</th>`).join('')}</tr></thead>
+      <tbody>${fil.map(([n, f]) => `<tr><td class="ti-c1">${n}</td>${K.map(k => celda(f, k)).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+  }
+  function formaLista(Y, doc) {
+    return `<section class="ti-flist" aria-label="Forma reciente"><h3>Forma reciente</h3><ol>${Y.slice(0, 10).map(x => `<li><a href="${linkPartido(x) || '#'}"><i class="r${x.res}">${x.res || '–'}</i><time>${esc(new Date(x.f).toLocaleDateString('es-AR', {day: '2-digit', month: 'short'}).replace('.', ''))}</time><b>${esc(nomAf(x.riv, doc))}</b><small>${esc(x.ci.n)} · ${x.cond === 'L' ? 'local' : x.cond === 'V' ? 'visitante' : 'neutral'}</small><span>${x.gf}-${x.gc}</span></a></li>`).join('')}</ol><p class="nota">Goles del equipo primero. Tocá un partido para abrirlo.</p></section>`;
   }
   function svgLinea(series, yMax, etq) {
     const W = 640, H = 170, p = 28, n = Math.max(...series.map(s => s.v.length)); if (n < 2) return '<p class="ti-sd">Datos insuficientes para el gráfico.</p>';
@@ -434,12 +451,12 @@
     const X = doc.partidos.map(r => vista(r, T, doc)), Y = filtrar(X, F), i = infoEq(T) || {}, fd = fdDeAf(T);
     const comps = [...new Set(X.map(x => x.ci.n))].slice(0, 5).join(' · ');
     const desde = document.referrer && /#partido-/.test(S.ui.tiVolver || '') ? S.ui.tiVolver : null;
-    const top3 = doc.jug && doc.jug.L ? [...doc.jug.L].sort((a, b) => (b.gol + b.asi) - (a.gol + a.asi)).slice(0, 3) : [];
+    const top3 = doc.jug && doc.jug.L ? [...doc.jug.L].sort((a, b) => (b.gol + b.asi) - (a.gol + a.asi)).slice(0, 4) : [];
     return `<div class="ti">
-      <nav class="migas"><a href="#estadisticas">Estadísticas</a><span>›</span><a href="#equipos">Equipos</a><span>›</span><span aria-current="page">${esc(nomAf(T, doc))}</span></nav>
-      <div class="ti-top"><button type="button" class="btn ti-volver" data-tivolver="1" aria-label="Volver a la pantalla anterior">← Volver</button>${S.ui.tiVolver ? `<a class="btn" href="${esc(S.ui.tiVolver)}">↩ Volver al partido</a>` : ''}</div>
+      <div class="ti-navrow"><nav class="migas"><a href="#estadisticas">Estadísticas</a><span>›</span><a href="#equipos">Equipos</a><span>›</span><span aria-current="page">${esc(nomAf(T, doc))}</span></nav>
+      <div class="ti-top"><button type="button" class="btn ti-volver" data-tivolver="1" aria-label="Volver a la pantalla anterior">← Volver</button>${S.ui.tiVolver ? `<a class="btn" href="${esc(S.ui.tiVolver)}">↩ Volver al partido</a>` : ''}</div></div>
       <header class="ti-cab">${esc0(T, doc, 'lg')}<div class="ti-cabt"><h1>${esc(nomAf(T, doc))}</h1><p>${esc(comps)}</p><p class="ti-src">AD Team Intelligence · ${X.length} partidos registrados (${X.filter(x => x.sp).length} con estadísticas) · actualizado ${esc(fechaC(doc.gen))}</p></div>
-        ${top3.length ? `<div class="ti-fotos" aria-hidden="true">${top3.map(j => `<img src="${esc(j.foto || '')}" alt="" title="${esc(j.n)}" loading="lazy" onerror="this.remove()">`).join('')}</div>` : ''}</header>
+        ${top3.length ? `<div class="ti-fotos"><small>Jugadores destacados · ${esc(doc.jug.t || '')}</small><ul>${top3.map(j => `<li><span class="ti-av" data-ini="${esc(j.n.split(' ').map(w => w[0]).slice(0, 2).join(''))}"><img src="${esc(j.foto || '')}" alt="" loading="lazy" onerror="this.remove()"></span><b>${esc(j.n)}</b><small>${j.gol} G · ${j.asi} A</small></li>`).join('')}</ul></div>` : ''}</header>
       <div class="ti-sticky">${barraFiltros(X, F)}<nav class="ti-tabs" role="tablist" aria-label="Secciones del perfil">${TABS.map(([k, t]) => `<a role="tab" href="${rutaEq(T, k, UI.vs)}" aria-selected="${UI.tab === k}">${t}</a>`).join('')}</nav></div>
       ${resumenFiltro(Y, F, X)}
       <section class="ti-pan" role="tabpanel">${Y.length || ['comparador', 'competiciones', 'jugadores', 'probabilidades', 'forma', 'tendencias'].includes(UI.tab) ? TABFN[UI.tab](Y, X, F, T, doc) : '<p class="ti-sd">Ningún partido cumple estos filtros. Probá con "✕ Borrar filtros".</p>'}</section>
