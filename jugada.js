@@ -1169,7 +1169,7 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
       if (c0) localStorage.setItem(K0, JSON.stringify(R)); } catch (e) { /* sin almacenamiento */ }
   }
   function evol1x2(p) {
-    if (!p || !p.m || p.m.p1 == null) return '';
+    p = (p && partido(p.id)) || p; if (!p || !p.m || p.m.p1 == null) return '';
     const R = momentos1x2(p); if (!R) return ''; const {M} = R; registra1x2(p, M);
     S.ui.ev1x2 = S.ui.ev1x2 || {}; let i = S.ui.ev1x2[p.id]; if (i == null || i >= M.length) i = M.length - 1;
     const x = M[i], nl = nomE(p.l), nv = nomE(p.v), sc = x.v ? `${x.v.gl} - ${x.v.gv}` : '—';
