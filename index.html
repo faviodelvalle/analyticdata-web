@@ -826,6 +826,13 @@ form.bj-dest{outline:2px solid #00e5ff;outline-offset:4px;border-radius:12px;scr
 .ma-csa{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;font-size:11.5px;color:#ffd58a;margin:2px 0 2px}.ma-csa input{width:76px!important;min-height:34px!important;padding:3px 6px!important;font-size:16px}.ma-csa b{color:#FFB020;font-weight:700}.ma-csa small{color:#9fb0cc}.ma-csa small.up{color:#2EE59D}.ma-csa small.dn{color:#ff9aaa}
 .ma-cas{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 6px;padding:6px 10px;border:1px solid #c7891f;border-radius:10px;font-size:13px;color:#ffd58a}.ma-cas b{color:#FFB020}.ma-cas b.cy{color:#00E5FF}
 .ma-pg .tabla-scroll{overflow-x:auto;max-width:100%}.ma-tab-c td:first-child{white-space:normal;min-width:110px}.ma-ev .ma-tab-c td:first-child{min-width:0}.ma-tab-c td{white-space:normal}.ma-tab-c th{white-space:normal}
+.ma-a2{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:2px 10px;margin:0;font-size:11px;color:#9fb0cc}.ma-a2 b{color:#e6f7ff}.ma-in.baja{color:#2EE59D}.ma-in.media{color:#FFB020}.ma-in.alta{color:#ff9aaa}
+.ma-pa{color:#00E5FF;font-variant-numeric:tabular-nums}
+.ma-acc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.ma-acc .btn{min-height:40px;font-size:13px;padding:6px 10px}
+/* V3.0: cian = cada condición (A), violeta = partido (B), verde = total (C) */
+.ma-pg .ma-p{background:#06343d;border-color:#00a3b8;color:#00E5FF}.ma-pg .ma-cv b{color:#00E5FF}.ma-pg .ma-sb>b{color:#00E5FF}.ma-pg .ma-sb>i em{background:linear-gradient(90deg,#0099FF,#00E5FF)}
+.ma-pg .ma-pj{background:#2a1f4d;border-color:#A78BFA;color:#C4B5FD}.ma-pg .ma-pcb{color:#2EE59D}.ma-pg .ma-chip.sel{border-color:#00E5FF;background:#06343d66;box-shadow:0 0 0 1px #00E5FF inset}.ma-pg .ma-ct svg{color:#00E5FF}
+.ma-pg .ma-ck{border-color:#00E5FF;background:#00E5FF;color:#04202a}
 body.con-jugada .nav-subir{bottom:calc(var(--bj-alto,150px) + 12px)}
 @media (max-width:359px){.bj-ev{padding:8px 5px}.bj-evtab{font-size:11px}.bj-evtab th,.bj-evtab td{padding:3px 1px}.bj-evtab td small{font-size:10px}.bj-evtab tbody th{max-width:62px}}
 .ev-res{margin:10px 0}.ev-rg{white-space:nowrap}.ev-g{width:100%;max-width:520px;height:auto;display:block;margin-top:8px}.ev-ley{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut,#94a3b8)}.ev-ley i{display:inline-block;width:10px;height:3px;margin-right:5px;vertical-align:middle}
@@ -882,13 +889,13 @@ body.con-jugada .nav-subir{bottom:calc(var(--bj-alto,150px) + 12px)}
 <script src="centro.js"></script>
 <script src="simlab.js"></script>
 <script src="envivo.js"></script>
-<script src="combinar.js"></script>
+<script src="combinar.js?v=20261208c"></script>
 <script src="banca.js"></script>
 <script src="banca-control.js"></script>
 <script src="plan.js"></script>
 <script src="riesgo.js"></script>
 <script src="motor-probabilidad.js"></script>
-<script src="jugada.js"></script>
+<script src="jugada.js?v=20261208c"></script>
 <script src="mercado-vs.js"></script>
 <script src="creator.js"></script>
 <script src="tactical.js"></script>
