@@ -121,31 +121,69 @@
     if (p.st === 'PEN' && p.pl != null) est += ` (${p.pl}-${p.pv})`;
     const eq = (e, lado) => `<span class="hy-e${lado ? ' l' : ''}">${lado ? `<span>${esc(e[1])}</span>${escudo(e[2])}` : `${escudo(e[2])}<span>${esc(e[1])}</span>`}</span>`;
     const cuerpo = `${eq(p.l, true)}<span class="hy-m${vivo ? ' vivo' : ''}">${centro}<small>${vivo ? '<i class="lh-pt" aria-hidden="true"></i>' : ''}${esc(est)}</small></span>${eq(p.v, false)}`;
-    return p.base ? `<a class="hy lh-f" href="#partido-${p.base}" aria-label="${esc(p.l[1])} contra ${esc(p.v[1])}: ver análisis">${cuerpo}<span class="lh-an">Análisis ›</span></a>` : A.fichaAF && A.fichaAF(p.id) ? `<a class="hy lh-f" href="#ficha-${p.id}" aria-label="${esc(p.l[1])} contra ${esc(p.v[1])}: ver ficha">${cuerpo}<span class="lh-an">Ficha ›</span></a>` : `<div class="hy lh-f">${cuerpo}</div>`;
+    const Lg = (LH && LH.L.get(p.lg)) || {}, q = esc(`${p.l[1]} ${p.v[1]} ${Lg.n || ''} ${pais(Lg.pais || '')}`.toLowerCase());
+    const fv = VAF.get(p.id), conSt = !!(fv && Array.isArray(fv.stats) && fv.stats.length), conCu = !!(fv && fv.cuotas_vivo), ficha = !!(A.fichaAF && A.fichaAF(p.id));
+    const marcas = `<span class="lh-dis">${conSt ? '<i class="ok">Stats en vivo</i>' : vivo ? '<i>Marcador y eventos</i>' : ficha ? '<i>Previa completa</i>' : ''}${conCu ? '<i class="ok">Cuotas en vivo</i>' : ''}</span>`;
+    const datos = `data-lh-id="${p.id}" data-lh-lg="${p.lg}" data-q="${q}"`;
+    if (vivo || (fin && A.V.envivo && Date.now() - Date.parse(p.f) < 6 * 3600e3)) return `<a class="hy lh-f" ${datos} href="#envivo-${p.id}" aria-label="${esc(p.l[1])} contra ${esc(p.v[1])}: abrir Live Match Center">${cuerpo}<span class="lh-an">${vivo ? 'En vivo ›' : 'Resumen ›'}</span>${marcas}</a>`;
+    return p.base ? `<a class="hy lh-f" ${datos} href="#partido-${p.base}" aria-label="${esc(p.l[1])} contra ${esc(p.v[1])}: ver análisis">${cuerpo}<span class="lh-an">Análisis ›</span>${marcas}</a>` : ficha ? `<a class="hy lh-f" ${datos} href="#ficha-${p.id}" aria-label="${esc(p.l[1])} contra ${esc(p.v[1])}: ver ficha">${cuerpo}<span class="lh-an">Ficha ›</span>${marcas}</a>` : `<div class="hy lh-f" ${datos}>${cuerpo}${marcas}</div>`;
+  }
+  /* Orden Slip & UX, punto 2 (FAVIO 8-dic): agrupado por país y competición, favoritas arriba, banderas, filtro por estado y competición, buscador */
+  const BANDERA = {England: 'gb-eng', Spain: 'es', Italy: 'it', Germany: 'de', France: 'fr', Brazil: 'br', Argentina: 'ar', Netherlands: 'nl', Portugal: 'pt', Belgium: 'be', Turkey: 'tr', Mexico: 'mx', USA: 'us', Paraguay: 'py', Uruguay: 'uy', Colombia: 'co', Chile: 'cl', 'Saudi-Arabia': 'sa'};
+  const bandera = (pa) => (BANDERA[pa] ? `<img class="lh-fl" src="https://media.api-sports.io/flags/${BANDERA[pa]}.svg" alt="" width="20" height="14" loading="lazy" onerror="this.remove()">` : pa === 'World' ? '<span class="lh-fl w" aria-hidden="true">🌐</span>' : '');
+  const FAVK = 'ad_ligas_fav'; let FAV; try { FAV = new Set(JSON.parse(localStorage.getItem(FAVK) || '[]')); } catch (e) { FAV = new Set(); }
+  const UIH = (() => { try { return Object.assign({est: 'todos', comp: '', q: ''}, JSON.parse(sessionStorage.getItem('ad_hoy_ui') || '{}')); } catch (e) { return {est: 'todos', comp: '', q: ''}; } })();
+  const guardaUI = () => { try { sessionStorage.setItem('ad_hoy_ui', JSON.stringify(UIH)); } catch (e) { /* privado */ } };
+  function seccionLiga(id, ps) {
+    const L = LH.L.get(id), nv = ps.filter((p) => VIVO.has(p.st)).length, fav = FAV.has(id);
+    return `<section class="lh-g" data-lh-sec="${id}" aria-label="${esc(L.n)}"><h3 class="lh-t">${L.logo ? `<img src="${esc(L.logo)}" alt="" width="22" height="22" loading="lazy" onerror="this.remove()">` : ''}<span>${esc(L.n)}</span><small>${nf(ps.length)} ${ps.length === 1 ? 'partido' : 'partidos'}${nv ? ` · <b class="lh-v">${nf(nv)} en vivo</b>` : ''}</small>
+      <button type="button" class="lh-fav" data-lh-fav="${id}" aria-pressed="${fav}" aria-label="${fav ? 'Quitar de' : 'Agregar a'} ligas favoritas: ${esc(L.n)}">${fav ? '★' : '☆'}</button></h3>
+      <div class="hy-l">${ps.map(fila).join('')}</div></section>`;
   }
   function grupos(lista) {
     const porLiga = new Map();
     for (const p of lista) { if (!porLiga.has(p.lg)) porLiga.set(p.lg, []); porLiga.get(p.lg).push(p); }
-    const orden = LH.ligas.map((l) => l.id).filter((id) => porLiga.has(id));
-    let nivel = null, h = '';
-    for (const id of orden) {
-      const L = LH.L.get(id), ps = porLiga.get(id);
-      if (L.nivel !== nivel) { nivel = L.nivel; h += `<h2 class="lh-nv">${esc((LH.niveles && LH.niveles[nivel]) || '')}</h2>`; }
-      const nv = ps.filter((p) => VIVO.has(p.st)).length;
-      h += `<section class="lh-g" aria-label="${esc(L.n)}"><h3 class="lh-t">${L.logo ? `<img src="${esc(L.logo)}" alt="" width="22" height="22" loading="lazy" onerror="this.remove()">` : ''}<span>${esc(L.n)}</span><small>${esc(pais(L.pais))} · ${nf(ps.length)} ${ps.length === 1 ? 'partido' : 'partidos'}${nv ? ` · <b class="lh-v">${nf(nv)} en vivo</b>` : ''}</small></h3>
-        <div class="hy-l">${ps.map(fila).join('')}</div></section>`;
-    }
+    const ids = LH.ligas.map((l) => l.id).filter((id) => porLiga.has(id));
+    let h = '';
+    const favs = ids.filter((id) => FAV.has(id));
+    if (favs.length) h += `<h2 class="lh-nv">★ Tus ligas favoritas</h2>${favs.map((id) => seccionLiga(id, porLiga.get(id))).join('')}`;
+    const porPais = new Map();
+    for (const id of ids.filter((x) => !FAV.has(x))) { const pa = LH.L.get(id).pais; if (!porPais.has(pa)) porPais.set(pa, []); porPais.get(pa).push(id); }
+    for (const [pa, ls] of porPais) h += `<div class="lh-pais" data-lh-pais="${esc(pa)}"><h2 class="lh-nv">${bandera(pa)}${esc(pais(pa))}</h2>${ls.map((id) => seccionLiga(id, porLiga.get(id))).join('')}</div>`;
     return h;
   }
+  /* buscador: filtra en la pantalla sin redibujar (no pierde el foco del teclado) */
+  function filtrarBusqueda() {
+    const q = (UIH.q || '').trim().toLowerCase(), app = document.getElementById('app'); if (!app) return;
+    let n = 0;
+    app.querySelectorAll('.lh-f[data-q]').forEach((a) => { const ok = !q || a.dataset.q.includes(q); a.hidden = !ok; if (ok) n++; });
+    app.querySelectorAll('.lh-g[data-lh-sec], .lh-vivo').forEach((sec) => { sec.hidden = !!q && !sec.querySelector('.lh-f[data-q]:not([hidden])'); });
+    app.querySelectorAll('.lh-pais').forEach((pa) => { pa.hidden = !!q && !pa.querySelector('.lh-g:not([hidden])'); });
+    const st = document.getElementById('lhBuscarN'); if (st) st.textContent = q ? (n ? `${nf(n)} ${n === 1 ? 'partido encontrado' : 'partidos encontrados'}` : 'No hay partidos con ese nombre en este día. Probá otra pestaña.') : '';
+  }
+  document.addEventListener('input', (e) => { if (e.target && e.target.id === 'lhBuscar') { UIH.q = e.target.value; guardaUI(); filtrarBusqueda(); } });
+  document.addEventListener('change', (e) => { const t = e.target; if (t && t.dataset && t.dataset.lhComp != null) { UIH.comp = t.value; guardaUI(); A.rerender(); } });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-lh-est],[data-lh-fav]'); if (!b) return;
+    if (b.dataset.lhEst != null) { UIH.est = b.dataset.lhEst; guardaUI(); }
+    else { const id = Number(b.dataset.lhFav); if (FAV.has(id)) FAV.delete(id); else FAV.add(id); try { localStorage.setItem(FAVK, JSON.stringify([...FAV])); } catch (er) { /* lleno */ } }
+    A.rerender();
+  });
+  window.addEventListener('hashchange', () => { if (/^#hoy/.test(location.hash)) setTimeout(filtrarBusqueda, 0); });
 
   V.hoy = (arg) => {
     if (!LH) { cargar(); return vHoyBase(arg); }
     const tab = TABS.find((t) => t[0] === (arg || '')) || TABS[1];
     const ref = new Date(); if (tab[2]) ref.setDate(ref.getDate() + tab[2]);
     const hoyL = diaLoc(new Date()), fin7 = new Date(); fin7.setDate(fin7.getDate() + 7);
-    const lista = LH.partidos.filter((p) => { const d = diaLoc(new Date(p.f)); return tab[2] == null ? d >= hoyL && d <= diaLoc(fin7) : d === diaLoc(ref); }).map((p) => ({...p}));
+    const delDia = LH.partidos.filter((p) => { const d = diaLoc(new Date(p.f)); return tab[2] == null ? d >= hoyL && d <= diaLoc(fin7) : d === diaLoc(ref); });
+    const cuenta = {todos: delDia.length, vivo: delDia.filter((p) => VIVO.has(p.st)).length, prox: delDia.filter((p) => !VIVO.has(p.st) && !FIN.has(p.st)).length, fin: delDia.filter((p) => FIN.has(p.st)).length};
+    if (UIH.comp && !delDia.some((p) => String(p.lg) === String(UIH.comp))) UIH.comp = '';
+    const lista = delDia.filter((p) => (UIH.est === 'vivo' ? VIVO.has(p.st) : UIH.est === 'prox' ? !VIVO.has(p.st) && !FIN.has(p.st) : UIH.est === 'fin' ? FIN.has(p.st) : true) && (!UIH.comp || String(p.lg) === String(UIH.comp))).map((p) => ({...p}));
+    const compsDia = LH.ligas.filter((l) => delDia.some((p) => p.lg === l.id));
+    setTimeout(filtrarBusqueda, 0);
     const usados = enlazar(lista);
-    const vivos = tab[2] === 0 ? LH.partidos.filter((p) => VIVO.has(p.st)) : [];
+    const vivos = tab[2] === 0 && UIH.est === 'todos' && !UIH.comp ? LH.partidos.filter((p) => VIVO.has(p.st)) : [];
     const datosDe = new Date(LH.generado.replace(' UTC', 'Z').replace(' ', 'T'));
     const minDesde = Math.round((Date.now() - (vafHora || datosDe)) / 60e3);
     /* partidos de la base que API-Football no trajo (solo en Ayer/Hoy/Mañana) */
@@ -158,8 +196,14 @@
       <h1>${esc(titulo)}</h1>
       <p class="sub">${fecha ? esc(fecha) + ', en tu hora local. ' : ''}${nf(lista.length)} partidos de ${nf(new Set(lista.map((p) => p.lg)).size)} ligas principales que siguen en competencia. Datos de API-Football al ${hora(new Date(vafHora || datosDe).toISOString())} (hace ${nf(Math.max(0, minDesde))} min)${vafOk ? ', en vivo cada 1 minuto' : ''}.</p>
       <nav class="lh-tabs" aria-label="Elegir día">${TABS.map((t) => `<a href="#hoy${t[0] ? '-' + t[0] : ''}" aria-current="${t === tab ? 'page' : 'false'}">${esc(t[1])}</a>`).join('')}</nav>
+      <div class="lh-ctl">
+        <label class="lh-bus"><span class="sr">Buscar equipo o competición</span><input id="lhBuscar" type="search" inputmode="search" autocomplete="off" placeholder="Buscar equipo o competición" value="${esc(UIH.q || '')}"></label>
+        <div class="lh-est" role="group" aria-label="Estado del partido">${[['todos', 'Todos'], ['vivo', 'En vivo'], ['prox', 'Próximos'], ['fin', 'Finalizados']].map(([k, t]) => `<button type="button" data-lh-est="${k}" aria-pressed="${UIH.est === k}">${k === 'vivo' && cuenta.vivo ? '<i class="lh-pt" aria-hidden="true"></i>' : ''}${t} <small>${nf(cuenta[k])}</small></button>`).join('')}</div>
+        <label class="lh-comp"><span>Competición</span><select data-lh-comp=""><option value="">Todas (${nf(compsDia.length)})</option>${compsDia.map((l) => `<option value="${l.id}" ${String(UIH.comp) === String(l.id) ? 'selected' : ''}>${esc(l.n)} · ${esc(pais(l.pais))}</option>`).join('')}</select></label>
+        <p class="nota" id="lhBuscarN" role="status" aria-live="polite"></p>
+      </div>
       ${vivos.length ? `<section class="lh-vivo" aria-label="En vivo"><h2><i class="lh-pt" aria-hidden="true"></i>${minDesde <= 15 ? 'En vivo ahora' : `Se estaban jugando a las ${hora(new Date(vafHora || datosDe).toISOString())}`} · ${nf(vivos.length)}</h2><div class="hy-l">${vivos.map((p) => ({...p})).map(fila).join('')}</div></section>` : ''}
-      ${lista.length ? grupos(lista) : `<div class="vacio">No hay partidos de las ligas principales en este día.</div>`}
+      ${lista.length ? grupos(lista) : `<div class="vacio">${delDia.length ? 'No hay partidos con ese filtro en este día.' : 'No hay partidos de las ligas principales en este día.'}</div>`}
       ${resto.length ? `<h2 class="lh-nv">Otros partidos de nuestra base</h2><div class="hy-l">${resto.map(filaBase).join('')}</div>` : ''}
       <details class="lh-act"><summary>Ligas en curso (${nf(LH.ligas.length)}) y ligas sin partidos esta semana</summary>
         <p>${LH.ligas.map((l) => `${esc(l.n)} (${nf(l.partidos)})`).join(' · ')}</p>
@@ -211,9 +255,18 @@
     'Primer tiempo': 'First half', 'Segundo tiempo': 'Second half', 'Alargue': 'Extra time', 'Penales': 'Penalties', 'Final con alargue': 'Full time (a.e.t.)', 'Final por penales': 'Full time (pens)', 'A confirmar': 'TBC'});
 
   const st = document.createElement('style');
-  st.textContent = `.lh-tabs{display:flex;gap:6px;overflow-x:auto;margin:10px 0 14px;padding-bottom:2px;scrollbar-width:none}
+  st.textContent = `.lh-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px;padding-bottom:2px}
 .lh-tabs a{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid #2E4A78;color:#cfe0ff;text-decoration:none;font-size:14px;font-weight:600}
 .lh-tabs a[aria-current=page]{background:#00E5FF;color:#04121f;border-color:#00E5FF}
+.lh-ctl{display:grid;gap:8px;margin:0 0 12px}.lh-bus input{width:100%;min-height:44px;border-radius:12px;border:1px solid #2E4A78;background:#0b1424;color:#e8f0ff;padding:0 14px;font:15px Inter,sans-serif}.lh-bus input:focus-visible{outline:2px solid #00E5FF;outline-offset:1px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lh-est{display:flex;flex-wrap:wrap;gap:6px}.lh-est button{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid #2E4A78;background:transparent;color:#cfe0ff;font:600 14px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.lh-est button small{color:#8fb4e6;font-weight:600}.lh-est button[aria-pressed=true]{background:#123055;border-color:#00E5FF;color:#fff}
+.lh-comp{display:grid;gap:4px;font-size:13px;color:#9fb3d4}.lh-comp select{min-height:44px;border-radius:12px;border:1px solid #2E4A78;background:#0b1424;color:#e8f0ff;padding:0 10px;font:15px Inter,sans-serif;max-width:100%}
+@media(min-width:768px){.lh-ctl{grid-template-columns:minmax(0,1fr) auto;align-items:end}.lh-bus{grid-column:1/-1}}
+.lh-fl{width:20px;height:14px;object-fit:cover;border-radius:2px;margin-right:8px;vertical-align:-1px}.lh-fl.w{width:auto;height:auto}
+.lh-fav{margin-left:auto;min-width:44px;min-height:44px;border:0;background:transparent;color:#ffd166;font-size:22px;cursor:pointer;border-radius:10px}.lh-fav:focus-visible{outline:2px solid #00E5FF}
+.lh-dis{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.lh-dis:empty{display:none}.lh-dis i{font-style:normal;font-size:11.5px;padding:1px 8px;border-radius:999px;border:1px solid #2E4A78;color:#9fb3d4}.lh-dis i.ok{border-color:#1f8f6a;color:#5ee0b0}
+[hidden]{display:none!important}
 .lh-nv{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#8fb4e6;margin:18px 0 6px}
 .lh-g{margin:0 0 12px}.lh-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px;margin:6px 0}.lh-t img{background:#fff;border-radius:4px;padding:1px;object-fit:contain}
 .lh-t small{font-weight:400;font-size:12px;color:#8c9ab6}.lh-v{color:#ff5a6e}
