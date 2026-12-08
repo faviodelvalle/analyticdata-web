@@ -562,6 +562,7 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
 .sl-acc{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.sl-acc .btn{flex:1;min-height:38px;font-size:13px;justify-content:center}
 .sl-det{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:#cfe;background:#0f1c33;border:1px solid #1d3050;border-radius:10px;padding:6px 10px;margin:6px 0}.sl-det>b{flex:1 1 100%}
 .bjh-an{display:block;font-size:11.5px;color:#9fb3d4}.sl-ch{width:100%;max-width:420px;height:auto;display:block}.bx-chip.prov{background:#22C55E22;color:#86efac}
+#barraJug.fab{flex-direction:row;left:auto!important;right:14px;width:auto;max-width:calc(100vw - 28px);padding:0;margin-bottom:12px;background:none!important;border:0!important;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;display:flex;gap:6px;align-items:center}.bj-fab{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 14px 6px 8px;border-radius:16px;border:1px solid #22C55E88;background:#0B1730;color:#e8f2ff;box-shadow:0 8px 24px #000a;cursor:pointer;font:inherit;text-align:left;position:relative}.bj-fab:focus-visible,.bj-fab-lat:focus-visible{outline:2px solid #33EBFF;outline-offset:2px}.bj-fab-n{position:absolute;top:-9px;right:-9px;min-width:24px;height:24px;border-radius:99px;background:#22C55E;color:#04121f;font:800 13px Inter;display:grid;place-items:center;padding:0 6px;border:2px solid #0B1220}.bj-fab-t{display:flex;flex-direction:column;line-height:1.15}.bj-fab-t small{font-size:11px;color:#9fb3d1}.bj-fab-t b{font-size:20px;color:#4ade80}.bj-fab-v{font:700 13px Inter;color:#04121f;background:#33EBFF;border-radius:10px;padding:8px 10px;white-space:nowrap}.bj-fab-lat{min-width:40px;min-height:40px;border-radius:12px;border:1px solid #33EBFF55;background:#0B1730;color:#33EBFF;font-size:18px;cursor:pointer}body.con-jugada.con-fab main{padding-bottom:90px}
 @media(min-width:1200px){#barraJug.parcial{backdrop-filter:none;-webkit-backdrop-filter:none;background:#0B1220}#barraJug.parcial .bjp{position:fixed;right:12px;top:84px;width:340px;max-height:calc(100vh - 220px);margin:0;border:1px solid #22C55E66;border-radius:14px;box-shadow:0 10px 30px #0008;z-index:60}body.con-slip-lat main{padding-right:360px}}
 @media(min-width:900px){#barraJug.abierta{left:auto;right:16px;width:440px;border:1px solid #00e5ff55;border-radius:14px 14px 0 0}}
 `;
@@ -708,7 +709,7 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
     b.hidden = ocultar; document.body.classList.toggle('con-jugada', !ocultar);
     if (ocultar) { S.ui.bjHoja = false; b.classList.remove('abierta'); return; }
     const ab = !!S.ui.bjHoja; b.classList.toggle('abierta', ab);
-    const lat = window.innerWidth >= 1200; if (S.ui.bjModo == null) S.ui.bjModo = lat ? 'par' : 'min'; const par = !ab && S.ui.bjModo === 'par'; b.classList.toggle('parcial', par); document.body.classList.toggle('con-slip-lat', par && lat);
+    const lat = window.innerWidth >= 1200; if (S.ui.bjModo == null) S.ui.bjModo = 'min'; const par = !ab && S.ui.bjModo === 'par', fab = !ab && !par; b.classList.toggle('parcial', par); b.classList.toggle('fab', fab); document.body.classList.toggle('con-slip-lat', par && lat);
     b.setAttribute('aria-label', Lg('Mi boleta AD', 'My AD slip'));
     const tb = document.getElementById('tabbar'), hTb = tb && getComputedStyle(tb).display !== 'none' ? Math.round(tb.getBoundingClientRect().height) : 0;
     b.style.bottom = hTb + 'px'; document.documentElement.style.setProperty('--bj-alto', (hTb + 74) + 'px');
@@ -716,6 +717,8 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
     const T0 = A.length > 1 ? total(A.slice(0, -1)) : null, eo = estadoObj(T), ct = casaTotal(A);
     const sc = b.querySelector('.bjh'), top0 = sc ? sc.scrollTop : 0;
     const HS = histSlip(A, T);
+    /* Botón flotante (FAVIO 8-dic, mecánica del ticket de su captura, sin importes ni apuesta): cantidad de condiciones, % AD y cuota teórica; al tocarlo sube la hoja con todo */
+    if (fab) { b.innerHTML = `<button type="button" class="bj-fab" data-bjhoja="1" aria-expanded="false" aria-label="${Lg(`Ver mi boleta: ${nSel} condiciones, total AD ${P1(T)}`, `View my slip: ${nSel} conditions, AD total ${P1(T)}`)}"><span class="bj-fab-n">${nSel}</span><span class="bj-fab-t"><small>${Lg('Mi boleta', 'My slip')} · AD</small><b class="bj-tot">${P1(T)}</b><small>${Lg('cuota', 'odds')} ${CT(T)}${ct.c ? ` · ${Lg('casa', 'book')} ${nf(ct.c, 2)}` : ''}</small></span><span class="bj-fab-v">${Lg('Ver', 'View')} ▴</span></button>${lat ? `<button type="button" class="bj-fab-lat" data-bjmodo="par" title="${Lg('Fijar la boleta al costado', 'Pin slip to the side')}" aria-label="${Lg('Fijar la boleta al costado', 'Pin slip to the side')}">⇤</button>` : ''}`; return; }
     b.innerHTML = `${par ? slipParcial(L, A, T, HS) : ''}<section class="bjh" ${ab ? '' : 'hidden'} aria-label="${Lg('Detalle de la boleta', 'Slip detail')}">${ab ? (() => { try { return hojaBoleta(L, A, T); } catch (e) { console.error(e); return `<p class="bjh-nota">${Lg('No se pudo armar el detalle de la boleta. Tocá "Ver el análisis completo".', 'Could not build the slip detail.')}</p><a class="btn pri" href="#jugada" data-bjhoja="0">${Lg('Ver el análisis completo', 'See the full analysis')} →</a>`; } })() : ''}</section>
       <button type="button" class="bj-ir" data-bjhoja="${ab ? 0 : 1}" aria-expanded="${ab}"><span class="bj-tx"><span class="bj-n1"><b>${Lg('Mi boleta', 'My slip')}</b> · ${A.length} ${A.length === 1 ? Lg('partido', 'match') : Lg('partidos', 'matches')} · ${nSel} ${nSel === 1 ? Lg('condición', 'condition') : Lg('condiciones', 'conditions')}</span>
       <span class="bj-n2">${Lg('Total AD', 'AD total')} <b class="bj-tot">${P1(T)}</b> <small>(${Lg('cuota teórica', 'fair odds')} ${CT(T)})</small> ${CE(T, QL(), 'ce-bar')}${ct.c ? ` <small>· ${Lg('casa', 'book')} ${nf(ct.c, 2)}</small>` : ''}${T0 != null ? ` <small class="bj-baja">${Lg('último partido', 'last match')} −${nf(100 * (T0 - T), 1)} pts</small>` : ''}</span>
@@ -1373,7 +1376,9 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
   /* ---------- AD Live Analysis Builder (orden de FAVIO 8-dic, 16 puntos): elegir condiciones desde el partido en vivo ----------
      Cada fila: lo que va, la meta, cuánto falta, el % AD (de una distribución completa y coherente) y el botón para sumarla a Mi análisis.
      'a:N' = alcanzar N (N o más), 'e:N' = exactamente N, 'o:N,5' = más de, 'u:N,5' = menos de: códigos y cálculos distintos. */
+  const LASTV = new Map();
   function builder(p, V, st, fijo) {
+    LASTV.set(String(p.id), Object.assign({}, V));
     const nl = nomE(p.l), nv = nomE(p.v), L = lee(), x = L.find((z) => String(z.id) === String(p.id)), tab = fijo || (S.ui.lbTab || {})[p.id] || 'res', CV = cuotasVivas(p);
     const hm = (d) => (d ? new Date(d).toLocaleTimeString(en() ? 'en-GB' : 'es-AR', {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}) : 's/d');
     const cv = (campo, cod) => { const z = CV && CV.m.get(`${campo}|${cod}`); if (!z) return ''; return `<br><span class="lb-cv${z.sus ? ' sus' : ''}" title="${Lg(`Cuota en vivo del proveedor (${z.mk}), actualizada ${hm(CV.act)}. Implícita ${nf(100 / z.o, 1)} %, con margen de la casa.`, 'Live provider odds')}">${Lg('Casa en vivo', 'Live odds')} <b>${z.sus ? Lg('suspendida', 'suspended') : nf(z.o, 2)}</b> · ${hm(CV.act)}</span>`; };
@@ -1802,7 +1807,8 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
     if (d.mkadd) {   /* sumar o quitar la línea en Mi análisis (crea el partido si no estaba) */
       const [id, campo, cod] = d.mkadd.split('|'), p = partido(id); if (!p) return; let i = L.findIndex((x) => String(x.id) === String(id));
       if (i < 0) { if (L.length >= MAX) return; L.push(nuevo(p.id, {agt: `${nomE(p.l)} - ${nomE(p.v)}`, agl: String(p.l), agv: String(p.v), agc: String(p.c)})); i = L.length - 1; }
-      const x = L[i]; if (campo === 'k') x.k = x.k === Number(cod) ? -1 : Number(cod); else { const Ls = SPL(x[campo]); x[campo] = (Ls.includes(cod) ? Ls.filter((z) => z !== cod) : Ls.concat(cod)).join('&'); }
+      const x = L[i]; if (!x.vivoManual && LASTV.has(String(id)) && (!x.vivo || !x.vivo.auto || (x.vivo.min || 0) < LASTV.get(String(id)).min)) x.vivo = Object.assign({}, x.vivo || {}, LASTV.get(String(id)), {auto: new Date().toISOString(), estado: 'IN_PLAY', fuente: 'API-Football'});   /* mismo estado del partido que ve el constructor */
+      if (campo === 'k') x.k = x.k === Number(cod) ? -1 : Number(cod); else { const Ls = SPL(x[campo]); x[campo] = (Ls.includes(cod) ? Ls.filter((z) => z !== cod) : Ls.concat(cod)).join('&'); }
       if (items(x).some((q) => q.key === campo + '|' + cod)) marcaSel(x, campo, cod); else if (x.ps) delete x.ps[campo + '|' + cod];
       limpiaOff(x); pon(recalc(L)); AD.rerender(); barra(); pulso(); return;
     }

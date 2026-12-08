@@ -26,35 +26,35 @@ const res = []; const ok = (n, c, d) => { res.push([n, !!c, d || '']); console.l
     await tab('rem'); ok('6 condición de remates', await add(`.lb [data-mkadd^="${A}|sl|a:"]`));
     const J = await pg.evaluate(() => JSON.parse(localStorage.getItem('ad_jugada') || '[]'));
     const nCond = (L) => L.reduce((a, x) => a + ['g', 'co', 'cl', 'cv', 'am', 'yl', 'yv', 'sl', 'sv', 'tl', 'tv'].reduce((s, c) => s + (x[c] ? x[c].split('&').length : 0), 0) + (x.k >= 0 ? 1 : 0), 0);
-    await pg.evaluate(() => { const b0 = document.querySelector('#barraJug .bj-ir'); if (b0 && b0.dataset.bjmodo === 'par') b0.click(); }); await pg.waitForTimeout(700);
-    const par = await pg.evaluate(() => { const p = document.querySelector('#barraJug .bjp'); return p ? p.innerText : ''; });
+    await pg.click('#barraJug .bj-fab'); await pg.waitForTimeout(900);
+    const par = await pg.evaluate(() => { const p = document.querySelector('#barraJug .bjh'); return p ? p.innerText : ''; });
     ok('7 % individual y conjunto visibles', nCond(J) === 3 && /%/.test(par) && /conjunta/i.test(par), `${nCond(J)} condiciones; ${par.replace(/\s+/g, ' ').slice(0, 260)}`);
     if (OUT) await pg.screenshot({path: `${OUT}/slip_${nom}_paso7.png`});
-    await pg.click('#barraJug [data-bjmodo="min"]'); await pg.waitForTimeout(500);
-    ok('8 minimiza la boleta', !(await pg.$('#barraJug .bjp')));
+    await pg.click('#barraJug .bj-ir'); await pg.waitForTimeout(600);
+    ok('8 minimiza la boleta (queda el botón flotante)', !(await pg.$('#barraJug .bjh:not([hidden])')) && !!(await pg.$('#barraJug .bj-fab')));
     await pg.goto(BASE + '/index.html#hoy'); await pg.waitForTimeout(2500); ok('9 vuelve al listado', /#hoy/.test(pg.url()));
     await pg.goto(BASE + '/index.html#partido-' + B); await pg.waitForTimeout(5000); await pg.evaluate(() => window.ADX.rerender()); await pg.waitForTimeout(800);
     ok('10 abre otro partido', !!(await pg.$('.lb')) || !!(await pg.$('main')));
     let a11 = await add(`.lb [data-mkadd^="${B}|g|"]`); if (!a11) { await pg.goto(BASE + '/index.html#jugada'); await pg.waitForTimeout(2500); a11 = !!(await pg.evaluate((id) => { const e = document.querySelector(`[data-bjnuevo="${id}"]`); return e; }, B)); }
     ok('11 suma otra condición', a11);
-    await pg.click('#barraJug .bj-ir'); await pg.waitForTimeout(700);
+    await pg.click('#barraJug .bj-fab'); await pg.waitForTimeout(900);
     const J2 = await pg.evaluate(() => JSON.parse(localStorage.getItem('ad_jugada') || '[]'));
-    ok('12 despliega de nuevo la boleta', !!(await pg.$('#barraJug .bjp')));
+    ok('12 despliega de nuevo la boleta', !!(await pg.$('#barraJug .bjh:not([hidden])')));
     ok('13 se conservaron todas las selecciones', J2.length === 2 && nCond(J2) === 4, `${J2.length} partidos, ${nCond(J2)} condiciones`);
-    const tot0 = await pg.evaluate(() => (document.querySelector('#barraJug .sl-tot b') || {}).textContent);
-    const ind0 = await pg.evaluate(() => [...document.querySelectorAll('#barraJug .sl-p b')].map((x) => x.textContent));
+    const tot0 = await pg.evaluate(() => (document.querySelector('#barraJug .bj-tot') || {}).textContent);
+    const ind0 = await pg.evaluate(() => [...document.querySelectorAll('#barraJug .bjh-p')].map((x) => x.textContent));
     await pg.evaluate((id) => { const L = JSON.parse(localStorage.getItem('ad_jugada')); const x = L.find((z) => z.id === id); const v = x.vivo || {min: 60, gl: 1, gv: 0, hl: 1, hv: 0, co: 6, coL: 4, coV: 2, am: 2, amL: 1, amV: 1, rl: 0, rv: 0, shL: 10, shV: 5, otL: 4, otV: 2};
       x.vivo = Object.assign({}, v, {min: (v.min || 60) >= 80 ? 60 : (v.min || 60) + 5, coL: (v.coL || 0) + 2, co: (v.co || 0) + 2, shL: (v.shL || 0) + 3, auto: new Date().toISOString(), estado: 'IN_PLAY'}); x.vivoManual = true; localStorage.setItem('ad_jugada', JSON.stringify(L)); }, A);
     ok('14 simula una actualización estadística', true, '+5 minutos, +2 córners y +3 remates del local');
-    await pg.click('#barraJug [data-bjmodo="min"]'); await pg.waitForTimeout(300); await pg.click('#barraJug .bj-ir'); await pg.waitForTimeout(800);
-    const ind1 = await pg.evaluate(() => [...document.querySelectorAll('#barraJug .sl-p b')].map((x) => x.textContent));
+    await pg.click('#barraJug .bj-ir'); await pg.waitForTimeout(400); await pg.click('#barraJug .bj-fab'); await pg.waitForTimeout(900);
+    const ind1 = await pg.evaluate(() => [...document.querySelectorAll('#barraJug .bjh-p')].map((x) => x.textContent));
     ok('15 recalcula las probabilidades', JSON.stringify(ind0) !== JSON.stringify(ind1), `${ind0.join(' / ')} → ${ind1.join(' / ')}`);
-    const tot1 = await pg.evaluate(() => (document.querySelector('#barraJug .sl-tot b') || {}).textContent);
-    const xs = await pg.$$('#barraJug .sl-x'); if (xs.length) { await xs[xs.length - 1].click(); await pg.waitForTimeout(800); }
-    if (!(await pg.$('#barraJug .bjp'))) { await pg.click('#barraJug .bj-ir'); await pg.waitForTimeout(600); }
+    const tot1 = await pg.evaluate(() => (document.querySelector('#barraJug .bj-tot') || {}).textContent);
+    const xs = await pg.$$('#barraJug .bjh [data-bjq]'); if (xs.length) { await xs[xs.length - 1].click(); await pg.waitForTimeout(800); }
+    if (!(await pg.$('#barraJug .bjh:not([hidden])'))) { await pg.click('#barraJug .bj-fab'); await pg.waitForTimeout(600); }
     const J3 = await pg.evaluate(() => JSON.parse(localStorage.getItem('ad_jugada') || '[]'));
     ok('16 elimina una condición', nCond(J3) === 3, `${nCond(J3)} condiciones`);
-    const tot2 = await pg.evaluate(() => (document.querySelector('#barraJug .sl-tot b') || {}).textContent);
+    const tot2 = await pg.evaluate(() => (document.querySelector('#barraJug .bj-tot') || {}).textContent);
     ok('17 nuevo cálculo de la conjunta', tot2 !== tot1 || /s\/d/.test(tot1), `${tot0} → ${tot1} → ${tot2}`);
     const sw = await pg.evaluate(() => document.documentElement.scrollWidth);
     ok(`18 se ve bien en ${nom} (sin scroll horizontal)`, sw <= w + 1, `ancho ${sw}`);
