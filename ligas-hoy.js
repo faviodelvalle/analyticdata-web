@@ -82,6 +82,7 @@
   const parecido = (a, b) => { const x = toks(a), y = new Set(toks(b)); return x.some((t) => y.has(t) || [...y].some((u) => u.length > 4 && t.length > 4 && (u.startsWith(t) || t.startsWith(u)))); };
   const nomBase = (id) => { const e = S.E && S.E[id]; return e ? `${e.n || ''} ${e.s || ''}` : ''; };
   A.idApiDeBase = (idBase) => { if (!LH) return null; const L = LH.partidos.map((p) => ({...p})); enlazar(L); const p = L.find((q) => q.base === Number(idBase)); return p ? p.id : null; };
+  A.baseDeApi = (idApi) => { if (!LH) return null; const L = LH.partidos.map((p) => ({...p})); enlazar(L); const p = L.find((q) => q.id === Number(idApi)); return p && p.base ? p.base : null; };
   /* para AD Live (envivo.js): id de nuestra base -> datos en vivo de API-Football */
   A.vivoDeBase = (idBase) => {
     if (!LH) return null;
@@ -193,9 +194,11 @@
       const evs = ev.map((e) => `${e[0]}'${e[1] ? '+' + e[1] : ''} ${e[3] === 'Goal' ? '⚽' : '🟥'} ${esc(e[5] || '')}`).join(' · ');
       return partes.length || evs ? `<p class="lh-vs">${partes.join(' · ')}${evs ? `${partes.length ? '<br>' : ''}${evs}` : ''}</p>` : '';
     };
+    /* 1X2 en vivo con momentos (jugada.js, hilo del Plan Maestro): previa, cada gol y actual */
+    const evol = (p) => { try { const b = p.base && ((S.byId && S.byId.get(p.base)) || (S.P || []).find((x) => x.id === p.base)); return b && A.jugada && A.jugada.evol1x2 ? A.jugada.evol1x2(b) || '' : ''; } catch (e) { return ''; } };
     const hace = vafHora ? Math.round((t - vafHora) / 60e3) : null;
     return `${cab}<p class="sub">Champions, Europa League, las 5 grandes, sus copas, Argentina y Brasil. ${vafOk ? `Se actualiza solo cada 1 minuto (última lectura ${hace != null ? `hace ${nf(Math.max(0, hace))} min` : 'recién'}).` : (!vafFallo && vafOk === null ? 'Conectando con el en vivo…' : 'No se pudo conectar con el en vivo desde esta versión: el minuto es estimado por el horario y el marcador no se actualiza. Para verlo en vivo de verdad, abrí la web de GitHub: faviodelvalle.github.io/analyticdata-web/#envivo')}</p>
-      ${vivos.length ? `<section class="lh-vivo" aria-label="En vivo"><h2><i class="lh-pt" aria-hidden="true"></i>En juego · ${nf(vivos.length)}</h2><div class="hy-l">${vivos.map((p) => fila(p) + extra(p) + (A.panelAF ? `<details class="lh-pan" data-lhpan="${p.id}" ${CERRADOS.has(p.id) ? '' : 'open'}><summary>Panel completo: estadísticas, proyección, eventos y alineaciones</summary>${A.panelAF(p.id)}</details>` : '')).join('')}</div></section>` : `<div class="vacio">No hay partidos de las ligas principales en juego en este momento.</div>`}
+      ${vivos.length ? `<section class="lh-vivo" aria-label="En vivo"><h2><i class="lh-pt" aria-hidden="true"></i>En juego · ${nf(vivos.length)}</h2><div class="hy-l">${vivos.map((p) => fila(p) + extra(p) + (A.panelAF ? `<details class="lh-pan" data-lhpan="${p.id}" ${CERRADOS.has(p.id) ? '' : 'open'}><summary>Panel completo: 1X2 en vivo, estadísticas, proyección, eventos y alineaciones</summary>${evol(p)}${A.panelAF(p.id)}</details>` : '')).join('')}</div></section>` : `<div class="vacio">No hay partidos de las ligas principales en juego en este momento.</div>`}
       ${prox.length ? `<h2 class="lh-nv">Empiezan en las próximas 3 horas</h2><div class="hy-l">${prox.map(fila).join('')}</div>` : ''}
       ${term.length ? `<h2 class="lh-nv">Terminados hace poco</h2><div class="hy-l">${term.map((p) => fila(p) + extra(p)).join('')}</div>` : ''}
       <p class="nota">Minuto, marcador, goles y tarjetas cada 1 minuto; estadísticas de Champions cada 2 minutos. Fuente: API-Football. Tocá un partido para ver el análisis o la ficha completa.</p>`;
@@ -395,6 +398,8 @@
     };
   }
   /* #ficha-<id API-Football> para los que no están en la base */
+  A.proyAF = (f) => (f ? proyeccionVivo(f) : '');
+  A.fichaAFConsumo = () => (FA && FA.consumo) || null;
   A.panelAF = (idApi) => { const f = A.fichaAF(idApi); return f ? panel(f, idApi, null) : ''; };
   A.V.ficha = (id) => {
     const f = A.fichaAF(id);
