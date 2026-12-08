@@ -252,6 +252,6 @@
   st.textContent = '#app .cu form{display:grid;gap:6px;max-width:440px}#app .pan form{display:grid;gap:6px}#app .cu input[type=email],#app .cu input[type=password],#app .pan form input[type=text]{display:block;width:100%;min-height:44px;font:16px Inter,system-ui,sans-serif;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--ink);box-sizing:border-box;margin-bottom:6px}#app .cu .btn[type=submit],#app .pan form .btn{justify-self:start;min-height:44px}#app .cu-alt{margin:12px 0;align-items:center}#app .cu-cuenta>.pan,#app .cu-cuenta>.sg2{margin:12px 0}#app .lnk{background:none;border:0;color:var(--acc,#00E5FF);text-decoration:underline;font:inherit;min-height:44px;cursor:pointer;padding:0 4px}';
   document.head.appendChild(st);
 
-  window.ADX = Object.assign(window.ADX, {cuenta: {estado: () => C.estado, sesion: () => (C.ses ? {fan_id: C.perfil && C.perfil.fan_id, rol: C.rol} : null), rest, token, subir}});
+  window.ADX = Object.assign(window.ADX, {cuenta: {estado: () => C.estado, sesion: () => (C.ses ? {fan_id: C.perfil && C.perfil.fan_id, rol: C.rol, correo: C.ses.correo || ''} : null), rest, token, subir}});
   probar();
 })();
