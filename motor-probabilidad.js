@@ -35,6 +35,8 @@
   const DEPORTES = {futbol: {estado: 'activo', modulos: ['1X2 (modelo combinado)', 'goles (Poisson por equipo y por tiempo)', 'córners y amarillas (binomial negativa por liga)']},
     basquet: {estado: 'futuro (fase 2)'}, tenis: {estado: 'futuro (fase 3)'}, beisbol: {estado: 'futuro'}, futbol_americano: {estado: 'futuro'}, hockey: {estado: 'futuro'}};
   const API = {conjunta, aciertos, alMenos, cuotaJusta, implicita, margen, frechet, muestra, brier, logLoss, DEPORTES, VERSION: 'AD Probability Engine v1'};
-  if (raiz.ADX) raiz.ADX.prob = API;
+  /* 8-dic-2026: ADX.prob ya era la función prob(p, sel) de app.js (la usan estrategias.js, nivel.js, cuentas.js y portada-360.js).
+     Se conserva como función y se le suman los métodos del motor, para que sirvan las dos formas: ADX.prob(p, '1') y ADX.prob.muestra(k, n). */
+  if (raiz.ADX) { const f0 = raiz.ADX.prob; raiz.ADX.prob = typeof f0 === 'function' ? Object.assign(function () { return f0.apply(this, arguments); }, API) : API; }
   if (typeof module !== 'undefined') module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

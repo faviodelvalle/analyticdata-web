@@ -488,7 +488,9 @@
   /* Mi análisis / Mi jugada (#jugada), Mi banca (#banca), Mis análisis (#analisis) y el seguimiento (#seguimiento) piden perfil.
      Con servidor: cuenta real. Sin servidor (vista privada de claude.ai): cuenta de demostración. Ver partidos sigue libre. */
   const conPerfil = () => (real() ? !!(sesReal() && sesReal().fan_id) : !!S.cfg.sesion);
-  const RUTAS_PERFIL = ['jugada', 'banca', 'analisis', 'seguimiento'];
+  /* 8-dic-2026, orden maestra de FAVIO (punto 9): Mi análisis (#jugada) se usa también como invitado (simulador e importar).
+     Guardar el análisis sí pide perfil, y lo que el invitado armó queda en el dispositivo y vuelve después de ingresar. */
+  const RUTAS_PERFIL = ['banca', 'analisis', 'seguimiento'];
   const NOMBRE = () => ({jugada: Lg('Mi análisis', 'My analysis'), banca: Lg('Mi banca', 'My bankroll'), analisis: Lg('Mis análisis', 'My analyses'), seguimiento: Lg('Seguimiento de ROI', 'ROI tracking')});
   function puerta(ruta, arg) {
     try { sessionStorage.setItem('cv2_volver', ruta + (arg ? '-' + arg : '')); } catch (e) { /* nada */ }
@@ -501,6 +503,19 @@
     const prev = V[r];
     if (typeof prev !== 'function' && r !== 'seguimiento') continue;
     V[r] = (arg) => (conPerfil() ? (typeof V['_' + r] === 'function' ? V['_' + r](arg) : prev(arg)) : puerta(r, arg));
+  }
+  if (typeof V.jugada === 'function') {
+    const vJug = V.jugada;
+    V.jugada = (arg) => { const h = vJug(arg); if (conPerfil()) return h;
+      const aviso = `<p class="alerta info cv2-invitado" role="status">${icono.escudo}<span>${Lg('<b>Modo invitado.</b> Podés armar tu análisis, simular e importar capturas. Lo que hagas queda en este dispositivo. Para guardarlo en tu historial y verlo en otro equipo, <a href="#cuenta" data-cv2-guardar="1">ingresá o creá tu cuenta</a>: no se pierde nada.', '<b>Guest mode.</b> You can build your analysis, simulate and import screenshots. It stays on this device. To save it to your history and see it on another device, <a href="#cuenta" data-cv2-guardar="1">log in or create an account</a>: nothing is lost.')}</span></p>`;
+      const i = h.indexOf('</h1>'); return i >= 0 ? h.slice(0, i + 5) + aviso + h.slice(i + 5) : aviso + h; };
+    /* guardar un análisis como invitado: lleva al ingreso y, al volver, el análisis sigue armado */
+    document.addEventListener('click', (e) => {
+      const t = e.target.closest && e.target.closest('[data-bjsave],[data-cv2-guardar]'); if (!t || conPerfil()) return;
+      e.preventDefault(); e.stopPropagation();
+      try { sessionStorage.setItem('cv2_volver', 'jugada'); } catch (err) { /* nada */ }
+      location.hash = '#cuenta';
+    }, true);
   }
   /* al ingresar, volver a la pantalla que se quería usar */
   const vCuenta2 = V.cuenta;
