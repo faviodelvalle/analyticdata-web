@@ -1,0 +1,271 @@
+/* LIVE MATCH CENTER · AD Analytics (FAVIO 8-dic-2026 15:27: "algo realmente lindo, estético, moderno, futurista y que tenga todos estos datos").
+   Piso visual: las 5 imágenes de FAVIO (sus números son ilustrativos). Datos reales: vivo_af (Supabase, cada 1 minuto, función vivo-apif con
+   API-Football Pro), data/fichas_af.json (previa, alineaciones, forma, estadio, árbitro) y data/ligas_hoy.json.
+   - #envivo            → tarjetas de los partidos en juego, los que empiezan en 3 horas y los terminados hace poco.
+   - #envivo-<id API>   → Live Match Center del partido: marcador, goles, filtros por período, tabla comparativa con barras,
+                          eventos filtrables, 1X2 en vivo (componente del Plan Maestro: ADX.jugada.evol1x2), proyección,
+                          información, actualización, calidad de datos y presupuesto de API.
+   Filtros por período: restan dos fotos de las estadísticas acumuladas. Las fotos salen de la tabla vivo_af_hist (SQL 010) y,
+   mientras tanto, de las que guarda este navegador cada minuto que la página está abierta. Sin claves en el frontend (solo la publicable). */
+(function () {
+  'use strict';
+  const A = window.ADX;
+  if (!A || !A.V) return;
+  const esc = A.esc || ((s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])));
+  const loc = () => (window.ADI18N && window.ADI18N.locale()) || 'es-AR';
+  const nf = (n, d = 0) => Number(n).toLocaleString(loc(), {maximumFractionDigits: d});
+  const hora = (iso) => new Date(iso).toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+  const num = (v) => (v == null || v === '' ? null : typeof v === 'string' ? parseFloat(v) : v);
+  const VIVO = new Set(['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT', 'SUSP']);
+  const FIN = new Set(['FT', 'AET', 'PEN', 'AWD', 'WO']);
+  const ESTADO = {NS: 'Programado', '1H': 'Primer tiempo', HT: 'Entretiempo', '2H': 'Segundo tiempo', ET: 'Alargue', BT: 'Descanso del alargue', P: 'Penales', FT: 'Final', AET: 'Final con alargue', PEN: 'Final por penales', PST: 'Postergado', SUSP: 'Suspendido', INT: 'Interrumpido', LIVE: 'En juego'};
+  const ST = [['Ball Possession', 'Posesión', 'pct'], ['expected_goals', 'xG (goles esperados)', 'dec'], ['Total Shots', 'Remates'], ['Shots on Goal', 'Remates al arco'], ['Shots off Goal', 'Remates afuera'],
+    ['Blocked Shots', 'Remates bloqueados'], ['Shots insidebox', 'Remates dentro del área'], ['Shots outsidebox', 'Remates fuera del área'], ['Corner Kicks', 'Córners'], ['Yellow Cards', 'Tarjetas amarillas'],
+    ['Red Cards', 'Tarjetas rojas'], ['Fouls', 'Faltas'], ['Offsides', 'Fuera de juego'], ['Goalkeeper Saves', 'Atajadas'], ['Total passes', 'Pases'], ['Passes accurate', 'Pases precisos'], ['Passes %', 'Precisión de pases', 'pct'], ['goals_prevented', 'Goles evitados', 'dec']];
+  const PERIODOS = [['todo', 'Partido completo'], ['t1', 'Primer tiempo'], ['t2', 'Segundo tiempo'], ['u5', 'Últimos 5 min'], ['u10', 'Últimos 10 min'], ['u15', 'Últimos 15 min']];
+  const EVF = [['todos', 'Todos'], ['gol', 'Goles'], ['tarjeta', 'Tarjetas'], ['cambio', 'Cambios'], ['var', 'VAR']];
+  const ui = {per: 'todo', ev: 'todos'};
+
+  /* ---------- fotos de estadísticas por minuto ---------- */
+  const FOTOS = new Map();   // id -> Map(minuto -> {gl, gv, stats})
+  const LS = 'ad_vivo_fotos';
+  try { const g = JSON.parse(localStorage.getItem(LS) || '{}'); for (const [id, ms] of Object.entries(g)) FOTOS.set(Number(id), new Map(ms.map((x) => [x[0], {gl: x[1], gv: x[2], stats: x[3]}]))); } catch (e) { /* vacío */ }
+  function guardarFotos() {
+    try { const o = {}; const corte = Date.now() - 2 * 864e5; for (const [id, m] of FOTOS) { const arr = [...m].map(([mi, f]) => [mi, f.gl, f.gv, f.stats, f.t || Date.now()]).filter((x) => x[4] > corte); if (arr.length) o[id] = arr.slice(-130).map((x) => x.slice(0, 4)); } localStorage.setItem(LS, JSON.stringify(o)); } catch (e) { /* lleno */ }
+  }
+  function foto(id, v) {
+    if (!v || !Array.isArray(v.stats) || !v.stats.length || v.minuto == null) return;
+    let m = FOTOS.get(id); if (!m) FOTOS.set(id, (m = new Map()));
+    if (!m.has(v.minuto)) { m.set(v.minuto, {gl: v.gl, gv: v.gv, stats: v.stats, t: Date.now()}); guardarFotos(); }
+  }
+  const histPedido = new Map();   // id -> hora del último pedido
+  let histOk = null;
+  function pedirHist(id) {
+    const cfg = window.AD_CUENTAS_CONFIG; if (!cfg || !cfg.url || histOk === false) return;
+    const t = histPedido.get(id) || 0; if (Date.now() - t < 55e3) return; histPedido.set(id, Date.now());
+    fetch(`${cfg.url}/rest/v1/vivo_af_hist?id=eq.${Number(id)}&select=minuto,gl,gv,stats&order=minuto`, {headers: {apikey: cfg.clave}})
+      .then((r) => { if (r.status === 404 || r.status === 400) histOk = false; return r.ok ? r.json() : null; })
+      .then((filas) => { if (!Array.isArray(filas)) return; histOk = true; let m = FOTOS.get(id); if (!m) FOTOS.set(id, (m = new Map())); let n = 0;
+        for (const f of filas) if (!m.has(f.minuto)) { m.set(f.minuto, {gl: f.gl, gv: f.gv, stats: f.stats}); n++; }
+        if (n) { guardarFotos(); if (location.hash === '#envivo-' + id) A.rerender(); } }).catch(() => {});
+  }
+  const valor = (stats, k, lado) => { const x = (stats || []).find((z) => z[0] === k); return x ? num(x[lado + 1]) : null; };
+  /* foto de referencia (la más cercana anterior o igual al minuto pedido) */
+  function fotoHasta(id, minuto) { const m = FOTOS.get(id); if (!m) return null; let mejor = null; for (const [mi, f] of m) if (mi <= minuto && (!mejor || mi > mejor[0])) mejor = [mi, f]; return mejor; }
+
+  /* ---------- datos del partido ---------- */
+  function partido(id) {
+    const LH = A.ligasHoy && A.ligasHoy(); if (!LH) return null;
+    const p = LH.partidos.find((q) => q.id === Number(id)); if (!p) return null;
+    const f = (A.fichaAF && A.fichaAF(id)) || {}, v = A.vivoAF && A.vivoAF(id);
+    const st = v ? v.estado : p.st;
+    return {p, f, v, st, min: v ? v.minuto : p.min, ex: v ? v.extra : p.ex, gl: v ? v.gl : p.gl, gv: v ? v.gv : p.gv, liga: LH.L.get(p.lg) || {}, base: A.baseDeApi ? A.baseDeApi(id) : null};
+  }
+  const escudo = (url, nombre, cls) => `<span class="lmc-cr ${cls || ''}" aria-hidden="true">${url ? `<img src="${esc(url)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:'${esc(String(nombre || '?').replace(/[^A-Za-zÀ-ÿ ]/g, '').split(' ').map((x) => x[0]).join('').slice(0, 3).toUpperCase())}'}))">` : `<b>${esc(String(nombre || '?').slice(0, 3).toUpperCase())}</b>`}</span>`;
+  const formaHTML = (s) => (s ? `<span class="lmc-fo" aria-label="Últimos partidos: ${esc(s.split('').map((c) => ({V: 'victoria', E: 'empate', D: 'derrota'}[c])).join(', '))}">${s.split('').map((c) => `<i class="f${c}">${c}</i>`).join('')}</span>` : '');
+  const reloj = (d) => (FIN.has(d.st) ? 'Final' : d.st === 'HT' ? 'Entretiempo' : VIVO.has(d.st) ? `${d.min ?? ''}'${d.ex ? '+' + d.ex : ''}` : 'Programado');
+  const ev = (d) => (d.v && Array.isArray(d.v.ev) && d.v.ev.length ? d.v.ev : Array.isArray(d.f.ev) ? d.f.ev : []);
+  function golesHTML(d) {
+    let a = 0, b = 0; const L = [], Vv = [];
+    for (const e of ev(d).filter((e) => e[3] === 'Goal' && !/Missed/i.test(e[4] || ''))) {
+      const loc = e[2] === d.p.l[1]; if (loc) a++; else b++;
+      (loc ? L : Vv).push(`<li><i class="lmc-ic g" aria-hidden="true"></i><b>${a} - ${b}</b> ${esc(e[5] || '')}${/Own/i.test(e[4] || '') ? ' (e/c)' : /Penalty/i.test(e[4] || '') ? ' (penal)' : ''} <span>${e[0]}'${e[1] ? '+' + e[1] : ''}</span></li>`);
+    }
+    return L.length || Vv.length ? `<div class="lmc-gs"><ul>${L.join('')}</ul><ul>${Vv.join('')}</ul></div>` : '';
+  }
+
+  /* ---------- tabla comparativa con filtro de período ---------- */
+  function tabla(d) {
+    const cur = (d.v && d.v.stats) || d.f.stats || [];
+    if (!cur.length) return `<p class="nota">Las estadísticas aparecen cuando el proveedor las publica (en general a los pocos minutos de empezar).</p>`;
+    let base = null, aviso = '';
+    const m = Number(d.min) || 0;
+    if (ui.per !== 'todo') {
+      if (ui.per === 't1') { const r = m > 45 || d.st === 'HT' || d.st === '2H' ? fotoHasta(d.p.id, 45) : null; if (m <= 45 && d.st === '1H') base = null; else if (r) { base = {hasta: r[1].stats}; } else aviso = 'Todavía no hay una foto del entretiempo para este partido.'; }
+      else if (ui.per === 't2') { if (m <= 45 && d.st !== '2H') aviso = 'El segundo tiempo todavía no empezó.'; else { const r = fotoHasta(d.p.id, 45); if (r) base = {desde: r[1].stats}; else aviso = 'Falta la foto del entretiempo para separar el segundo tiempo.'; } }
+      else { const n = Number(ui.per.slice(1)), r = fotoHasta(d.p.id, m - n); if (r && m - r[0] <= n + 8) base = {desde: r[1].stats, de: r[0]}; else aviso = `Todavía no hay una foto de hace ${n} minutos (se guardan desde que el partido se sigue en vivo).`; }
+    }
+    if (aviso) return `<p class="lmc-av">${esc(aviso)} Se muestra el partido completo.</p>` + tablaFilas(cur, null, null);
+    return tablaFilas(base && base.hasta ? base.hasta : cur, base && base.desde ? base.desde : null, base && base.de != null ? base.de : null);
+  }
+  function tablaFilas(cur, desde, de) {
+    const filas = ST.map(([k, n, tipo]) => {
+      let a = valor(cur, k, 0), b = valor(cur, k, 1); if (a == null && b == null) return '';
+      const acumula = tipo !== 'pct';
+      if (desde && acumula) { a = Math.max(0, (a || 0) - (valor(desde, k, 0) || 0)); b = Math.max(0, (b || 0) - (valor(desde, k, 1) || 0)); }
+      a = a || 0; b = b || 0;
+      const tot = a + b || 1, fa = (100 * a / tot).toFixed(1), fb = (100 * b / tot).toFixed(1);
+      const fmt = (x) => (tipo === 'pct' ? nf(x) + '%' : tipo === 'dec' ? nf(x, 2) : nf(x));
+      return `<div class="lmc-r"><b class="${a > b ? 'mx' : ''}">${fmt(a)}</b><span class="lmc-bl"><i style="width:${fa}%"></i></span><span class="lmc-n">${esc(n)}${desde && !acumula ? ' <small>(actual)</small>' : ''}</span><span class="lmc-br"><i style="width:${fb}%"></i></span><b class="${b > a ? 'mx' : ''}">${fmt(b)}</b></div>`;
+    }).join('');
+    return `${de != null ? `<p class="lmc-av ok">Desde el minuto ${de}' hasta ahora.</p>` : ''}<div class="lmc-t">${filas}</div>`;
+  }
+
+  /* ---------- eventos ---------- */
+  const tipoEv = (e) => (e[3] === 'Goal' ? 'gol' : e[3] === 'Card' ? 'tarjeta' : e[3] === 'subst' ? 'cambio' : e[3] === 'Var' ? 'var' : 'otro');
+  const TXT = {'Normal Goal': 'Gol', 'Own Goal': 'Gol en contra', Penalty: 'Gol de penal', 'Missed Penalty': 'Penal errado', 'Yellow Card': 'Amarilla', 'Red Card': 'Roja', 'Second Yellow card': 'Doble amarilla', 'Goal cancelled': 'Gol anulado', 'Penalty confirmed': 'Penal confirmado'};
+  function eventos(d) {
+    const L = ev(d).filter((e) => ui.ev === 'todos' || tipoEv(e) === ui.ev).slice().reverse();
+    const ic = (e) => { const t = tipoEv(e); return t === 'tarjeta' ? `<i class="lmc-ic ${/Red|Second/i.test(e[4] || '') ? 'r' : 'y'}"></i>` : `<i class="lmc-ic ${t === 'gol' ? 'g' : t === 'cambio' ? 'c' : 'v'}"></i>`; };
+    const txt = (e) => (e[3] === 'subst' ? `Cambio en ${esc(e[2])}: entra ${esc(e[6] || '')}, sale ${esc(e[5] || '')}` : `${esc(TXT[e[4]] || e[4] || e[3])} · ${esc(e[2])}${e[5] ? ` <small>${esc(e[5])}${e[6] && e[3] === 'Goal' ? ` (asist. ${esc(e[6])})` : ''}</small>` : ''}`);
+    return `<div class="lmc-chips" role="group" aria-label="Filtrar eventos">${EVF.map(([k, t]) => `<button type="button" data-lmc-ev="${k}" aria-pressed="${ui.ev === k}">${t}</button>`).join('')}</div>
+      ${L.length ? `<ol class="lmc-ev">${L.map((e) => `<li class="${e[2] === d.p.l[1] ? 'l' : 'v'}"><b>${e[0]}'${e[1] ? '+' + e[1] : ''}</b>${ic(e)}<span>${txt(e)}</span></li>`).join('')}</ol>` : '<p class="nota">Sin eventos de este tipo todavía.</p>'}
+      <p class="nota">El proveedor no informa el minuto de cada córner: los córners se ven en la tabla y por período.</p>`;
+  }
+
+  /* ---------- probabilidad 1X2 en vivo (componente del Plan Maestro) con respaldo ---------- */
+  function prob(d) {
+    let h = '';
+    try { const b = d.base && ((A.S.byId && A.S.byId.get(d.base)) || (A.S.P || []).find((x) => x.id === d.base)); if (b && A.jugada && A.jugada.evol1x2) h = A.jugada.evol1x2(b) || ''; } catch (e) { h = ''; }
+    if (h) return h;
+    const M = d.f.cuotas && d.f.cuotas.m;
+    if (M && M['k|0'] > 1 && M['k|1'] > 1 && M['k|2'] > 1) {
+      const s = 1 / M['k|0'] + 1 / M['k|1'] + 1 / M['k|2'], p = [1 / M['k|0'] / s, 1 / M['k|1'] / s, 1 / M['k|2'] / s];
+      return `<div class="lmc-p3">${[[d.p.l[1], p[0], 'l'], ['Empate', p[1], 'x'], [d.p.v[1], p[2], 'v']].map(([n, x, c]) => `<div class="${c}"><small>${c === 'x' ? 'Empate' : 'Gana ' + esc(n)}</small><b>${nf(100 * x, 1)}%</b></div>`).join('')}</div>
+        <div class="lmc-pb" aria-hidden="true"><i class="l" style="width:${(100 * p[0]).toFixed(1)}%"></i><i class="x" style="width:${(100 * p[1]).toFixed(1)}%"></i><i class="v" style="width:${(100 * p[2]).toFixed(1)}%"></i></div>
+        <p class="nota">Previa: % de la casa sin margen (${esc(d.f.cuotas.casa)}). El 1X2 en vivo de AD aparece acá cuando el partido tiene modelo en nuestra base.</p>`;
+    }
+    return '<p class="nota">Sin probabilidades para este partido todavía.</p>';
+  }
+
+  /* ---------- estado de los datos y presupuesto ---------- */
+  function estadoDatos(d) {
+    const act = d.v && d.v.actualizado ? Date.parse(d.v.actualizado) : null, edad = act ? Math.round((Date.now() - act) / 1000) : null;
+    const st = d.v && d.v.stats_hora ? Math.round((Date.now() - Date.parse(d.v.stats_hora)) / 60e3) : null;
+    const cal = !VIVO.has(d.st) ? (act ? 'Alta' : 'Sin datos en vivo') : edad != null && edad < 180 && (st == null || st < 6) ? 'Alta' : edad != null && edad < 600 ? 'Media' : 'Baja';
+    const c = window.ADX && A.fichaAFConsumo ? A.fichaAFConsumo() : null;
+    return `<div class="lmc-st">
+      <span><i class="lmc-ic up"></i>Última actualización: <b>${act ? hora(new Date(act).toISOString()) + (edad != null ? ` · hace ${edad < 90 ? nf(edad) + ' s' : nf(Math.round(edad / 60)) + ' min'}` : '') : 'sin lectura en vivo'}</b></span>
+      <span><i class="lmc-ic db"></i>Fuente: <b>API-Football (plan Pro)</b></span>
+      <span><i class="lmc-ic ok ${cal === 'Alta' ? '' : 'w'}"></i>Calidad de datos: <b>${esc(cal)}</b></span>
+      <span><i class="lmc-ic bud"></i>Presupuesto de API: <b>${c ? `${nf(c.usadas)} de ${nf(c.tope)} (carga de datos)` : 'carga de datos 1.000'} · en vivo hasta 1.000 · plan 7.500 por día</b></span></div>`;
+  }
+
+  /* ---------- tarjeta para la lista ---------- */
+  function tarjeta(d) {
+    const vivo = VIVO.has(d.st), fin = FIN.has(d.st), S = (d.v && d.v.stats) || d.f.stats || [];
+    const k = (key) => { const a = valor(S, key, 0), b = valor(S, key, 1); return a == null && b == null ? null : `${nf(a || 0)}-${nf(b || 0)}`; };
+    const mini = [['Remates', k('Total Shots')], ['Al arco', k('Shots on Goal')], ['Córners', k('Corner Kicks')], ['Amarillas', k('Yellow Cards')], ['xG', (() => { const a = valor(S, 'expected_goals', 0), b = valor(S, 'expected_goals', 1); return a == null ? null : `${nf(a, 1)}-${nf(b || 0, 1)}`; })()]].filter((x) => x[1]);
+    return `<a class="lmc-card ${vivo ? 'vivo' : ''}" href="#envivo-${d.p.id}" aria-label="${esc(d.p.l[1])} ${d.gl ?? ''} ${esc(d.p.v[1])} ${d.gv ?? ''}: abrir Live Match Center">
+      <span class="lmc-cl">${d.liga.logo ? `<img src="${esc(d.liga.logo)}" alt="" width="16" height="16" loading="lazy" onerror="this.remove()">` : ''}${esc(d.liga.n || '')}</span>
+      <span class="lmc-cm">${escudo(d.p.l[2], d.p.l[1])}<span class="lmc-cn">${esc(d.p.l[1])}</span><span class="lmc-cs">${vivo || fin ? `<b>${d.gl ?? 0} - ${d.gv ?? 0}</b>` : `<b>${hora(d.p.f)}</b>`}<small class="${vivo ? 'on' : ''}">${vivo ? '<i class="lmc-dot"></i>' : ''}${esc(reloj(d))}</small></span><span class="lmc-cn">${esc(d.p.v[1])}</span>${escudo(d.p.v[2], d.p.v[1])}</span>
+      ${mini.length ? `<span class="lmc-mi">${mini.map(([n, x]) => `<span><small>${n}</small><b>${x}</b></span>`).join('')}</span>` : ''}
+      <span class="lmc-go">Abrir Live Match Center ›</span></a>`;
+  }
+
+  /* ---------- vistas ---------- */
+  const vListaPrev = A.V.envivo;
+  A.V.envivo = (arg) => {
+    const LH = A.ligasHoy && A.ligasHoy();
+    if (arg && /^\d+$/.test(arg)) return centro(Number(arg));
+    if (!LH) return vListaPrev ? vListaPrev(arg) : '<div class="vacio">Cargando partidos…</div>';
+    const t = Date.now(), todos = LH.partidos.map((p) => partido(p.id)).filter(Boolean);
+    for (const d of todos) if (d.v) foto(d.p.id, d.v);
+    const vivos = todos.filter((d) => VIVO.has(d.st)).sort((a, b) => (a.liga.nivel || 9) - (b.liga.nivel || 9) || a.p.f.localeCompare(b.p.f));
+    const prox = todos.filter((d) => !VIVO.has(d.st) && !FIN.has(d.st) && Date.parse(d.p.f) > t - 20 * 60e3 && Date.parse(d.p.f) < t + 3 * 3600e3);
+    const term = todos.filter((d) => FIN.has(d.st) && Date.parse(d.p.f) > t - 5 * 3600e3);
+    const h = A.vivoAFHora ? A.vivoAFHora() : 0;
+    return `<section class="lmc"><div class="lmc-hd"><span class="lmc-tag">LIVE MATCH CENTER</span><h1>En vivo</h1>
+      <p class="sub">Champions, Europa League, las 5 grandes, sus copas, Argentina y Brasil. ${h ? `Se actualiza solo cada 1 minuto · última lectura ${hora(new Date(h).toISOString())}.` : 'Conectando con el en vivo…'}</p></div>
+      ${vivos.length ? `<h2 class="lmc-h2"><i class="lmc-dot"></i>En juego · ${nf(vivos.length)}</h2><div class="lmc-grid">${vivos.map(tarjeta).join('')}</div>` : '<div class="vacio">No hay partidos de las ligas principales en juego en este momento.</div>'}
+      ${prox.length ? `<h2 class="lmc-h2">Empiezan en las próximas 3 horas</h2><div class="lmc-grid">${prox.map(tarjeta).join('')}</div>` : ''}
+      ${term.length ? `<h2 class="lmc-h2">Terminados hace poco</h2><div class="lmc-grid">${term.map(tarjeta).join('')}</div>` : ''}
+      <p class="nota">Datos de API-Football (plan Pro): minuto, marcador y eventos cada 1 minuto; estadísticas de Champions y Europa League cada 2 minutos. No es una recomendación de apuesta.</p></section>`;
+  };
+  function centro(id) {
+    const d = partido(id);
+    if (!d) return `<nav class="migas"><a href="#envivo">En vivo</a><span>›</span><span>Live Match Center</span></nav><div class="vacio">Todavía no tenemos este partido. Volvé a En vivo.</div>`;
+    if (d.v) foto(id, d.v); if (VIVO.has(d.st) || FIN.has(d.st)) pedirHist(id);
+    const vivo = VIVO.has(d.st), fin = FIN.has(d.st), inf = d.f.info || {}, fo = d.f.forma || [];
+    const pv = vivo && A.proyAF ? A.proyAF(Object.assign({}, d.f, {min: d.min, gl: d.gl, gv: d.gv, stats: (d.v && d.v.stats) || d.f.stats})) : '';
+    const caja = (t, h, cls) => (h ? `<section class="lmc-box ${cls || ''}"><h3>${t}</h3>${h}</section>` : '');
+    const info = [['Competición', [inf.liga || d.liga.n, inf.ronda && inf.ronda.replace('League Stage - ', 'Fase de liga · Fecha ').replace('Regular Season - ', 'Fecha ')].filter(Boolean).join(' · ')], ['Estadio', [inf.estadio, inf.ciudad].filter(Boolean).join(', ')], ['Árbitro', inf.arbitro || 'Por confirmar'], ['Inicio', new Date(d.p.f).toLocaleString(loc(), {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'})], ['Estado', ESTADO[d.st] || d.st]];
+    const al = d.f.alin && d.f.alin.length === 2 ? `<div class="lmc-al">${d.f.alin.map((a) => `<div><h4>${esc(a.eq)} <small>${esc(a.form || '')}</small></h4><p class="nota">DT: ${esc(a.dt || 's/d')}</p><ol>${a.xi.map((j) => `<li><span>${esc(j[0] ?? '')}</span>${esc(j[1] || '')}</li>`).join('')}</ol></div>`).join('')}</div>` : '';
+    return `<nav class="migas"><a href="#envivo">En vivo</a><span>›</span><span>Live Match Center</span><span>›</span><span>${esc(d.p.l[1])} vs ${esc(d.p.v[1])}</span></nav>
+    <section class="lmc lmc-c">
+      <div class="lmc-hero ${vivo ? 'vivo' : ''}"><span class="lmc-tag">LIVE MATCH CENTER</span>
+        <p class="lmc-comp">${d.liga.logo ? `<img src="${esc(d.liga.logo)}" alt="" width="18" height="18" onerror="this.remove()">` : ''}${esc([inf.liga || d.liga.n, inf.ronda && inf.ronda.replace('League Stage - ', 'Fase de liga · Fecha ')].filter(Boolean).join(' · '))}</p>
+        <div class="lmc-sc">
+          <div class="lmc-tm">${escudo(d.p.l[2], d.p.l[1], 'xl')}<h2>${esc(d.p.l[1])}</h2>${formaHTML(fo[0])}</div>
+          <div class="lmc-mid">${vivo || fin ? `<b class="lmc-big">${d.gl ?? 0} <i>-</i> ${d.gv ?? 0}</b>` : `<b class="lmc-big">${hora(d.p.f)}</b>`}<span class="lmc-min ${vivo ? 'on' : ''}">${vivo ? '<i class="lmc-dot"></i>' : ''}${vivo ? (d.st === 'HT' ? 'Entretiempo' : 'Minuto ' + esc(reloj(d))) : fin ? 'Final' : 'Programado'}</span>${vivo ? '<small>En vivo</small>' : ''}</div>
+          <div class="lmc-tm">${escudo(d.p.v[2], d.p.v[1], 'xl')}<h2>${esc(d.p.v[1])}</h2>${formaHTML(fo[1])}</div>
+        </div>${golesHTML(d)}</div>
+      <div class="lmc-cols">
+        <div class="lmc-main">
+          <div class="lmc-chips per" role="group" aria-label="Período">${PERIODOS.map(([k, t]) => `<button type="button" data-lmc-per="${k}" aria-pressed="${ui.per === k}">${t}</button>`).join('')}</div>
+          ${caja('Estadísticas comparativas', `<div class="lmc-th"><span>${escudo(d.p.l[2], d.p.l[1])}${esc(d.p.l[1])}</span><span>Estadística</span><span>${esc(d.p.v[1])}${escudo(d.p.v[2], d.p.v[1])}</span></div>${tabla(d)}`)}
+          ${caja('Probabilidades en vivo (resultado final)', prob(d), 'pr lmc-solo-m')}
+          ${caja('Eventos del partido', eventos(d), 'lmc-solo-m')}
+          ${caja('Proyección en vivo: goles, córners y amarillas', pv)}
+          ${caja('Alineaciones', al)}
+        </div>
+        <aside class="lmc-side">
+          ${caja('Probabilidades en vivo (resultado final)', prob(d), 'pr lmc-solo-d')}
+          ${caja('Eventos del partido', eventos(d), 'lmc-solo-d')}
+          ${caja('Información del partido', `<dl class="lmc-in">${info.filter((x) => x[1]).map(([k, x]) => `<dt>${k}</dt><dd>${esc(x)}</dd>`).join('')}</dl>`)}
+        </aside>
+      </div>
+      ${estadoDatos(d)}
+      <p class="lmc-links">${d.base ? `<a class="btn" href="#partido-${d.base}">Análisis completo del partido ›</a>` : ''}<a class="btn" href="#ficha-${id}">Ficha: cuotas, mercados y jugadores ›</a><a class="btn" href="#jugada">Mi boleta AD ›</a></p>
+      <p class="nota">Datos reales de API-Football. Las probabilidades son cálculo propio de AD Analytics y no son recomendaciones de apuesta.</p>
+    </section>`;
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-lmc-per],[data-lmc-ev]'); if (!b) return;
+    if (b.dataset.lmcPer) ui.per = b.dataset.lmcPer; else ui.ev = b.dataset.lmcEv;
+    A.rerender();
+  });
+
+  const st = document.createElement('style');
+  st.textContent = `
+.lmc{--lc:#00E5FF;--lg:#37c46f;--lb:#3ea0ff;--lr:#ff5a6e;--ly:#ffd23f;--lp:#0b1426;--ln:#22304d}
+.lmc-hd h1{margin:4px 0 2px}.lmc-tag{display:inline-block;font:700 11px/1 Inter,sans-serif;letter-spacing:.18em;color:var(--lc);border:1px solid rgba(0,229,255,.45);border-radius:999px;padding:5px 10px;background:rgba(0,229,255,.06);box-shadow:0 0 14px rgba(0,229,255,.18)}
+.lmc-h2{display:flex;align-items:center;gap:8px;font-size:15px;margin:16px 0 8px}
+.lmc-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lr);box-shadow:0 0 0 0 rgba(255,90,110,.6);animation:lmcp 1.6s infinite;margin-right:4px;vertical-align:middle}
+@keyframes lmcp{70%{box-shadow:0 0 0 7px rgba(255,90,110,0)}100%{box-shadow:0 0 0 0 rgba(255,90,110,0)}}
+@media(prefers-reduced-motion:reduce){.lmc-dot{animation:none}}
+.lmc-grid{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:768px){.lmc-grid{grid-template-columns:1fr 1fr}}@media(min-width:1280px){.lmc-grid{grid-template-columns:1fr 1fr 1fr}}
+.lmc-card{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;text-decoration:none;color:inherit;background:linear-gradient(160deg,#0f1d36,#0a1222);border:1px solid var(--ln);min-height:44px}
+.lmc-card.vivo{border-color:rgba(0,229,255,.45);box-shadow:0 0 0 1px rgba(0,229,255,.08),0 8px 24px rgba(0,229,255,.08)}
+.lmc-card:focus-visible,.lmc button:focus-visible{outline:2px solid var(--lc);outline-offset:2px}
+.lmc-cl{display:flex;align-items:center;gap:6px;font-size:12px;color:#8fb4e6}.lmc-cl img{background:#fff;border-radius:3px}
+.lmc-cm{display:grid;grid-template-columns:28px minmax(0,1fr) auto minmax(0,1fr) 28px;align-items:center;gap:6px}
+.lmc-cn{font-weight:700;font-size:14px;overflow-wrap:anywhere;line-height:1.2}.lmc-cm .lmc-cn:nth-child(4){text-align:right}.lmc-cm .lmc-cn:nth-child(2){text-align:left}
+.lmc-cs{display:flex;flex-direction:column;align-items:center;min-width:64px}.lmc-cs b{font-size:22px;letter-spacing:.02em}.lmc-cs small{font-size:12px;color:#b9c6e2}.lmc-cs small.on{color:var(--lg);font-weight:700}
+.lmc-mi{display:flex;flex-wrap:wrap;gap:6px}.lmc-mi span{display:flex;flex-direction:column;align-items:center;flex:1 1 52px;background:rgba(255,255,255,.04);border-radius:10px;padding:4px 6px}.lmc-mi small{font-size:11px;color:#8fb4e6}.lmc-mi b{font-size:13px}
+.lmc-go{font-size:13px;color:var(--lc);font-weight:700;text-align:right}
+.lmc-cr{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex:none}.lmc-cr img{max-width:100%;max-height:100%;object-fit:contain}.lmc-cr b{font-size:10px;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1b2a48;color:#cfe0ff}
+.lmc-cr.xl{width:64px;height:64px}.lmc-cr.xl b{width:64px;height:64px;font-size:16px}@media(min-width:768px){.lmc-cr.xl{width:84px;height:84px}}
+.lmc-hero{position:relative;padding:18px 12px 12px;border-radius:20px;background:radial-gradient(120% 90% at 50% 0%,rgba(0,229,255,.16),transparent 60%),linear-gradient(180deg,#0e1b33,#091121);border:1px solid rgba(0,229,255,.3);text-align:center;overflow:hidden}
+.lmc-hero:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(0,229,255,.035) 0 1px,transparent 1px 40px);pointer-events:none}
+.lmc-hero .lmc-tag{position:relative}.lmc-comp{display:flex;justify-content:center;align-items:center;gap:6px;font-size:13px;color:#b9c6e2;margin:10px 0 6px;position:relative}.lmc-comp img{background:#fff;border-radius:3px}
+.lmc-sc{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;position:relative}
+.lmc-tm{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}.lmc-tm h2{font-size:16px;margin:0;overflow-wrap:anywhere}@media(min-width:768px){.lmc-tm h2{font-size:22px}}
+.lmc-mid{display:flex;flex-direction:column;align-items:center;gap:6px}.lmc-big{font-size:40px;line-height:1;letter-spacing:.02em;text-shadow:0 0 18px rgba(0,229,255,.25)}.lmc-big i{font-style:normal;color:#5d7aa8;margin:0 2px}@media(min-width:768px){.lmc-big{font-size:56px}}
+.lmc-min{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ln);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;white-space:nowrap}.lmc-min.on{border-color:rgba(55,196,111,.6);color:var(--lg);background:rgba(55,196,111,.08)}.lmc-mid small{font-size:12px;color:#8fb4e6}
+.lmc-fo{display:flex;gap:3px}.lmc-fo i{font-style:normal;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;color:#04121f}.lmc-fo .fV{background:var(--lg)}.lmc-fo .fE{background:#9aa6bf}.lmc-fo .fD{background:var(--lr)}
+.lmc-gs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;border-top:1px solid var(--ln);padding-top:8px;position:relative;text-align:left}.lmc-gs ul{list-style:none;margin:0;padding:0;font-size:13px}.lmc-gs ul:last-child{text-align:right}.lmc-gs li{margin:3px 0}.lmc-gs li span{color:#8fb4e6}.lmc-gs b{color:var(--lc)}
+.lmc-cols{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}@media(min-width:1024px){.lmc-cols{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
+.lmc-solo-d{display:none}@media(min-width:1024px){.lmc-solo-d{display:block}.lmc-solo-m{display:none}}
+.lmc-box{border:1px solid var(--ln);border-radius:16px;background:linear-gradient(180deg,#0d182d,#0a1222);padding:12px;margin-bottom:12px}.lmc-box h3{font-size:15px;margin:0 0 10px}.lmc-box.pr{border-color:rgba(0,229,255,.35)}
+.lmc-chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 8px}.lmc-chips button{flex:none;min-height:40px;padding:0 11px;border-radius:999px;border:1px solid #2E4A78;background:transparent;color:#cfe0ff;font:600 13px Inter,sans-serif;cursor:pointer}
+.lmc-chips button[aria-pressed=true]{background:var(--lc);color:#04121f;border-color:var(--lc);box-shadow:0 0 12px rgba(0,229,255,.35)}
+.lmc-th{display:grid;grid-template-columns:1fr auto 1fr;font-size:13px;font-weight:700;color:#cfe0ff;margin-bottom:6px}.lmc-th span{display:flex;align-items:center;gap:6px}.lmc-th span:nth-child(2){color:#8fb4e6}.lmc-th span:last-child{justify-content:flex-end}
+.lmc-r{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(90px,auto) minmax(0,1fr) 44px;align-items:center;gap:6px;padding:5px 0;border-top:1px solid rgba(34,48,77,.6);font-size:13px}
+.lmc-r>b{text-align:left;font-size:14px;line-height:1.2}.lmc-r>b:last-child{text-align:right}.lmc-r>b.mx{color:var(--lc)}.lmc-n{text-align:center;color:#cfe0ff;font-size:12.5px}
+.lmc-bl,.lmc-br{height:8px;border-radius:99px;background:rgba(255,255,255,.07);display:flex;overflow:hidden}.lmc-bl{justify-content:flex-end}.lmc-bl i{background:linear-gradient(90deg,#1f8f55,var(--lg))}.lmc-br i{background:linear-gradient(90deg,var(--lb),#1d5fd1)}
+.lmc-bl i,.lmc-br i{display:block;height:100%;border-radius:99px}
+@media(max-width:400px){.lmc-r{grid-template-columns:36px minmax(0,1fr) minmax(76px,auto) minmax(0,1fr) 36px}.lmc-n{font-size:11.5px}}
+.lmc-av{font-size:12.5px;color:#ffd23f;margin:0 0 8px}.lmc-av.ok{color:#8fe3b0}
+.lmc-ev{list-style:none;margin:0;padding:0;max-height:360px;overflow:auto}.lmc-ev li{display:grid;grid-template-columns:44px 20px 1fr;gap:6px;align-items:center;padding:7px 4px;border-left:3px solid transparent;font-size:13px}.lmc-ev li.l{border-left-color:var(--lg)}.lmc-ev li.v{border-left-color:var(--lb)}.lmc-ev li small{color:#8fb4e6}
+.lmc-ic{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:middle;margin-right:4px;flex:none}.lmc-ic.g{border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#9aa6bf)}.lmc-ic.y{background:var(--ly);width:11px}.lmc-ic.r{background:var(--lr);width:11px}.lmc-ic.c{background:linear-gradient(180deg,var(--lg) 50%,var(--lr) 50%);border-radius:50%}.lmc-ic.v{background:#9b6bff}
+.lmc-ic.up{border-radius:50%;border:2px solid var(--lg)}.lmc-ic.db{background:#2E4A78}.lmc-ic.ok{border-radius:50%;background:var(--lg)}.lmc-ic.ok.w{background:var(--ly)}.lmc-ic.bud{background:var(--lc);border-radius:50%}
+.lmc-p3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.lmc-p3 div{border:1px solid var(--ln);border-radius:12px;padding:8px;text-align:center}.lmc-p3 small{display:block;font-size:12px;color:#b9c6e2}.lmc-p3 b{font-size:22px}.lmc-p3 .l b{color:var(--lg)}.lmc-p3 .v b{color:var(--lb)}
+.lmc-pb{display:flex;height:10px;border-radius:99px;overflow:hidden;margin:10px 0 4px}.lmc-pb i{display:block}.lmc-pb .l{background:var(--lg)}.lmc-pb .x{background:#9aa6bf}.lmc-pb .v{background:var(--lb)}
+.lmc-in{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:0;font-size:13px}.lmc-in dt{color:#8fb4e6}.lmc-in dd{margin:0}
+.lmc-al{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:600px){.lmc-al{grid-template-columns:1fr 1fr}}.lmc-al h4{margin:0;font-size:14px}.lmc-al ol{list-style:none;margin:0;padding:0;font-size:13px}.lmc-al li{display:flex;gap:8px;padding:3px 0}.lmc-al li span{width:24px;color:var(--lc);font-weight:700;text-align:right}
+.lmc-st{display:grid;grid-template-columns:1fr;gap:6px;border:1px solid var(--ln);border-radius:14px;padding:10px 12px;font-size:12.5px;color:#b9c6e2;background:#0a1222}@media(min-width:768px){.lmc-st{grid-template-columns:1fr 1fr}}@media(min-width:1280px){.lmc-st{grid-template-columns:repeat(4,auto)}}.lmc-st b{color:#e8f0ff}
+.lmc-links{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.lmc-links .btn{min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+`;
+  document.head.appendChild(st);
+})();
