@@ -1,0 +1,230 @@
+{
+ "version": "catalogo v1 (2026-12-07)",
+ "estados": {
+  "disponible": "AD lo calcula y se ve hoy en la web, con método documentado",
+  "medible": "hay datos con licencia para medirlo (Wyscout CC BY 4.0 o football-data.org), falta construir y validar el modelo; no se muestra hasta validar",
+  "sin_datos": "no hay datos gratis y con permiso de uso; no se estima (punto 5 de la orden)"
+ },
+ "categorias": [
+  {
+   "categoria": "Resultados",
+   "items": [
+    [
+     "Victoria local, empate, visitante (1X2)",
+     "disponible",
+     "Modelo combinado 40 % Poisson + 60 % Elo"
+    ],
+    [
+     "Doble oportunidad",
+     "disponible",
+     "Suma de 1X2"
+    ],
+    [
+     "Resultado exacto",
+     "medible",
+     "La grilla de marcadores del modelo Poisson ya existe; falta validar y mostrar"
+    ],
+    [
+     "Diferencia de goles / hándicap",
+     "medible",
+     "Sale de la misma grilla; falta validar"
+    ],
+    [
+     "Resultado al descanso y final",
+     "medible",
+     "football-data.org trae el marcador al descanso; falta modelo por tiempo"
+    ],
+    [
+     "Resultado por tiempo",
+     "medible",
+     "Igual que el anterior"
+    ],
+    [
+     "Remontadas",
+     "medible",
+     "Frecuencias históricas ya en la ficha de equipo; sin modelo predictivo"
+    ],
+    [
+     "Clasificación",
+     "medible",
+     "Simulación de temporada existe en ligas; no en eliminatorias"
+    ]
+   ]
+  },
+  {
+   "categoria": "Goles",
+   "items": [
+    [
+     "Más / menos de 0,5 a 5,5",
+     "disponible",
+     "Poisson del modelo v2"
+    ],
+    [
+     "Goles por equipo",
+     "disponible",
+     "Poisson por equipo (combinador y centro del partido)"
+    ],
+    [
+     "Ambos equipos marcan",
+     "disponible",
+     "Poisson del modelo v2"
+    ],
+    [
+     "Goles por tiempo",
+     "medible",
+     "Requiere marcador al descanso (football-data.org)"
+    ],
+    [
+     "Primer / último equipo en marcar",
+     "medible",
+     "Wyscout tiene el minuto de cada gol (1.940 partidos)"
+    ],
+    [
+     "Minuto y período del gol",
+     "medible",
+     "Wyscout"
+    ],
+    [
+     "Goles de penal, cabeza, tiro libre, en contra, pelota detenida",
+     "medible",
+     "Wyscout etiqueta la parte del cuerpo y la jugada; sin datos actuales por equipo"
+    ],
+    [
+     "Autor de un gol",
+     "sin_datos",
+     "Sin datos de jugadores por partido con licencia"
+    ]
+   ]
+  },
+  {
+   "categoria": "Córners",
+   "items": [
+    [
+     "Córners totales",
+     "disponible",
+     "Promedio de la liga, binomial negativa; NO distingue equipos"
+    ],
+    [
+     "Córners por equipo, por tiempo, primero, último, diferencia",
+     "medible",
+     "Wyscout 2017/18 sí; falta dato actual por equipo"
+    ],
+    [
+     "Córners según marcador o táctica",
+     "medible",
+     "Wyscout; investigación"
+    ]
+   ]
+  },
+  {
+   "categoria": "Disciplina",
+   "items": [
+    [
+     "Tarjetas amarillas totales",
+     "disponible",
+     "Promedio de la liga ajustado por paridad; NO distingue equipos"
+    ],
+    [
+     "Rojas, por equipo, por tiempo, ambos reciben",
+     "medible",
+     "Wyscout 2017/18"
+    ],
+    [
+     "Faltas cometidas y recibidas",
+     "medible",
+     "Wyscout"
+    ],
+    [
+     "Tarjetas por jugador",
+     "sin_datos",
+     "Sin datos actuales por jugador con licencia"
+    ],
+    [
+     "Comportamiento del árbitro",
+     "sin_datos",
+     "Sin fuente con licencia"
+    ]
+   ]
+  },
+  {
+   "categoria": "Rendimiento",
+   "items": [
+    [
+     "xG y remates en vivo (AD Live)",
+     "disponible",
+     "Lo carga el usuario; el modelo lo usa"
+    ],
+    [
+     "Remates totales, al arco, bloqueados; pases, duelos, recuperaciones, PPDA",
+     "medible",
+     "Wyscout 2017/18; sin datos actuales"
+    ],
+    [
+     "Remates al poste o travesaño",
+     "medible",
+     "A verificar en las etiquetas de Wyscout"
+    ],
+    [
+     "Posesión",
+     "sin_datos",
+     "Sin fuente actual con licencia"
+    ]
+   ]
+  },
+  {
+   "categoria": "Acontecimientos especiales",
+   "items": [
+    [
+     "Saques de banda, de meta, tiros libres, primer acontecimiento, secuencias",
+     "medible",
+     "Wyscout"
+    ],
+    [
+     "Sustituciones, expulsiones, cambios tácticos",
+     "medible",
+     "Wyscout"
+    ]
+   ]
+  },
+  {
+   "categoria": "Conjuntos",
+   "items": [
+    [
+     "Goles + córners + amarillas en un partido",
+     "disponible",
+     "AD Combinar v1, suma sobre la grilla de marcadores"
+    ],
+    [
+     "Acontecimientos de partidos diferentes",
+     "disponible",
+     "Producto (independencia entre partidos)"
+    ],
+    [
+     "Resultado y cantidad de goles / resultado y ambos marcan",
+     "medible",
+     "Sale de la grilla Poisson; falta mostrar"
+    ],
+    [
+     "Resultado y rendimiento individual",
+     "sin_datos",
+     "Sin datos de jugadores"
+    ]
+   ]
+  },
+  {
+   "categoria": "Mercado (externo)",
+   "items": [
+    [
+     "Probabilidad implícita y sin margen de una cuota",
+     "disponible",
+     "El usuario la registra en Mi banca; se calcula 1/cuota y se normaliza si carga las tres"
+    ],
+    [
+     "Cuotas de mercado automáticas",
+     "sin_datos",
+     "No se muestran: The Odds API solo se usa para elegir partidos (decisión de FAVIO)"
+    ]
+   ]
+  }
+ ]
+}

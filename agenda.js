@@ -74,8 +74,11 @@
     let fila;
     if (m && m.p1 != null) {
       const mx = Math.max(m.p1, m.px, m.p2), r = fin(x) ? (x.gl > x.gv ? 0 : x.gl === x.gv ? 1 : 2) : -1;
+      /* jugada de varios partidos (jugada.js): solo partidos que no empezaron */
+      const pick = !fin(x) && !empezado(x) && A.jugada ? {sel: A.jugada.eleccion(x.id), t: `${(S.E && S.E[x.l] && (S.E[x.l].s || S.E[x.l].n)) || x.ln || '?'} - ${(S.E && S.E[x.v] && (S.E[x.v].s || S.E[x.v].n)) || x.vn || '?'}`} : null;
       fila = `<div class="ag-1x2" role="group" aria-label="Estimación del modelo antes del partido">${[['1', m.p1], ['X', m.px], ['2', m.p2]].map(([k, v], i) =>
-        `<span class="ag-op${v === mx ? ' max' : ''}${i === r ? ' ok' : ''}"><i>${k}</i><b>${pct(v)}</b><em style="width:${Math.round(100 * v)}%"></em></span>`).join('')}</div>`;
+        (pick ? `<button type="button" class="ag-op ag-pick${v === mx ? ' max' : ''}${pick.sel === i ? ' sel' : ''}" data-agpick="${esc(String(x.id))}" data-agk="${i}" data-agp="${v}" data-agt="${esc(pick.t)}" data-agl="${x.l}" data-agv="${x.v}" data-agc="${esc(String(x.c))}" aria-pressed="${pick.sel === i}" aria-label="${k} ${pct(v)}"><i>${k}</i><b>${pct(v)}</b><em style="width:${Math.round(100 * v)}%"></em></button>`
+          : `<span class="ag-op${v === mx ? ' max' : ''}${i === r ? ' ok' : ''}"><i>${k}</i><b>${pct(v)}</b><em style="width:${Math.round(100 * v)}%"></em></span>`)).join('')}</div>`;
     } else fila = `<div class="ag-sin">${tag('nd')} Sin estimación: falta historia de alguno de los equipos en nuestra base.</div>`;
     const acc = x.base ? `<a class="ag-ir" href="#partido-${x.id}">Análisis completo →</a>` : '<span class="ag-fu">Calendario de The Odds API · sin análisis todavía</span>';
     const estrella = `<button class="ag-fav" data-agfav="${esc(String(x.id))}" aria-pressed="${fav}" aria-label="${fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}" title="${fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${fav ? '★' : '☆'}</button>`;
@@ -260,7 +263,7 @@
 .ag-1x2{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 .ag-op{position:relative;display:flex;justify-content:space-between;align-items:center;padding:5px 9px;border-radius:8px;background:#0e1628;border:1px solid #22304d;overflow:hidden;font-size:12.5px;min-height:32px}
 .ag-op i{font-style:normal;color:#8c9ab6}.ag-op b{font-variant-numeric:tabular-nums;z-index:1}.ag-op em{position:absolute;left:0;bottom:0;height:3px;background:#2E6BD8}
-.ag-op.max{border-color:#2E6BD8}.ag-op.max em{background:var(--cy,#00E5FF)}.ag-op.ok{border-color:#22C55E;background:#22C55E1a}
+.ag-op.max{border-color:#2E6BD8}button.ag-op{font:inherit;color:inherit;cursor:pointer;text-align:left;width:100%;min-height:40px}button.ag-op:hover{border-color:#4b7be0}.ag-op.sel{border-color:#22C55E;background:#22C55E26;box-shadow:inset 0 0 0 1px #22C55E}.ag-op.sel i{color:#22C55E}.ag-op.max em{background:var(--cy,#00E5FF)}.ag-op.ok{border-color:#22C55E;background:#22C55E1a}
 .ag-sin{font-size:12px;color:#8c9ab6}.ag-ft{display:flex;justify-content:space-between;align-items:center}.ag-ir{color:var(--cy,#00E5FF);text-decoration:none;font-weight:600;font-size:12.5px;padding:4px 0}.ag-fu{font-size:11px;color:#8c9ab6}
 .ag-grp{margin:0 0 6px;border-bottom:1px solid #1b2742}.ag-grp>summary{display:flex;align-items:center;gap:7px;cursor:pointer;padding:8px 2px;font-weight:700;font-size:15px;list-style:none;min-height:44px}
 .ag-grp>summary::-webkit-details-marker{display:none}.ag-grp>summary .flag{width:18px;height:13px}.ag-grp>summary small{margin-left:auto;color:#8c9ab6;font-weight:600}.ag-grp>summary::after{content:'▾';color:#8c9ab6}.ag-grp[open]>summary::after{content:'▴'}

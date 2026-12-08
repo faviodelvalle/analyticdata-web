@@ -29,11 +29,19 @@
   const marca = document.querySelector('header.top .marca');
   if (marca) marca.insertBefore(volver, marca.firstChild);
   const padreMigas = () => { const a = document.querySelectorAll('#app nav.migas a'); return a.length ? a[a.length - 1].getAttribute('href') : null; };
-  const actualizarVolver = () => { const hay = pila.length > 1 || !!padreMigas(); volver.classList.toggle('ver', hay); };
+  const enInicio = () => /^#?(inicio|portada)?$/.test(location.hash || '');
+  const actualizarVolver = () => { const hay = pila.length > 1 || !!padreMigas() || !enInicio(); volver.classList.toggle('ver', hay); adelante.classList.toggle('ver', fwd.length > 0); };
   volver.addEventListener('click', () => {
     if (pila.length > 1) { history.back(); return; }
-    const p = padreMigas(); if (p) location.hash = p;
+    const p = padreMigas(); location.hash = p || '#inicio';
   });
+  /* botón Adelante (2026-12-07, pedido de FAVIO: ir y volver sin perder la selección ni la posición) */
+  const fwd = [];
+  const adelante = document.createElement('button');
+  adelante.type = 'button'; adelante.className = 'nav-volver nav-adel'; adelante.setAttribute('aria-label', 'Ir adelante');
+  adelante.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+  if (marca) marca.insertBefore(adelante, volver.nextSibling);
+  adelante.addEventListener('click', () => { if (fwd.length) history.forward(); });
 
   /* botón Subir */
   const subir = document.createElement('button');
@@ -58,11 +66,13 @@
     const nuevo = hashDe(e.newURL), viejo = hashDe(e.oldURL);
     mem[viejo] = { y: yActual, tab: (mem[viejo] && mem[viejo].tab) || tabActual() };
     const esAtras = pila.length > 1 && pila[pila.length - 2] === nuevo;
-    if (esAtras) pila.pop(); else pila.push(nuevo);
+    const esAdelante = !esAtras && fwd.length > 0 && fwd[fwd.length - 1] === nuevo;
+    if (esAtras) fwd.push(pila.pop());
+    else { if (esAdelante) fwd.pop(); else fwd.length = 0; pila.push(nuevo); }
     if (pila.length > 60) pila.splice(0, pila.length - 60);
     hashActual = nuevo;
     const m = mem[nuevo];
-    if (esAtras && m) {
+    if ((esAtras || esAdelante) && m) {
       try { const A = AX(); if (m.tab && A.S.ui.tab !== m.tab) { A.S.ui.tab = m.tab; A.render(); } } catch (err) {}
       const ir = () => scrollTo(0, m.y);
       ir(); requestAnimationFrame(ir); setTimeout(ir, 120);
