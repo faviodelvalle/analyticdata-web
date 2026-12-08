@@ -1210,7 +1210,18 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
     try { const R = JSON.parse(localStorage.getItem(K0) || '{}'), L = R[idBase] = R[idBase] || [], g = (k) => SV(st, k);
       const f = {m: Number(min), xg: g('expected_goals'), sh: g('Total Shots'), sot: g('Shots on Goal'), co: g('Corner Kicks'), po: g('Ball Possession')};
       if (!L.length || L[L.length - 1].m !== f.m) { L.push(f); if (L.length > 140) L.shift(); localStorage.setItem(K0, JSON.stringify(R)); }
-      return L; } catch (e) { return []; }
+      return conHist(idBase, L); } catch (e) { return conHist(idBase, []); }
+  }
+  /* historial del servidor (vivo_af_hist, hilo API-Football): se mezcla con las fotos del dispositivo por minuto */
+  const histPed = new Set();
+  function conHist(idBase, L) {
+    const AX = window.ADX; let ia = null; try { ia = AX.idApiDeBase && AX.idApiDeBase(idBase); } catch (e) { ia = null; }
+    if (!ia || !AX.vivoHistYa) return L;
+    let H = []; try { H = AX.vivoHistYa(ia) || []; } catch (e) { H = []; }
+    if (!histPed.has(ia) && AX.vivoHist) { histPed.add(ia); try { AX.vivoHist(ia).then((r) => { if (r && r.length && AD.rerender) AD.rerender(); }).catch(() => {}); } catch (e) { /* nada */ } }
+    const M = new Map(L.map((f) => [f.m, f]));
+    H.forEach((h) => { if (!h.stats || !h.stats.length) return; const g = (k) => SV(h.stats, k); M.set(Number(h.minuto), {m: Number(h.minuto), xg: g('expected_goals'), sh: g('Total Shots'), sot: g('Shots on Goal'), co: g('Corner Kicks'), po: g('Ball Possession'), srv: 1}); });
+    return [...M.values()].sort((x, y) => x.m - y.m);
   }
   function momentum(F, ahora, vent) {
     const fin = F.filter((z) => z.m <= ahora).pop(); if (!fin) return null;
@@ -1276,7 +1287,7 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
     const ven = [[Lg('Partido completo', 'Full match'), 0], [Lg('Últimos 20\'', 'Last 20\''), 20], [Lg('Últimos 15\'', 'Last 15\''), 15], [Lg('Últimos 10\'', 'Last 10\''), 10], [Lg('Últimos 5\'', 'Last 5\''), 5]].map(([t, w]) => [t, momentum(F, V.min, w)]);
     const barM = (m) => (!m || m.sh0 == null ? `<small>s/d</small>` : `<div class="e1-b" style="display:flex;height:12px"><i style="width:${Math.round(100 * m.sh0)}%;background:#22C55E;border-radius:99px 0 0 99px"></i><i style="flex:1;background:#3B9EFF;border-radius:0 99px 99px 0"></i></div><small>${nf(100 * m.sh0, 0)} % - ${nf(100 - 100 * m.sh0, 0)} % · ${esc(m.por)}</small>`);
     const momen = `<div class="cmp" style="grid-template-columns:auto 1fr;gap:8px 12px">${ven.map(([t, m]) => `<span class="lb" style="text-align:left">${t}</span><div>${barM(m)}</div>`).join('')}</div>
-      <p class="nota">${Lg(`Estimación con xG, remates al arco o remates (en ese orden, lo que haya en la ventana). No es dominio territorial medido: la API no trae posiciones ni ataques peligrosos. Las ventanas se arman con fotos que toma este dispositivo mientras mirás el partido (${F.length} fotos); el servidor todavía no guarda el historial minuto a minuto.`, 'Estimate from xG/shots. Not measured territorial dominance.')}</p>
+      <p class="nota">${Lg(`Estimación con xG, remates al arco o remates (en ese orden, lo que haya en la ventana). No es dominio territorial medido: la API no trae posiciones ni ataques peligrosos. Las ventanas usan el historial del servidor (una foto cada 2 a 4 minutos, desde el 8-dic 18:58 UTC) más las fotos de este dispositivo: ${F.length} fotos, ${F.filter((z) => z.srv).length} del servidor.`, 'Estimate from xG/shots. Not measured territorial dominance.')}</p>
       ${xg ? `<p class="nota">${Lg(`Producción ofensiva hasta ahora: xG ${nf(xg[0], 2)}-${nf(xg[1], 2)} · remates ${sh ? sh[0] + '-' + sh[1] : 's/d'} · al arco ${sot ? sot[0] + '-' + sot[1] : 's/d'} · posesión ${pos ? pos[0] + '-' + pos[1] + ' %' : 's/d'}. Goles ${V.gl}-${V.gv} contra xG: ${V.gl - xg[0] >= 0 ? '+' : ''}${nf(V.gl - xg[0], 2)} y ${V.gv - xg[1] >= 0 ? '+' : ''}${nf(V.gv - xg[1], 2)}. Un xG alto no garantiza más goles: el % de arriba no lo usa hasta validar su peso.`, '')}</p>` : ''}`;
     /* situaciones parecidas */
     const SM = similares(p, V), sim = !SM ? `<p class="nota">${Lg('Disponible desde el entretiempo: la base guarda el marcador al descanso, no el minuto de cada gol, y no se usa información posterior al momento analizado.', 'Available from half-time.')}</p>`
