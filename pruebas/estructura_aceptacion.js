@@ -29,9 +29,9 @@ const ir = async (p, h) => { await p.evaluate(x => { location.hash = x; }, h); a
   const grupos = await p.$$eval('#side .ae-gt', g => g.map(x => x.textContent));
   ok('2 menú de Analytics en 4 grupos', grupos.join('|') === 'Explorar|Analizar|Mi espacio|Cuenta', grupos.join('|'));
   const cuenta = await p.$$eval('#side .ae-g:last-child a', a => a.map(x => x.getAttribute('href')).join());
-  ok('2b perfil, roles y planes dentro de Analytics', /#perfil/.test(cuenta) && /#admin-usuarios/.test(cuenta) && /#planes/.test(cuenta), cuenta);
+  ok('2b perfil y planes dentro de Analytics; el público no ve el ingreso de administración', /#perfil/.test(cuenta) && !/#admin-usuarios/.test(cuenta) && /#planes/.test(cuenta), cuenta);
   const tb = await p.$$eval('#tabbar > a', a => a.map(x => x.getAttribute('href')).join());
-  ok('2c barra inferior del boceto: Inicio, En vivo, Partidos, Simulador, Mi panel', tb === '#inicio,#envivo,#partidos,#jugada,#cuenta', tb);
+  ok('2c barra inferior (orden 8-dic 12:04): Inicio, Partidos, Simulador, Mis análisis, Perfil', tb === '#inicio,#partidos,#jugada,#analisis,#cuenta', tb);
   await p.click('#btnMenu'); await p.waitForTimeout(300);
   ok('2d el botón de menú abre todas las secciones', await p.evaluate(() => document.getElementById('side').classList.contains('open')));
   await p.click('#side .ae-volver'); await p.waitForTimeout(500);

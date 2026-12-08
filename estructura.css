@@ -183,3 +183,33 @@ header.top .marca>.nav-volver{width:auto;max-width:max-content}
 @media (max-width:479px){.ae-flujo{gap:6px 4px}.ae-flujo span{font-size:12.5px;padding:4px 8px 4px 4px;gap:5px}.ae-flujo i{width:20px;height:20px;font-size:11px}}
 /* celular angosto con sesión (Volver + menú + logo + Mi capital + modo): todo entra sin desbordar */
 @media (max-width:420px){header.top .marca{gap:5px;padding-left:8px;padding-right:8px}header.top .logo{gap:5px}header.top .logo .lt b{font-size:16px}header.top .logo svg{width:28px;height:auto}}
+
+/* logo oficial (imagen) */
+.ad-logo{display:block;height:36px;width:auto;max-width:none}
+header.top .logo{display:flex;align-items:center;min-height:44px}
+.lp-logo .ad-logo{height:32px}
+.ad-ico{display:block;width:auto;height:100%;max-height:100%;object-fit:contain}
+.ae-raiz-ic{background:transparent}
+.ae-raiz-ic .ad-ico{width:48px;height:48px}
+.cs-brand .ad-ico{width:28px;height:28px}
+@media (max-width:899px){.ad-logo{height:30px}.lp-logo .ad-logo{height:28px}}
+@media (max-width:360px){.ad-logo,.lp-logo .ad-logo{height:24px}}
+
+/* ---------- 5. escudos en textos libres y ajustes de centrado de paneles (8-dic) ---------- */
+.esc-con{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.esc-par{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto}
+.esc-par .crest.sm,.esc-con>.crest.ce.sm{width:20px;height:20px;object-fit:contain;flex:0 0 auto;margin:0}
+.esc-par small{font-size:11px;opacity:.75;margin-left:2px}
+#app .cv2-bh li>span.esc-con{flex-wrap:nowrap}
+#app .cv2-bh li>span.esc-con .crest{width:18px;height:18px}
+#app input:not([type]){font:16px Inter,system-ui,sans-serif;min-height:44px;padding:6px 10px;border:1px solid var(--dv-borde,var(--line));border-radius:var(--dv-r-m,10px);background:var(--dv-s1,var(--card2));color:var(--ink);width:100%;box-sizing:border-box}
+#app .cv2-hero-acc>.btn:not(.pri):last-child{grid-column:1/-1}
+@media (max-width:599px){
+  #app .bk-poca{display:block;font-size:11px;line-height:1.2}
+  #app .cv2-cap .cv2-ctas>.btn{flex:1 1 100%;justify-content:center}
+}
+#app .cv2-bols-a>b.esc-con,#app table.bk-h td>b.esc-con,#app .esc-con[data-esc-texto]{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}
+@media (max-width:599px){.ae-pt{grid-template-columns:44px minmax(0,1fr) auto minmax(0,1fr);gap:6px}.ae-eq{font-size:13px;gap:5px}.ae-eq>span{white-space:normal;overflow-wrap:anywhere;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.ae-cr{width:20px;height:20px}}
+@media (max-width:479px){header.top .marca.cv2-hcap .ad-logo{height:24px}}
+@media (max-width:359px){header.top .marca.cv2-hcap .ad-logo{height:20px}}
+@media (max-width:599px){#app .ag-tnd i{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;overflow-wrap:anywhere}#app .ag-tnd span{justify-content:space-between}}
