@@ -826,6 +826,41 @@ form.bj-dest{outline:2px solid #00e5ff;outline-offset:4px;border-radius:12px;scr
 .ma-csa{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;font-size:11.5px;color:#ffd58a;margin:2px 0 2px}.ma-csa input{width:76px!important;min-height:34px!important;padding:3px 6px!important;font-size:16px}.ma-csa b{color:#FFB020;font-weight:700}.ma-csa small{color:#9fb0cc}.ma-csa small.up{color:#2EE59D}.ma-csa small.dn{color:#ff9aaa}
 .ma-cas{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 6px;padding:6px 10px;border:1px solid #c7891f;border-radius:10px;font-size:13px;color:#ffd58a}.ma-cas b{color:#FFB020}.ma-cas b.cy{color:#00E5FF}
 .ma-pg .tabla-scroll{overflow-x:auto;max-width:100%}.ma-tab-c td:first-child{white-space:normal;min-width:110px}.ma-ev .ma-tab-c td:first-child{min-width:0}.ma-tab-c td{white-space:normal}.ma-tab-c th{white-space:normal}
+.ma-a2{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:2px 10px;margin:0;font-size:11px;color:#9fb0cc}.ma-a2 b{color:#e6f7ff}.ma-in.baja{color:#2EE59D}.ma-in.media{color:#FFB020}.ma-in.alta{color:#ff9aaa}
+.ma-pa{color:#00E5FF;font-variant-numeric:tabular-nums}
+.ma-acc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.ma-acc .btn{min-height:40px;font-size:13px;padding:6px 10px}
+/* V3.0: cian = cada condición (A), violeta = partido (B), verde = total (C) */
+.ma-pg .ma-p{background:#06343d;border-color:#00a3b8;color:#00E5FF}.ma-pg .ma-cv b{color:#00E5FF}.ma-pg .ma-sb>b{color:#00E5FF}.ma-pg .ma-sb>i em{background:linear-gradient(90deg,#0099FF,#00E5FF)}
+.ma-pg .ma-pj{background:#2a1f4d;border-color:#A78BFA;color:#C4B5FD}.ma-pg .ma-pcb{color:#2EE59D}.ma-pg .ma-chip.sel{border-color:#00E5FF;background:#06343d66;box-shadow:0 0 0 1px #00E5FF inset}.ma-pg .ma-ct svg{color:#00E5FF}
+.ma-pg .ma-ck{border-color:#00E5FF;background:#00E5FF;color:#04202a}
+/* Cuotas vs % AD, simulador con deslizadores y objetivo (8-dic) */
+.cv-ps{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}.cv-ps .ma-chip{flex:none;display:inline-flex;align-items:center;gap:6px}
+.cv-cab{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:0 0 8px}.cv-cab small{color:#8aa0c2}
+.cv-g{border:1px solid #22385a;border-radius:12px;margin:8px 0;background:#0a1426}.cv-g>summary{cursor:pointer;padding:10px 12px;font-weight:700;font-size:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:44px}.cv-g>summary .tag{font-size:10.5px}.cv-mg{color:#FFB020;font-weight:500;font-size:11.5px}
+.cv-g>.nota{margin:0 12px 6px}.cv-g .tabla-scroll{padding:0 6px 8px}
+.cv-t{width:100%;border-collapse:collapse;font-size:13px}.cv-t th{font-size:11px;color:#8aa0c2;font-weight:600;text-align:center;padding:4px 3px;border-bottom:1px solid #1d3050}.cv-t th:first-child,.cv-t td:first-child{text-align:left}
+.cv-t td{padding:4px 3px;border-bottom:1px solid #14243f;text-align:center;vertical-align:middle}.cv-t td small{display:block;font-size:10.5px;color:#8aa0c2}
+.cv-in{width:4.4em;min-height:36px;padding:4px;border:1px solid #2a4366;border-radius:8px;background:#0f1b30;color:#fff;font:600 14px Inter,sans-serif;text-align:center}
+.cv-imp{color:#FFB020;font-variant-numeric:tabular-nums}.cv-ad{min-height:40px;min-width:4.6em;border:1px solid #00a3b8;border-radius:9px;background:#06343d;color:#00E5FF;font:800 14px Inter,sans-serif;cursor:pointer;padding:2px 6px}.cv-ad small{color:#8fd8ff!important}.cv-ad.nd{border-color:#3a4a66;background:#111c30;color:#8aa0c2}
+.cv-sd{color:#8aa0c2;font-weight:600}.cv-dif{font-weight:700;font-variant-numeric:tabular-nums}.cv-dif.pos{color:#2EE59D}.cv-dif.neg{color:#ff8a9a}
+.cv-add{width:36px;height:36px;border-radius:50%;border:1px solid #2a4366;background:#131D33;color:#00E5FF;font:800 18px/1 Inter,sans-serif;cursor:pointer}.cv-add.sel{background:#00E5FF;color:#04202a;border-color:#00E5FF}
+.cv-on td{background:#0b2a3a}.cv-ort-r td{padding:0}.cv-or{margin:4px 2px 10px;padding:10px 12px;border:1px solid #00a3b8;border-radius:10px;background:#081a29;text-align:left;font-size:12.5px}
+.cv-or .cv-ort{margin:0 0 6px;font-size:13px}.cv-or .cy{color:#00E5FF}.cv-or dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:6px 10px;margin:0}.cv-or dt{color:#8aa0c2;font-weight:600}.cv-or dd{margin:0;color:#dfe8fb;min-width:0}
+@media(max-width:560px){.cv-or dl{grid-template-columns:minmax(0,1fr)}.cv-or dd{margin-bottom:4px}.cv-t{font-size:12px}.cv-in{width:3.9em}.cv-ad{min-width:4em;font-size:13px}}
+.cv-ht th,.cv-ht td{font-size:11px}
+.cv-rg{display:block;margin:10px 0}.cv-rg>span{display:flex;justify-content:space-between;font-size:14px}.cv-rg b{font:800 20px Inter,sans-serif;color:#fff}.cv-rg input{width:100%;accent-color:#00E5FF;min-height:36px}.cv-rg small{display:flex;justify-content:space-between;color:#8aa0c2;font-size:11.5px}
+.cv-sim .ma-k4{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.cv-fx{font-size:16px!important}.cv-sbs{max-height:none}.cv-sn{outline:1px solid #00E5FF;border-radius:8px;padding:2px}
+.ma-obj{display:grid;grid-template-columns:1fr;gap:4px;margin:8px 0;padding:8px 12px;border-radius:12px;border:1px solid #2a4366;background:#0a1426}.ma-obj label{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:#b5c3dc}.ma-obj input{width:4em;min-height:36px;border:1px solid #2a4366;border-radius:8px;background:#0f1b30;color:#fff;font:700 15px Inter,sans-serif;text-align:center}
+.ma-obj.ok{border-color:#2EE59D}.ma-obj.ok b{color:#2EE59D}.ma-obj.no b{color:#FFB020}.ma-obj i{height:8px;border-radius:9px;background:#14243f;overflow:hidden}.ma-obj i em{display:block;height:100%;background:linear-gradient(90deg,#1fbf73,#2EE59D)}.ma-obj.no i em{background:linear-gradient(90deg,#c7891f,#FFB020)}.ma-obj small{color:#8aa0c2;font-size:11.5px}
+.bj .bj-n3{display:block;font-size:12px;font-weight:600}.bj .bj-n3.ok{color:#2EE59D}.bj .bj-n3.no{color:#FFB020}.bj .bj-tot{color:#2EE59D}.bj .bj-baja{color:#ff8a9a}
+body.con-jugada main{padding-bottom:calc(var(--bj-alto,150px) + 40px)}
+.ma-fr{margin:4px 0 0;font-size:11.5px;color:#b5c3dc}.ma-fr b{color:#C4B5FD}
+/* AD Capital Intelligence (8-dic): períodos y simulador de crecimiento */
+.cap-t th small,.cap-t td small{display:block;font-size:11px;color:#8aa0c2;font-weight:400}.cap-t td small.ok{color:#2EE59D}.cap-t th{text-align:left}
+.cap-t .ok,.cap-v.ok{color:#2EE59D}.cap-t .ko,.cap-v.ko{color:#ff8a9a}.cap-v{font-weight:800}.cap-b{display:block;height:5px;border-radius:9px;background:#14243f;overflow:hidden;margin-top:3px;min-width:60px}.cap-b em{display:block;height:100%}.cap-b em.ok{background:#2EE59D}.cap-b em.ko{background:#ff6b81}
+.cap-f{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-end;margin-top:10px}.cap-f fieldset{border:1px solid #22385a;border-radius:10px;padding:6px 10px;display:flex;flex-wrap:wrap;gap:6px 12px;margin:0}.cap-f legend{font-size:12px;color:#9fb0cc;padding:0 4px}.cap-f label{display:flex;align-items:center;gap:6px;font-size:13px}.cap-f input{width:auto;min-height:38px}.cap-f input[type=number]{width:5em}
+.cap-l{margin:8px 0 4px;font-size:13px;color:#b5c3dc}.cap-ch{display:flex;flex-wrap:wrap;gap:6px}.cap-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin:10px 0}.cap-in label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:#b5c3dc}
+.cap-g{width:100%;height:auto;display:block;margin:8px 0}
 body.con-jugada .nav-subir{bottom:calc(var(--bj-alto,150px) + 12px)}
 @media (max-width:359px){.bj-ev{padding:8px 5px}.bj-evtab{font-size:11px}.bj-evtab th,.bj-evtab td{padding:3px 1px}.bj-evtab td small{font-size:10px}.bj-evtab tbody th{max-width:62px}}
 .ev-res{margin:10px 0}.ev-rg{white-space:nowrap}.ev-g{width:100%;max-width:520px;height:auto;display:block;margin-top:8px}.ev-ley{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut,#94a3b8)}.ev-ley i{display:inline-block;width:10px;height:3px;margin-right:5px;vertical-align:middle}
@@ -884,13 +919,14 @@ body.con-jugada .nav-subir{bottom:calc(var(--bj-alto,150px) + 12px)}
 <script src="centro.js"></script>
 <script src="simlab.js"></script>
 <script src="envivo.js"></script>
-<script src="combinar.js"></script>
+<script src="combinar.js?v=20261208c"></script>
 <script src="banca.js"></script>
 <script src="banca-control.js"></script>
 <script src="plan.js"></script>
 <script src="riesgo.js"></script>
+<script src="capital.js?v=20261208"></script>
 <script src="motor-probabilidad.js"></script>
-<script src="jugada.js"></script>
+<script src="jugada.js?v=20261208d"></script>
 <script src="mercado-vs.js"></script>
 <script src="creator.js"></script>
 <script src="tactical.js"></script>
