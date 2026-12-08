@@ -486,6 +486,16 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
 .bj-ir{background:none;border:0;font:inherit;text-align:left;cursor:pointer}
 @media(min-width:900px){#barraJug.abierta{left:auto;right:16px;width:440px;border:1px solid #00e5ff55;border-radius:14px 14px 0 0}}
 `;
+  const CSS_LIVE = `.ma-tp{margin:12px 0;overflow-x:auto;max-width:100%;contain:inline-size}.ma-tp table{width:100%;border-collapse:collapse;font-size:14px}.ma-tp th{font-size:12px;color:#9fb3d4;text-align:right;padding:6px 8px;border-bottom:1px solid #2a3d5c;font-weight:600;white-space:nowrap}.ma-tp td{text-align:right;padding:6px 8px;border-bottom:1px solid #16263f;white-space:nowrap}.ma-tp th:nth-child(2),.ma-tp td:nth-child(2){text-align:left;white-space:normal}.ma-tp td:first-child,.ma-tp th:first-child{text-align:left;color:#8aa0c2;width:2em}.ma-tp td small{color:#8aa0c2}.ma-tp .ma-tp-pt td{text-align:left;font-weight:700;color:#fff;background:#0f1c33;padding-top:10px}.ma-tp .ma-tp-pt .bj-cr{width:18px;height:18px;vertical-align:middle;object-fit:contain}.ma-tp .ma-tp-cj td{background:#0b1a30;font-weight:600}.ma-tp .ma-tp-ac b{color:#33EBFF}.ma-tp .ma-tp-b{color:#fbbf24}.ma-tp .ma-tp-tot td{font-weight:800;font-size:15px;border-top:2px solid #33EBFF}
+.e1{margin:10px 0}.e1-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.e1-sc{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center;margin:8px 0}.e1-sc b{font:800 34px Montserrat,Inter,sans-serif}.e1-sc span{font-weight:700}
+.e1-t{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:6px 0 10px}.e1-t button{flex:none;min-height:38px;padding:4px 14px;border-radius:99px;border:1px solid #2a3d5c;background:#0f1c33;color:#cfe;font:600 14px Inter;cursor:pointer}.e1-t button[aria-pressed=true]{background:#1e3a5c;color:#fff;border-color:#33EBFF}
+.e1-f{margin:8px 0}.e1-l{display:flex;justify-content:space-between;font-size:15px}.e1-l b{font:800 18px Inter}.e1-b{height:9px;border-radius:99px;background:#1E293B;overflow:hidden;margin-top:4px}.e1-b i{display:block;height:100%;border-radius:99px}
+.e1-k{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid #22304d;margin-top:10px;padding-top:10px}.e1-k small{display:block;color:#9fb3d4}.e1-k b{font:800 22px Inter}
+.bj-resp{display:inline-block;margin:4px 6px 0 0;font:600 11.5px Inter;padding:2px 8px;border-radius:8px;background:#F59E0B22;color:#fbbf24;border:1px solid #F59E0B66}
+.lv-t th,.lv-t td{white-space:normal!important;padding:6px 5px;vertical-align:top}.lv-2 td:last-child{min-width:42%}.lv-p{list-style:none;padding:0}.lv-p li{display:block!important;margin:4px 0}
+.e1 .nota{overflow-wrap:anywhere}
+@media(max-width:600px){.lv-1 th:nth-child(3),.lv-1 td:nth-child(3){display:none}.lv-t{font-size:13px}}`;
+  function estilosLive() { if (document.getElementById('cssLive')) return; const st = document.createElement('style'); st.id = 'cssLive'; st.textContent = CSS_LIVE; document.head.appendChild(st); }
   function estilosBoleta() { if (document.getElementById('cssBoleta')) return; const st = document.createElement('style'); st.id = 'cssBoleta'; st.textContent = CSS_BOLETA; document.head.appendChild(st); }
   /* cuota de la casa del total: solo si cada partido tiene la suya (una selección con cuota o la combinada que escribió el usuario) */
   function casaTotal(A) { let c = 1, falta = 0; for (const x of A) { const q = casaB(x); if (q && q.c > 1) c *= q.c; else falta++; } return {c: falta ? null : c, falta}; }
@@ -528,7 +538,7 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
     }
     if (!filas.length) return '';
     const ct = casaTotal(A);
-    return `<style>.ma-tp{margin:12px 0;overflow-x:auto;max-width:100%;contain:inline-size}.ma-tp table{width:100%;border-collapse:collapse;font-size:14px}.ma-tp th{font-size:12px;color:#9fb3d4;text-align:right;padding:6px 8px;border-bottom:1px solid #2a3d5c;font-weight:600;white-space:nowrap}.ma-tp td{text-align:right;padding:6px 8px;border-bottom:1px solid #16263f;white-space:nowrap}.ma-tp th:nth-child(2),.ma-tp td:nth-child(2){text-align:left;white-space:normal}.ma-tp td:first-child,.ma-tp th:first-child{text-align:left;color:#8aa0c2;width:2em}.ma-tp td small{color:#8aa0c2}.ma-tp .ma-tp-pt td{text-align:left;font-weight:700;color:#fff;background:#0f1c33;padding-top:10px}.ma-tp .ma-tp-pt .bj-cr{width:18px;height:18px;vertical-align:middle;object-fit:contain}.ma-tp .ma-tp-cj td{background:#0b1a30;font-weight:600}.ma-tp .ma-tp-ac b{color:#33EBFF}.ma-tp .ma-tp-b{color:#fbbf24}.ma-tp .ma-tp-tot td{font-weight:800;font-size:15px;border-top:2px solid #33EBFF}</style>
+    estilosLive(); return `
     <div class="ma-tp"><h2 style="font-size:16px;margin:0 0 6px">${Lg('Paso a paso: cada selección y cómo baja tu %', 'Step by step: each pick and how your % drops')}</h2><table><thead><tr><th>#</th><th>${Lg('Selección', 'Pick')}</th><th>${Lg('% AD sola · cuota teórica', 'AD % alone · fair odds')}</th><th>${Lg('Cuota casa · implícito', 'Book odds · implied')}</th><th>${Lg('Acumulado AD · cuota teórica', 'AD running · fair odds')}</th><th>${Lg('Cuánto baja', 'Drop')}</th><th>${Lg('Casa acumulada', 'Book running')}</th></tr></thead><tbody>${filas.join('')}
     <tr class="ma-tp-tot"><td></td><td>${Lg('TOTAL de la boleta', 'Slip TOTAL')}</td><td></td><td>${ct.c ? nf(ct.c, 2) + `<small> · ${P1(1 / ct.c)}</small>` : `<small>${Lg('falta la combinada de', 'missing combined odds for')} ${ct.falta}</small>`}</td><td class="ma-tp-ac"><b>${P1(T)}</b><small> · ${CT(T)}</small></td><td></td><td></td></tr></tbody></table>
     ${constructor(A)}
@@ -1180,6 +1190,108 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
       for (const x of M.slice(1)) if (x.p && x.v) { const k = `${x.v.min}|${x.v.gl}-${x.v.gv}`; if (!r.m[k]) { r.m[k] = {p: x.p.map((z) => Math.round(z * 1000) / 1000), h: new Date().toISOString()}; c0 = true; } }
       if (c0) localStorage.setItem(K0, JSON.stringify(R)); } catch (e) { /* sin almacenamiento */ }
   }
+
+  /* =====================================================================================================
+     AD LIVE PROBABILITY INTELLIGENCE V1.0 · etapa 1 (orden de FAVIO 8-dic 15:52 ART, docs/ordenes/ORDEN_AD_LIVE_PROBABILITY_INTELLIGENCE_V1_2026-12-08.md)
+     Todo sale del mismo motor AD Live (goles con ritmo por tramo, estado del marcador y rojas medidos en la base) y de datos reales.
+     xG y remates se MUESTRAN pero todavía NO mueven el %: falta validar su peso con historia en vivo (punto 7, no se inventan pesos).
+     ===================================================================================================== */
+  const SV = (stats, k) => { const z = (stats || []).find((w) => w[0] === k); if (!z) return null; const f = (u) => (u == null ? null : Number(String(u).replace('%', ''))); return [f(z[1]), f(z[2])]; };
+  /* próximo gol: exacto bajo el modelo, minuto a minuto hasta el final */
+  function proxGol(p, V) {
+    const e = esper(p); if (!e) return null; const a = e.eh / 90, b = e.ea / 90, rl = Number(V.rl) || 0, rv = Number(V.rv) || 0, d = Math.max(-2, Math.min(2, (Number(V.gl) || 0) - (Number(V.gv) || 0)));
+    const rj = (o, q) => (q > o ? VP.roja.mas : o > q ? VP.roja.menos : 1); let sobre = 1, L = 0, Vv = 0;
+    for (let m = Math.min(VP.fin, Number(V.min)); m < VP.fin - 1e-9; m++) { const tr = VP.tramo[Math.min(5, Math.floor(m / 15))], lh = a * tr * VP.estado[d] * rj(rl, rv), la = b * tr * VP.estado[-d] * rj(rv, rl), tot = lh + la, pg = 1 - Math.exp(-tot); L += sobre * pg * lh / tot; Vv += sobre * pg * la / tot; sobre *= 1 - pg; }
+    return {l: L, v: Vv, nadie: sobre};
+  }
+  /* fotos de las estadísticas en vivo (para las ventanas de Momentum); se guardan en este dispositivo mientras se mira el partido */
+  function fotoStats(idBase, min, st) {
+    if (!st || !st.length || !num(min)) return []; const K0 = 'ad_vivo_fotos';
+    try { const R = JSON.parse(localStorage.getItem(K0) || '{}'), L = R[idBase] = R[idBase] || [], g = (k) => SV(st, k);
+      const f = {m: Number(min), xg: g('expected_goals'), sh: g('Total Shots'), sot: g('Shots on Goal'), co: g('Corner Kicks'), po: g('Ball Possession')};
+      if (!L.length || L[L.length - 1].m !== f.m) { L.push(f); if (L.length > 140) L.shift(); localStorage.setItem(K0, JSON.stringify(R)); }
+      return L; } catch (e) { return []; }
+  }
+  function momentum(F, ahora, vent) {
+    const fin = F.filter((z) => z.m <= ahora).pop(); if (!fin) return null;
+    const ini = vent ? [...F].reverse().find((z) => z.m <= ahora - vent) || null : {m: 0, xg: [0, 0], sh: [0, 0], sot: [0, 0], co: [0, 0]};
+    if (!ini) return null; const dif = (k) => (fin[k] && ini[k] ? [fin[k][0] - ini[k][0], fin[k][1] - ini[k][1]] : null);
+    const xg = dif('xg'), sh = dif('sh'), sot = dif('sot'), co = dif('co'), base = xg && xg[0] + xg[1] > 0.05 ? xg : sot && sot[0] + sot[1] > 0 ? sot : sh;
+    if (!base || base[0] + base[1] <= 0) return {xg, sh, sot, co, sh0: null};
+    return {xg, sh, sot, co, sh0: base[0] / (base[0] + base[1]), por: base === xg ? 'xG' : base === sot ? Lg('remates al arco', 'shots on target') : Lg('remates', 'shots')};
+  }
+  /* situaciones históricas parecidas: mismo marcador al entretiempo y fuerza previa parecida (sin usar nada posterior al 45') */
+  function similares(p, V) {
+    if (!(Number(V.min) >= 45) || !num(V.hl) || !num(V.hv)) return null;
+    const p1 = p.m.p1, p2 = p.m.p2; let tol = 0.08, C = [];
+    while (tol <= 0.2) { C = (S.P || []).filter((q) => q.st === 'FINISHED' && q.id !== p.id && q.m && q.m.p1 != null && q.hl === Number(V.hl) && q.hv === Number(V.hv) && Math.abs(q.m.p1 - p1) <= tol && Math.abs(q.m.p2 - p2) <= tol); if (C.length >= 40) break; tol += 0.04; }
+    const n = C.length; if (!n) return {n: 0, tol}; const r = [0, 0, 0]; let mas = 0; C.forEach((q) => { r[q.gl > q.gv ? 0 : q.gl === q.gv ? 1 : 2]++; if (q.gl + q.gv > q.hl + q.hv) mas++; });
+    return {n, tol, r, mas, ej: C.slice(-3).map((q) => `${nomE(q.l)} ${q.hl}-${q.hv} → ${q.gl}-${q.gv} ${nomE(q.v)}`)};
+  }
+  function panelLive(p, R) {
+    const {M, vd} = R, act = M[M.length - 1]; if (!act.v || !act.p) return '';
+    const V = Object.assign({}, act.v), nl = nomE(p.l), nv = nomE(p.v), AX = window.ADX; let st = null;
+    try { const ia = AX.idApiDeBase(p.id), fa = ia && AX.fichaAF(ia); st = fa && fa.stats; } catch (e) { st = null; }
+    const co = SV(st, 'Corner Kicks'), am = SV(st, 'Yellow Cards'); if (co) V.co = co[0] + co[1]; if (am) V.am = am[0] + am[1];
+    const G = V.gl + V.gv, pg = (k, g) => pGolVivo(p, k, g || '', V), pre = M[0].p;
+    /* previa / inicio / actual / última actualización */
+    const ini = [0, 1, 2].map((k) => pGolVivo(p, k, '', {min: 0, gl: 0, gv: 0, hl: 0, hv: 0, rl: 0, rv: 0}));
+    let ult = null; try { const r0 = JSON.parse(localStorage.getItem('ad_vivo_1x2') || '{}')[p.id]; const ks = r0 ? Object.keys(r0.m).filter((k) => k !== `${V.min}|${V.gl}-${V.gv}`) : []; if (ks.length) { const k = ks[ks.length - 1]; ult = {k, p: r0.m[k].p}; } } catch (e) { ult = null; }
+    const pp = (a, b) => (a == null || b == null ? '' : `<small style="color:${b - a >= 0 ? '#4ade80' : '#f87171'}">${b - a >= 0 ? '+' : '−'}${nf(Math.abs(100 * (b - a)), 1)} pts</small>`);
+    const tabla = `<div style="overflow-x:auto;contain:inline-size"><table class="t mini lv-t lv-1"><thead><tr><th></th><th>${Lg('Prepartido', 'Pre-match')}</th><th>${Lg('Al inicio', 'At kick-off')}</th><th>${Lg('Última actualización', 'Last update')}${ult ? ` <small>${esc(ult.k.replace('|', "' "))}</small>` : ''}</th><th>${Lg('Actual', 'Now')} ${V.min}'</th><th>${Lg('Variación vs previa', 'Change vs pre-match')}</th></tr></thead><tbody>
+      ${[[Lg(`Gana ${nl}`, `${nl} win`), 0], [Lg('Empate', 'Draw'), 1], [Lg(`Gana ${nv}`, `${nv} win`), 2]].map(([t, k]) => `<tr><td>${esc(t)}</td><td>${P1(pre[k])}</td><td>${P1(ini[k])}</td><td>${ult ? P1(ult.p[k]) : 's/d'}</td><td><b>${P1(act.p[k])}</b></td><td>${pp(pre[k], act.p[k])}</td></tr>`).join('')}</tbody></table></div>
+      <p class="nota">${Lg(`Suma actual: ${nf(100 * (act.p[0] + act.p[1] + act.p[2]), 1)} %. "Al inicio" es el mismo modelo con 0-0 en el minuto 0 (difiere de la previa solo por el ajuste de goles al 1X2).`, '')}</p>`;
+    /* ¿Por qué esta estimación? descomposición exacta, en este orden: tiempo → marcador → rojas */
+    const sinR = Object.assign({}, V, {rl: 0, rv: 0}), t00 = Object.assign({}, sinR, {gl: 0, gv: 0, hl: 0, hv: 0});
+    const P00 = [0, 1, 2].map((k) => pGolVivo(p, k, '', t00)), PsR = [0, 1, 2].map((k) => pGolVivo(p, k, '', sinR));
+    const fav = pre[0] >= pre[2] ? 0 : 2, nomF = fav === 0 ? nl : nv, pt = (a, b) => (a == null || b == null ? 's/d' : (b - a >= 0 ? '+' : '−') + nf(Math.abs(100 * (b - a)), 1) + ' pts');
+    const hip = (lado) => { const W = Object.assign({}, V, lado === 'l' ? {gl: V.gl + 1} : {gv: V.gv + 1}); if (V.min < 45) { W.hl = W.gl; W.hv = W.gv; } return pGolVivo(p, fav, '', W); };
+    const porque = `<details class="om" open><summary>${Lg('¿Por qué esta estimación?', 'Why this estimate?')} <small style="font-weight:400;color:#9fb3d4">${Lg(`victoria de ${nomF}`, `${nomF} win`)}</small></summary><div>
+      <ul class="res lv-p" style="margin:6px 0"><li>${Lg('Fortaleza previa (modelo prepartido)', 'Pre-match strength')}: <b>${P1(pre[fav])}</b>${p.m.mod === 'resp' ? ' · ' + Lg('cuotas previas sin margen (baja confianza)', 'pre-match odds') : ''}</li>
+      <li>${Lg(`Paso del tiempo (${V.min}' jugados con 0-0)`, 'Time elapsed')}: <b>${pt(pre[fav], P00[fav])}</b></li>
+      <li>${Lg(`Marcador ${V.gl}-${V.gv}`, `Score ${V.gl}-${V.gv}`)}: <b>${pt(P00[fav], PsR[fav])}</b></li>
+      <li>${Lg(`Rojas ${V.rl || 0}-${V.rv || 0}`, `Reds ${V.rl || 0}-${V.rv || 0}`)}: <b>${pt(PsR[fav], act.p[fav])}</b></li>
+      <li>${Lg('Estimación actual', 'Current estimate')}: <b style="color:#33EBFF">${P1(act.p[fav])}</b></li></ul>
+      <p class="nota" style="margin:0">${Lg('La suma de los pasos da exactamente el cambio total (se calculan en ese orden con el mismo motor). Qué la podría cambiar ahora:', 'Steps add up exactly to the total change. What could change it now:')} ${Lg(`un gol de ${nl}`, `a ${nl} goal`)} → <b>${P1(hip('l'))}</b> · ${Lg(`un gol de ${nv}`, `a ${nv} goal`)} → <b>${P1(hip('v'))}</b>.</p>
+      <p class="nota">${Lg('Información que el % todavía NO usa: xG, remates, posesión, sustituciones y lesiones en el partido (se muestran abajo, pero su peso no está validado con historia en vivo). Incertidumbre: el modelo previo tiene Brier 0,600 en 7.589 partidos; el modelo en vivo todavía no tiene calibración propia (se está registrando).', 'Not used yet: xG, shots, possession, subs.')}</p></div></details>`;
+    /* qué puede pasar en lo que falta */
+    const prox = proxGol(p, V), cc = (tipo, c) => pCCvivo(p, tipo, c, '', V);
+    const fila = (t, ya, v, nota) => `<tr><td>${t}</td><td>${ya}</td><td><b>${typeof v === 'string' ? v : P1(v)}</b>${nota ? `<br><small>${nota}</small>` : ''}</td></tr>`;
+    const resta = [0, 1, 2, 3].map((j) => pg(-1, `T:e:${G + j}`)), r4 = resta.every((z) => z != null) ? 1 - resta.reduce((a, b) => a + b, 0) : null;
+    const mercados = `<div style="overflow-x:auto;contain:inline-size"><table class="t mini lv-t lv-2"><thead><tr><th>${Lg('Estimación', 'Estimate')}</th><th>${Lg('Ya ocurrió', 'Already happened')}</th><th>${Lg('Probabilidad AD', 'AD probability')}</th></tr></thead><tbody>
+      ${fila(Lg(`${nl} no pierde`, `${nl} doesn't lose`), `${V.gl}-${V.gv}`, pg(3))}${fila(Lg(`${nv} no pierde`, `${nv} doesn't lose`), `${V.gl}-${V.gv}`, pg(5))}
+      ${V.gl !== V.gv ? fila(Lg(`${V.gl > V.gv ? nl : nv} conserva la ventaja (gana)`, 'Leader holds'), `${V.gl}-${V.gv}`, pg(V.gl > V.gv ? 0 : 2)) + fila(Lg('Pierde la ventaja (empate o remontada)', 'Lead lost'), '', 1 - pg(V.gl > V.gv ? 0 : 2)) + fila(Lg(`Remontada de ${V.gl > V.gv ? nv : nl}`, 'Comeback'), '', pg(V.gl > V.gv ? 2 : 0)) : ''}
+      ${prox ? fila(Lg('Próximo gol', 'Next goal'), '', `${esc(nl)} ${P1(prox.l)} · ${esc(nv)} ${P1(prox.v)} · ${Lg('nadie', 'none')} ${P1(prox.nadie)}`) : ''}
+      ${fila(Lg('Al menos un gol más', 'At least one more goal'), `${G} ${Lg('goles', 'goals')}`, resta[0] == null ? null : 1 - resta[0])}
+      ${fila(Lg('Goles que faltan', 'Remaining goals'), '', resta[0] == null ? 's/d' : `0: ${P1(resta[0])} · 1: ${P1(resta[1])} · 2: ${P1(resta[2])} · 3: ${P1(resta[3])} · 4+: ${P1(r4)}`)}
+      ${fila(Lg(`Más de ${nf(G + 1.5, 1)} goles en total`, `Over ${G + 1.5} total goals`), `${G}`, pg(-1, `T:o:${G + 1.5}`))}
+      ${fila(Lg(`${nl} marca otro`, `${nl} scores again`), `${V.gl}`, pg(-1, `L:o:${V.gl + 0.5}`))}${fila(Lg(`${nv} marca otro`, `${nv} scores again`), `${V.gv}`, pg(-1, `V:o:${V.gv + 0.5}`))}
+      ${fila(Lg('Ambos marcan', 'Both teams score'), V.gl && V.gv ? '✓ ' + Lg('ya ocurrió', 'already happened') : '', V.gl && V.gv ? 1 : pg(-1, 'btts'))}
+      ${num(V.co) ? fila(Lg('Al menos un córner más', 'At least one more corner'), `${V.co}`, cc('co', `o:${V.co + 0.5}`)) + fila(Lg(`Más de ${nf(V.co + 2.5, 1)} córners`, `Over ${V.co + 2.5} corners`), `${V.co}`, cc('co', `o:${V.co + 2.5}`)) : fila(Lg('Córners adicionales', 'More corners'), 's/d', 's/d')}
+      ${num(V.am) ? fila(Lg('Al menos una amarilla más', 'At least one more yellow'), `${V.am}`, cc('am', `o:${V.am + 0.5}`)) : fila(Lg('Tarjetas adicionales', 'More cards'), 's/d', 's/d')}
+      ${fila(Lg('Remates y remates al arco adicionales', 'More shots'), (() => { const a = SV(st, 'Total Shots'), b = SV(st, 'Shots on Goal'); return a ? `${a[0]}-${a[1]} (${b ? b[0] + '-' + b[1] : '—'})` : 's/d'; })(), Lg('pendiente', 'pending'), Lg('falta un modelo validado de remates en vivo', 'no validated live shots model yet'))}
+      </tbody></table></div><p class="nota">${Lg('Córners y amarillas: modelo por equipo y liga validado fuera de muestra, recalculado con lo que va. Próximo gol: el mismo ritmo de goles del modelo, minuto a minuto.', 'Corners and cards: validated per-team model.')}</p>`;
+    /* AD Match Momentum (estimación) */
+    const F = fotoStats(p.id, V.min, st), xg = SV(st, 'expected_goals'), sh = SV(st, 'Total Shots'), sot = SV(st, 'Shots on Goal'), pos = SV(st, 'Ball Possession');
+    const ven = [[Lg('Partido completo', 'Full match'), 0], [Lg('Últimos 20\'', 'Last 20\''), 20], [Lg('Últimos 15\'', 'Last 15\''), 15], [Lg('Últimos 10\'', 'Last 10\''), 10], [Lg('Últimos 5\'', 'Last 5\''), 5]].map(([t, w]) => [t, momentum(F, V.min, w)]);
+    const barM = (m) => (!m || m.sh0 == null ? `<small>s/d</small>` : `<div class="e1-b" style="display:flex;height:12px"><i style="width:${Math.round(100 * m.sh0)}%;background:#22C55E;border-radius:99px 0 0 99px"></i><i style="flex:1;background:#3B9EFF;border-radius:0 99px 99px 0"></i></div><small>${nf(100 * m.sh0, 0)} % - ${nf(100 - 100 * m.sh0, 0)} % · ${esc(m.por)}</small>`);
+    const momen = `<div class="cmp" style="grid-template-columns:auto 1fr;gap:8px 12px">${ven.map(([t, m]) => `<span class="lb" style="text-align:left">${t}</span><div>${barM(m)}</div>`).join('')}</div>
+      <p class="nota">${Lg(`Estimación con xG, remates al arco o remates (en ese orden, lo que haya en la ventana). No es dominio territorial medido: la API no trae posiciones ni ataques peligrosos. Las ventanas se arman con fotos que toma este dispositivo mientras mirás el partido (${F.length} fotos); el servidor todavía no guarda el historial minuto a minuto.`, 'Estimate from xG/shots. Not measured territorial dominance.')}</p>
+      ${xg ? `<p class="nota">${Lg(`Producción ofensiva hasta ahora: xG ${nf(xg[0], 2)}-${nf(xg[1], 2)} · remates ${sh ? sh[0] + '-' + sh[1] : 's/d'} · al arco ${sot ? sot[0] + '-' + sot[1] : 's/d'} · posesión ${pos ? pos[0] + '-' + pos[1] + ' %' : 's/d'}. Goles ${V.gl}-${V.gv} contra xG: ${V.gl - xg[0] >= 0 ? '+' : ''}${nf(V.gl - xg[0], 2)} y ${V.gv - xg[1] >= 0 ? '+' : ''}${nf(V.gv - xg[1], 2)}. Un xG alto no garantiza más goles: el % de arriba no lo usa hasta validar su peso.`, '')}</p>` : ''}`;
+    /* situaciones parecidas */
+    const SM = similares(p, V), sim = !SM ? `<p class="nota">${Lg('Disponible desde el entretiempo: la base guarda el marcador al descanso, no el minuto de cada gol, y no se usa información posterior al momento analizado.', 'Available from half-time.')}</p>`
+      : !SM.n ? `<p class="nota">${Lg('No hay partidos con el mismo marcador al entretiempo y fuerza parecida.', 'No similar matches.')}</p>`
+      : `<div class="e1-k" style="grid-template-columns:repeat(4,1fr)"><div><small>${Lg('Casos parecidos', 'Similar cases')}</small><b>${SM.n}</b></div><div><small>${Lg(`Gana ${nl}`, `${nl} win`)}</small><b style="color:#4ade80">${nf(100 * SM.r[0] / SM.n, 0)} %</b></div><div><small>${Lg('Empate', 'Draw')}</small><b>${nf(100 * SM.r[1] / SM.n, 0)} %</b></div><div><small>${Lg(`Gana ${nv}`, `${nv} win`)}</small><b style="color:#60a5fa">${nf(100 * SM.r[2] / SM.n, 0)} %</b></div></div>
+        <p class="nota">${Lg(`Mismo marcador al entretiempo (${V.hl}-${V.hv}) y % previo de local y visitante a ±${nf(100 * SM.tol, 0)} pts. Hubo más goles en el 2.º tiempo en el ${nf(100 * SM.mas / SM.n, 0)} %. Ejemplos: ${SM.ej.join(' · ')}. Límites: no compara xG ni remates (la base histórica no los tiene por partido) ni el minuto exacto.${SM.n < 30 ? ' Muestra chica: solo orientativa.' : ''}`, '')}</p>`;
+    /* horas */
+    const hora = (d) => (d ? new Date(d).toLocaleTimeString(en() ? 'en-GB' : 'es-AR', {hour: '2-digit', minute: '2-digit', second: '2-digit'}) : 's/d');
+    const horas = `<p class="nota">${Lg('Dato del proveedor', 'Provider data')}: ${hora(vd.hora)} · ${Lg('recibido', 'received')}: ${hora(window.ADX.vivoAFHora && window.ADX.vivoAFHora())} · ${Lg('procesado', 'processed')}: ${hora(Date.now())}${vd.hora && Date.now() - vd.hora > 5 * 60000 && !/FT|AET|PEN/.test(vd.estado) ? ` · <b class="warn">${Lg('datos desactualizados (más de 5 minutos)', 'stale data (5+ min)')}</b>` : ''}</p>`;
+    return `<section class="pan e1"><h2 style="margin:0 0 6px">${Lg('AD Live Intelligence', 'AD Live Intelligence')} <small>${Lg('motor dinámico · etapa 1', 'dynamic engine · stage 1')}</small></h2>${horas}
+      <h3 style="margin:10px 0 6px;font-size:15px">${Lg('Previa, inicio y ahora', 'Pre-match, kick-off and now')}</h3>${tabla}${porque}
+      <h3 style="margin:14px 0 6px;font-size:15px">${Lg('Qué puede pasar en lo que falta', 'What can still happen')}</h3>${mercados}
+      <h3 style="margin:14px 0 6px;font-size:15px">AD Match Momentum <small style="font-weight:400;color:#fbbf24">${Lg('estimación, no validada', 'estimate, not validated')}</small></h3>${momen}
+      <h3 style="margin:14px 0 6px;font-size:15px">AD Historical Match Similarity</h3>${sim}</section>`;
+  }
   function evol1x2(p) {
     p = (p && partido(p.id)) || p; if (!p || !p.m || p.m.p1 == null) return '';
     const R = momentos1x2(p); if (!R) return ''; const {M} = R; registra1x2(p, M);
@@ -1187,11 +1299,7 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
     const x = M[i], nl = nomE(p.l), nv = nomE(p.v), sc = x.v ? `${x.v.gl} - ${x.v.gv}` : '—';
     const bar = (t, v, col) => `<div class="e1-f"><div class="e1-l"><span>${esc(t)}</span><b style="color:${col}">${P1(v)}</b></div><div class="e1-b"><i style="width:${v == null ? 0 : Math.round(100 * v)}%;background:${col}"></i></div></div>`;
     const P = x.p, fav = P ? P.indexOf(Math.max(P[0], P[2])) : -1, und = fav === 0 ? 2 : 0;
-    return `<style>.e1{margin:10px 0}.e1-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.e1-sc{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center;margin:8px 0}.e1-sc b{font:800 34px Montserrat,Inter,sans-serif}.e1-sc span{font-weight:700}
-.e1-t{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:6px 0 10px}.e1-t button{flex:none;min-height:38px;padding:4px 14px;border-radius:99px;border:1px solid #2a3d5c;background:#0f1c33;color:#cfe;font:600 14px Inter;cursor:pointer}.e1-t button[aria-pressed=true]{background:#1e3a5c;color:#fff;border-color:#33EBFF}
-.e1-f{margin:8px 0}.e1-l{display:flex;justify-content:space-between;font-size:15px}.e1-l b{font:800 18px Inter}.e1-b{height:9px;border-radius:99px;background:#1E293B;overflow:hidden;margin-top:4px}.e1-b i{display:block;height:100%;border-radius:99px}
-.e1-k{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid #22304d;margin-top:10px;padding-top:10px}.e1-k small{display:block;color:#9fb3d4}.e1-k b{font:800 22px Inter}
-.bj-resp{display:inline-block;margin:4px 6px 0 0;font:600 11.5px Inter;padding:2px 8px;border-radius:8px;background:#F59E0B22;color:#fbbf24;border:1px solid #F59E0B66}</style>
+    estilosLive(); return `
     <section class="pan e1"><div class="e1-h"><h2 style="margin:0">${Lg('Probabilidad 1X2 en vivo', 'Live 1X2 probability')} <small>AD Live</small></h2><small>${x.v ? `${Lg('Minuto', 'Minute')} ${x.v.min}'` : Lg('antes del partido', 'before kick-off')}</small></div>${tagResp(p)}
       <div class="e1-sc"><span>${esc(nl)}</span><div><b>${sc}</b><br><small>${x.pre ? Lg('Previa', 'Pre-match') : Lg('Marcador', 'Score')}</small></div><span>${esc(nv)}</span></div>
       <div class="e1-t" role="group">${M.map((z, j) => `<button type="button" data-ev1x2="${p.id}|${j}" aria-pressed="${j === i}">${esc(z.t)}</button>`).join('')}</div>
@@ -1209,7 +1317,7 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
           <div style="margin-top:10px">${graficoEvol(M, nl, nv)}</div>
           <h3 style="margin:14px 0 6px;font-size:15px">Comeback Intelligence <small style="font-weight:400;color:#9fb3d4">${Lg('ahora, según AD Live', 'now, per AD Live')}</small></h3>${comeback}
           <p class="nota">${Lg('Para comparar con lo que pasó en partidos parecidos de nuestra base, mirá los escenarios adversos del', 'Compare with similar matches in the')} <a href="#lab">Research Lab</a>.</p>`; })()}
-      <p class="nota">${Lg('Tocá Previa, el minuto de cada gol o Actual para ver cómo cambió. Se recalcula con el marcador, el minuto y las rojas (AD Live: goles que faltan con el ritmo del modelo previo). La previa y cada momento quedan registrados para calibrar. Estimación, no garantía.', 'Tap each moment to see how it changed. Estimate, not a guarantee.')}</p></section>`;
+      <p class="nota">${Lg('Tocá Previa, el minuto de cada gol o Actual para ver cómo cambió. Se recalcula con el marcador, el minuto y las rojas (AD Live: goles que faltan con el ritmo del modelo previo). La previa y cada momento quedan registrados para calibrar. Estimación, no garantía.', 'Tap each moment to see how it changed. Estimate, not a guarantee.')}</p></section>${panelLive(p, R)}`;
   }
   AD.jugada.evol1x2 = evol1x2;
 
@@ -1363,7 +1471,10 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
       esc0(Lg('Ganaba por 2 o más al entretiempo (¿la pierde?)', 'Leading by 2+ at half-time (blown?)'), '⟳', H.flatMap((q) => (q.hl - q.hv >= 2 ? [[q, 'l']] : q.hv - q.hl >= 2 ? [[q, 'v']] : [])), Lg('desde el 45\'', 'from 45\'')),
       esc0(Lg('Local perdía al entretiempo', 'Home side trailing at half-time'), '⌂', H.filter((q) => q.hl < q.hv).map((q) => [q, 'l']), Lg('desde el 45\'', 'from 45\''))];
     let vivoReg = 0; try { vivoReg = Object.keys(JSON.parse(localStorage.getItem('ad_vivo_1x2') || '{}')).length; } catch (e) { vivoReg = 0; }
-    return {n, nF: F.length, nH: H.length, mb, ll: n ? ll / n : null, ic, bins, E, vivoReg};
+    const ece = n ? bins.reduce((t, k) => t + (k.n ? Math.abs(k.p - k.o) : 0), 0) / (3 * n) : null;
+    const fr = [0, 1, 2].map((i) => M.filter((q) => (q.gl > q.gv ? 0 : q.gl === q.gv ? 1 : 2) === i).length / (n || 1));
+    const bRef = n ? M.reduce((t, q) => { const y = q.gl > q.gv ? 0 : q.gl === q.gv ? 1 : 2; return t + fr.reduce((s0, v, i) => s0 + (v - (i === y ? 1 : 0)) ** 2, 0); }, 0) / n : null;
+    return {n, nF: F.length, nH: H.length, mb, ll: n ? ll / n : null, ic, bins, E, vivoReg, ece, bRef};
   }
   function curvaSVG(bins) {
     const W = 520, H0 = 360, x0 = 48, y0 = 20, w = W - x0 - 16, h = H0 - y0 - 44, X = (v) => x0 + v * w, Y = (v) => y0 + h - v * h;
@@ -1374,7 +1485,7 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
       <text x="${X(0.5)}" y="${H0 - 6}" fill="#9fb3d4" font-size="12" text-anchor="middle">${Lg('Probabilidad estimada', 'Estimated probability')}</text><text transform="translate(12 ${Y(0.5)}) rotate(-90)" fill="#9fb3d4" font-size="12" text-anchor="middle">${Lg('Frecuencia observada', 'Observed frequency')}</text></svg>`;
   }
   V.lab = () => {
-    estilosPag(); const comp = S.ui.labComp || '', D = labDatos(comp);
+    estilosPag(); const comp = S.ui.labComp || '', D = labDatos(comp), D0 = comp ? labDatos('') : D;
     const comps = [...new Set((S.P || []).filter((q) => q.st === 'FINISHED' && q.m).map((q) => q.c))].sort();
     const conf = (n) => { const k = n >= 1000 ? 5 : n >= 400 ? 4 : n >= 150 ? 3 : n >= 50 ? 2 : n >= 15 ? 1 : 0; return `<span class="bx-conf">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</span>${[Lg('Muy baja', 'Very low'), Lg('Baja', 'Low'), Lg('Media', 'Medium'), Lg('Medio-alta', 'Medium-high'), Lg('Alta', 'High'), Lg('Muy alta', 'Very high')][k]}`; };
     return `<div class="bx"><div class="bx-h"><div><h1><i>🧪</i>AD DataBank & Probability Research Lab</h1><p>${Lg('Validación histórica · investigación de probabilidades · escenarios adversos', 'Historical validation · probability research · adverse scenarios')}</p></div><div class="bx-acc"><span class="bx-live pre"><i></i>${Lg('Modelo', 'Model')}: 1X2 40 % Poisson + 60 % Elo · AD Live</span><span class="bx-live fin"><i></i>${Lg('Base al', 'Data as of')} ${esc(S.gen || '—')}</span></div></div>
@@ -1388,6 +1499,11 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
           ${D.E.map((e) => { const pc = (k) => (e.n ? nf(100 * e.r[k] / e.n, 1) + ' %' : 's/d'), ci = (k) => { const w = wilson(e.r[k], e.n); return e.n ? `<br><small style="color:#8aa0c2">${nf(100 * w[0], 0)}–${nf(100 * w[1], 0)}</small>` : ''; };
             return `<tr><td>${e.ic} ${esc(e.t)}</td><td>${nf(e.n, 0)}</td><td style="color:#4ade80">${pc(0)}${ci(0)}</td><td style="color:#fbbf24">${pc(1)}${ci(1)}</td><td style="color:#f87171">${pc(2)}${ci(2)}</td><td>${esc(e.meta)}</td><td style="white-space:nowrap">${conf(e.n)}</td></tr>`; }).join('')}</tbody></table></div>
           <p class="nota">${Lg(`Resultado final visto desde el equipo del escenario. ${nf(D.nH, 0)} partidos con marcador al entretiempo en nuestra base (football-data.org). Debajo de cada % va su intervalo de confianza del 95 % (Wilson). Nuestra base no trae el minuto de cada gol, así que los escenarios son por tiempo y no por minuto exacto ("antes del 30'" queda para cuando guardemos los eventos de API-Football).`, 'Final result from the scenario team perspective. 95% Wilson intervals under each %. Our database has half-time scores, not goal minutes.')}</p></section></div>
+      ${(() => { const T = comps.map((c) => [c, labDatos(c)]).filter(([, d]) => d.n >= 30).sort((x, y) => y[1].n - x[1].n);
+        return `<section class="bx-c"><div class="bx-ct"><h2>${Lg('Calibración por competición', 'Calibration by competition')}</h2></div><div style="overflow-x:auto;contain:inline-size"><table class="bx-esc"><thead><tr><th>${Lg('Competición', 'Competition')}</th><th>n</th><th>Brier</th><th>${Lg('Referencia', 'Baseline')}</th><th>${Lg('Mejora', 'Skill')}</th><th>ECE</th><th>Log Loss</th></tr></thead><tbody>
+          <tr><td><b>${Lg('Todas', 'All')}</b></td><td>${nf(D0.n, 0)}</td><td><b>${nf(D0.mb, 3)}</b></td><td>${nf(D0.bRef, 3)}</td><td>${nf(100 * (1 - D0.mb / D0.bRef), 1)} %</td><td>${nf(100 * D0.ece, 1)} pts</td><td>${nf(D0.ll, 3)}</td></tr>
+          ${T.map(([c, d]) => `<tr><td>${esc(compN(c))}</td><td>${nf(d.n, 0)}</td><td>${nf(d.mb, 3)}</td><td>${nf(d.bRef, 3)}</td><td style="color:${d.mb < d.bRef ? '#4ade80' : '#f87171'}">${nf(100 * (1 - d.mb / d.bRef), 1)} %</td><td>${nf(100 * d.ece, 1)} pts</td><td>${nf(d.ll, 3)}</td></tr>`).join('')}</tbody></table></div>
+          <p class="nota">${Lg('Referencia: decir siempre la frecuencia de local, empate y visitante de esa misma muestra (no sabe nada de los equipos). Mejora = cuánto baja el Brier del modelo contra esa referencia. ECE = error medio de calibración: diferencia promedio entre el % dicho y lo que pasó, en franjas de 10 pts. Solo competiciones con 30 partidos o más. Son predicciones previas al partido; el motor en vivo se mide aparte cuando haya registros.', 'Baseline = always the sample frequencies. ECE = expected calibration error in 10-pt bands.')}</p></section>`; })()}
       <section class="bx-c"><div class="bx-ct"><h2>${Lg('Registro en vivo para calibrar', 'Live log for calibration')}</h2></div><p>${Lg(`En este dispositivo hay ${D.vivoReg} partidos con la previa y cada momento en vivo registrados. Se guardan solos al abrir la ficha de un partido en juego. Cuando haya suficientes, se mide el Brier del modelo en vivo con la misma tabla.`, `${D.vivoReg} matches logged on this device.`)}</p><p class="nota">${Lg('Todo lo de esta página sale de partidos reales de nuestra base. El % de cada partido se calculó antes de jugarse (validación fuera de muestra). Estimaciones, no garantías.', 'All numbers come from real matches in our database.')}</p></section></div>`;
   };
   document.addEventListener('change', (e) => { const t = e.target; if (t && t.matches && t.matches('[data-labcomp]')) { S.ui.labComp = t.value; AD.rerender(); } });
