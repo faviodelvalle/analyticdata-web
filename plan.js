@@ -154,7 +154,7 @@
   }
 
   /* ---------- pestañas ---------- */
-  const TABS = () => [['resumen', Lg('Mi banca', 'My bankroll'), 'home'], ['historial', Lg('Historial', 'History'), 'cal'], ['disciplina', Lg('Disciplina', 'Discipline'), 'target'], ['lab', Lg('Laboratorio', 'Lab'), 'chart']];
+  const TABS = () => [['resumen', Lg('Mi banca', 'My bankroll'), 'home'], ['historial', Lg('Historial', 'History'), 'cal'], ['disciplina', Lg('Disciplina', 'Discipline'), 'target'], ['riesgo', Lg('Riesgo', 'Risk'), 'layers'], ['lab', Lg('Laboratorio', 'Lab'), 'chart']];
   const corte = (h, a, z) => { const i = h.indexOf(a), j = h.indexOf(z); return i >= 0 && j > i ? [h.slice(0, i), h.slice(i + a.length, j), h.slice(j + z.length)] : [h, '', '']; };
 
   function vResumen(h, b) {
@@ -249,6 +249,7 @@
     if (tab === 'historial') x = vHistorial(cuerpo, b);
     else if (tab === 'disciplina') x = vDisciplina(cuerpo, b);
     else if (tab === 'lab') x = BC.seccionSim(b);
+    else if (tab === 'riesgo') x = AD.riesgo ? AD.riesgo.seccion(b) : '';
     else x = vResumen(cuerpo, b);
     return `<div class="pl-neo">${cab + nav + aviso + x}</div>`;
   };

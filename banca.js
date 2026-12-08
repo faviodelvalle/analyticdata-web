@@ -217,8 +217,9 @@
       const cuota = num(d.cuota), importe = num(d.importe), prob = d.prob === '' ? null : num(d.prob);
       if (!(cuota >= 1.01) || !(importe > 0) || (prob != null && !(prob >= 0 && prob <= 100))) { S.ui.bkAviso = Lg('Revisá la cuota (desde 1,01), el importe y la probabilidad (0 a 100).', 'Check the odds (from 1.01), the amount and the probability (0 to 100).'); AD.rerender(); return; }
       S.ui.bkAviso = avisoPersecucion(b, importe);
+      const pre = S.ui.bkPre, piernas = pre && Array.isArray(pre.piernas) && pre.partido === d.partido.trim() ? pre.piernas : undefined;
       S.ui.bkPre = null;
-      b.reg.push({t: tId(), fecha: d.fecha, partido: d.partido.trim(), competicion: (d.competicion || '').trim(), categoria: d.categoria, acontecimiento: d.acontecimiento.trim(), cuota, importe, prob, estado: d.estado, modoImp: ['fijo', 'porcentual', 'recuperacion'].includes(d.modoImp) ? d.modoImp : 'fijo', conjunto: !!d.conjunto, nota: (d.nota || '').trim()});
+      b.reg.push({t: tId(), fecha: d.fecha, partido: d.partido.trim(), competicion: (d.competicion || '').trim(), categoria: d.categoria, acontecimiento: d.acontecimiento.trim(), cuota, importe, prob, estado: d.estado, modoImp: ['fijo', 'porcentual', 'recuperacion'].includes(d.modoImp) ? d.modoImp : 'fijo', conjunto: !!d.conjunto, nota: (d.nota || '').trim(), piernas});
     } else if (k === 'cfg') {
       b.moneda = (d.moneda || '').trim().slice(0, 5) || 'ARS'; b.inicial = Math.max(0, num(d.inicial) || 0); b.modo = d.modo === 'virtual' ? 'virtual' : 'personal';
     } else if (k === 'mov') {
