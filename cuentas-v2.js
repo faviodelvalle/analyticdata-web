@@ -1,9 +1,9 @@
 /* CUENTAS v2 · AnalyticData (pedido de FAVIO, 7-dic-2026: "creación de usuario para usuario y para administrador,
    con gráficos, imágenes, todo bien centrado, sin errores, para celular, tablet y computadora")
    Capa visual y funcional encima de cuentas.js (servidor Supabase) y del modo demostración de app.js. No borra nada:
-     #cuenta            acceso centrado con pestañas Usuario / Administrador, ilustración propia
+     #cuenta            acceso centrado de usuario, ilustración propia (8-dic: sin pestaña de administrador al público)
      #cuenta-registro   crear cuenta de usuario
-     #cuenta-admin      ingreso de administración (el rol lo da el servidor, nunca la web)
+     #admin-reclamar    página sin enlaces para reclamar la administración inicial (el servidor la permite solo si no hay admin)
      #cuenta (con sesión) Mi cuenta: avatar propio, indicadores, 5 gráficos y los datos del servidor de siempre
      #admin-usuarios    consola de usuarios: altas, actividad, roles, uso por sección, tabla con cambio de rol y auditoría
    Reglas: datos reales cuando existen; si no hay datos, "—" y un botón "Ver ejemplo" que se rotula EJEMPLO en el gráfico.
@@ -224,7 +224,7 @@
   const migas = (t) => `<nav class="migas"><a href="#portada">AnalyticData</a><span>›</span><span>${t}</span></nav>`;
   function avisosDe(base) { return (String(base).match(/<p class="alerta (?:ok|err|info)"[^>]*>[\s\S]*?<\/p>/g) || []).filter((x) => !/no puede conectarse|cannot reach|Conectando|Connecting/.test(x)).join(''); }
   function acceso(arg, base) {
-    const admin = arg === 'admin', modoReal = real();
+    const admin = false, modoReal = real();   /* FAVIO 8-dic 11:19 ART: el público nunca ve un ingreso de administrador */
     const m = String(base || '').match(/data-cuform="(\w+)"/), modo = modoReal ? (m ? m[1] : 'ingreso') : (arg === 'registro' ? 'registro' : 'ingreso');
     const reg = modo === 'registro' && !admin, rec = modo === 'recuperar', nueva = modo === 'nueva';
     const ocupado = /Un momento…|One moment…/.test(base || '');
@@ -232,9 +232,7 @@
     const bajada = admin ? Lg('Para el equipo interno. El permiso de administrador lo da el servidor según tu rol: no se puede activar desde la página.', 'For the internal team. Admin permission is granted by the server based on your role.')
       : reg ? Lg('Una sola cuenta para AD Analytics, AD Tactical y AD Creator Studio. Gratis durante el prototipo.', 'One account for all three products. Free during the prototype.')
         : Lg('Seguí tus pronósticos, tu precisión y tu banca en un solo panel.', 'Track your forecasts, accuracy and bankroll in one dashboard.');
-    const tabs = `<div class="cv2-tabs" role="tablist" aria-label="${Lg('Tipo de cuenta', 'Account type')}">
-      <a role="tab" href="#cuenta${reg ? '-registro' : ''}" aria-selected="${!admin}" class="${!admin ? 'on' : ''}">${icono.usuario}<span>${Lg('Usuario', 'User')}</span></a>
-      <a role="tab" href="#cuenta-admin" aria-selected="${admin}" class="${admin ? 'on' : ''}">${icono.escudo}<span>${Lg('Administrador', 'Administrator')}</span></a></div>`;
+    const tabs = '';
     let form;
     if (modoReal) {
       const fm = admin ? 'ingreso' : modo;
@@ -268,10 +266,72 @@
   }
 
   /* =================== vista: Mi cuenta (con sesión) =================== */
+  /* =================== Perfil del usuario (FAVIO 8-dic 11:19 ART): nombre editable y foto, ligado a su correo ===================
+     Se guarda en el navegador y, con cuenta real, en la tabla perfil_privado (007_perfil_y_lecturas.sql, RLS: solo su dueño).
+     El administrador no lo ve: en la consola sigue apareciendo solo el FAN #. */
+  const PKEY = (fan) => 'ad_perfil:' + String(fan || 'demo');
+  const perfilLeer = (fan) => Object.assign({nombre: '', foto: '', at: 0}, LSg(PKEY(fan), {}));
+  const perfilPoner = (fan, p) => { try { localStorage.setItem(PKEY(fan), JSON.stringify(p)); } catch (e) { U.cv2PfErr = Lg('No hay espacio en este navegador para la foto. Probá con otra más chica.', 'No space for the photo.'); } };
+  const PS = {pedido: {}, estado: ''};
+  async function bajarPerfil(fan) {
+    if (PS.pedido[fan] || !real()) return; PS.pedido[fan] = 1;
+    try {
+      const f = await CU().rest('perfil_privado?select=nombre,foto,actualizado&limit=1'); const r = Array.isArray(f) && f[0];
+      if (r) { const L = perfilLeer(fan), t = Date.parse(r.actualizado) || 0; if (t > (L.at || 0)) { perfilPoner(fan, {nombre: r.nombre || '', foto: r.foto || '', at: t}); A.rerender(); } }
+      PS.estado = 'ok';
+    } catch (e) { PS.estado = /perfil_privado|PGRST205|42P01|404/i.test(String(e.message) + (e.code || '') + (e.status || '')) ? 'sin_sql' : 'error'; }
+  }
+  async function subirPerfil(p) {
+    if (!real() || !sesReal()) return;
+    try { await CU().rest('perfil_privado?on_conflict=user_id', {metodo: 'POST', cuerpo: {nombre: p.nombre || null, foto: p.foto || null}, extra: {Prefer: 'resolution=merge-duplicates,return=minimal'}}); PS.estado = 'ok'; }
+    catch (e) { PS.estado = /perfil_privado|PGRST205|42P01|404/i.test(String(e.message) + (e.code || '') + (e.status || '')) ? 'sin_sql' : 'error'; }
+    A.rerender();
+  }
+  function achicar(file) {
+    return new Promise((ok, mal) => { const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => { const L = 256, c = document.createElement('canvas'); c.width = L; c.height = L; const x = c.getContext('2d'), m = Math.min(img.width, img.height);
+        x.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, L, L); URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.85)); };
+      img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('img')); }; img.src = url; });
+  }
+  function editorPerfil(PF, fan, correo) {
+    const fo = U.cv2PfFoto !== undefined ? U.cv2PfFoto : PF.foto;
+    const est = !real() ? Lg('Se guarda en este navegador (demostración).', 'Saved in this browser (demo).') : PS.estado === 'sin_sql' ? Lg('Por ahora se guarda en este navegador: falta activar 007_perfil_y_lecturas.sql en el servidor.', 'Browser only until 007 is enabled.') : Lg('Se guarda en tu cuenta. Nadie más lo ve: el equipo solo ve tu FAN #.', 'Saved to your account. Only you see it.');
+    return `<section class="cv2-graf cv2-perfil" id="cv2-perfil" aria-label="${Lg('Editar perfil', 'Edit profile')}"><header><h3>${Lg('Tu perfil', 'Your profile')}</h3></header>
+  <form class="cv2-capf cv2-pf" data-cv2pf="1">
+    <div class="cv2-pf-foto">${fo ? `<img class="cv2-foto" src="${esc(fo)}" width="96" height="96" alt="${Lg('Vista previa de tu foto', 'Photo preview')}">` : avatar(fan, 96)}
+      <div class="cv2-pf-b"><label class="btn cv2-pf-sub">${Lg(fo ? 'Cambiar foto' : 'Subir foto', fo ? 'Change photo' : 'Upload photo')}<input type="file" accept="image/*" data-cv2pffoto="1" aria-label="${Lg('Elegir foto de perfil', 'Choose profile photo')}"></label>${fo ? `<button type="button" class="btn" data-cv2pfquitar="1">${Lg('Quitar foto', 'Remove photo')}</button>` : ''}</div></div>
+    <label>${Lg('Tu nombre', 'Your name')}<input name="nombre" maxlength="60" autocomplete="name" data-cv2pfnom="1" value="${esc(U.cv2PfNom != null ? U.cv2PfNom : PF.nombre || (sesDemo() && sesDemo().alias) || '')}" placeholder="${Lg('Ej.: Favio del Valle', 'E.g. Alex Smith')}"></label>
+    <label>${Lg('Correo', 'Email')}<input value="${esc(correo || Lg('(demostración, sin correo)', '(demo, no email)'))}" readonly aria-readonly="true"></label>
+    ${U.cv2PfErr ? `<p class="alerta err" role="alert">${esc(U.cv2PfErr)}</p>` : ''}
+    <p class="cv2-sub cv2-pf-n">${est}</p>
+    <button class="btn pri" type="submit">${Lg('Guardar perfil', 'Save profile')}</button><button class="btn" type="button" data-cv2edit="0">${Lg('Cancelar', 'Cancel')}</button>
+  </form></section>`;
+  }
+  const fanActual = () => { const sr = sesReal(); return (sr && sr.fan_id) || (A.fanId ? A.fanId() : S.cfg.fanId) || 'FAN'; };
+  document.addEventListener('click', (ev) => {
+    const t = ev.target.closest && ev.target.closest('[data-cv2edit],[data-cv2pfquitar]'); if (!t) return;
+    if (t.dataset.cv2edit != null) { U.cv2Edit = t.dataset.cv2edit === '1' ? !U.cv2Edit : false; U.cv2PfFoto = undefined; U.cv2PfErr = ''; U.cv2PfNom = null; A.rerender(); if (U.cv2Edit) { const s = document.getElementById('cv2-perfil'); if (s) s.scrollIntoView({block: 'nearest'}); } }
+    else { U.cv2PfFoto = ''; A.rerender(); }
+  });
+  document.addEventListener('change', (ev) => {
+    const t = ev.target; if (!t || !t.dataset || !t.dataset.cv2pffoto || !t.files || !t.files[0]) return;
+    const f = t.files[0]; if (!/^image\//.test(f.type) || f.size > 15 * 1024 * 1024) { U.cv2PfErr = Lg('Elegí una imagen (hasta 15 MB).', 'Choose an image (up to 15 MB).'); A.rerender(); return; }
+    achicar(f).then((u) => { U.cv2PfFoto = u; U.cv2PfErr = ''; A.rerender(); }).catch(() => { U.cv2PfErr = Lg('No se pudo abrir la imagen.', 'Could not open the image.'); A.rerender(); });
+  });
+  document.addEventListener('input', (ev) => { const t = ev.target; if (t && t.dataset && t.dataset.cv2pfnom) U.cv2PfNom = t.value; });
+  document.addEventListener('submit', (ev) => {
+    const f = ev.target.closest && ev.target.closest('[data-cv2pf]'); if (!f) return; ev.preventDefault();
+    const fan = fanActual(), P0 = perfilLeer(fan), nombre = String(new FormData(f).get('nombre') || '').trim().slice(0, 60);
+    const p = {nombre, foto: U.cv2PfFoto !== undefined ? U.cv2PfFoto : P0.foto, at: Date.now()};
+    U.cv2PfErr = ''; perfilPoner(fan, p); if (U.cv2PfErr) { A.rerender(); return; }
+    U.cv2Edit = false; U.cv2PfFoto = undefined; U.cv2PfNom = null; A.rerender(); subirPerfil(p);
+  });
+
   function miCuenta(base) {
     const sr = sesReal(), sd = sesDemo(), ej = !!U.cv2Ej, D = datosUsuario(ej);
     const fan = (sr && sr.fan_id) || (A.fanId ? A.fanId() : S.cfg.fanId) || 'FAN';
     const rol = sr && sr.rol, nombre = sd ? sd.alias : null;
+    const correo = (sr && CU().sesion().correo) || '', PF = perfilLeer(fan); if (sr) bajarPerfil(fan);
     const ev = D.ok + D.mal, acierto = ev ? D.ok / ev : null;
     const kpi = (t, v, s, ico, tono = '') => `<div class="cv2-kpi ${tono}"><span class="cv2-ico">${ico}</span><div><small>${t}</small><b>${v}</b>${s ? `<em>${s}</em>` : ''}</div></div>`;
     const catD = Object.entries(D.cat).map(([k, c]) => ({t: CATN()[k] || k, v: c.ev ? c.g / c.ev : 0, max: 1, txt: c.ev ? `${pc(c.g / c.ev)} · ${c.g}/${c.ev}` : `— · ${c.n}`}));
@@ -299,10 +359,11 @@
     return `<div class="cv2 cv2-mia">${migas(Lg('Mi cuenta', 'My account'))}
   ${ej ? `<p class="alerta warn cv2-ejb" role="status"><b>${Lg('EJEMPLO', 'EXAMPLE')}.</b> ${Lg('Estos números son inventados para mostrar cómo se ve el panel. No son tus datos.', 'These numbers are made up to preview the dashboard. Not your data.')} <button class="btn" type="button" data-cv2ej="0">${Lg('Volver a mis datos', 'Back to my data')}</button></p>` : ''}
   <section class="cv2-hero">
-    <div class="cv2-hero-id">${avatar(fan, 76)}<div><p class="cv2-chip ${sr ? 'ok' : 'demo'}">${sr ? Lg('Cuenta real', 'Real account') : Lg('Cuenta de demostración', 'Demo account')}${rol ? ` · ${esc(rol)}` : ''}</p><h1>${esc(fan)}</h1>
-      <p class="cv2-sub">${nombre ? `${Lg('Hola', 'Hi')}, <b>${esc(nombre)}</b>. ` : ''}${Lg('Tu identificador público. Nadie ve tu correo.', 'Your public ID. Nobody sees your email.')}</p></div></div>
-    <div class="cv2-hero-acc">${rol ? `<a class="btn pri" href="#admin-usuarios">${icono.escudo}<span>${Lg('Consola de administración', 'Admin console')}</span></a>` : ''}<a class="btn pri" href="#seguimiento">${icono.analytics}<span>${Lg('Seguimiento de ROI', 'ROI tracking')}</span></a><a class="btn" href="#panel">${Lg('Panel central', 'Main panel')}</a><button class="btn" data-salir="1" type="button">${Lg('Cerrar sesión', 'Log out')}</button></div>
+    <div class="cv2-hero-id">${PF.foto ? `<img class="cv2-foto" src="${esc(PF.foto)}" width="76" height="76" alt="${Lg('Tu foto de perfil', 'Your profile photo')}">` : avatar(fan, 76)}<div><p class="cv2-chip ${sr ? 'ok' : 'demo'}">${sr ? Lg('Cuenta real', 'Real account') : Lg('Cuenta de demostración', 'Demo account')}${rol ? ` · ${esc(rol)}` : ''}</p><h1>${esc(PF.nombre || nombre || fan)}</h1>
+      <p class="cv2-sub">${PF.nombre || nombre ? `<b>${esc(fan)}</b> · ` : ''}${correo ? `${esc(correo)} · ${Lg('tu correo solo lo ves vos', 'only you see your email')}` : Lg('Tu identificador público es tu FAN #. Nadie ve tu correo.', 'Your public ID is your FAN #. Nobody sees your email.')}</p></div></div>
+    <div class="cv2-hero-acc">${rol ? `<a class="btn pri" href="#admin-usuarios">${icono.escudo}<span>${Lg('Consola de administración', 'Admin console')}</span></a>` : ''}<a class="btn pri" href="#seguimiento">${icono.analytics}<span>${Lg('Seguimiento de ROI', 'ROI tracking')}</span></a><a class="btn" href="#panel">${Lg('Panel central', 'Main panel')}</a><button class="btn" type="button" data-cv2edit="1" aria-expanded="${!!U.cv2Edit}">${Lg('Editar perfil', 'Edit profile')}</button><button class="btn" data-salir="1" type="button">${Lg('Cerrar sesión', 'Log out')}</button></div>
   </section>
+  ${U.cv2Edit ? editorPerfil(PF, fan, correo) : ''}
   ${panelCapital('cuenta')}
   <div class="cv2-kpis">${kpi(Lg('Pronósticos', 'Forecasts'), nf(D.n), `${nf(D.pend)} ${Lg('pendientes', 'pending')}`, icono.analytics)}${kpi(Lg('Acierto', 'Hit rate'), pc(acierto), ev ? `${D.ok}/${ev}` : Lg('sin evaluar', 'not evaluated'), icono.escudo, acierto == null ? '' : acierto >= 0.5 ? 'pos' : 'neg')}${kpi('Brier', D.brier == null ? '—' : nf(D.brier, 3), Lg('más bajo es mejor', 'lower is better'), icono.tactical)}${kpi(Lg('Días activos', 'Active days'), nf(D.dias), Lg('con al menos un registro', 'with at least one log'), icono.usuario)}</div>
   ${!hayDatos && !D.curva ? `<section class="cv2-graf cv2-g-full cv2-inicio">${ilusAcceso()}<div><h3>${Lg('Tu panel se arma solo', 'Your dashboard builds itself')}</h3><p class="cv2-sub">${Lg('Cuando registres pronósticos o cargues tu banca, acá aparecen tu actividad por semana, tus resultados, el acierto por tipo, tu calibración y la evolución de tu banca.', 'Once you log forecasts or set up your bankroll, your activity, results, hit rate by type, calibration and bankroll appear here.')}</p><div class="cv2-ctas cv2-izq"><a class="btn pri" href="#partidos">${Lg('Registrar un pronóstico', 'Log a forecast')}</a><a class="btn" href="#banca">${Lg('Abrir Mi banca', 'Open my bankroll')}</a><button class="btn" type="button" data-cv2ej="1">${Lg('Ver ejemplo', 'View example')}</button></div></div></section>` : `<div class="cv2-grafs">${g1}${g2}${g3}${g4}${g5}${g6}${g7}</div>`}
@@ -351,6 +412,8 @@
       <label>${Lg('Fecha', 'Date')}<input name="fecha" type="date" value="${hoyL()}" required></label>
       <label class="cv2-chk"><input type="checkbox" name="conjunto"> ${Lg('Combinada', 'Multiple')}</label>
       <button class="btn pri" type="submit">${Lg('Agregar boleta', 'Add slip')}</button></form>`;
+    const bolOn = !!(U.bol && U.bol.est === 'rev');
+    const carga = pausa || !A.boleta ? form : A.boleta.bloque() + `<details class="cv2-mano" data-cv2mano="1" ${U.cv2Mano ? 'open' : ''}><summary>${Lg('O cargala a mano', 'Or add it manually')}</summary>${form}</details>`;
     const ult = M.R.slice().reverse().slice(0, donde === 'banca' ? 5 : 6);
     const lista = ult.length ? `<ul class="cv2-bols">${ult.map((r) => { const g = BK.liquidado(r) ? BK.ganancia(r) : null;
       return `<li class="e-${r.estado}"><div class="cv2-bols-a"><b>${esc(r.partido || '—')}</b><small>${esc(r.fecha || '')} · ${Lg('cuota', 'odds')} ${nf(r.cuota, 2)} · ${f(r.importe)}${r.conjunto ? ' · ' + Lg('combinada', 'multiple') : ''}</small></div>
@@ -359,7 +422,7 @@
     const pie = `<div class="cv2-ctas cv2-izq">${donde === 'banca' ? '' : `<a class="btn" href="#banca">${Lg('Ver todo en Mi banca', 'Open my bankroll')}</a>`}<a class="btn" href="#seguimiento">${icono.analytics}<span>${Lg('Seguimiento de ROI', 'ROI tracking')}</span></a>${donde === 'banca' ? '' : `<a class="btn" href="#banca" data-cv2capcfg="1">${Lg('Cambiar capital o aportes', 'Change capital or deposits')}</a>`}</div>`;
     if (donde === 'banca') {
       return `<section class="cv2-cap cv2-cap-b" id="mi-capital">${cab(Lg(`Saldo <b>${f(M.actual)}</b> · disponible <b>${f(M.disp)}</b> · en juego <b>${f(M.expo)}</b>. `, `Balance <b>${f(M.actual)}</b> · available <b>${f(M.disp)}</b> · in play <b>${f(M.expo)}</b>. `) + dondeG)}${aviso}
-  <h3 class="cv2-cap-t">${Lg('Cargar una boleta', 'Add a slip')}</h3>${form}<h3 class="cv2-cap-t">${Lg('Últimas boletas', 'Latest slips')}</h3>${lista}${pie}</section>`;
+  <h3 class="cv2-cap-t">${Lg('Cargar una boleta', 'Add a slip')}</h3>${carga}<h3 class="cv2-cap-t">${Lg('Últimas boletas', 'Latest slips')}</h3>${lista}${pie}</section>`;
     }
     const dist = dona([{t: Lg('Disponible', 'Available'), v: Math.max(0, M.disp), c: PAL[0]}, {t: Lg('En juego', 'In play'), v: M.expo, c: PAL[1]}], pc(M.actual > 0 ? M.expo / M.actual : null), Lg('en juego', 'in play'));
     const gp = barrasH([{t: Lg('Ganancias', 'Gains'), v: M.bruG, max: Math.max(M.bruG, M.bruP, 1), c: EST.ok, txt: '+' + f(M.bruG)}, {t: Lg('Pérdidas', 'Losses'), v: M.bruP, max: Math.max(M.bruG, M.bruP, 1), c: EST.err, txt: '−' + f(M.bruP)}, {t: Lg('Neto', 'Net'), v: Math.abs(M.neto), max: Math.max(M.bruG, M.bruP, 1), c: M.neto >= 0 ? EST.ok : EST.err, txt: (M.neto > 0 ? '+' : M.neto < 0 ? '−' : '') + f(Math.abs(M.neto))}]);
@@ -370,7 +433,7 @@
       cv && cv.length > 2 ? adapt(linea, cv, {color: PAL[0], cero: false, fmt: (v) => f(v)}) + tablaDe([Lg('Fecha', 'Date'), Lg('Saldo', 'Balance')], cv.map((x) => [x.t, f(x.v)])) : vacio(Lg('La curva aparece con la segunda boleta liquidada.', 'The curve appears after the second settled slip.')), false, 'cv2-g-ancho');
     return `<section class="cv2-cap" id="mi-capital" aria-label="${Lg('Mi capital', 'My capital')}">${cab(dondeG)}${aviso}${kpis}
   <div class="cv2-cap-g">${g1}${g2}${g3}</div>
-  <div class="cv2-cap-2"><div><h3 class="cv2-cap-t">${Lg('Cargar una boleta', 'Add a slip')}</h3>${form}</div><div><h3 class="cv2-cap-t">${Lg('Últimas boletas', 'Latest slips')}</h3>${lista}</div></div>${pie}</section>`;
+  <div class="cv2-cap-2${bolOn ? ' bol-on' : ''}"><div><h3 class="cv2-cap-t">${Lg('Cargar una boleta', 'Add a slip')}</h3>${carga}</div><div><h3 class="cv2-cap-t">${Lg('Últimas boletas', 'Latest slips')}</h3>${lista}</div></div>${pie}</section>`;
   }
   /* acceso evidente: botón "Mi capital" en el encabezado, entradas en el menú lateral y aviso en Inicio */
   function accesoCapital(v) {
@@ -466,12 +529,18 @@
     const T = [['', 'AnalyticData', Lg('Central', 'Central'), '#22D3EE'], ['analytics', 'AD Analytics', Lg('Estadísticas', 'Statistics'), '#3B82F6'], ['tactical', 'AD Tactical', Lg('Táctica', 'Tactics'), '#22C55E'], ['creator', 'AD Creator Studio', Lg('Video', 'Video'), '#8B5CF6'], ['usuarios', Lg('Usuarios', 'Users'), Lg('Cuentas y roles', 'Accounts and roles'), '#00E5FF']];
     return `<nav class="adx-tabs" aria-label="${Lg('Divisiones', 'Divisions')}">${T.map(([k, t, s, c]) => `<a href="#admin${k ? '-' + k : ''}" style="--dc:${c}" ${k === 'usuarios' ? 'aria-current="page"' : ''}><b>${t}</b><span>${s}</span></a>`).join('')}</nav>`;
   }
+  function reclamar() {
+    const sr = sesReal();
+    if (!real() || !sr) return `<div class="cv2 cv2-adm">${migas(Lg('Sección', 'Section'))}<div class="cv2-centro"><h1>${Lg('Sección no disponible', 'Section not available')}</h1><p class="cv2-sub">${Lg('Esta sección no existe o tu cuenta no tiene acceso.', 'This section does not exist or your account has no access.')}</p><a class="btn pri" href="#cuenta">${Lg('Ir a Mi cuenta', 'Go to my account')}</a></div></div>`;
+    if (sr.rol) return `<div class="cv2 cv2-adm">${migas(Lg('Administración', 'Admin'))}<div class="cv2-centro"><h1>${Lg('Ya sos administrador', 'You are already an admin')}</h1><a class="btn pri" href="#admin-usuarios">${Lg('Abrir la consola', 'Open the console')}</a></div></div>`;
+    return `<div class="cv2 cv2-adm">${migas(Lg('Usuarios', 'Users'))}<div class="cv2-centro">${ilusAdmin()}<h1>${Lg('Tu cuenta no es de administrador', 'Your account is not an admin')}</h1><p class="cv2-sub">${Lg('Si sos la primera persona del equipo y todavía no hay ningún administrador, podés reclamar la administración inicial. Después, solo un administrador puede dar roles.', 'If no admin exists yet, you can claim initial administration. Afterwards only an admin can grant roles.')}</p>${AD.msg ? `<p class="alerta info" role="status">${esc(AD.msg)}</p>` : ''}<div class="cv2-ctas"><button class="btn pri" type="button" data-cv2rec="1">${Lg('Reclamar administración inicial', 'Claim initial admin')}</button><button class="btn" type="button" data-cv2eja="1">${Lg('Ver ejemplo', 'View example')}</button></div></div></div>`;
+  }
   function consolaUsuarios() {
     const sr = sesReal(), ej = !!U.cv2EjA;
     let aviso = '', X = null;
     if (real()) {
-      if (!sr) return `<div class="cv2 cv2-adm">${migas(Lg('Usuarios', 'Users'))}<div class="cv2-centro">${ilusAdmin()}<h1>${Lg('Consola de usuarios', 'Users console')}</h1><p class="cv2-sub">${Lg('Ingresá con una cuenta que tenga rol de administrador.', 'Log in with an admin account.')}</p><a class="btn pri" href="#cuenta-admin">${Lg('Ir al acceso de administración', 'Go to admin access')}</a></div></div>`;
-      if (!sr.rol && !ej) return `<div class="cv2 cv2-adm">${migas(Lg('Usuarios', 'Users'))}<div class="cv2-centro">${ilusAdmin()}<h1>${Lg('Tu cuenta no es de administrador', 'Your account is not an admin')}</h1><p class="cv2-sub">${Lg('Si sos la primera persona del equipo y todavía no hay ningún administrador, podés reclamar la administración inicial. Después, solo un administrador puede dar roles.', 'If no admin exists yet, you can claim initial administration. Afterwards only an admin can grant roles.')}</p>${AD.msg ? `<p class="alerta info" role="status">${esc(AD.msg)}</p>` : ''}<div class="cv2-ctas"><button class="btn pri" type="button" data-cv2rec="1">${Lg('Reclamar administración inicial', 'Claim initial admin')}</button><button class="btn" type="button" data-cv2eja="1">${Lg('Ver ejemplo', 'View example')}</button></div></div></div>`;
+      if (!sr) return `<div class="cv2 cv2-adm">${migas(Lg('Sección', 'Section'))}<div class="cv2-centro"><h1>${Lg('Sección no disponible', 'Section not available')}</h1><p class="cv2-sub">${Lg('Esta sección no existe o tu cuenta no tiene acceso.', 'This section does not exist or your account has no access.')}</p><a class="btn pri" href="#cuenta">${Lg('Ir a Mi cuenta', 'Go to my account')}</a></div></div>`;
+      if (!sr.rol) return `<div class="cv2 cv2-adm">${migas(Lg('Sección', 'Section'))}<div class="cv2-centro"><h1>${Lg('Sección no disponible', 'Section not available')}</h1><p class="cv2-sub">${Lg('Esta sección no existe o tu cuenta no tiene acceso.', 'This section does not exist or your account has no access.')}</p><a class="btn pri" href="#cuenta">${Lg('Ir a Mi cuenta', 'Go to my account')}</a></div></div>`;
       if (!ej) { cargarAdmin(); X = AD.d ? {d: AD.d, us: AD.us, au: AD.au} : null;
         if (AD.err === 'sin_sql') aviso = `<p class="alerta warn" role="status">${Lg('Falta activar las funciones de administración en el servidor (archivo 004_admin_usuarios.sql). Mientras tanto se ve "—".', 'Admin functions are not enabled on the server yet (004_admin_usuarios.sql).')}</p>`;
         else if (AD.err === 'sin_rol') aviso = `<p class="alerta err" role="alert">${Lg('El servidor dice que tu cuenta no tiene permiso de administrador.', 'The server says your account is not an admin.')}</p>`;
@@ -532,12 +601,17 @@
       return miCuenta(base);
     }
     if (real() && S.cfg.sesion && S.cfg.sesion.real === undefined && CU().sesion()) return base; /* cargando la cuenta */
-    if (!real() && sesDemo()) return arg === 'admin' ? acceso('admin', '') : miCuenta('');
+    if (!real() && sesDemo()) return miCuenta('');
     if (real() && CU().sesion() && !sr.fan_id && /Cargando|Loading/.test(base)) return `<div class="cv2 cv2-centro">${base}</div>`;
     return acceso(arg, real() ? base : '');
   };
   const vAdmin = V.admin;
-  V.admin = (arg) => (arg === 'usuarios' ? consolaUsuarios() : (typeof vAdmin === 'function' ? vAdmin(arg) : ''));
+  /* con servidor, toda la administración (#admin y sus pestañas) es solo para cuentas con rol; el público ve "no disponible" */
+  V.admin = (arg) => {
+    if (arg === 'reclamar') return reclamar();
+    if (real()) { const sr = sesReal(); if (!sr || !sr.rol) return `<div class="cv2 cv2-adm">${migas(Lg('Sección', 'Section'))}<div class="cv2-centro"><h1>${Lg('Sección no disponible', 'Section not available')}</h1><p class="cv2-sub">${Lg('Esta sección no existe o tu cuenta no tiene acceso.', 'This section does not exist or your account has no access.')}</p><a class="btn pri" href="#cuenta">${Lg('Ir a Mi cuenta', 'Go to my account')}</a></div></div>`; }
+    return arg === 'usuarios' ? consolaUsuarios() : (typeof vAdmin === 'function' ? vAdmin(arg) : '');
+  };
   /* panel central (demo): acceso directo a Mi cuenta con gráficos */
   const vPanel = V.panel;
   V.panel = (arg) => { const h = typeof vPanel === 'function' ? vPanel(arg) : ''; if (!S.cfg.sesion) return h; return h.replace(/(<\/h1>)/, `$1<p class="cv2-panel-l"><a class="btn pri" href="#cuenta">${icono.analytics}<span>${Lg('Mi cuenta: precisión, banca y gráficos', 'My account: accuracy, bankroll, charts')}</span></a></p>`); };
@@ -575,14 +649,16 @@
       const ni = [Lg('Muy débil', 'Very weak'), Lg('Débil', 'Weak'), Lg('Aceptable', 'Fair'), Lg('Buena', 'Good'), Lg('Muy buena', 'Very good'), Lg('Excelente', 'Excellent')][p];
       f.dataset.n = p; f.querySelector('span').textContent = Lg('Seguridad', 'Strength') + ': ' + ni; }
   });
-  document.addEventListener('toggle', (ev) => { if (ev.target.dataset && ev.target.dataset.cv2serv) U.cv2Serv = ev.target.open; }, true);
+  document.addEventListener('toggle', (ev) => { if (ev.target.dataset && ev.target.dataset.cv2serv) U.cv2Serv = ev.target.open; if (ev.target.dataset && ev.target.dataset.cv2mano) U.cv2Mano = ev.target.open; }, true);
   document.addEventListener('submit', (ev) => { const f = ev.target.closest && ev.target.closest('[data-cv2admin]'); if (f) { try { sessionStorage.setItem('cv2_ir_admin', '1'); } catch (e) { /* nada */ } } }, true);
 
   /* =================== ingreso obligatorio antes de calcular (FAVIO, 7-dic-2026 23:26 ART) =================== */
   /* Mi análisis / Mi jugada (#jugada), Mi banca (#banca), Mis análisis (#analisis) y el seguimiento (#seguimiento) piden perfil.
      Con servidor: cuenta real. Sin servidor (vista privada de claude.ai): cuenta de demostración. Ver partidos sigue libre. */
   const conPerfil = () => (real() ? !!(sesReal() && sesReal().fan_id) : !!S.cfg.sesion);
-  const RUTAS_PERFIL = ['jugada', 'banca', 'analisis', 'seguimiento'];
+  /* 8-dic-2026, orden maestra de FAVIO (punto 9): Mi análisis (#jugada) se usa también como invitado (simulador e importar).
+     Guardar el análisis sí pide perfil, y lo que el invitado armó queda en el dispositivo y vuelve después de ingresar. */
+  const RUTAS_PERFIL = ['banca', 'analisis', 'seguimiento'];
   const NOMBRE = () => ({jugada: Lg('Mi análisis', 'My analysis'), banca: Lg('Mi banca', 'My bankroll'), analisis: Lg('Mis análisis', 'My analyses'), seguimiento: Lg('Seguimiento de ROI', 'ROI tracking')});
   function puerta(ruta, arg) {
     try { sessionStorage.setItem('cv2_volver', ruta + (arg ? '-' + arg : '')); } catch (e) { /* nada */ }
@@ -595,6 +671,19 @@
     const prev = V[r];
     if (typeof prev !== 'function' && r !== 'seguimiento') continue;
     V[r] = (arg) => (conPerfil() ? (typeof V['_' + r] === 'function' ? V['_' + r](arg) : prev(arg)) : puerta(r, arg));
+  }
+  if (typeof V.jugada === 'function') {
+    const vJug = V.jugada;
+    V.jugada = (arg) => { const h = vJug(arg); if (conPerfil()) return h;
+      const aviso = `<p class="alerta info cv2-invitado" role="status">${icono.escudo}<span>${Lg('<b>Modo invitado.</b> Podés armar tu análisis, simular e importar capturas. Lo que hagas queda en este dispositivo. Para guardarlo en tu historial y verlo en otro equipo, <a href="#cuenta" data-cv2-guardar="1">ingresá o creá tu cuenta</a>: no se pierde nada.', '<b>Guest mode.</b> You can build your analysis, simulate and import screenshots. It stays on this device. To save it to your history and see it on another device, <a href="#cuenta" data-cv2-guardar="1">log in or create an account</a>: nothing is lost.')}</span></p>`;
+      const i = h.indexOf('</h1>'); return i >= 0 ? h.slice(0, i + 5) + aviso + h.slice(i + 5) : aviso + h; };
+    /* guardar un análisis como invitado: lleva al ingreso y, al volver, el análisis sigue armado */
+    document.addEventListener('click', (e) => {
+      const t = e.target.closest && e.target.closest('[data-bjsave],[data-cv2-guardar]'); if (!t || conPerfil()) return;
+      e.preventDefault(); e.stopPropagation();
+      try { sessionStorage.setItem('cv2_volver', 'jugada'); } catch (err) { /* nada */ }
+      location.hash = '#cuenta';
+    }, true);
   }
   /* al ingresar, volver a la pantalla que se quería usar */
   const vCuenta2 = V.cuenta;
