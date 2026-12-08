@@ -30,7 +30,7 @@
     cargando = true;
     fetch('data/ligas_hoy.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).then((d) => {
       cargando = false; ultimaCarga = Date.now();
-      if (d && Array.isArray(d.partidos)) { LH = d; LH.L = new Map(d.ligas.map((l) => [l.id, l])); for (const [k, f] of VAF) { const p = LH.partidos.find((q) => q.id === k); if (p) Object.assign(p, {st: f.estado, gl: f.gl, gv: f.gv, min: f.minuto}); } if (hayVentanaViva()) leerVivo(); if (/^#hoy/.test(location.hash)) A.rerender(); }
+      if (d && Array.isArray(d.partidos)) { LH = d; LH.L = new Map(d.ligas.map((l) => [l.id, l])); for (const [k, f] of VAF) { const p = LH.partidos.find((q) => q.id === k); if (p) Object.assign(p, {st: f.estado, gl: f.gl, gv: f.gv, min: f.minuto}); } if (hayVentanaViva()) leerVivo(); if (/^#(hoy|envivo)/.test(location.hash)) A.rerender(); }
     }).catch(() => { cargando = false; ultimaCarga = Date.now(); });
   }
   A.ligasHoy = () => LH;
@@ -61,10 +61,12 @@
             Object.assign(p, {st: f.estado, gl: f.gl ?? p.gl, gv: f.gv ?? p.gv, hl: f.hl ?? p.hl, hv: f.hv ?? p.hv, min: f.minuto ?? p.min, ex: f.extra ?? undefined}); cambio = true;
           }
         }
-        if (cambio && /^#(hoy|partido|ficha)/.test(location.hash) && !document.querySelector('#app input:focus')) A.rerender();
+        if ((cambio || /^#envivo/.test(location.hash)) && /^#(hoy|partido|ficha|envivo)/.test(location.hash) && !document.querySelector('#app input:focus')) A.rerender();
       }).catch(() => { vafPend = false; });
   }
-  setInterval(() => { if (!document.hidden && /^#(hoy|partido|ficha)/.test(location.hash) && hayVentanaViva()) leerVivo(); }, 60e3);
+  setInterval(() => { if (!document.hidden && /^#(hoy|partido|ficha|envivo)/.test(location.hash) && hayVentanaViva()) leerVivo(); }, 60e3);
+  const leerYa = () => { if (/^#(hoy|partido|ficha|envivo)/.test(location.hash) && hayVentanaViva()) leerVivo(); };
+  window.addEventListener('hashchange', leerYa); setTimeout(leerYa, 1500);
   A.vivoAFHora = () => vafHora;
   cargar();
   /* mientras la pantalla #hoy está abierta, se vuelve a leer el archivo cada 5 minutos */
@@ -160,6 +162,37 @@
       <p class="nota">${vafOk ? 'Marcadores y minutos en vivo: se actualizan cada 1 minuto.' : 'Marcadores y minutos: se actualizan cada 3 horas; el minuto en vivo es el del momento de la actualización.'} Tocá un partido con "Análisis" para ver nuestras probabilidades. Fuente: API-Football.</p>`;
   };
 
+  /* #envivo (FAVIO 8-dic 14:48: "no se actualizan los partidos en vivo"): la pantalla En vivo lee vivo_af cada minuto.
+     Solo Champions, Europa y las ligas del demo. Mantiene el encabezado y el selector de la vista original. */
+  const vEnvivoPrev = V.envivo;
+  const ST_CORTA = [['Total Shots', 'Remates'], ['Shots on Goal', 'Al arco'], ['Corner Kicks', 'Córners'], ['Yellow Cards', 'Amarillas'], ['Red Cards', 'Rojas'], ['Ball Possession', 'Posesión'], ['expected_goals', 'xG']];
+  V.envivo = (arg) => {
+    if (!LH) return vEnvivoPrev ? vEnvivoPrev(arg) : '';
+    let cab = '';
+    try { const h = vEnvivoPrev ? vEnvivoPrev(arg) : ''; const i = h.indexOf('<p class="sub">'); cab = i > 0 ? h.slice(0, i) : '<h1>En vivo</h1>'; } catch (e) { cab = '<h1>En vivo</h1>'; }
+    const L = LH.partidos.map((p) => ({...p})); enlazar(L);
+    const vivos = L.filter((p) => VIVO.has(p.st)).sort((a, b) => (LH.L.get(a.lg) || {}).nivel - (LH.L.get(b.lg) || {}).nivel || a.f.localeCompare(b.f));
+    const t = Date.now();
+    const prox = L.filter((p) => !VIVO.has(p.st) && !FIN.has(p.st) && Date.parse(p.f) > t - 15 * 60e3 && Date.parse(p.f) < t + 3 * 3600e3);
+    const term = L.filter((p) => FIN.has(p.st) && Date.parse(p.f) > t - 4 * 3600e3);
+    const extra = (p) => {
+      const f = VAF.get(p.id); if (!f) return '';
+      const S = Array.isArray(f.stats) ? f.stats : [];
+      const val = (k) => { const x = S.find((z) => z[0] === k); return x ? [x[1] ?? 0, x[2] ?? 0] : null; };
+      const partes = ST_CORTA.map(([k, n]) => { const v = val(k); return v ? `${n} <b>${esc(v[0])}-${esc(v[1])}</b>` : ''; }).filter(Boolean);
+      if (!partes.length && (f.rojas_l || f.rojas_v)) partes.push(`Rojas <b>${f.rojas_l || 0}-${f.rojas_v || 0}</b>`);
+      const ev = (Array.isArray(f.ev) ? f.ev : []).filter((e) => e[3] === 'Goal' || (e[3] === 'Card' && /Red|Second/i.test(e[4] || '')));
+      const evs = ev.map((e) => `${e[0]}'${e[1] ? '+' + e[1] : ''} ${e[3] === 'Goal' ? '⚽' : '🟥'} ${esc(e[5] || '')}`).join(' · ');
+      return partes.length || evs ? `<p class="lh-vs">${partes.join(' · ')}${evs ? `${partes.length ? '<br>' : ''}${evs}` : ''}</p>` : '';
+    };
+    const hace = vafHora ? Math.round((t - vafHora) / 60e3) : null;
+    return `${cab}<p class="sub">Champions, Europa League, las 5 grandes, sus copas, Argentina y Brasil. ${vafOk ? `Se actualiza solo cada 1 minuto (última lectura ${hace != null ? `hace ${nf(Math.max(0, hace))} min` : 'recién'}).` : 'Conectando con el en vivo…'}</p>
+      ${vivos.length ? `<section class="lh-vivo" aria-label="En vivo"><h2><i class="lh-pt" aria-hidden="true"></i>En juego · ${nf(vivos.length)}</h2><div class="hy-l">${vivos.map((p) => fila(p) + extra(p)).join('')}</div></section>` : `<div class="vacio">No hay partidos de las ligas principales en juego en este momento.</div>`}
+      ${prox.length ? `<h2 class="lh-nv">Empiezan en las próximas 3 horas</h2><div class="hy-l">${prox.map(fila).join('')}</div>` : ''}
+      ${term.length ? `<h2 class="lh-nv">Terminados hace poco</h2><div class="hy-l">${term.map((p) => fila(p) + extra(p)).join('')}</div>` : ''}
+      <p class="nota">Minuto, marcador, goles y tarjetas cada 1 minuto; estadísticas de Champions cada 2 minutos. Fuente: API-Football. Tocá un partido para ver el análisis o la ficha completa.</p>`;
+  };
+
   const I = window.ADI18N;
   if (I && I.frases) I.frases('en', {'Ayer': 'Yesterday', 'Mañana': 'Tomorrow', 'Próximos 7 días': 'Next 7 days', 'Partidos de mañana': "Tomorrow's matches", 'Partidos de ayer': "Yesterday's matches",
     'Análisis ›': 'Analysis ›', 'Otros partidos de nuestra base': 'Other matches in our database', 'No hay partidos de las ligas principales en este día.': 'No matches from the main leagues on this day.',
@@ -177,6 +210,7 @@
 .hy-m.vivo b{color:#37c46f}.lh-pt{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff5a6e;margin-right:5px;vertical-align:middle;animation:lhp 1.4s infinite}
 @keyframes lhp{50%{opacity:.3}}@media(prefers-reduced-motion:reduce){.lh-pt{animation:none}}
 .lh-vivo{border:1px solid #5a2a3a;background:#1a1424;border-radius:12px;padding:8px 10px;margin-bottom:12px}.lh-vivo h2{font-size:14px;margin:2px 0 8px}
+.lh-vs{margin:-2px 0 8px;padding:0 10px 6px;font-size:12px;color:#b9c6e2;line-height:1.6}.lh-vs b{color:#e8f0ff}
 .lh-act{margin:16px 0 8px;font-size:13px;color:#b9c6e2}.lh-act summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 @media(max-width:760px){.hy.lh-f{grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr)}.lh-an{grid-column:1/-1;text-align:center}.hy.lh-f .hy-e span{font-size:13px}}
 @media(min-width:768px) and (max-width:1199px){.lh-g .hy-l{display:grid;grid-template-columns:1fr 1fr;gap:6px}.lh-g .hy.lh-f{grid-template-columns:minmax(0,1fr) 80px minmax(0,1fr)}.lh-g .lh-an{grid-column:1/-1;text-align:center}}
