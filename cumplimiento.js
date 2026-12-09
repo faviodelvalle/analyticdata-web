@@ -119,6 +119,7 @@
       ${kpis(uR, 'r')}
       <h4 class="cum-h">${Lg('Por mercado: goles, córners, tarjetas y más', 'By market: goals, corners, cards and more')} <span class="tag">${Lg('desde el 8-dic-2026', 'since 8 Dec 2026')}</span></h4>
       ${bloqueMercado(de, ha)}
+      ${AD.conjuntoHist ? AD.conjuntoHist.panel() : ''}
       <details class="cv-g cum-d"><summary>${Lg('Todos los tramos y el gráfico de calibración', 'All bands and the calibration chart')}</summary>
         ${grafico(V, R)}
         <div class="tabla-scroll"><table class="cv-t cum-t"><thead><tr><th>${Lg('AD dijo', 'AD said')}</th><th>${Lg('Casos', 'Cases')}</th><th>${Lg('Promedio', 'Average')}</th><th>${Lg('Pasó', 'Happened')}</th><th>${Lg('Desvío', 'Gap')}</th><th>${Lg('IC 95 %', '95% CI')}</th><th>${Lg('Registro', 'Log')}</th></tr></thead><tbody>${V.map(fila).join('')}</tbody></table></div>
