@@ -34,6 +34,32 @@
   }
   const rest = async (ruta, op = {}) => pedir('/rest/v1/' + ruta, Object.assign({}, op, {token: await token()}));
 
+  /* ---------- CAPTCHA (Cloudflare Turnstile, pedido de FAVIO 9-dic: frenar robots que crean cuentas o prueban contraseñas) ----------
+     Solo se activa si cuentas-config.js tiene la "site key" (turnstile). Casi siempre es invisible: Cloudflare muestra una
+     casilla solo cuando duda. Supabase comprueba el resultado con la clave secreta, que nunca está en la web. */
+  let tsCarga = null;
+  const cargarTS = () => tsCarga || (tsCarga = new Promise((ok, mal) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; sc.async = true;
+    sc.onload = ok; sc.onerror = () => { tsCarga = null; mal(new Error(Lg('No se pudo cargar la verificación anti-robots. Revisá la conexión y probá de nuevo.', 'Could not load the anti-bot check. Check your connection and try again.'))); };
+    document.head.appendChild(sc);
+  }));
+  async function captcha() {
+    if (!CFG.turnstile) return null;
+    await cargarTS();
+    return new Promise((ok, mal) => {
+      let caja = document.getElementById('ad-captcha');
+      if (!caja) { caja = document.createElement('div'); caja.id = 'ad-captcha'; caja.style.cssText = 'position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999'; document.body.appendChild(caja); }
+      let id = null;
+      const fin = (f, v) => { clearTimeout(t); try { if (id != null) window.turnstile.remove(id); } catch (e) { /* ya no está */ } f(v); };
+      const t = setTimeout(() => fin(mal, new Error(Lg('La verificación anti-robots tardó demasiado. Probá de nuevo.', 'The anti-bot check took too long. Try again.'))), 60000);
+      id = window.turnstile.render(caja, {sitekey: CFG.turnstile, appearance: 'interaction-only', language: S.cfg.lang === 'en' ? 'en' : 'es',
+        callback: (tok) => fin(ok, tok),
+        'error-callback': () => fin(mal, new Error(Lg('No pudimos verificar que sos una persona. Probá de nuevo.', 'We could not verify you are human. Try again.')))});
+    });
+  }
+  const conCaptcha = async (cuerpo) => { const tok = await captcha(); return tok ? Object.assign({}, cuerpo, {gotrue_meta_security: {captcha_token: tok}}) : cuerpo; };
+
   /* ---------- traducción de errores a lenguaje simple ---------- */
   function traducir(e) {
     const m = String(e && e.message || e), c = e && e.code;
@@ -149,14 +175,14 @@
         if (!mayor) throw new Error(Lg('Para crear una cuenta tenés que tener 18 años o más.', 'You must be 18 or older to sign up.'));
         if (clave.length < 8) throw new Error(Lg('La contraseña tiene que tener al menos 8 caracteres.', 'Password must be at least 8 characters.'));
         S.cfg.mayor18 = true;
-        const d = await pedir('/auth/v1/signup', {metodo: 'POST', cuerpo: {email: correo, password: clave}});
+        const d = await pedir('/auth/v1/signup', {metodo: 'POST', cuerpo: await conCaptcha({email: correo, password: clave})});
         if (d && d.access_token) { guardarSes(d); await cargarCuenta(); C.msg = Lg('Cuenta creada. Ya ingresaste.', 'Account created. You are logged in.'); }
         else { C.vista = 'ingreso'; C.msg = Lg('Te mandamos un correo para confirmar la cuenta. Abrí el enlace y después ingresá acá con tu correo y contraseña.', 'We sent you an email to confirm your account. Open the link, then log in here.'); }
       } else if (tipo === 'ingreso') {
-        guardarSes(await pedir('/auth/v1/token?grant_type=password', {metodo: 'POST', cuerpo: {email: correo, password: clave}}));
+        guardarSes(await pedir('/auth/v1/token?grant_type=password', {metodo: 'POST', cuerpo: await conCaptcha({email: correo, password: clave})}));
         await cargarCuenta(); if (!C.perfil) C.err = Lg('Ingresaste, pero la cuenta todavía no tiene FAN #. Avisale al equipo.', 'Logged in, but the account has no FAN # yet.');
       } else if (tipo === 'recuperar') {
-        await pedir('/auth/v1/recover', {metodo: 'POST', cuerpo: {email: correo}});
+        await pedir('/auth/v1/recover', {metodo: 'POST', cuerpo: await conCaptcha({email: correo})});
         C.msg = Lg('Si el correo tiene cuenta, te llega un enlace para elegir una contraseña nueva.', 'If the email has an account, you will get a link to choose a new password.');
       } else if (tipo === 'nueva') {
         if (clave.length < 8) throw new Error(Lg('La contraseña tiene que tener al menos 8 caracteres.', 'Password must be at least 8 characters.'));
