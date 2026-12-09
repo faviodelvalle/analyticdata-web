@@ -21,12 +21,13 @@
     const z = 1.96, f = k / n, d = 1 + z * z / n, c = (f + z * z / (2 * n)) / d, m = z * Math.sqrt(f * (1 - f) / n + z * z / (4 * n * n)) / d;
     return {f, ic: [Math.max(0, c - m), Math.min(1, c + m)], chica: n < 20};
   };
-  let VAL = null, REG = null, est = 'nada';
+  let VAL = null, REG = null, LIN = null, est = 'nada';
   function cargar() {
     if (est !== 'nada') return; est = 'cargando';
     const j = (u) => fetch(u, {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    Promise.all([j('data/modelo_v2.json'), j('data/registro_modelo.json')]).then(([m, r]) => {
-      VAL = m; REG = r; est = 'listo';
+    const jl = (u) => fetch(u, {cache: 'no-cache'}).then((r) => (r.ok ? r.text() : '')).then((t) => t.split('\n').map((l) => { try { return l.trim() ? JSON.parse(l) : null; } catch (e) { return null; } }).filter(Boolean)).catch(() => null);
+    Promise.all([j('data/modelo_v2.json'), j('data/registro_modelo.json'), jl('registro/lineas_previas.jsonl')]).then(([m, r, l]) => {
+      VAL = m; REG = r; LIN = l; est = 'listo';
       if (location.hash.startsWith('#jugada') && typeof AD.rerender === 'function') AD.rerender();
     });
   }
@@ -42,6 +43,30 @@
     const B = bandas(src).filter((x) => x.a >= de && x.b <= ha); if (!B.length) return null;
     const n = B.reduce((s, x) => s + x.n, 0), k = B.reduce((s, x) => s + x.k, 0), dicho = B.reduce((s, x) => s + x.dicho * x.n, 0) / n, W = wil(k, n);
     return {de, ha, n, k, no: n - k, dicho, real: k / n, dev: k / n - dicho, ic: W.ic, chica: n < 100, dentro: W.ic ? W.ic[0] <= dicho && dicho <= W.ic[1] : null};
+  }
+  /* registro de líneas congeladas antes del partido (desde el 8-dic): goles, córners, amarillas, ambos marcan, 1.er tiempo y 1X2.
+     Solo cuentan las liquidadas con resultado oficial; pendientes y anuladas se muestran aparte y no son fallos. */
+  function porMercado(de, ha) {
+    if (!LIN || !LIN.length) return null;
+    const reg = LIN.filter((x) => !x.tipo && x.p_ad != null), liq = new Map();
+    LIN.filter((x) => x.tipo === 'liquidacion').forEach((x) => liq.set(x.partido + '|' + x.cod, x));
+    const M = new Map();
+    reg.forEach((x) => { const k = x.mercado || 's/d'; if (!M.has(k)) M.set(k, {m: k, reg: 0, part: new Set(), n: 0, k: 0, sp: 0, br: 0, anu: 0, pend: 0});
+      const g = M.get(k); if (100 * x.p_ad < de || 100 * x.p_ad > ha) return; g.reg++; g.part.add(x.partido);
+      const L = liq.get(x.partido + '|' + x.cod);
+      if (!L) g.pend++; else if (L.estado !== 'liquidada' || (L.resultado !== 0 && L.resultado !== 1)) g.anu++; else { g.n++; g.k += L.resultado; g.sp += x.p_ad; g.br += (x.p_ad - L.resultado) ** 2; } });
+    const F = [...M.values()].filter((g) => g.reg > 0).map((g) => { const W = wil(g.k, g.n), dicho = g.n ? g.sp / g.n : null;
+      return Object.assign(g, {part: g.part.size, dicho, real: g.n ? g.k / g.n : null, dev: g.n ? g.k / g.n - dicho : null, ic: W.ic, brier: g.n ? g.br / g.n : null, dentro: W.ic && dicho != null ? W.ic[0] <= dicho && dicho <= W.ic[1] : null}); });
+    const tot = {n: F.reduce((a, g) => a + g.n, 0), part: new Set(reg.filter((x) => liq.has(x.partido + '|' + x.cod)).map((x) => x.partido)).size, todos: new Set(reg.map((x) => x.partido)).size};
+    return {F: F.sort((a, b) => b.n - a.n), tot};
+  }
+  function bloqueMercado(de, ha) {
+    const R = porMercado(de, ha);
+    if (!R) return `<p class="ma-aviso no">${Lg('No se pudo leer el registro de líneas. No se muestran números.', 'Could not read the line log.')}</p>`;
+    const fila = (g) => `<tr><td>${esc(g.m)}</td><td>${pc(g.dicho)}</td><td><b>${pc(g.real)}</b></td><td>${g.ic ? `${pc(g.ic[0], 0)}–${pc(g.ic[1], 0)}` : 's/d'}</td><td>${nf(g.k, 0)} · ${nf(g.n - g.k, 0)}</td><td>${nf(g.n, 0)}<small> / ${nf(g.reg, 0)}</small></td><td>${nf(g.pend, 0)}${g.anu ? ` · ${nf(g.anu, 0)} ${Lg('anul.', 'void')}` : ''}</td><td class="${g.dentro === false ? (g.dev < 0 ? 'neg' : 'pos') : ''}">${pp(g.dev)}${g.dentro === false ? ' !' : ''}</td><td>${g.brier == null ? 's/d' : nf(g.brier, 3)}</td></tr>`;
+    return `<p class="nota">${Lg(`Cada línea (más/menos de goles, córners, amarillas, ambos marcan, 1.er tiempo y 1X2) se guarda con su % AD antes del partido y se liquida con el resultado oficial. Hoy hay ${nf(R.tot.part, 0)} partidos liquidados de ${nf(R.tot.todos, 0)} registrados: es una muestra chica, sirve para seguir la tendencia, no como prueba.`, `Each line is stored with its AD % before kick-off and settled with the official result. ${nf(R.tot.part, 0)} of ${nf(R.tot.todos, 0)} logged matches settled so far: a small sample, a trend only.`)}</p>
+      ${R.F.length ? `<div class="tabla-scroll"><table class="cv-t cum-t"><thead><tr><th>${Lg('Mercado', 'Market')}</th><th>${Lg('AD dijo', 'AD said')}</th><th>${Lg('Pasó', 'Happened')}</th><th>${Lg('IC 95 %', '95% CI')}</th><th>${Lg('Cumplidas · no', 'Hit · miss')}</th><th>${Lg('Medidas / en rango', 'Scored / in range')}</th><th>${Lg('Pendientes', 'Pending')}</th><th>${Lg('Desvío', 'Gap')}</th><th>Brier</th></tr></thead><tbody>${R.F.map(fila).join('')}</tbody></table></div>` : `<p class="ma-aviso no">${Lg('No hay líneas registradas en este rango.', 'No logged lines in this range.')}</p>`}
+      <p class="nota">${Lg('Brier: 0 es perfecto y más bajo es mejor. Las líneas de un mismo partido están relacionadas entre sí (por ejemplo más de 1,5 y más de 2,5 goles), así que el intervalo es aproximado. Pendientes y anuladas no cuentan como fallos.', 'Brier: 0 is perfect, lower is better. Lines of the same match are related, so the interval is approximate. Pending and void lines are not misses.')}</p>`;
   }
   /* tramo de validación de una probabilidad (para el "De dónde sale" de cada línea 1X2) */
   function banda(p) {
@@ -92,14 +117,16 @@
       <h4 class="cum-h">${Lg('Registro congelado antes de cada partido', 'Log frozen before each match')} <span class="tag">${Lg('desde el 4-dic-2026', 'since 4 Dec 2026')}</span></h4>
       <p class="nota">${Lg(`${nf(parts, 0)} partidos registrados con sello encadenado: ${nf(ev.n || 0, 0)} terminados y medidos, ${nf(pend, 0)} pendientes. Los pendientes no cuentan como fallos.`, `${nf(parts, 0)} logged matches: ${nf(ev.n || 0, 0)} finished and scored, ${nf(pend, 0)} pending. Pending matches are not counted as misses.`)}</p>
       ${kpis(uR, 'r')}
+      <h4 class="cum-h">${Lg('Por mercado: goles, córners, tarjetas y más', 'By market: goals, corners, cards and more')} <span class="tag">${Lg('desde el 8-dic-2026', 'since 8 Dec 2026')}</span></h4>
+      ${bloqueMercado(de, ha)}
       <details class="cv-g cum-d"><summary>${Lg('Todos los tramos y el gráfico de calibración', 'All bands and the calibration chart')}</summary>
         ${grafico(V, R)}
         <div class="tabla-scroll"><table class="cv-t cum-t"><thead><tr><th>${Lg('AD dijo', 'AD said')}</th><th>${Lg('Casos', 'Cases')}</th><th>${Lg('Promedio', 'Average')}</th><th>${Lg('Pasó', 'Happened')}</th><th>${Lg('Desvío', 'Gap')}</th><th>${Lg('IC 95 %', '95% CI')}</th><th>${Lg('Registro', 'Log')}</th></tr></thead><tbody>${V.map(fila).join('')}</tbody></table></div>
         <p class="nota">${Lg('"!" = el promedio que dijo AD queda fuera del intervalo de Wilson de lo que pasó. El intervalo supone casos independientes; como cada partido aporta tres casos (1, X y 2), es aproximado. Por encima de 80 % todavía no hubo casos de resultado 1X2.', '"!" = the average AD said falls outside the Wilson interval of what happened. The interval assumes independent cases; each match gives three (1, X and 2), so it is approximate.')}</p></details>
       <details class="cv-g cum-d"><summary>${Lg('Qué está medido y qué no', 'What is measured and what is not')}</summary>
         <ul class="cum-l"><li><b>${Lg('Resultado 1X2', 'Result 1X2')}</b>: ${Lg('medido (validación y registro).', 'measured (validation and log).')}</li>
-        <li><b>${Lg('Goles, ambos marcan, tiempos', 'Goals, both score, halves')}</b>: <span class="cv-sd">s/d</span> ${Lg('todavía no hay un registro propio por mercado. Lo que sí se mide es tu historial guardado (Detalle → "Cómo le fue al modelo").', 'no per-market log yet.')}</li>
-        <li><b>${Lg('Córners y tarjetas', 'Corners and cards')}</b>: <span class="cv-sd">s/d</span> ${Lg('salen del promedio de la liga; no se validan por partido.', 'league averages; not validated per match.')}</li>
+        <li><b>${Lg('Goles, ambos marcan, tiempos', 'Goals, both score, halves')}</b>: ${Lg('registro propio por línea desde el 8-dic-2026 (tabla "Por mercado"); la muestra todavía es chica.', 'own per-line log since 8 Dec 2026 ("By market" table); still a small sample.')}</li>
+        <li><b>${Lg('Córners y tarjetas', 'Corners and cards')}</b>: ${Lg('se calculan por equipo cuando hay datos (si no, promedio de la liga) y se registran por línea desde el 8-dic-2026 (tabla "Por mercado").', 'per team when data exists (else league average); logged per line since 8 Dec 2026.')}</li>
         <li><b>${Lg('Cuatro indicadores que no se mezclan', 'Four indicators kept apart')}</b>: ${Lg('frecuencia histórica del equipo (lo que pasó), probabilidad AD (lo que estima el modelo), cumplimiento de predicciones comparables (esta pantalla) y proporción de escenarios simulados (solo en el Laboratorio; las simulaciones no suman partidos reales).', 'team historical frequency, AD probability, compliance of comparable predictions (this screen) and share of simulated scenarios (Lab only).')}</li></ul>
         <p class="nota">${Lg('Un resultado que no se cumple no prueba que el % estuviera mal: incluso un 90 % bien estimado falla 1 de cada 10 veces. Por eso se mide sobre muchos casos. Referencias: Gneiting y Raftery (2007) para evaluar predicciones; Wilson (1927) para el intervalo.', 'A miss does not prove the % was wrong: even a well-estimated 90% fails 1 in 10 times.')}</p></details></section>`;
   }
@@ -109,5 +136,5 @@
     if (el.dataset.cumde != null) { c.de = v; if (c.ha <= v) c.ha = v + 10; } else { c.ha = v; if (c.de >= v) c.de = v - 10; }
     AD.rerender();
   });
-  AD.cumplimiento = {cargar, banda, unir, bandas, panel, VERSION: 'AD Historical Compliance v1'};
+  AD.cumplimiento = {cargar, banda, unir, bandas, panel, porMercado, VERSION: 'AD Historical Compliance v1'};
 })();
