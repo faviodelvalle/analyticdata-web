@@ -3312,6 +3312,66 @@ document.addEventListener('click', ev => { const b = ev.target.closest('[data-cs
  guardar(); pintarEditor(); aviso(en ? 'Data updated. Check the figures you wrote by hand in the script and texts.' : 'Datos actualizados. Revisá las cifras que escribiste a mano en el guion y los textos.'); });
 { const st = document.createElement('style'); st.textContent = `.cs .cs-pdn{display:flex;flex-direction:column;gap:6px;align-items:flex-start;margin:6px 0 10px;min-width:0}.cs .cs-pdn span{overflow-wrap:anywhere}.cs .cs-pdn .cs-btn{min-height:44px;max-width:100%;white-space:normal}`; document.head.appendChild(st); }
 /* fin NOC-1209 */
+/* NOC-1209b · Buscar partidos por fecha, país, liga y jugador (9-dic-2026, mejora nocturna; backlog punto 10 «Búsqueda por país, fecha y jugador»).
+   En el selector de partidos (#creator-nuevo, #creator-partidos y donde se use selector()):
+   · Filtro «Fecha»: hoy, ayer, últimos 7 días, próximos 7 días o un día puntual (hora local). Con fecha elegida se muestran jugados y próximos juntos.
+   · El buscador entiende equipo, liga o país, sin importar tildes ni mayúsculas («atletico», «inglaterra», «brasil»).
+   · Si no hay equipo, liga ni país con ese texto, busca un jugador en data/scouting_jugadores.json (Wikidata, CC0) y muestra los partidos de su club actual.
+     Solo se usa el club cuando el nombre coincide sin dudas con un equipo de la base; se avisa que el club puede estar desactualizado. Sin fotos. */
+const BP_PAIS = {'gb-eng': ['Inglaterra', 'England'], es: ['España', 'Spain'], it: ['Italia', 'Italy'], de: ['Alemania', 'Germany'], fr: ['Francia', 'France'], br: ['Brasil', 'Brazil'], nl: ['Países Bajos Holanda', 'Netherlands Holland'], pt: ['Portugal', 'Portugal'], eu: ['Europa', 'Europe']};
+const bpN = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const BP_STOP = new Set('football club fc cf afc ac sc ssc as us fk sv tsg vfl vfb rc rcd cd ud sd ca se ec sl sporting clube de da do del la le the futbol calcio and fsv bc rb og hellas ss cr sk'.split(' '));
+const bpTok = s => bpN(s).split(' ').filter(w => w && !BP_STOP.has(w));
+const BP = {txt: new Map(), jug: null, cargando: false, err: false, eqTok: null};
+function bpTxtEq(id) { let t = BP.txt.get(id); if (t == null) { const e = S.E[id] || {}; t = bpN([e.n, e.s, e.tla].join(' ')); BP.txt.set(id, t); } return t; }
+function bpTxtComp(c) { const k = 'c:' + c; let t = BP.txt.get(k); if (t == null) { const x = S.CC[c] || {}; t = bpN([x.n, c, ...(BP_PAIS[x.pais] || [])].join(' ')); BP.txt.set(k, t); } return t; }
+function bpRango(f) { const d = new Date(), y = d.getFullYear(), m = d.getMonth(), dd = d.getDate(), D = (a, b = 0) => new Date(y, m, dd + a, b).toISOString();
+ switch (f.fe) { case 'hoy': return [D(0), D(1)]; case 'ayer': return [D(-1), D(0)]; case 'u7': return [D(-7), D(1)]; case 'p7': return [D(0), D(8)];
+  case 'dia': { const q = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f.dia || ''); if (!q) return null; return [new Date(+q[1], q[2] - 1, +q[3]).toISOString(), new Date(+q[1], q[2] - 1, +q[3] + 1).toISOString()]; }
+  default: return null; } }
+function bpCargarJug() { if (BP.jug || BP.cargando || BP.err) return; BP.cargando = true;
+ fetch('data/scouting_jugadores.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => { BP.jug = (d && d.j) || []; BP.cargando = false; bpRefrescar(); }).catch(() => { BP.err = true; BP.cargando = false; bpRefrescar(); }); }
+function bpEqDeClub(club) { const ct = bpTok(club); if (!ct.length) return null; const cs = new Set(ct);
+ if (!BP.eqTok) BP.eqTok = Object.keys(S.E).map(id => [+id, bpTok(S.E[id].n)]);
+ const r = BP.eqTok.filter(([, a]) => a.length && a.every(w => cs.has(w)) && ct.every(w => a.includes(w))); return r.length === 1 ? r[0][0] : null; }
+function bpJugadores(q) { if (!BP.jug) { bpCargarJug(); return null; } const out = [];
+ for (const j of BP.jug) { const n = bpN(j[1]); if (!n.split(' ').some(w => w.startsWith(q)) && !(q.includes(' ') && n.includes(q))) continue; const id = bpEqDeClub(j[7]); if (id != null) out.push({n: j[1], club: j[7], id}); if (out.length >= 6) break; }
+ return out; }
+function bpHayTexto(q) { return Object.keys(S.E).some(id => bpTxtEq(+id).includes(q)) || S.C.some(c => bpTxtComp(c.c).includes(q)); }
+function bpRefrescar() { const L = $q('#cs-mlist'); if (L) L.innerHTML = buscarPartidos().map(filaPartido).join('') || `<p class="cs-sub">${enLang() ? 'No matches with these filters.' : 'No hay partidos con esos filtros.'}</p>`; }
+buscarPartidos = function () { const f = UI.pf, q = bpN(f.eq), rg = bpRango(f), en = enLang();
+ const base = x => (!f.comp || x.c === f.comp) && (!f.temp || String(x.t) === f.temp) && (rg ? x.f >= rg[0] && x.f < rg[1] : (f.est === 'jug' ? jugado(x) && x.gl != null : !jugado(x)));
+ let L = S.P.filter(x => base(x) && (!q || bpTxtEq(x.l).includes(q) || bpTxtEq(x.v).includes(q) || bpTxtComp(x.c).includes(q))), hint = null;
+ if (q.length >= 3 && !L.length && !bpHayTexto(q)) { const js = bpJugadores(q);
+  if (js === null) hint = BP.err ? null : (en ? 'Searching players…' : 'Buscando jugadores…');
+  else if (js.length) { const ids = new Set(js.map(j => j.id)); L = S.P.filter(x => base(x) && (ids.has(x.l) || ids.has(x.v)));
+   hint = (en ? 'Player: ' : 'Jugador: ') + js.slice(0, 3).map(j => `${j.n} (${eqN(j.id)})`).join(', ') + (js.length > 3 ? '…' : '') + '. ' + (en ? 'Matches of the current club according to Wikidata (CC0); it may be out of date.' : 'Partidos del club actual según Wikidata (CC0); puede estar desactualizado.'); } }
+ const fut = rg && rg[0] >= new Date(new Date().setHours(0, 0, 0, 0)).toISOString() && f.fe !== 'hoy';
+ L = rg ? (f.fe === 'hoy' || f.fe === 'dia' || fut ? L.slice(0, 60) : L.slice(-60).reverse()) : f.est === 'jug' ? L.slice(-40).reverse() : L.slice(0, 40);
+ return hint ? [{__bp: hint}, ...L] : L; };
+{ const base = filaPartido; filaPartido = function (x) { return x && x.__bp ? `<p class="cs-nota cs-bphint" role="status">${h(x.__bp)}</p>` : base.apply(this, arguments); }; }
+{ const base = selector; selector = function () { const f = UI.pf, en = enLang(), html = base.apply(this, arguments);
+  const OP = [['', en ? 'Any date' : 'Cualquier fecha'], ['hoy', en ? 'Today' : 'Hoy'], ['ayer', en ? 'Yesterday' : 'Ayer'], ['u7', en ? 'Last 7 days' : 'Últimos 7 días'], ['p7', en ? 'Next 7 days' : 'Próximos 7 días'], ['dia', en ? 'Pick a day…' : 'Elegir un día…']];
+  const extra = `<label>${en ? 'Date' : 'Fecha'}<select data-csf="fe">${OP.map(([v, t]) => `<option value="${v}" ${(f.fe || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label class="cs-bpdia" ${f.fe === 'dia' ? '' : 'hidden'}>${en ? 'Day' : 'Día'}<input type="date" data-csf="dia" value="${h(f.dia || '')}"></label>`;
+  let out = html.replace('placeholder="Buscar equipo"', `placeholder="${en ? 'Team, league, country or player' : 'Equipo, liga, país o jugador'}" aria-label="${en ? 'Search team, league, country or player' : 'Buscar equipo, liga, país o jugador'}"`).replace('<div class="cs-filt">', '<div class="cs-filt cs-bpf">').replace('<label>Equipo<input type="search"', `<label>${en ? 'Search' : 'Buscar'}<input type="search"`);
+  const i = out.indexOf('</label></div>'); if (i > 0) out = out.slice(0, i + 8) + extra + out.slice(i + 8);
+  if (f.fe) out = out.replace('<select data-csf="est">', `<select data-csf="est" disabled title="${en ? 'With a date, played and upcoming matches are shown together' : 'Con una fecha se muestran jugados y próximos juntos'}">`);
+  return out; }; }
+document.addEventListener('change', ev => { const t = ev.target; if (!t.closest || !t.closest('.cs') || t.dataset.csf !== 'fe') return; const box = t.closest('.cs-filt'); if (!box) return;
+ const dia = box.querySelector('.cs-bpdia'), est = box.querySelector('[data-csf="est"]'); if (dia) dia.hidden = t.value !== 'dia'; if (est) est.disabled = !!t.value; if (t.value === 'dia' && dia) { const inp = dia.querySelector('input'); if (inp) inp.focus(); } });
+{ const st = document.createElement('style'); st.textContent = `.cs .cs-filt.cs-bpf{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.cs .cs-bpf select,.cs .cs-bpf input{min-height:44px;min-width:0;max-width:100%}.cs .cs-bpf label[hidden]{display:none}.cs .cs-bpf select:disabled{opacity:.55}.cs .cs-bphint{margin:2px 0 4px;overflow-wrap:anywhere}@media(max-width:640px){.cs .cs-filt.cs-bpf{grid-template-columns:repeat(2,minmax(0,1fr))}.cs .cs-bpf label:has(input[type=search]){grid-column:1/-1}}@media(max-width:359px){.cs .cs-filt.cs-bpf{grid-template-columns:minmax(0,1fr)}}`; document.head.appendChild(st); }
+/* fin NOC-1209b */
+/* NOC-1209d · Datos nuevos también en Mis proyectos (9-dic-2026, mejora de cada 3 h; sigue a NOC-1209).
+   Cada proyecto con un partido real que ya tiene datos más nuevos muestra «Hay datos nuevos de este partido» y un enlace para abrirlo:
+   el editor ofrece «Actualizar datos» (no se actualiza solo). */
+{ const base = vProyectos; vProyectos = function () { let html = base(); if (typeof html !== 'string') return html; const en = enLang();
+  (ST.proyectos || []).forEach(p => { let n = null; try { n = pdNuevo(p); } catch (e) { n = null; } if (!n) return;
+   const k = `<div class="cs-row"><button class="cs-btn sm pri" data-cs="abrir" data-id="${p.id}">`, i = html.indexOf(k); if (i < 0) return;
+   const fin = !p.partido.jugado && n.jugado, tx = fin ? (en ? `New data: the match ended ${n.gl} - ${n.gv}.` : `Datos nuevos: el partido terminó ${n.gl} - ${n.gv}.`) : (en ? 'New data for this match.' : 'Hay datos nuevos de este partido.');
+   html = html.slice(0, i) + `<small class="cs-pdn-l" role="status">${I('hist', 13)} ${tx} ${en ? 'Open it to update the charts.' : 'Abrilo para actualizar los gráficos.'}</small>` + html.slice(i); });
+  return html; }; VISTAS.proyectos = vProyectos; }
+{ const st = document.createElement('style'); st.textContent = `.cs .cs-pdn-l{display:flex;gap:6px;align-items:flex-start;color:#FBBF24;font-weight:600;overflow-wrap:anywhere;min-width:0}.cs .cs-pdn-l svg{flex:none;margin-top:2px}.cs .cs-ph .cs-h1+.cs-sub{margin-top:4px}`; document.head.appendChild(st); }
+/* fin NOC-1209d */
 window.__cs = {ST, UI, proy, total, dibujar, datosPartido, cifrasSinRespaldo, repartirGuion, tipoVideo, estadoPartes, tjResolver, puntosClave, textoPublicar, interpretarPedido, contradicciones, afirmaciones, rotuloDe, imgEl: f => imgEl(f), precargarFotos: p => precargarFotos(p), tituloHonesto, insertarPasos, pasosPara, guionPasos};
 if (location.hash.startsWith('#creator') && S.P.length) render();
 })();
