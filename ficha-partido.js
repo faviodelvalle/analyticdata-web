@@ -54,7 +54,7 @@
     const dist = []; for (let k = 0; k <= max + 1; k++) { const r = CM.calcular(pr, liga, {[campo]: ['eq', k]}); dist.push(r[campo]); }
     const medida = liga in (campo === 'corners' ? CM.P.co : CM.P.am);
     const media = campo === 'corners' ? (CM.P.co[liga] ?? CM.P.coG) : (CM.P.am[liga] ?? CM.P.amG);
-    return {L: out, dist, medida, media};
+    return {L: out, dist, medida, media, pid: p.id};
   }
   function histograma(dist, color, eje) {
     const W = 320, H = 120, n = dist.length, bw = (W - 20) / n, mx = Math.max(...dist, 0.0001);
@@ -67,10 +67,16 @@
     return t1 + `<details class="fp-mas"><summary>${Lg(`Ver todas las líneas (${nf(desde, 1)} a ${nf(hasta, 1)})`, `See all lines (${desde} to ${hasta})`)}</summary>${tablaL(R, casa, campoCasa, desde, hasta)}</details>`
       + `<p class="nota">${Lg('Debajo de cada % AD va su cuota teórica (1 ÷ probabilidad, sin margen). En la casa, debajo de la cuota va su % implícito bruto (1 ÷ cuota, con el margen incluido). No son lo mismo: la casa suma su margen.', 'Under each AD % is its fair odds (1 ÷ probability). Under each book price is its raw implied % (1 ÷ odds, margin included).')}</p>`;
   }
+  /* FAVIO 9-dic: cada % de las tablas se toca para sumarlo (o sacarlo) de la boleta */
+  const CODC = {g: 'g|T:', gl: 'g|L:', gv: 'g|V:', h1: 'g|H1:', h2: 'g|H2:', co: 'co|', am: 'am|'};
+  function elegido(pid, campo, cod) { try { const x = (A.jugada.leer() || []).find((z) => String(z.id) === String(pid)); if (!x) return false; if (campo === 'k') return x.k === Number(cod); return String(x[campo] || '').split('&').includes(cod); } catch (e) { return false; } }
+  function pick(pid, full, v, extra) { if (!pid || v == null || !isFinite(v)) return `<b>${pcL(v)}</b><small>${ct(v)}</small>`; const i = full.indexOf('|'), campo = full.slice(0, i), cod = full.slice(i + 1), on = elegido(pid, campo, cod);
+    return `<button type="button" class="fp-pick${on ? ' on' : ''}" data-mkadd="${pid}|${campo}|${esc(cod)}" aria-pressed="${on}" title="${on ? Lg('Quitar de mi boleta', 'Remove from my slip') : Lg('Sumar a mi boleta', 'Add to my slip')}"><b>${pcL(v)}</b><small>${ct(v)}</small><i aria-hidden="true">${on ? '✓' : '+'}</i></button>`; }
   function tablaL(R, casa, campoCasa, desde, hasta) {
     const filas = R.L.filter((x) => x.l >= desde && x.l <= hasta).map((x) => {
       const co = casa && casa['' + campoCasa + '|o:' + x.l], cu = casa && casa['' + campoCasa + '|u:' + x.l];
-      return `<tr><td>${nf(x.l, 1)}</td><td><b>${pcL(x.mas)}</b><small>${ct(x.mas)}</small></td><td><b>${pcL(1 - x.mas)}</b><small>${ct(1 - x.mas)}</small></td><td>${co ? `${nf(co, 2)}<small>${pc(1 / co)}</small>` : '—'}</td><td>${cu ? `${nf(cu, 2)}<small>${pc(1 / cu)}</small>` : '—'}</td></tr>`; }).join('');
+      const cc = CODC[campoCasa];
+      return `<tr><td>${nf(x.l, 1)}</td><td>${cc ? pick(R.pid, `${cc}o:${x.l}`, x.mas) : `<b>${pcL(x.mas)}</b><small>${ct(x.mas)}</small>`}</td><td>${cc ? pick(R.pid, `${cc}u:${x.l}`, 1 - x.mas) : `<b>${pcL(1 - x.mas)}</b><small>${ct(1 - x.mas)}</small>`}</td><td>${co ? `${nf(co, 2)}<small>${pc(1 / co)}</small>` : '—'}</td><td>${cu ? `${nf(cu, 2)}<small>${pc(1 / cu)}</small>` : '—'}</td></tr>`; }).join('');
     return `<div class="scroll"><table class="t fp-lin"><thead><tr><th>${Lg('Línea', 'Line')}</th><th>${Lg('Más · AD', 'Over · AD')}</th><th>${Lg('Menos · AD', 'Under · AD')}</th><th>${Lg('Casa más', 'Book over')}</th><th>${Lg('Casa menos', 'Book under')}</th></tr></thead><tbody>${filas}</tbody></table></div>`;
   }
   const botonSim = (p, tab, txt) => { const t = `${nom(p.l)} - ${nom(p.v)}`.replace(/<[^>]+>/g, '');
@@ -109,10 +115,10 @@
     const J = A.jugada, f = af(p), M = f && f.cuotas && f.cuotas.m;
     const base = lbF(p, 'gol') + ok(() => O.estadisticas(p)), p0 = p; p = pR(p);
     if (!J || !J.golesModelo || !p.m) return base;
-    const linea = (pref, a, b) => { const L = []; for (let x = a; x <= b + 1e-9; x += 1) { const v = J.golesModelo(p, `${pref}:o:${x}`); if (v == null || !isFinite(v)) return null; L.push({l: x, mas: v}); } return {L}; };
+    const linea = (pref, a, b) => { const L = []; for (let x = a; x <= b + 1e-9; x += 1) { const v = J.golesModelo(p, `${pref}:o:${x}`); if (v == null || !isFinite(v)) return null; L.push({l: x, mas: v}); } return {L, pid: p.id}; };
     const bloque = (tit, pref, casa, a, b, foco) => { const R = linea(pref, a, b); if (!R) return ''; return `<h3 class="fp-h3">${tit}</h3>` + (foco ? tablaLineas(R, M, casa, a, b, foco) : tablaL(R, M, casa, a, b)); };
     const btts = (() => { const v = J.golesModelo(p, 'btts'); if (v == null) return ''; const cs = M && M['g|btts'], cn = M && M['g|nbtts'];
-      return `<h3 class="fp-h3">${Lg('Ambos equipos marcan', 'Both teams to score')}</h3><div class="scroll"><table class="t fp-lin"><thead><tr><th></th><th>% AD</th><th>${Lg('Cuota de la casa', 'Book odds')}</th></tr></thead><tbody><tr><td>${Lg('Sí', 'Yes')}</td><td><b>${pcL(v)}</b><small>${ct(v)}</small></td><td>${cs ? `${nf(cs, 2)}<small>${pc(1 / cs)}</small>` : '—'}</td></tr><tr><td>No</td><td><b>${pcL(1 - v)}</b><small>${ct(1 - v)}</small></td><td>${cn ? `${nf(cn, 2)}<small>${pc(1 / cn)}</small>` : '—'}</td></tr></tbody></table></div>`; })();
+      return `<h3 class="fp-h3">${Lg('Ambos equipos marcan', 'Both teams to score')}</h3><div class="scroll"><table class="t fp-lin"><thead><tr><th></th><th>% AD</th><th>${Lg('Cuota de la casa', 'Book odds')}</th></tr></thead><tbody><tr><td>${Lg('Sí', 'Yes')}</td><td>${pick(p.id, 'g|btts', v)}</td><td>${cs ? `${nf(cs, 2)}<small>${pc(1 / cs)}</small>` : '—'}</td></tr><tr><td>No</td><td>${pick(p.id, 'g|nbtts', 1 - v)}</td><td>${cn ? `${nf(cn, 2)}<small>${pc(1 / cn)}</small>` : '—'}</td></tr></tbody></table></div>`; })();
     const h = bloque(Lg('Goles del partido · más y menos de 0,5 a 8,5', 'Match goals · over/under 0.5 to 8.5'), 'T', 'g', 0.5, 8.5, [0.5, 4.5])
       + btts
       + bloque(`${Lg('Goles de', 'Goals by')} ${nom(p.l)}`, 'L', 'gl', 0.5, 4.5)

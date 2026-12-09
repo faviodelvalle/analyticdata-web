@@ -25,7 +25,7 @@
   (async () => { try { const s = await window.claude?.use?.('sample'); if (!s) return; const lim = await s.limits().catch(() => null); if (lim && lim.images) { IA = s; IAL = lim.images; if (/^#(cuenta|banca)/.test(location.hash)) A.rerender(); } } catch (e) { IA = null; } })();
   const CFG = () => window.AD_CUENTAS_CONFIG || null;
   const conCuenta = () => !!(A.cuenta && A.cuenta.estado && A.cuenta.estado() === 'listo' && A.cuenta.sesion && A.cuenta.sesion());
-  const hayLector = () => !!IA || conCuenta();
+  const hayLector = () => true;   /* siempre: lector gratis en el dispositivo si no hay Claude */
   const MAXB = 5 * 1024 * 1024, MAXN = 3;
 
   /* gramática de acontecimientos: la misma de Mi análisis (jugada.js) */
@@ -52,7 +52,7 @@ Extraé la boleta en JSON. Reglas:
 ${GRAM}
 Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", "visitante": "…", "fecha": "AAAA-MM-DD o null", "competicion": "… o null", "selecciones": [{"texto": "mercado: selección, como figura", "codigo": "k|0 o null", "cuota": 1.85}]}], "cuota_total": 4.2, "importe": 1000, "estado": null}`;
   const ERR = (c) => ({not_granted: Lg('No se dio permiso para usar Claude. Podés cargar la boleta a mano.', 'Permission to use Claude was not given.'), rate_limited: Lg('Demasiadas lecturas seguidas. Probá en un rato.', 'Too many reads. Try later.'), image_rejected: Lg('La imagen no se pudo abrir (formato o tamaño, hasta 5 MB).', 'The image could not be opened.'), cancelled: Lg('Lectura cancelada.', 'Reading cancelled.'), invalid_json: Lg('No se pudo leer la captura. Probá con una más nítida.', 'Could not read the screenshot.'), empty_completion: Lg('No se pudo leer la captura. Probá con una más nítida.', 'Could not read the screenshot.'), refused: Lg('No se pudo leer esta imagen.', 'This image could not be read.'),
-    sin_funcion: Lg('En la web pública el lector de capturas todavía no está activado. Mientras tanto podés leer la boleta en la versión de Claude de AnalyticData o cargarla a mano.', 'The screenshot reader is not enabled on the public site yet.'), sin_cuenta: Lg('Para leer capturas en la web pública tenés que ingresar con tu cuenta.', 'Log in to read screenshots on the public site.'), cupo: Lg('Llegaste al máximo de lecturas de hoy. Mañana se renueva.', 'Daily read limit reached.')}[c] || Lg('No se pudo leer la captura. Probá de nuevo o cargala a mano.', 'Could not read the screenshot.'));
+    ocr_carga: Lg('No se pudo descargar el lector de texto (hace falta internet la primera vez). Probá de nuevo o cargala a mano.', 'Could not load the text reader.'), sin_funcion: Lg('En la web pública el lector de capturas todavía no está activado. Mientras tanto podés leer la boleta en la versión de Claude de AnalyticData o cargarla a mano.', 'The screenshot reader is not enabled on the public site yet.'), sin_cuenta: Lg('Para leer capturas en la web pública tenés que ingresar con tu cuenta.', 'Log in to read screenshots on the public site.'), cupo: Lg('Llegaste al máximo de lecturas de hoy. Mañana se renueva.', 'Daily read limit reached.')}[c] || Lg('No se pudo leer la captura. Probá de nuevo o cargala a mano.', 'Could not read the screenshot.'));
   const b64 = (f) => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => mal(r.error); r.readAsDataURL(f); });
   async function leerServidor(fs) {
     const cfg = CFG(); if (!cfg) throw {code: 'sin_funcion'};
@@ -65,6 +65,65 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
     if (!r.ok || !j || !j.ok) throw {code: (j && j.error) || 'x'};
     return j.boleta;
   }
+
+  /* ---------- lector GRATIS en el dispositivo (FAVIO 9-dic: sin IA paga): Tesseract.js lee el texto de la captura en el navegador
+     y se arma la boleta buscando en ese texto los partidos de nuestra base y los mercados conocidos. La imagen no sale del dispositivo
+     (solo se descargan el programa y el idioma desde jsDelivr la primera vez). Todo se revisa y se corrige antes de confirmar. */
+  const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+  let tessP = null;
+  const cargaTess = () => tessP || (tessP = new Promise((ok, mal) => { if (window.Tesseract) return ok(window.Tesseract); const sc = document.createElement('script'); sc.src = TESS; sc.async = true; sc.onload = () => ok(window.Tesseract); sc.onerror = () => { tessP = null; mal({code: 'ocr_carga'}); }; document.head.appendChild(sc); }));
+  /* agranda y pasa a gris con contraste: el texto chico de las boletas se lee mejor */
+  const prepImg = (f) => new Promise((ok) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { try { const k = Math.min(2, 2400 / Math.max(im.width, im.height)) || 1, c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height); const d = x.getImageData(0, 0, c.width, c.height), a = d.data; let s0 = 0; for (let i = 0; i < a.length; i += 4) s0 += 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2]; const osc = s0 / (a.length / 4) < 128; for (let i = 0; i < a.length; i += 4) { let g = 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2]; if (osc) g = 255 - g; g = g < 150 ? Math.max(0, g - 40) : 255; a[i] = a[i + 1] = a[i + 2] = g; } x.putImageData(d, 0, 0); URL.revokeObjectURL(u); ok(c); } catch (e) { ok(f); } }; im.onerror = () => ok(f); im.src = u; });
+  const sinAc = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const CUOTA = /(?:^|[\s(])(\d{1,3}[.,]\d{1,3})(?=$|[\s)])/g;
+  function textoABoleta(txt) {
+    const lin = String(txt || '').split(/\n+/).map((x) => x.trim()).filter(Boolean), low = lin.map(sinAc);
+    /* 1) partidos de nuestra base (de 2 días atrás a 12 adelante) cuyos dos equipos aparecen en el texto */
+    const tiene = (i, id) => { const e = S.E && S.E[id]; if (!e) return false; return [e.n, e.s].filter(Boolean).some((n) => { const T = tok(n); return T.length && T.every((w) => low[i].includes(w)) && sim(lin[i], n) >= 0.5; }); };
+    const ahora = Date.now(), hits = [];
+    for (const p of S.P || []) { const t = Date.parse(p.f); if (!(t > ahora - 2 * DIA && t < ahora + 12 * DIA)) continue;
+      const IL = [], IV = []; for (let i = 0; i < lin.length; i++) { if (tiene(i, p.l)) IL.push(i); if (tiene(i, p.v)) IV.push(i); }
+      let best = null; for (const il of IL) for (const iv of IV) { const d = Math.abs(il - iv); if (d && d <= 3 && (!best || d < best.d || (d === best.d && il < iv && !(best.il < best.iv)))) best = {d, il, iv}; }
+      if (best) hits.push({p, i0: Math.min(best.il, best.iv), i1: Math.max(best.il, best.iv)}); }
+    hits.sort((a, b) => a.i0 - b.i0);
+    const usados = new Set(), H = hits.filter((h) => { if (usados.has(h.i0)) return false; usados.add(h.i0); usados.add(h.i1); return true; });
+    if (!H.length) return {es_boleta: false, texto: lin.slice(0, 40)};
+    /* 2) cada partido se lleva las líneas entre el partido anterior y el suyo (en Betano la selección va arriba de los equipos) */
+    const enEq = (i) => H.some((h) => i >= h.i0 && i <= h.i1);
+    const dueno = (i) => { const sig = H.find((h) => h.i0 === i + 2); if (sig) return sig; let ant = null; for (const h of H) if (h.i1 < i) ant = h; return ant || H[0]; };
+    const partidos = H.map((h, j) => {
+      const nl = nomEq(h.p.l), nv = nomEq(h.p.v), sels = [];
+      for (let i = 0; i < lin.length; i++) {
+        if (enEq(i) || dueno(i) !== h) continue;
+        const t = low[i], nx = low[i + 1] || '', ctx = t + ' ' + nx, cu = [...lin[i].replace(/(m[aá]s|menos)( de)? \d{1,2}[.,]5/i, ' ').matchAll(CUOTA)].map((m) => Number(m[1].replace(',', '.'))).filter((v) => v > 1 && v < 1000);
+        let cod = null; const mm = t.match(/(mas|menos)(?: de)? (\d{1,2})[.,]5/);
+        if (mm) { const ou = mm[1] === 'mas' ? 'o' : 'u', n = mm[2] + '.5', ladoL = tok(nl).some((w) => nx.includes(w)), ladoV = tok(nv).some((w) => nx.includes(w)), lado = ladoL && !ladoV ? 'L' : ladoV && !ladoL ? 'V' : '';
+          if (/esquina|corner/.test(ctx)) cod = lado ? `${lado === 'L' ? 'cl' : 'cv'}|${ou}:${n}` : `co|${ou}:${n}`;
+          else if (/tarjet/.test(ctx)) cod = lado ? `${lado === 'L' ? 'yl' : 'yv'}|${ou}:${n}` : `am|${ou}:${n}`;
+          else if (/1(er|°|º)? ?(tiempo|mitad)|primer/.test(ctx)) cod = `g|H1:${ou}:${n}`; else cod = lado ? `g|${lado}:${ou}:${n}` : `g|T:${ou}:${n}`; }
+        else if (/ambos/.test(ctx) && /\bsi\b/.test(t)) cod = 'g|btts';
+        else if (/ambos/.test(ctx) && /\bno\b/.test(t)) cod = 'g|nbtts';
+        else if (/empate/.test(t) && !/doble/.test(ctx)) cod = 'k|1';
+        else if (/doble|o empate/.test(ctx) && (tok(nl).some((w) => t.includes(w)) || /\b1x\b/.test(t))) cod = 'k|3';
+        else if (/doble|o empate/.test(ctx) && (tok(nv).some((w) => t.includes(w)) || /\bx2\b/.test(t))) cod = 'k|5';
+        else if (/resultado|ganador|1x2/.test(nx + ' ' + t) && tok(nl).some((w) => t.includes(w))) cod = 'k|0';
+        else if (/resultado|ganador|1x2/.test(nx + ' ' + t) && tok(nv).some((w) => t.includes(w))) cod = 'k|2';
+        if (cod) sels.push({texto: (lin[i] + (lin[i + 1] && !CUOTA.test(lin[i + 1]) ? ' · ' + lin[i + 1] : '')).slice(0, 90), codigo: cod, cuota: cu[0] || null});
+        CUOTA.lastIndex = 0;
+      }
+      /* cuota suelta en la línea del equipo (Betano la pone a la derecha) */
+      if (sels.length === 1 && !sels[0].cuota) { for (let i = Math.max(0, h.i0 - 3); i <= h.i1; i++) { const c = [...lin[i].matchAll(CUOTA)].map((m) => Number(m[1].replace(',', '.'))).filter((v) => v > 1 && v < 1000); if (c.length) { sels[0].cuota = c[0]; break; } } }
+      return {local: nomE(h.p.l), visitante: nomE(h.p.v), fecha: new Date(h.p.f).toISOString().slice(0, 10), competicion: null, selecciones: sels.length ? sels : [{texto: Lg('Selección no reconocida: elegila abajo', 'Selection not recognised'), codigo: null, cuota: null}]};
+    });
+    const tot = low.findIndex((t) => /combinada|cuota total|cuotas totales/.test(t)); let cuota_total = null;
+    if (tot >= 0) { const c = [...lin[tot].matchAll(CUOTA)].map((m) => Number(m[1].replace(',', '.'))).filter((v) => v > 1); cuota_total = c.length ? c[c.length - 1] : null; }
+    return {es_boleta: true, partidos, cuota_total, importe: null, estado: null, ocr: true};
+  }
+  async function leerOCR(fs) {
+    const T = await cargaTess(); if (!T) throw {code: 'ocr_carga'};
+    let txt = ''; for (const f of fs) { const img = await prepImg(f); const r = await T.recognize(img, 'spa+eng'); txt += '\n' + ((r && r.data && r.data.text) || ''); }
+    return textoABoleta(txt);
+  }
   let ctl = null;
   async function leer(files) {
     let fs = [...files].filter((f) => /^image\//.test(f.type));
@@ -73,8 +132,8 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
     if (!fs.length) { U.bol = {est: 'err', msg: ERR('image_rejected')}; A.rerender(); return; }
     ctl = new AbortController(); U.bol = {est: 'lee', n: fs.length}; A.rerender();
     try {
-      const r = IA ? await IA.json(PROMPT, {images: fs, signal: ctl.signal}) : await leerServidor(fs);
-      if (!r || r.es_boleta === false || !Array.isArray(r.partidos) || !r.partidos.length) U.bol = {est: 'err', msg: Lg('No encontré una boleta de fútbol en la imagen. Probá con otra captura o cargala a mano.', 'No football slip found in the image.')};
+      const r = IA ? await IA.json(PROMPT, {images: fs, signal: ctl.signal}) : await leerOCR(fs);
+      if (!r || r.es_boleta === false || !Array.isArray(r.partidos) || !r.partidos.length) U.bol = {est: 'err', msg: r && r.texto ? Lg('Leí el texto de la captura pero no encontré partidos de los próximos días de nuestra base. Probá con una captura más cerca de la boleta (que se vean los dos equipos) o cargala a mano.', 'Read the text but found no matches from our base.') : Lg('No encontré una boleta de fútbol en la imagen. Probá con otra captura o cargala a mano.', 'No football slip found in the image.')};
       else U.bol = {est: 'rev', d: preparar(r)};
     } catch (e) { U.bol = {est: 'err', msg: e && e.name === 'AbortError' ? ERR('cancelled') : ERR(e && e.code)}; }
     ctl = null; A.rerender();
@@ -103,10 +162,11 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
   function invertir(cod) {
     const [campo, c] = cod.split('|');
     if (campo === 'k') return 'k|' + INV_K[c];
+    const SW = {cl: 'cv', cv: 'cl', yl: 'yv', yv: 'yl'}; if (SW[campo]) return SW[campo] + '|' + c;
     if (campo !== 'g') return cod;
     return 'g|' + c.split('&').map((x) => x.replace(/^L:/, '@:').replace(/^V:/, 'L:').replace(/^@:/, 'V:').replace(/^(R[12]):([12])$/, (m, r, w) => r + ':' + (w === '1' ? '2' : '1'))).sort().join('&');
   }
-  const VALIDO = /^(k\|[0-5]|g\|(T|H1|H2|L|V):[ou]:\d{1,2}\.5|g\|n?btts|g\|R[12]:[1X2]|g\|L:e:\d&V:e:\d|(co|c1|c2|am)\|[ou]:\d{1,2}\.5)$/;
+  const VALIDO = /^(k\|[0-5]|g\|(T|H1|H2|L|V):[ou]:\d{1,2}\.5|g\|n?btts|g\|R[12]:[1X2]|g\|L:e:\d&V:e:\d|(co|c1|c2|am|cl|cv|yl|yv)\|[ou]:\d{1,2}\.5)$/;
   const partes = (codigo) => String(codigo || '').split('+').map((s) => s.trim()).filter(Boolean);
   function preparar(r) {
     const num = (v) => { const x = Number(String(v).replace(',', '.')); return Number.isFinite(x) ? x : null; };
@@ -122,8 +182,8 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
   /* ---------- cálculo con el motor de Mi análisis ---------- */
   function xDe(pt, cods) {
     const p = S.byId && S.byId.get(Number(pt.id)); if (!p) return null;
-    const x = {id: p.id, t: `${corto(p.l)} - ${corto(p.v)}`, l: String(p.l), v: String(p.v), k: -1, g: '', co: '', c1: '', c2: '', am: '', off: []};
-    const L = {g: [], co: [], c1: [], c2: [], am: []};
+    const x = {id: p.id, t: `${corto(p.l)} - ${corto(p.v)}`, l: String(p.l), v: String(p.v), k: -1, g: '', co: '', c1: '', c2: '', am: '', cl: '', cv: '', yl: '', yv: '', off: []};
+    const L = {g: [], co: [], c1: [], c2: [], am: [], cl: [], cv: [], yl: [], yv: []};
     for (const c0 of cods) { const c = pt.inv ? invertir(c0) : c0; const [campo, cod] = c.split('|'); if (campo === 'k') { if (x.k >= 0 && x.k !== Number(cod)) return {x, choque: true}; x.k = Number(cod); } else L[campo].push(...cod.split('&')); }
     for (const k of Object.keys(L)) x[k] = [...new Set(L[k])].join('&');
     return {x, p};
@@ -163,7 +223,7 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
       [Lg('Resultado', 'Result'), [['k|0', `${Lg('Gana', 'Win')} ${L0}`], ['k|1', Lg('Empate', 'Draw')], ['k|2', `${Lg('Gana', 'Win')} ${V0}`], ['k|3', `1X (${L0} ${Lg('o empate', 'or draw')})`], ['k|4', `12 (${Lg('no hay empate', 'no draw')})`], ['k|5', `X2 (${V0} ${Lg('o empate', 'or draw')})`]]],
       [Lg('Goles', 'Goals'), [...g('g|T', Lg('Goles', 'Goals'), ln(0, 5)), ['g|btts', Lg('Ambos marcan: sí', 'BTTS: yes')], ['g|nbtts', Lg('Ambos marcan: no', 'BTTS: no')], ...g('g|H1', Lg('Goles 1.er tiempo', '1st-half goals'), ln(0, 2)), ...g('g|H2', Lg('Goles 2.º tiempo', '2nd-half goals'), ln(0, 3)), ...g('g|L', `${Lg('Goles de', 'Goals')} ${L0}`, ln(0, 3)), ...g('g|V', `${Lg('Goles de', 'Goals')} ${V0}`, ln(0, 3))]],
       [Lg('Tiempos', 'Halves'), [['g|R1:1', `1.er T: ${L0}`], ['g|R1:X', Lg('1.er T: empate', '1st H: draw')], ['g|R1:2', `1.er T: ${V0}`], ['g|R2:1', `2.º T: ${L0}`], ['g|R2:X', Lg('2.º T: empate', '2nd H: draw')], ['g|R2:2', `2.º T: ${V0}`]]],
-      [Lg('Córners y tarjetas', 'Corners and cards'), [...g('co|', Lg('Córners', 'Corners'), ln(6, 12)), ...g('c1|', Lg('Córners 1.er T', '1st-H corners'), ln(2, 5)), ...g('c2|', Lg('Córners 2.º T', '2nd-H corners'), ln(2, 6)), ...g('am|', Lg('Tarjetas', 'Cards'), ln(0, 8))]],
+      [Lg('Córners y tarjetas', 'Corners and cards'), [...g('co|', Lg('Córners', 'Corners'), ln(6, 12)), ...g('c1|', Lg('Córners 1.er T', '1st-H corners'), ln(2, 5)), ...g('c2|', Lg('Córners 2.º T', '2nd-H corners'), ln(2, 6)), ...g('am|', Lg('Tarjetas', 'Cards'), ln(0, 8)), ...g('cl|', Lg('Córners de', 'Corners') + ' ' + L0, ln(1, 8)), ...g('cv|', Lg('Córners de', 'Corners') + ' ' + V0, ln(1, 8)), ...g('yl|', Lg('Tarjetas de', 'Cards') + ' ' + L0, ln(0, 4)), ...g('yv|', Lg('Tarjetas de', 'Cards') + ' ' + V0, ln(0, 4))]],
     ];
   }
   function selectCod(pi, si, s, pt) {
@@ -254,5 +314,5 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
   });
 
   /* ejemplo para pruebas automáticas (no se muestra en la interfaz) */
-  A.boleta = {bloque, preparar, calcular, invertir, candidatos, hayLector, _cargar: (r) => { U.bol = {est: 'rev', d: preparar(r)}; A.rerender(); }, VERSION: 'AD Boleta desde captura v1 (2026-12-08)'};
+  A.boleta = {textoABoleta, bloque, preparar, calcular, invertir, candidatos, hayLector, _cargar: (r) => { U.bol = {est: 'rev', d: preparar(r)}; A.rerender(); }, VERSION: 'AD Boleta desde captura v1 (2026-12-08)'};
 })();

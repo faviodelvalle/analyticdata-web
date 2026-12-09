@@ -529,6 +529,10 @@
 .bjh-cab{display:flex;align-items:center;gap:8px;justify-content:space-between;position:sticky;top:-12px;background:#0a1426;padding:4px 0 8px;z-index:1}
 .bjh-cab h2{font-size:17px;margin:0;display:flex;gap:8px;align-items:center}.bjh-cab h2 small{font-size:12px;background:#13233d;border-radius:8px;padding:2px 8px;color:#bcd}
 .bjh-x{min-width:44px;min-height:44px;border-radius:10px;border:1px solid #2a3d5c;background:#0f1c33;color:#fff;font-size:20px;cursor:pointer}
+.bjh-cb{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}.bjh-b{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #2a3d5c;background:#0f1c33;color:#cfe;font-size:13px;font-weight:600;cursor:pointer}
+@media (max-width:420px){.bjh-cab{flex-wrap:wrap}.bjh-cab h2{flex:1 1 100%}.bjh-cb{flex:1 1 100%;justify-content:flex-end}}
+.bjh-pth{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}.bjh-pth h3{flex:1;min-width:0}.bjh-del{flex:none;min-width:44px;min-height:40px;border-radius:9px;border:1px solid #5c2a2a;background:#2a0f14;color:#fca5a5;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.bjh-s .bjh-ed{grid-column:2/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:#8aa0c2}.bjh-s .bjh-ed button{min-width:52px;min-height:36px;gap:4px;font-size:15px}.bjh-s .bjh-ed button small{font-size:11px;color:#33EBFF}
 .bjh-pt{border:1px solid #1d3050;border-radius:12px;padding:10px 10px 6px;margin:0 0 10px;background:#0d182c}
 .bjh-pt h3{font-size:14px;margin:0 0 6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.bjh-pt h3 small{color:#8aa0c2;font-weight:400}
 .bjh-pt .bj-cr{width:18px;height:18px;object-fit:contain;display:inline-block;vertical-align:middle}
@@ -561,7 +565,7 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
 .sl-tot{margin-top:8px;padding:10px;border:1px solid #22C55E66;border-radius:12px;background:#22C55E10;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}.sl-tot>span{flex:1 1 100%;font-weight:700}.sl-tot>b{font:800 26px Inter;color:#4ade80}.sl-tot small{color:#9fb3d4}.sl-tot>div{flex:1 1 100%}
 .sl-acc{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.sl-acc .btn{flex:1;min-height:38px;font-size:13px;justify-content:center}
 .sl-det{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:#cfe;background:#0f1c33;border:1px solid #1d3050;border-radius:10px;padding:6px 10px;margin:6px 0}.sl-det>b{flex:1 1 100%}
-.bjh-an{display:block;font-size:11.5px;color:#9fb3d4}.sl-ch{width:100%;max-width:420px;height:auto;display:block}.bx-chip.prov{background:#22C55E22;color:#86efac}
+.bjh-an{display:block;font-size:11.5px;color:#9fb3d4}.bjh-s .bjh-an{grid-column:2/-1;order:1}.bjh-s .bjh-ed{order:2}.bjh-s .bjh-ac{order:3}.sl-ch{width:100%;max-width:420px;height:auto;display:block}.bx-chip.prov{background:#22C55E22;color:#86efac}
 #barraJug.fab{flex-direction:row;left:auto!important;right:14px;width:auto;max-width:calc(100vw - 28px);padding:0;margin-bottom:12px;background:none!important;border:0!important;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;display:flex;gap:6px;align-items:center}.bj-fab{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 14px 6px 8px;border-radius:16px;border:1px solid #22C55E88;background:#0B1730;color:#e8f2ff;box-shadow:0 8px 24px #000a;cursor:pointer;font:inherit;text-align:left;position:relative}.bj-fab:focus-visible,.bj-fab-lat:focus-visible{outline:2px solid #33EBFF;outline-offset:2px}.bj-fab-n{position:absolute;top:-9px;right:-9px;min-width:24px;height:24px;border-radius:99px;background:#22C55E;color:#04121f;font:800 13px Inter;display:grid;place-items:center;padding:0 6px;border:2px solid #0B1220}.bj-fab-t{display:flex;flex-direction:column;line-height:1.15}.bj-fab-t small{font-size:11px;color:#9fb3d1}.bj-fab-t b{font-size:20px;color:#4ade80}.bj-fab-v{font:700 13px Inter;color:#04121f;background:#33EBFF;border-radius:10px;padding:8px 10px;white-space:nowrap}.bj-fab-lat{min-width:40px;min-height:40px;border-radius:12px;border:1px solid #33EBFF55;background:#0B1730;color:#33EBFF;font-size:18px;cursor:pointer}body.con-jugada.con-fab main{padding-bottom:90px}
 @media(min-width:1200px){#barraJug.fab{right:auto!important;left:14px!important}#barraJug.abierta{top:76px;bottom:0!important;display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;max-height:none}#barraJug.abierta .bj-ir{flex:none}#barraJug.abierta .bjh{flex:1 1 auto;max-height:none!important;min-height:0}}
 @media(min-width:1200px){#barraJug.parcial{backdrop-filter:none;-webkit-backdrop-filter:none;background:#0B1220}#barraJug.parcial .bjp{position:fixed;right:12px;top:84px;width:340px;max-height:calc(100vh - 220px);margin:0;border:1px solid #22C55E66;border-radius:14px;box-shadow:0 10px 30px #0008;z-index:60}body.con-slip-lat main{padding-right:360px}}
@@ -627,6 +631,32 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
     ${constructor(A)}
     <p class="nota">${Lg('"Acumulado" = probabilidad de que se cumpla todo hasta esa fila. Dentro de un partido las condiciones se calculan juntas (por eso a veces baja poco o nada); entre partidos se multiplican. "Casa acumulada" multiplica las cuotas sueltas de la casa: la combinada real del mismo partido suele ser más baja. Estimación, no garantía.', '"Running" = probability that everything up to that row happens. Within a match conditions are computed jointly; across matches they multiply. "Book running" multiplies single odds. Estimate, not a guarantee.')}</p></div>`;
   }
+  /* edición de cada condición desde la hoja (FAVIO 9-dic): ‹ › mueve la línea, ⇅ cambia más/menos, muestra el % AD nuevo */
+  const KORD = [0, 3, 1, 5, 2, 4];
+  function codEd(campo, cod, op) {
+    if (campo === 'k') { const j = KORD.indexOf(Number(cod)); if (j < 0 || op === 'sw') return null; return String(KORD[(j + (op === '+' ? 1 : KORD.length - 1)) % KORD.length]); }
+    if (campo === 'g' && (cod === 'btts' || cod === 'nbtts')) return op === 'sw' ? (cod === 'btts' ? 'nbtts' : 'btts') : null;
+    const m = /^(.*?)(o|u|a|e):(\d+(?:\.5)?)$/.exec(cod); if (!m) return null;
+    const [, pre, t, nS] = m, n = Number(nS);
+    if (op === 'sw') { const T2 = {o: 'u', u: 'o'}[t]; return T2 ? pre + T2 + ':' + nS : null; }
+    const d = op === '+' ? 1 : -1, n2 = n + d, min = t === 'a' ? 1 : t === 'e' ? 0 : 0.5;
+    if (n2 < min || n2 > 30) return null; return pre + t + ':' + (Number.isInteger(n2) ? String(n2) : n2.toFixed(1));
+  }
+  function edBtns(i, q, x, p, cm, ev) {
+    const arg = (op) => `${i}|${q.campo}|${q.cod}|${op}`, ops = ['-', 'sw', '+'].filter((op) => codEd(q.campo, q.cod, op) != null);
+    if (!ops.length) return '';
+    const pv = (op) => { if (!cm || !p) return ''; const c2 = codEd(q.campo, q.cod, op); try { const v = ev ? pIV(p, [{campo: q.campo, cod: c2}], x.vivo) : pI(p, [{campo: q.campo, cod: c2}]); return v == null ? '' : ` ${P1(v)}`; } catch (e) { return ''; } };
+    const ic = {'-': '‹', '+': '›', sw: '⇅'}, tt = {'-': q.campo === 'k' ? Lg('Resultado anterior', 'Previous result') : Lg('Bajar la línea', 'Lower the line'), '+': q.campo === 'k' ? Lg('Resultado siguiente', 'Next result') : Lg('Subir la línea', 'Raise the line'), sw: Lg('Cambiar más / menos', 'Swap over / under')};
+    return `<span class="bjh-ed"><small>${Lg('Editar', 'Edit')}:</small>${ops.map((op) => `<button type="button" data-bjed="${esc(arg(op))}" title="${tt[op]}" aria-label="${tt[op]}${pv(op)}">${ic[op]}<small>${pv(op)}</small></button>`).join('')}</span>`;
+  }
+  function textoBoleta(A, T) {   /* compartir: solo condiciones y % AD, sin importes */
+    const out = [Lg('Mi boleta AD · AnalyticData', 'My AD slip · AnalyticData')];
+    A.forEach((x) => { const p = partido(x.id), nm = eq(x.t), ev = enVivo(x), cm = conModelo(x); out.push(''); out.push(`${nm[0] || ''} vs ${nm[1] || ''}${ev && x.vivo ? ` (${x.vivo.min}')` : ''}`);
+      items(x).filter((q) => q.on).forEach((q) => { let v = null; try { v = cm && p ? (ev ? pIV(p, [q], x.vivo) : pI(p, [q])) : null; } catch (e) { v = null; } out.push(`• ${txtI(q, x)}: ${v == null ? 's/d' : P1(v)} AD`); }); });
+    out.push(''); out.push(`${Lg('Total AD', 'AD total')}: ${P1(T)} · ${Lg('cuota teórica', 'fair odds')} ${CT(T)}`);
+    out.push(Lg('Estimación, no garantía.', 'Estimate, not a guarantee.')); out.push(location.origin + location.pathname + '#boleta');
+    return out.join('\n');
+  }
   function hojaBoleta(L, A, T) {
     const enJ = /^#jugada/.test(location.hash), nSel = A.reduce((s0, x) => s0 + items(x).filter((q) => q.on).length, 0);
     /* acumulado (FAVIO 8-dic): cómo baja el % total a medida que se suma cada condición, en el orden de la boleta */
@@ -642,9 +672,9 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
           ac += `<span class="bjh-ac">${Lg('Acumulado', 'Running total')}: <b>${P1(a)}</b> <span>${Lg('cuota teórica', 'fair odds')} ${CT(a)}</span>${baja > 1e-9 ? `<span class="baja">↓ ${nf(100 * baja, 1)} pts</span>` : `<span>${Lg('no baja: ya estaba cubierta', 'no drop: already covered')}</span>`}${accCok ? `<span>${Lg('casa acumulada', 'book running')} ${nf(accC, 2)}</span>` : ''}</span>`; } }
         return `<div class="bjh-s${q.on ? '' : ' off'}"><button type="button" class="bjh-on" data-bjon="${esc(arg)}" aria-pressed="${q.on}" aria-label="${q.on ? Lg('Desactivar', 'Turn off') : Lg('Activar', 'Turn on')}">${q.on ? CHECK : ''}</button>
           <span class="bjh-et">${esc(txtI(q, x))}</span><span class="bjh-p" title="${Lg('Probabilidad AD de esta condición sola', 'AD probability of this condition alone')}">${v == null ? `<span class="bjh-sd">s/d</span>` : P1(v)}</span>
-          ${(() => { const a = pAntes(x, q); return a && a.p != null ? `<span class="bjh-an">${Lg('al elegir', 'when picked')} ${P1(a.p)} ${flecha(a.p, v)}</span>` : ''; })()}<span class="bjh-c" title="${Lg('Cuota de la casa', 'Bookmaker odds')}">${cq ? nf(cq.c, 2) : '—'}</span><button type="button" data-bjq="${esc(arg)}" aria-label="${Lg('Quitar', 'Remove')}">${TACHO}</button>${ac}</div>`; }).join('');
+          ${(() => { const a = pAntes(x, q); return a && a.p != null ? `<span class="bjh-an">${Lg('al elegir', 'when picked')} ${P1(a.p)} ${flecha(a.p, v)}</span>` : ''; })()}<span class="bjh-c" title="${Lg('Cuota de la casa', 'Bookmaker odds')}">${cq ? nf(cq.c, 2) : '—'}</span><button type="button" data-bjq="${esc(arg)}" aria-label="${Lg('Quitar', 'Remove')}">${TACHO}</button>${edBtns(i, q, x, p, cm, ev)}${ac}</div>`; }).join('');
       if (cuenta) acc *= pe(x);
-      return `<section class="bjh-pt"><h3>${crest(x.l)}${esc(nm[0] || '')} <small>vs</small> ${crest(x.v)}${esc(nm[1] || '')}${p ? ` <small>· ${esc(compN(p.c))} · ${esc(fh(p.f))}</small>` : ''}</h3>${tagResp(p)}${cabVivo(x)}<div class="bjh-ley"><span></span><span>${Lg('Condición', 'Condition')}</span><span>% AD</span><span>${Lg('Cuota casa', 'Book')}</span><span></span></div>${sel}
+      return `<section class="bjh-pt"><div class="bjh-pth"><h3>${crest(x.l)}${esc(nm[0] || '')} <small>vs</small> ${crest(x.v)}${esc(nm[1] || '')}${p ? ` <small>· ${esc(compN(p.c))} · ${esc(fh(p.f))}</small>` : ''}</h3><button type="button" class="bjh-del" data-bjdel="${i}" aria-label="${Lg('Quitar este partido de la boleta', 'Remove this match from the slip')}" title="${Lg('Quitar el partido', 'Remove match')}">${TACHO}</button></div>${tagResp(p)}${cabVivo(x)}<div class="bjh-ley"><span></span><span>${Lg('Condición', 'Condition')}</span><span>% AD</span><span>${Lg('Cuota casa', 'Book')}</span><span></span></div>${sel}
         <div class="bjh-pie"><span>${Lg('Conjunta del partido', 'Match joint')}${ev ? ' ' + Lg('en vivo', 'live') : ''}: <b>${cm ? P1(pc) : 's/d'}</b>${ev ? ` <small>(${Lg('previo', 'pre-match')} ${P1(x.p)})</small>` : ''} <small>(${Lg('cuota teórica', 'fair odds')} ${cm ? CT(pc) : '—'})</small> ${cm ? CE(pc, QX(x)) : ''}</span><span>${Lg('Casa', 'Book')}: ${cb ? `<b style="color:#fff">${nf(cb.c, 2)}</b> <small>→ ${P1(1 / cb.c)}</small>` : `<small>${Lg('s/d: escribí la cuota combinada en el análisis', 'n/a: type the combined odds in the analysis')}</small>`}</span></div>
         ${cm && p && ON.length > 1 ? (() => { const ind = ON.map((q) => (ev ? pIV(p, [q], x.vivo) : pI(p, [q]))); if (ind.some((z) => z == null)) return `<p class="bjh-nota">${Lg('Detalle del cálculo: la conjunta de este partido no está disponible para esta combinación (hay remates junto con otras condiciones: su dependencia todavía no está medida).', 'Joint not available for this combination.')}</p>`; const pr = ind.reduce((a, z) => a * z, 1);
           return `<div class="sl-det"><b>${Lg('Detalle del cálculo', 'Calculation detail')}</b>${ind.map((z, j) => `<span>P${j + 1} ${P1(z)}</span>`).join('')}<span>${Lg('Producto si fueran independientes', 'Product if independent')} ${P1(pr)}</span><span>${Lg('Ajuste por correlación', 'Correlation adjustment')} <b>${pc - pr >= 0 ? '+' : '−'}${nf(Math.abs(100 * (pc - pr)), 1)} pp</b></span><span>${Lg('Conjunta AD (ajustada)', 'AD joint (adjusted)')} <b>${P1(pc)}</b></span></div>`; })() : ''}
@@ -652,7 +682,7 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
         ${cm ? '' : `<p class="bjh-nota bjh-sd">${Lg('Este partido no tiene modelo: no entra en el total.', 'No model for this match: not in the total.')}</p>`}</section>`;
     }).join('');
     const ct = casaTotal(A), pi = ct.c ? 1 / ct.c : null, eo = estadoObj(T);
-    return `<div class="bjh-cab"><h2>${Lg('Mi boleta AD', 'My AD slip')} <small>${A.length} ${A.length === 1 ? Lg('partido', 'match') : Lg('partidos', 'matches')} · ${nSel} ${nSel === 1 ? Lg('condición', 'condition') : Lg('condiciones', 'conditions')}</small></h2><button type="button" class="bjh-x" data-bjhoja="0" aria-label="${Lg('Cerrar la boleta', 'Close the slip')}">×</button></div>
+    return `<div class="bjh-cab"><h2>${Lg('Mi boleta AD', 'My AD slip')} <small>${A.length} ${A.length === 1 ? Lg('partido', 'match') : Lg('partidos', 'matches')} · ${nSel} ${nSel === 1 ? Lg('condición', 'condition') : Lg('condiciones', 'conditions')}</small></h2><div class="bjh-cb"><button type="button" class="bjh-b" data-bjsave="1" title="${Lg('Guardar', 'Save')}">${Lg('Guardar', 'Save')}</button><button type="button" class="bjh-b" data-bjshare="1" title="${Lg('Compartir', 'Share')}">${Lg('Compartir', 'Share')}</button><button type="button" class="bjh-x bjh-min" data-bjhoja="0" aria-label="${Lg('Minimizar la boleta', 'Minimize the slip')}" title="${Lg('Minimizar', 'Minimize')}">—</button><button type="button" class="bjh-x" data-bjmodo="min" aria-label="${Lg('Cerrar la boleta', 'Close the slip')}" title="${Lg('Cerrar', 'Close')}">×</button></div></div>
       ${filas}
       <div class="bjh-tot"><div class="bjh-tg"><div class="t1"><small>${Lg('Probabilidad AD de que se cumpla todo', 'AD probability that everything happens')}</small><b>${P1(T)}</b></div>
         <div><small>${Lg('Probabilidad de que falle algo', 'Probability that something fails')}</small><b>${P1(1 - T)}</b></div>
@@ -1796,6 +1826,7 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
       const t = `${nomE(p.l)} - ${nomE(p.v)}`, L = lee(), x = L.find((q) => String(q.id) === String(p.id)), k = x ? x.k : -1;
       return h + `<section class="pan bj-pc"><div class="bj-top"><b>${Lg('Sumar a Mi análisis', 'Add to My analysis')}</b>${L.length ? `<a href="#jugada">${Lg('Ver mi análisis', 'See my analysis')} (${L.length}) →</a>` : ''}</div>
         <div class="bj-ops">${[m.p1, m.px, m.p2].map((v, i) => `<button type="button" class="bj-op${k === i ? ' sel' : ''}" data-agpick="${p.id}" data-agk="${i}" data-agp="${v}" data-agt="${esc(t)}" data-agl="${p.l}" data-agv="${p.v}" data-agc="${esc(String(p.c))}" aria-pressed="${k === i}"><i>${OPC[i]}</i><b>${P1(v)}</b><small>${CT(v)} · ${i === 0 ? Lg('gana local', 'home win') : i === 1 ? Lg('empate', 'draw') : Lg('gana visitante', 'away win')}</small></button>`).join('')}</div>
+        <div class="bj-ops bj-ops-dc">${[[3, '1X', m.p1 + m.px, Lg('local o empate', 'home or draw')], [5, 'X2', m.px + m.p2, Lg('visitante o empate', 'away or draw')], [4, '12', m.p1 + m.p2, Lg('no hay empate', 'no draw')]].map(([i, c, v, t0]) => `<button type="button" class="bj-op${k === i ? ' sel' : ''}" data-agpick="${p.id}" data-agk="${i}" data-agp="${v}" data-agt="${esc(t)}" data-agl="${p.l}" data-agv="${p.v}" data-agc="${esc(String(p.c))}" aria-pressed="${k === i}"><i>${c}</i><b>${P1(v)}</b><small>${CT(v)} · ${t0}</small></button>`).join('')}</div>
         <div class="fila-btn"><button type="button" class="btn" data-bjir="${p.id}" data-agt="${esc(t)}" data-agl="${p.l}" data-agv="${p.v}" data-agc="${esc(String(p.c))}">${Lg('+ Goles, córners y tarjetas de este partido', '+ Goals, corners and cards for this match')} →</button></div>
         <p class="nota">${Lg('Podés sumar varios acontecimientos de este partido y otros partidos. Todo se junta en Mi análisis.', 'You can add several events from this match and other matches. Everything goes to My analysis.')}</p></section>`;
     } catch (e) { return h; }
@@ -1807,7 +1838,7 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
   const listo = (L, id) => { pon(recalc(L)); if (id != null) S.ui.bjAct = String(id); AD.rerender(); barra(); pulso(); };
   document.addEventListener('click', (e) => {
     const e1 = e.target.closest && e.target.closest('[data-ev1x2]'); if (e1) { const [id0, j0] = e1.dataset.ev1x2.split('|'); S.ui.ev1x2 = S.ui.ev1x2 || {}; S.ui.ev1x2[id0] = Number(j0); AD.rerender(); return; }
-    const t = e.target.closest && e.target.closest('[data-bjmodo],[data-bjhoja],[data-agpick],[data-bjdel],[data-bjvac],[data-bjbanca],[data-bjc],[data-bjq],[data-bjon],[data-bjej],[data-bjvq],[data-bjtab],[data-bjvista],[data-bjcol],[data-bjadd],[data-bjnuevo],[data-bjsave],[data-bjrest],[data-bjexp],[data-bjgdel],[data-bjir],[data-bjvauto],[data-bjcond],[data-bjviv],[data-mkej],[data-mko],[data-mkadd],[data-mkid],[data-mkborra],[data-mkimpok],[data-mkimpno],[data-mkimpstop]'); if (!t) return;
+    const t = e.target.closest && e.target.closest('[data-bjmodo],[data-bjhoja],[data-agpick],[data-bjdel],[data-bjvac],[data-bjbanca],[data-bjc],[data-bjq],[data-bjon],[data-bjej],[data-bjvq],[data-bjtab],[data-bjvista],[data-bjcol],[data-bjadd],[data-bjnuevo],[data-bjsave],[data-bjshare],[data-bjed],[data-bjrest],[data-bjexp],[data-bjgdel],[data-bjir],[data-bjvauto],[data-bjcond],[data-bjviv],[data-mkej],[data-mko],[data-mkadd],[data-mkid],[data-mkborra],[data-mkimpok],[data-mkimpno],[data-mkimpstop]'); if (!t) return;
     let L = lee(); const d = t.dataset;
     if (d.bjmodo) { S.ui.bjModo = d.bjmodo; S.ui.bjHoja = false; barra(); if (t.tagName !== 'A') return; }
     if (d.bjhoja != null) { S.ui.bjHoja = d.bjhoja === '1'; barra(); if (S.ui.bjHoja) { const h = document.querySelector('#barraJug .bjh-x'); if (h) h.focus({preventScroll: true}); } return; }
@@ -1847,6 +1878,20 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
     if (d.bjon) {   /* check: activar o desactivar sin borrar, todas las veces que quieras */
       const [ix, campo, cod] = d.bjon.split('|'), x = L[Number(ix)]; if (!x) return; const key = campo + '|' + cod, off = x.off || [];
       x.off = off.includes(key) ? off.filter((k0) => k0 !== key) : off.concat(key); if (!x.off.length) delete x.off; listo(L, null); return;
+    }
+    if (d.bjed) {   /* editar la condición desde la hoja: se reemplaza por la nueva (con su % al momento de elegirla) */
+      const [ix, campo, cod, op] = d.bjed.split('|'), x = L[Number(ix)]; if (!x) return; const c2 = codEd(campo, cod, op); if (c2 == null) return;
+      if (campo === 'k') x.k = Number(c2);
+      else { const Ls = SPL(x[campo]); if (Ls.includes(c2)) { alert(Lg('Esa condición ya está en la boleta.', 'That condition is already in the slip.')); return; } x[campo] = Ls.map((z) => (z === cod ? c2 : z)).join('&'); }
+      if (x.off) x.off = x.off.map((k0) => (k0 === campo + '|' + cod ? campo + '|' + c2 : k0));
+      marcaSel(x, campo, c2); limpiaOff(x); listo(L, null); return;
+    }
+    if (d.bjshare) {
+      const A = activos(L); if (!A.length) return; const tx = textoBoleta(A, total(A));
+      if (navigator.share) { navigator.share({title: Lg('Mi boleta AD', 'My AD slip'), text: tx}).catch(() => {}); return; }
+      const ok = () => alert(Lg('Boleta copiada: pegala donde quieras.', 'Slip copied.'));
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(tx).then(ok, () => prompt(Lg('Copiá el texto:', 'Copy the text:'), tx)); else prompt(Lg('Copiá el texto:', 'Copy the text:'), tx);
+      return;
     }
     if (d.bjq) {   /* tacho: quitar ese acontecimiento */
       const [ix, campo, cod] = d.bjq.split('|'), x = L[Number(ix)]; if (!x) return;
