@@ -243,12 +243,22 @@
   /* evidencia histórica: en los últimos 5, 10, 20 y 50 partidos de cada equipo, cuántas veces se cumplió lo elegido,
      mirado desde el lugar que ocupa en este partido (el local como local, el visitante como visitante) */
   function evid(x, p) {
-    const zA = arma(items(x).filter((q) => q.on)), g = normG(zA.g.join('&')), k = zA.k; if (!p || (!g && k < 0)) return zA.co.length || zA.am.length || zA.c1.length || zA.c2.length ? `<p class="nota">${Lg('Historial: s/d para córners y tarjetas por equipo.', 'History: n/a for per-team corners and cards.')}</p>` : '';
+    const zA = arma(items(x).filter((q) => q.on)), g = normG(zA.g.join('&')), k = zA.k, J = (a) => a.join('&');
+    /* córners y amarillas (totales y por lado) salen de la base conjunta de API-Football (9-dic); 1.er/2.º tiempo de córners, remates y remates al arco no tienen historial por equipo */
+    const sinH = ['c1', 'c2', 'sl', 'sv', 'tl', 'tv'].filter((c) => zA[c].length), conH = ['co', 'am', 'cl', 'cv', 'yl', 'yv'].some((c) => zA[c].length);
+    const CJ = AD.conjuntoHist && AD.conjuntoHist.deEquipo, usaCJ = conH && !!CJ;
+    if (!p || (!g && k < 0 && !usaCJ)) return conH || sinH.length ? `<p class="nota">${Lg('Historial: s/d para estas condiciones por equipo.', 'History: n/a for these per-team conditions.')}</p>` : '';
+    let cargando = false;
     const fila = (tid, rol) => {
-      const U = AD.CP.ultimosDe ? AD.CP.ultimosDe(Number(tid), p.f, 100) : [];
+      let U = AD.CP.ultimosDe ? AD.CP.ultimosDe(Number(tid), p.f, 100) : [];
+      if (usaCJ) { const W = CJ(tid, p.f, 100); if (W == null) cargando = true; U = W || []; }
       const ok = (q) => {
         const ht = q.hl != null && q.hv != null; if (usaTiempos(g) && !ht) return null;
-        const yo = q.l === Number(tid), gf = yo ? q.gl : q.gv, gc = yo ? q.gv : q.gl, f1 = ht ? (yo ? q.hl : q.hv) : 0, c1 = ht ? (yo ? q.hv : q.hl) : 0;
+        const yo = q.yo != null ? q.yo : q.l === Number(tid);
+        if (usaCJ) { const cf = yo ? q.col : q.cov, cc = yo ? q.cov : q.col, yf = yo ? q.aml : q.amv, yc = yo ? q.amv : q.aml;
+          const [cH, cA, yH, yA] = rol === 'L' ? [cf, cc, yf, yc] : [cc, cf, yc, yf];
+          if (!okCC(J(zA.co), cH + cA) || !okCC(J(zA.cl), cH) || !okCC(J(zA.cv), cA) || !okCC(J(zA.am), yH + yA) || !okCC(J(zA.yl), yH) || !okCC(J(zA.yv), yA)) return false; }
+        const gf = yo ? q.gl : q.gv, gc = yo ? q.gv : q.gl, f1 = ht ? (yo ? q.hl : q.hv) : 0, c1 = ht ? (yo ? q.hv : q.hl) : 0;
         const c = rol === 'L' ? {h1: f1, a1: c1, h2: gf - f1, a2: gc - c1} : {h1: c1, a1: f1, h2: gc - c1, a2: gf - f1};
         const hh = c.h1 + c.h2, aa = c.a1 + c.a2, r = hh > aa ? 0 : hh === aa ? 1 : 2;
         return (k < 0 || RS(k).includes(r)) && okG(g, c);
@@ -257,12 +267,17 @@
       return [5, 10, 20, 50, 100].map((n) => { const V = R.slice(0, n).filter((v) => v != null); return V.length >= Math.min(n, 5) ? [V.filter(Boolean).length, V.length] : null; });
     };
     const FL = fila(x.l, 'L'), FV = fila(x.v, 'V'), nm = eq(x.t);
+    /* calidad de la evidencia (orden 002): según cuántos partidos comparables tiene el lado con menos datos en la ventana de 20 */
+    const calidad = (A, B) => { const n = Math.min(A[2] ? A[2][1] : A[1] ? A[1][1] : A[0] ? A[0][1] : 0, B[2] ? B[2][1] : B[1] ? B[1][1] : B[0] ? B[0][1] : 0);
+      const [cl0, t] = n >= 20 ? ['a', Lg('Evidencia: buena', 'Evidence: good')] : n >= 10 ? ['m', Lg('Evidencia: media', 'Evidence: fair')] : n >= 5 ? ['b', Lg('Evidencia: débil', 'Evidence: weak')] : ['n', Lg('Evidencia: s/d', 'Evidence: n/a')];
+      return ` <span class="bj-cal bj-cal-${cl0}" title="${esc(Lg(`El equipo con menos datos tiene ${n} partidos comparables (de 20). Buena: 20; media: 10 a 19; débil: 5 a 9.`, `The team with less data has ${n} comparable matches (of 20). Good: 20; fair: 10-19; weak: 5-9.`))}">${t}</span>`; };
     const celda = (c) => (c ? `<td><b>${c[0]}/${c[1]}</b><small>${pcT(c[0] / c[1])}</small></td>` : `<td class="nd">${Lg('s/d', 'n/a')}</td>`);
-    return `<div class="bj-ev"><p class="bj-evt">${Lg('¿Cuántas veces se cumplió?', 'How often did it happen?')}${zA.co.length || zA.am.length || zA.c1.length || zA.c2.length ? ` <small>(${Lg('solo resultado y goles: córners y tarjetas sin historial por equipo', 'result and goals only: no per-team corners/cards history')})</small>` : ''} <small>${Lg('mirado desde el lugar de cada equipo en este partido', 'from each team\'s side in this match')}</small></p>
+    return `<div class="bj-ev"><p class="bj-evt">${Lg('¿Cuántas veces se cumplió?', 'How often did it happen?')}${calidad(FL, FV)}${cargando ? ` <small>(${Lg('cargando el historial de córners y tarjetas…', 'loading corners and cards history…')})</small>` : ''}${sinH.length ? ` <small>(${Lg('córners por tiempo y remates sin historial por equipo: no entran en la cuenta', 'corners by half and shots have no per-team history: not counted')})</small>` : ''} <small>${Lg('mirado desde el lugar de cada equipo en este partido', 'from each team\'s side in this match')}</small></p>
       <div class="tabla-scroll"><table class="bj-evtab"><thead><tr><th></th><th>${Lg('Últ. 5', 'Last 5')}</th><th>10</th><th>20</th><th>50</th><th>100</th></tr></thead><tbody>
       <tr><th>${crest(x.l)}${esc(nm[0] || '')}</th>${FL.map(celda).join('')}</tr><tr><th>${crest(x.v)}${esc(nm[1] || '')}</th>${FV.map(celda).join('')}</tr>
       <tr class="bj-evm"><th>${Lg('Modelo AD', 'AD model')}</th><td colspan="5"><b>${pcT(x.p)}</b></td></tr></tbody></table></div>
       ${(() => { const c = FL[0]; if (!c || !AD.prob) return ''; const M = AD.prob.muestra(c[0], c[1]); return `<p class="bj-chica">${Lg(`<b>Ojo con la muestra chica:</b> ${c[0]} de ${c[1]} en los últimos ${c[1]} es compatible con una frecuencia real entre ${pcT(M.ic[0])} y ${pcT(M.ic[1])} (intervalo del 95 %). Cuantos más partidos, más confiable; y el próximo rival cambia el contexto.`, `<b>Small sample warning:</b> ${c[0]} of ${c[1]} in the last ${c[1]} is compatible with a true rate between ${pcT(M.ic[0])} and ${pcT(M.ic[1])} (95% interval). More matches mean more reliable; and the next opponent changes the context.`)}</p>`; })()}
+      ${usaCJ ? `<p class="nota">${Lg('Córners y amarillas: partidos terminados con estadísticas de los dos equipos (API-Football, base conjunta). Los partidos sin estadísticas no cuentan.', 'Corners and yellows: finished matches with stats for both sides (API-Football, joint base). Matches without stats are left out.')}</p>` : ''}
       <p class="nota">${Lg('Lo histórico es lo que pasó; el modelo estima este partido con la fuerza de ambos rivales. s/d = sin datos suficientes (por ejemplo, sin resultado del entretiempo).', 'History is what happened; the model estimates this match using both sides\' strength. n/a = not enough data (e.g. no half-time score).')}</p></div>`;
   }
   const nomG = (g) => normG(g).split('&').filter(Boolean).map(etq).join(Lg(' y ', ' and '));
@@ -522,7 +537,7 @@
   const estadoObj = (T) => { const o = objetivo() / 100; if (T == null) return {ok: false, t: Lg('conjunta no disponible para esta combinación (remates junto con otras condiciones del mismo partido)', 'joint not available for this combination')}; return T >= o ? {ok: true, t: Lg(`llegás al objetivo de ${objetivo()} %`, `you reach your ${objetivo()}% target`)} : {ok: false, t: Lg(`te faltan ${nf(100 * (o - T), 1)} pts para tu ${objetivo()} %`, `${nf(100 * (o - T), 1)} pts short of your ${objetivo()}%`)}; };
   /* Boleta flotante única (FAVIO 8-dic 12:33 ART): todas las selecciones, de varios partidos y de dentro de cada partido,
      en un solo lugar. "Ver" la despliega encima de la página, sin salir; después se pasa al análisis completo. */
-  const CSS_BOLETA = `.ce{display:inline-block;font:600 12.5px Inter,sans-serif;color:#c4b5fd;background:#8b5cf61f;border:1px dashed #8b5cf680;border-radius:8px;padding:1px 7px;margin-top:2px;white-space:nowrap}.ce b{color:#ede9fe}.ce.ce-s{font-size:11.5px}.ce.ce-bar{font-size:12px}.ce-big{color:#c4b5fd!important}
+  const CSS_BOLETA = `.ce{display:inline-block;font:600 12.5px Inter,sans-serif;color:#c4b5fd;background:#8b5cf61f;border:1px dashed #8b5cf680;border-radius:8px;padding:1px 7px;margin-top:2px;white-space:nowrap}.ce b{color:#ede9fe}.ce.ce-s{font-size:11.5px}.ma-row .ce{white-space:normal;max-width:100%;overflow-wrap:anywhere}.ce.ce-bar{font-size:12px}.ce-big{color:#c4b5fd!important}
 
 #barraJug .bjh{max-height:min(68vh,620px);overflow:auto;overscroll-behavior:contain;margin:-8px -12px 8px;padding:12px 14px 6px;border-bottom:1px solid #1d3050;background:#0a1426}
 #barraJug .bjh[hidden]{display:none}

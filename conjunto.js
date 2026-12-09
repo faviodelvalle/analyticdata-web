@@ -117,5 +117,15 @@
   const css = document.createElement('style');
   css.textContent = '.cj{margin-top:14px}.cj-f,.cj-cs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.cj-f label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9fb3d4;flex:1 1 140px}.cj-c{display:grid;grid-template-columns:26px 1fr 1fr 44px;gap:6px;align-items:center;width:100%;background:#0f1c33;border:1px solid #1d3050;border-radius:10px;padding:6px}.cj-f input{min-height:44px;border-radius:8px;background:#0a1426;color:#e6eefc;border:1px solid #2a3d5c;padding:0 8px;max-width:100%;color-scheme:dark}.cj-c select,.cj-f select{min-height:44px;border-radius:8px;background:#0a1426;color:#e6eefc;border:1px solid #2a3d5c;padding:0 8px;max-width:100%}.cj-c select{width:100%;min-width:0}.cj-c select[data-cjm]{grid-column:2/4;grid-row:1}.cj-c .cj-x{grid-column:4;grid-row:1}.cj-c select[data-cjd]{grid-column:2}.cj-c select[data-cjl]{grid-column:3}.cj-n{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:50%;background:#00e5ff22;color:#33EBFF;font-weight:700;font-size:13px}.cj-x{min-width:44px;min-height:44px;border-radius:8px;border:1px solid #2a3d5c;background:#0a1426;color:#fca5a5;font-size:18px;cursor:pointer}.cj-add{min-height:44px}.cj-i{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.cj-i li{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center;font-size:13px}.cj-i li b{color:#fff}.cj-i li small{grid-column:2/-1;color:#8aa0c2}.cj-t td,.cj-t th{text-align:center;white-space:nowrap}';
   document.head.appendChild(css);
-  AD.conjuntoHist = {panel, calcular, cargar, MERC, VERSION: 'AD Joint Historical Compliance v1'};
+  /* últimos n partidos (con estadísticas) de un equipo por su id de football-data, antes de 'hasta', el más reciente primero.
+     Devuelve null mientras la base carga y [] si el equipo no está en la base. yo = true cuando ese equipo fue local. */
+  function deEquipo(fd, hasta, n = 100) {
+    if (est !== 'listo') { cargar(); return null; }
+    const af = D.fd2af && D.fd2af[String(fd)]; if (af == null) return [];
+    const h = String(hasta || '9999').slice(0, 10), o = [];
+    for (let i = D.p.length - 1; i >= 0 && o.length < n; i--) { const r = D.p[i]; if (r[1] >= h || (r[13] !== af && r[14] !== af)) continue;
+      o.push({yo: r[13] === af, gl: r[3], gv: r[4], hl: r[5], hv: r[6], col: r[7], cov: r[8], aml: r[9], amv: r[10], f: r[1]}); }
+    return o;
+  }
+  AD.conjuntoHist = {panel, calcular, cargar, deEquipo, MERC, VERSION: 'AD Joint Historical Compliance v1'};
 })();
