@@ -111,6 +111,32 @@
   const lbF = (p, tab) => ok(() => (A.jugada && A.jugada.builderFicha ? A.jugada.builderFicha(p.id, tab) : ''));
   const pR = (p) => ok(() => (A.jugada && A.jugada.conRespaldo ? A.jugada.conRespaldo(p) : p)) || p;
   const tagBaja = (q) => (q && q.m && q.m.mod === 'resp' ? `<p class="nota fp-baja">${Lg('Estimación de baja confianza: este partido no tiene modelo propio (faltan partidos previos de algún equipo), así que se parte de las cuotas previas de la casa sin margen y del promedio de la liga.', 'Low-confidence estimate: no own model, based on pre-match odds without margin and the league average.')}</p>` : '');
+  /* ---------- Evidence Panel por condición (orden 002, punto 9): % AD frente a lo que pasó en los últimos partidos de cada equipo ----------
+     Fuente: base conjunta (partidos terminados con estadísticas de los dos equipos, API-Football). Se cuenta el total del partido
+     (córners, amarillas o goles) en los partidos de cada equipo, de local o de visitante. Frecuencia observada, no pronóstico. */
+  function panelEvid(p, campo, adDe, focos) {
+    const CJ = A.conjuntoHist && A.conjuntoHist.deEquipo; if (!CJ || !p) return '';
+    const W = {co: Lg('córners', 'corners'), am: Lg('amarillas', 'yellow cards'), g: Lg('goles', 'goals')}[campo];
+    const tit = Lg(`Evidencia por condición · ${W}`, `Evidence by condition · ${W}`), tag = ` <span class="tag">${Lg('dato real + estimación AD', 'real data + AD estimate')}</span>`;
+    const UL = CJ(p.l, p.f, 20), UV = CJ(p.v, p.f, 20);
+    if (UL == null || UV == null) return sec(tit, `<p class="nota">${Lg('Cargando el historial de los equipos…', 'Loading team history…')}</p>`, tag);
+    if (UL.length < 5 && UV.length < 5) return sec(tit, `<p class="nota">${Lg('s/d: ninguno de los dos equipos tiene 5 partidos con estadísticas en la base. No se muestra frecuencia.', 'n/a: neither team has 5 matches with stats in the base.')}</p>`, tag);
+    const val = (q) => (campo === 'co' ? q.col + q.cov : campo === 'am' ? q.aml + q.amv : q.gl + q.gv);
+    const fr = (U, l, n) => { const V = U.slice(0, n); return V.length >= Math.min(n, 5) ? [V.filter((q) => val(q) > l).length, V.length] : null; };
+    const MU = A.prob && A.prob.muestra, nE = Math.min(UL.length, UV.length);
+    const [cq, tq] = nE >= 20 ? ['a', Lg('buena', 'good')] : nE >= 10 ? ['m', Lg('media', 'fair')] : nE >= 5 ? ['b', Lg('débil', 'weak')] : ['n', 's/d'];
+    const celda = (U, l) => { const c20 = fr(U, l, 20), c5 = fr(U, l, 5), c10 = fr(U, l, 10);
+      if (!c20) return `<td class="nd">s/d</td>`;
+      return `<td><b>${c20[0]}/${c20[1]}</b> <small>${pc(c20[0] / c20[1], 0)}</small><br><small class="fp-ev-v">5: ${c5 ? c5[0] + '/' + c5[1] : 's/d'} · 10: ${c10 ? c10[0] + '/' + c10[1] : 's/d'}</small></td>`; };
+    const filas = focos.map((l) => {
+      const ad = adDe(l), a = fr(UL, l, 20), b = fr(UV, l, 20), k = (a ? a[0] : 0) + (b ? b[0] : 0), n = (a ? a[1] : 0) + (b ? b[1] : 0), M = n >= 5 && MU ? MU(k, n) : null;
+      const fuera = M && ad != null && (ad < M.ic[0] || ad > M.ic[1]);
+      return `<tr><td>${Lg('Más de', 'Over')} ${nf(l, 1)}</td><td><b>${pcL(ad)}</b></td>${celda(UL, l)}${celda(UV, l)}<td>${M ? `<b>${pc(M.f, 0)}</b><br><small>${pc(M.ic[0], 0)}–${pc(M.ic[1], 0)}</small>` : 's/d'}</td><td class="fp-ev-d">${M && ad != null ? (fuera ? `<span class="fp-ev-x">${ad > M.ic[1] ? Lg('AD más alto que lo visto', 'AD above history') : Lg('AD más bajo que lo visto', 'AD below history')}</span>` : `<small>${Lg('dentro del rango', 'within range')}</small>`) : '—'}</td></tr>`;
+    }).join('');
+    return sec(tit, `<p class="nota fp-ev-cal"><span class="fp-cal fp-cal-${cq}">${Lg('Calidad de la evidencia', 'Evidence quality')}: ${tq}</span> ${Lg(`${nom(p.l)} tiene ${UL.length} y ${nom(p.v)} ${UV.length} partidos comparables (de 20).`, `${nom(p.l)} has ${UL.length} and ${nom(p.v)} ${UV.length} comparable matches (of 20).`)}</p>
+      <div class="scroll"><table class="t fp-ev"><thead><tr><th>${Lg('Condición', 'Condition')}</th><th>% AD</th><th>${escudo(p.l)}${nom(p.l)} <small>${Lg('últ. 20', 'last 20')}</small></th><th>${escudo(p.v)}${nom(p.v)} <small>${Lg('últ. 20', 'last 20')}</small></th><th>${Lg('Juntos', 'Both')} <small>IC 95 %</small></th><th>${Lg('Lectura', 'Reading')}</th></tr></thead><tbody>${filas}</tbody></table></div>
+      <p class="nota">${Lg(`Cuenta el total de ${W} del partido en los últimos partidos de cada equipo (de local o de visitante), antes de esta fecha. "Juntos" suma los dos equipos y muestra dónde puede estar la frecuencia real (Wilson 95 %). Si el % AD queda fuera de ese rango, conviene mirarlo con cuidado; no quiere decir que el modelo esté mal. Fuente: partidos terminados con estadísticas de API-Football; los que no tienen estadísticas no cuentan.`, `Counts total match ${W} in each team's recent matches (home or away), before this date. "Both" pools the two teams with a Wilson 95% interval. AD % outside that range deserves a closer look; it does not mean the model is wrong. Source: finished matches with stats from API-Football.`)}</p>`, tag);
+  }
   N.estadisticas = (p) => {
     const J = A.jugada, f = af(p), M = f && f.cuotas && f.cuotas.m;
     const base = lbF(p, 'gol') + ok(() => O.estadisticas(p)), p0 = p; p = pR(p);
@@ -125,7 +151,7 @@
       + bloque(`${Lg('Goles de', 'Goals by')} ${nom(p.v)}`, 'V', 'gv', 0.5, 4.5)
       + bloque(Lg('Goles del 1.er tiempo', '1st-half goals'), 'H1', 'h1', 0.5, 3.5)
       + bloque(Lg('Goles del 2.º tiempo', '2nd-half goals'), 'H2', 'h2', 0.5, 2.5);
-    return lbF(p0, 'gol') + sec(Lg('Líneas de goles: % AD y cuota de la casa', 'Goal lines: AD % and book odds'), tagBaja(p) + h + `<p class="nota">${Lg('El % AD sale del modelo de goles (Poisson ajustado al 1X2 del modelo AD), el mismo que usa Mi análisis. La cuota de la casa es la última que trajo API-Football', 'AD % from the goals model, same as My analysis. Book odds: latest from API-Football')}${f && f.cuotas ? ` (${esc(f.cuotas.casa || '')}, ${fechaC(f.cuotas.hora)} ${hora(f.cuotas.hora)})` : ''}. ${Lg('Ninguna línea es una recomendación.', 'No line is a recommendation.')}</p>` + botonSim(p, 'gol', Lg('Sumar goles de este partido al Simulador', 'Add goals from this match to the Simulator')), ` <span class="tag">${Lg('estimación AD + cuota de la casa', 'AD estimate + book odds')}</span>`) + ok(() => O.estadisticas(p0));
+    return lbF(p0, 'gol') + sec(Lg('Líneas de goles: % AD y cuota de la casa', 'Goal lines: AD % and book odds'), tagBaja(p) + h + `<p class="nota">${Lg('El % AD sale del modelo de goles (Poisson ajustado al 1X2 del modelo AD), el mismo que usa Mi análisis. La cuota de la casa es la última que trajo API-Football', 'AD % from the goals model, same as My analysis. Book odds: latest from API-Football')}${f && f.cuotas ? ` (${esc(f.cuotas.casa || '')}, ${fechaC(f.cuotas.hora)} ${hora(f.cuotas.hora)})` : ''}. ${Lg('Ninguna línea es una recomendación.', 'No line is a recommendation.')}</p>` + botonSim(p, 'gol', Lg('Sumar goles de este partido al Simulador', 'Add goals from this match to the Simulator')), ` <span class="tag">${Lg('estimación AD + cuota de la casa', 'AD estimate + book odds')}</span>`) + ok(() => panelEvid(p0, 'g', (l) => J.golesModelo(p, `T:o:${l}`), [0.5, 1.5, 2.5, 3.5])) + ok(() => O.estadisticas(p0));
   };
   N.corners = (p) => {
     const f = af(p), pb = pR(p), R = lineas(pb, 'corners', 20), real = barrasStats(f, ['Corner Kicks']), lb = lbF(p, 'co');
@@ -133,8 +159,8 @@
     if (!R) return enJuego + (lb || sec(Lg('Córners', 'Corners'), pend(Lg('Este partido no tiene estimación del modelo ni cuotas previas para armar una de respaldo. No se calcula.', 'No model estimate for this match.'), '', '')));
     const lim = R.medida ? Lg(`Promedio de esta liga medido en Wyscout: ${nf(R.media, 2)} córners por partido.`, `League average measured in Wyscout: ${nf(R.media, 2)} corners per match.`) : Lg(`Esta competición no está en la muestra medida: se usa el promedio general de ${nf(R.media, 2)} córners por partido (5 ligas grandes, Mundial y Euro).`, `Competition not in the measured sample: overall average ${nf(R.media, 2)} corners per match.`);
     return enJuego + lb + sec(lb ? Lg('Líneas de córners antes del partido · más y menos de 0,5 a 20,5', 'Pre-match corner lines') : Lg('Líneas de córners del partido · más y menos de 0,5 a 20,5', 'Match corner lines · over/under 0.5 to 20.5'), tagBaja(pb) + tablaLineas(R, f && f.cuotas && f.cuotas.m, 'co', 0.5, 20.5, [6.5, 13.5]) + histograma(R.dist.slice(0, 22), '#19ABC4', Lg('córners', 'corners'))
-      + `<div class="fp-lim"><b>${Lg('Límite del cálculo', 'Limitation')}</b><p>${lim} ${Lg('El modelo todavía no distingue equipos: dos partidos de la misma liga dan el mismo %. Córners por equipo, por tiempo con datos propios y frecuencia histórica de cada equipo: pendientes del banco histórico de API-Football (/fixtures/statistics de partidos terminados).', 'The model does not yet tell teams apart. Per-team and per-half history: pending the API-Football historical bank.')}</p></div>`
-      + botonSim(p, 'cor', Lg('Sumar córners de este partido al Simulador', 'Add corners from this match to the Simulator')), ` <span class="tag">${Lg('estimación AD', 'AD estimate')}</span>`);
+      + `<div class="fp-lim"><b>${Lg('Límite del cálculo', 'Limitation')}</b><p>${lim} ${Lg('El modelo todavía no distingue equipos: dos partidos de la misma liga dan el mismo %. Córners por equipo y por tiempo con datos propios: pendientes. La frecuencia histórica de cada equipo está en el panel de evidencia de abajo.', 'The model does not yet tell teams apart. Per-team and per-half model: pending. Each team\'s history is in the evidence panel below.')}</p></div>`
+      + botonSim(p, 'cor', Lg('Sumar córners de este partido al Simulador', 'Add corners from this match to the Simulator')), ` <span class="tag">${Lg('estimación AD', 'AD estimate')}</span>`) + ok(() => panelEvid(p, 'co', (l) => { const z = R.L.find((x) => Math.abs(x.l - l) < 1e-9); return z ? z.mas : null; }, [7.5, 8.5, 9.5, 10.5, 11.5]));
   };
   N.tarjetas = (p) => {
     const f = af(p), pb = pR(p), R = lineas(pb, 'amarillas', 10), real = barrasStats(f, ['Yellow Cards', 'Red Cards', 'Fouls']), lb = lbF(p, 'am');
@@ -142,7 +168,7 @@
     if (!R) return enJuego + (lb || sec(Lg('Tarjetas', 'Cards'), pend(Lg('Este partido no tiene estimación del modelo ni cuotas previas para armar una de respaldo. No se calcula.', 'No model estimate for this match.'), '', '')));
     return enJuego + lb + sec(lb ? Lg('Tarjetas amarillas antes del partido · más y menos de 0,5 a 10,5', 'Pre-match yellow cards') : Lg('Tarjetas amarillas del partido · más y menos de 0,5 a 10,5', 'Match yellow cards · over/under 0.5 to 10.5'), tagBaja(pb) + tablaLineas(R, f && f.cuotas && f.cuotas.m, 'am', 0.5, 10.5, [1.5, 6.5]) + histograma(R.dist.slice(0, 12), '#D97E33', Lg('amarillas', 'yellows'))
       + `<div class="fp-lim"><b>${Lg('Límite del cálculo', 'Limitation')}</b><p>${Lg(`Promedio de la liga (${nf(R.media, 2)} amarillas por partido${R.medida ? '' : ', promedio general porque esta competición no está medida'}), ajustado por lo parejo del marcador esperado: los partidos parejos tienen más tarjetas. No distingue equipos ni árbitro. Rojas, tarjetas por equipo y por tiempo, faltas y estadística arbitral: pendientes del banco histórico (/fixtures/statistics y /fixtures/events).`, `League average, adjusted by expected score margin. No team or referee split yet.`)}</p></div>`
-      + botonSim(p, 'tar', Lg('Sumar tarjetas de este partido al Simulador', 'Add cards from this match to the Simulator')), ` <span class="tag">${Lg('estimación AD', 'AD estimate')}</span>`);
+      + botonSim(p, 'tar', Lg('Sumar tarjetas de este partido al Simulador', 'Add cards from this match to the Simulator')), ` <span class="tag">${Lg('estimación AD', 'AD estimate')}</span>`) + ok(() => panelEvid(p, 'am', (l) => { const z = R.L.find((x) => Math.abs(x.l - l) < 1e-9); return z ? z.mas : null; }, [2.5, 3.5, 4.5, 5.5]));
   };
   N.remates = (p) => {
     const f = af(p), real = barrasStats(f, ['expected_goals', 'Total Shots', 'Shots on Goal', 'Shots off Goal', 'Blocked Shots', 'Shots insidebox', 'Shots outsidebox', 'Goalkeeper Saves', 'Offsides', 'Ball Possession', 'Total passes', 'Passes accurate', 'Passes %']);
