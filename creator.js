@@ -3296,6 +3296,22 @@ function mplWizSec() { const L = mplL(); if (!L.length) return ''; const en = en
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-cs="mplwiz"]'); if (!b || !b.closest('.cs')) return; mplUsar(b.dataset.id, mplWizVal()); });
 { const st = document.createElement('style'); st.textContent = `.cs .cs-mplw-l{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}@media(min-width:700px){.cs .cs-mplw-l{grid-template-columns:repeat(2,minmax(0,1fr))}}.cs .cs-mplw .cs-tpl{min-width:0;min-height:44px}.cs .cs-mplw .cs-tpl b,.cs .cs-mplw .cs-tpl span{overflow-wrap:anywhere}`; document.head.appendChild(st); }
 /* fin NOC-1208b */
+/* NOC-1209 · Datos nuevos del partido (9-dic-2026, mejora de cada 3 h; backlog punto 45 «Actualizar contenidos cuando cambian los datos»).
+   Si el proyecto usa un partido real y la base de datos ya tiene datos más nuevos (por ejemplo, era una previa y el partido terminó, o cambió la forma reciente),
+   el editor lo avisa en el panel Partido y ofrece «Actualizar datos». Los gráficos pasan a los datos nuevos; el guion y los textos escritos a mano NO se tocan (se avisa).
+   Se puede deshacer con Deshacer. Nunca se actualiza solo. */
+function pdHuella(d) { if (!d) return ''; return JSON.stringify([d.jugado, d.gl, d.gv, (d.metricas || []).map(m => [m.k, m.l, m.v])]); }
+function pdNuevo(p) { const d = p && p.partido; if (!d || d.fuente !== 'real' || d.id == null) return null; const m = S.byId.get(+d.id) || S.byId.get(d.id); if (!m) return null;
+ let n; try { n = datosPartido(m); } catch (e) { return null; } return pdHuella(n) !== pdHuella(d) ? n : null; }
+function pdAviso(p, n) { const en = enLang(), d = p.partido; const fin = !d.jugado && n.jugado;
+ const qu = fin ? (en ? `The match is over: ${n.gl} - ${n.gv}.` : `El partido ya terminó: ${n.gl} - ${n.gv}.`) : (d.jugado && (d.gl !== n.gl || d.gv !== n.gv)) ? (en ? `The score changed to ${n.gl} - ${n.gv}.` : `El resultado cambió a ${n.gl} - ${n.gv}.`) : (en ? 'The figures of this match were updated.' : 'Se actualizaron las cifras de este partido.');
+ return `<div class="cs-alert warn cs-pdn" role="status"><b>${en ? 'New data for this match' : 'Hay datos nuevos de este partido'}</b><span>${qu} ${en ? 'Charts can use them; your script and hand-written texts are not changed.' : 'Los gráficos pueden usarlos; tu guion y los textos que escribiste no se cambian.'}</span><button type="button" class="cs-btn sm pri" data-cs="pdact">${en ? 'Update data' : 'Actualizar datos'}</button></div>`; }
+{ const base = pintarEditor; pintarEditor = function () { base.apply(this, arguments); const p = proy(), box = $q('#cs-p-partido'); if (!p || !box || box.querySelector('.cs-pdn')) return; const n = pdNuevo(p); if (!n) return; const h3 = box.querySelector('h3'); if (h3) h3.insertAdjacentHTML('afterend', pdAviso(p, n)); }; }
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-cs="pdact"]'); if (!b || !b.closest('.cs')) return; const p = proy(); if (!p) return; const n = pdNuevo(p); if (!n) { pintarEditor(); return; } const en = enLang();
+ commit(p); p.partido = n; const ks = (n.metricas || []).map(m => m.k); p.escenas.forEach(e => { if (e.tipo === 'datos' && Array.isArray(e.metricas)) { const q = e.metricas.filter(k => ks.includes(k)); e.metricas = q.length ? q : null; } });
+ guardar(); pintarEditor(); aviso(en ? 'Data updated. Check the figures you wrote by hand in the script and texts.' : 'Datos actualizados. Revisá las cifras que escribiste a mano en el guion y los textos.'); });
+{ const st = document.createElement('style'); st.textContent = `.cs .cs-pdn{display:flex;flex-direction:column;gap:6px;align-items:flex-start;margin:6px 0 10px;min-width:0}.cs .cs-pdn span{overflow-wrap:anywhere}.cs .cs-pdn .cs-btn{min-height:44px;max-width:100%;white-space:normal}`; document.head.appendChild(st); }
+/* fin NOC-1209 */
 window.__cs = {ST, UI, proy, total, dibujar, datosPartido, cifrasSinRespaldo, repartirGuion, tipoVideo, estadoPartes, tjResolver, puntosClave, textoPublicar, interpretarPedido, contradicciones, afirmaciones, rotuloDe, imgEl: f => imgEl(f), precargarFotos: p => precargarFotos(p), tituloHonesto, insertarPasos, pasosPara, guionPasos};
 if (location.hash.startsWith('#creator') && S.P.length) render();
 })();
