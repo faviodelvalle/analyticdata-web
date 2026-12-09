@@ -131,7 +131,9 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
   }
   const codigoOk = (c) => api('rpc/vivo_codigo_ok', {method: 'POST', body: {c}, leer: true});
   const momentos = (partido) => api('vivo_momento?select=*&partido=eq.' + Number(partido) + '&order=creado.asc');
-  const votos = (partido) => api('vivo_voto?select=*&partido=eq.' + Number(partido) + '&order=recibido.asc&limit=10000');
+  /* los votos se leen por vivo_votos(): cada votante llega como alias anónimo V-xxxxxxxx, nunca su código (arreglo E1, 9-dic) */
+  const votos = (partido) => api('rpc/vivo_votos', {method: 'POST', body: {p_partido: Number(partido)}, leer: true})
+    .catch((e) => (e.status === 404 ? api('vivo_voto?select=*&partido=eq.' + Number(partido) + '&order=recibido.asc&limit=10000') : Promise.reject(e)));  /* SQL 002 viejo todavía sin correr */
   async function partidos() {
     const L = BASE.map((p) => Object.assign({}, p));
     try {
@@ -407,7 +409,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
     const csv = () => {
       const cols = ['recibido', 'codigo', 'minuto_visto', 'minuto_estimado', 'marcador_visto', 'pregunta', 'opcion', 'confianza', 'motivos', 'hincha', 'comentario'];
       const q = (s) => '"' + String(s ?? '').replace(/"/g, '""') + '"';
-      const txt = [cols.join(',')].concat(V.map((v) => cols.map((c) => q(Array.isArray(v[c]) ? v[c].join('|') : v[c])).join(','))).join('\n');
+      const txt = [cols.map((c) => c === 'codigo' ? 'votante' : c).join(',')].concat(V.map((v) => cols.map((c) => q(Array.isArray(v[c]) ? v[c].join('|') : v[c])).join(','))).join('\n');
       const a = el('a', {href: URL.createObjectURL(new Blob([txt], {type: 'text/csv'})), download: 'votos_' + p.partido + '.csv'}); document.body.append(a); a.click(); a.remove();
     };
     const detalle = el('details', {class: 'card'}, el('summary', {}, el('h2', {}, 'Detalle por tramo de 5 minutos, hinchas y comentarios')),
