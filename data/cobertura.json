@@ -24,11 +24,11 @@
  {
   "c": "PD",
   "partidos": 1140,
-  "finalizados": 911,
+  "finalizados": 912,
   "con_cuota": 0,
   "con_stats": 0,
-  "con_descanso": 911,
-  "con_modelo": 833,
+  "con_descanso": 912,
+  "con_modelo": 834,
   "dif_marcador": 0,
   "sin_match_couk": 0
  },
@@ -101,10 +101,10 @@
  {
   "c": "CL",
   "partidos": 522,
-  "finalizados": 477,
+  "finalizados": 479,
   "con_cuota": 0,
   "con_stats": 0,
-  "con_descanso": 477,
+  "con_descanso": 479,
   "con_modelo": 0,
   "dif_marcador": 0,
   "sin_match_couk": 0
