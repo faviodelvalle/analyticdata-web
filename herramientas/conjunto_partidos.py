@@ -21,17 +21,19 @@ for f in sorted(ARCH):
             sin_stats += 1
             continue
         filas.append([p['id'], p['f'][:10], p.get('lg'), p['gl'], p['gv'], p['hl'], p['hv'],
-                      L.get('co') or 0, V.get('co') or 0, L.get('am') or 0, V.get('am') or 0, L.get('ro') or 0, V.get('ro') or 0])
+                      L.get('co') or 0, V.get('co') or 0, L.get('am') or 0, V.get('am') or 0, L.get('ro') or 0, V.get('ro') or 0, p.get('l'), p.get('v')])
 filas.sort(key=lambda r: r[1])
-ligas = {}
+ligas, equipos = {}, {}
 for f in ARCH:
-    for p in json.load(open(f, encoding='utf-8')).get('partidos') or []:
+    d = json.load(open(f, encoding='utf-8'))
+    equipos[str(d['id'])] = d.get('n')
+    for p in d.get('partidos') or []:
         if p.get('lg') is not None:
             ligas[str(p['lg'])] = p.get('ln')
-out = {'version': 1, 'generado': __import__('datetime').datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ'),
+out = {'version': 1, 'generado': __import__('datetime').datetime.now(__import__('datetime').timezone.utc).strftime('%Y-%m-%dT%H:%MZ'),
        'fuente': 'API-Football (plan Pro, uso de prototipo) · unión propia de AnalyticData, sin duplicados',
-       'columnas': ['id', 'fecha', 'liga', 'gl', 'gv', 'hl', 'hv', 'col', 'cov', 'aml', 'amv', 'rol', 'rov'],
+       'columnas': ['id', 'fecha', 'liga', 'gl', 'gv', 'hl', 'hv', 'col', 'cov', 'aml', 'amv', 'rol', 'rov', 'local', 'visitante'],
        'nota': 'Solo partidos terminados con estadísticas de los dos equipos. Los que no tienen estadísticas no entran (no se cuentan como 0).',
-       'descartados_sin_stats': sin_stats, 'ligas': ligas, 'n': len(filas), 'p': filas}
+       'descartados_sin_stats': sin_stats, 'ligas': ligas, 'equipos': equipos, 'n': len(filas), 'p': filas}
 json.dump(out, open(os.path.join(RAIZ, 'data', 'conjunto_partidos.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(len(filas), 'partidos;', sin_stats, 'descartados sin estadísticas;', len(ligas), 'competiciones')

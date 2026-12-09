@@ -29,15 +29,22 @@
     am: {es: 'Amarillas del partido', en: 'Match yellow cards', v: (r) => r[9] + r[10], lin: [1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5]},
     ro: {es: 'Expulsiones', en: 'Red cards', v: (r) => r[11] + r[12], lin: [0.5], si: true}
   };
-  const VENT = [['todos', Lg('Todos', 'All')], ['365', Lg('Últimos 365 días', 'Last 365 days')], ['n1000', Lg('Últimos 1.000 partidos', 'Last 1,000 matches')], ['n500', Lg('Últimos 500', 'Last 500')], ['n100', Lg('Últimos 100', 'Last 100')], ['n50', Lg('Últimos 50', 'Last 50')], ['n20', Lg('Últimos 20', 'Last 20')]];
-  const st = () => (S.ui.cj = S.ui.cj || {c: [{m: 'g', d: 'o', l: 0.5}, {m: 'co', d: 'o', l: 6.5}, {m: 'am', d: 'u', l: 7.5}], liga: '*', v: 'todos'});
+  const VENT = [['todos', Lg('Todos', 'All')], ['365', Lg('Últimos 365 días', 'Last 365 days')], ['n1000', Lg('Últimos 1.000 partidos', 'Last 1,000 matches')], ['n500', Lg('Últimos 500', 'Last 500')], ['n100', Lg('Últimos 100', 'Last 100')], ['n50', Lg('Últimos 50', 'Last 50')], ['n30', Lg('Últimos 30', 'Last 30')], ['n20', Lg('Últimos 20', 'Last 20')], ['n10', Lg('Últimos 10', 'Last 10')], ['n5', Lg('Últimos 5', 'Last 5')]];
+  const st = () => (S.ui.cj = S.ui.cj || {c: [{m: 'g', d: 'o', l: 0.5}, {m: 'co', d: 'o', l: 6.5}, {m: 'am', d: 'u', l: 7.5}], liga: '*', v: 'todos', eq: '*', lado: '*'});
   const cumple = (r, c) => { const v = MERC[c.m].v(r); return c.d === 'o' ? v > c.l : v < c.l; };
   const txtC = (c) => { const m = MERC[c.m]; if (m.si) return `${Lg(m.es, m.en)}: ${c.d === 'o' ? Lg('sí', 'yes') : 'no'}`; return `${Lg(m.es, m.en)} ${c.d === 'o' ? Lg('más de', 'over') : Lg('menos de', 'under')} ${nf(c.l, 1)}`; };
   function base(u) {
     let P = D.p; if (u.liga !== '*') P = P.filter((r) => String(r[2]) === u.liga);
+    if (u.eq && u.eq !== '*') P = P.filter((r) => (u.lado !== 'v' && String(r[13]) === u.eq) || (u.lado !== 'l' && String(r[14]) === u.eq));
     if (u.v === '365') { const lim = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10); P = P.filter((r) => r[1] >= lim); }
     else if (/^n\d+$/.test(u.v)) P = P.slice(-Number(u.v.slice(1)));
     return P;
+  }
+  let EQ = null;
+  /* equipos con al menos 5 partidos en la base, ordenados por nombre: [id, nombre, partidos] */
+  function equipos() {
+    if (EQ) return EQ; const c = new Map(); D.p.forEach((r) => { [r[13], r[14]].forEach((t) => { if (t != null) c.set(String(t), (c.get(String(t)) || 0) + 1); }); });
+    EQ = [...c.entries()].filter(([, n]) => n >= 5).map(([k, n]) => [k, (D.equipos && D.equipos[k]) || k, n]).sort((a, b) => String(a[1]).localeCompare(String(b[1]))); return EQ;
   }
   function calcular() {
     const u = st(), P = base(u), C = u.c, n = P.length, K = C.map(() => 0); let todas = 0;
@@ -57,8 +64,10 @@
     cargar();
     const h = `<h4 class="cum-h">${Lg('Cumplimiento conjunto: ¿cuántas veces se cumplieron todas juntas?', 'Joint compliance: how often did all of them happen together?')} <span class="tag">${Lg('partidos reales', 'real matches')}</span></h4>`;
     if (est !== 'listo') return h + (est === 'error' ? `<p class="ma-aviso no">${Lg('No se pudo leer la base de partidos. No se muestran números.', 'Could not read the match base.')}</p>` : `<p class="sub" role="status">${Lg('Cargando partidos…', 'Loading matches…')}</p>`);
-    const u = st(), R = calcular(), G = R.G, ligas = Object.entries(D.ligas || {}).filter(([k]) => D.p.some((r) => String(r[2]) === k)).sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+    const u = st(); u.eq = u.eq || '*'; u.lado = u.lado || '*'; const R = calcular(), G = R.G, ligas = Object.entries(D.ligas || {}).filter(([k]) => D.p.some((r) => String(r[2]) === k)).sort((a, b) => String(a[1]).localeCompare(String(b[1])));
     const filtros = `<div class="cj-f"><label>${Lg('Competición', 'Competition')} <select data-cjliga><option value="*">${Lg('Todas', 'All')}</option>${ligas.map(([k, v]) => `<option value="${k}"${k === u.liga ? ' selected' : ''}>${esc(v || k)}</option>`).join('')}</select></label>
+      <label>${Lg('Equipo', 'Team')} <select data-cjeq><option value="*">${Lg('Todos', 'All')}</option>${equipos().map(([k, v, c]) => `<option value="${k}"${k === u.eq ? ' selected' : ''}>${esc(v)} (${c})</option>`).join('')}</select></label>
+      ${u.eq !== '*' ? `<label>${Lg('Condición', 'Venue')} <select data-cjlado>${[['*', Lg('Local y visitante', 'Home and away')], ['l', Lg('Solo de local', 'Home only')], ['v', Lg('Solo de visitante', 'Away only')]].map(([k, l]) => `<option value="${k}"${k === u.lado ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
       <label>${Lg('Período', 'Period')} <select data-cjv>${VENT.map(([k, l]) => `<option value="${k}"${k === u.v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>`;
     const conds = `<div class="cj-cs">${u.c.map(selC).join('')}${u.c.length < 3 ? `<button type="button" class="btn cj-add" data-cjadd="1">+ ${Lg('Agregar condición', 'Add condition')}</button>` : ''}</div>`;
     if (!G) return `<section class="cj">${h}${filtros}${conds}<p class="ma-aviso no">${Lg('No hay partidos con estos filtros: no se puede medir.', 'No matches with these filters.')}</p></section>`;
@@ -79,7 +88,8 @@
         <li>${Lg('Fórmula', 'Formula')}: P(A ${Lg('y', 'and')} B) = P(A) × P(B ${Lg('dado', 'given')} A) = ${pc(T.pA)} × ${pc(T.pBdadoA)} = ${pc(T.pAB)}</li>
         <li>Lift ${nf(T.lift, 2)} · phi ${nf(T.phi, 3)} · odds ratio ${nf(T.or, 2)} (${Lg('IC 95 %', '95% CI')} ${nf(T.orIC[0], 2)}–${nf(T.orIC[1], 2)}) · ${Lg('información mutua', 'mutual information')} ${nf(T.mi, 4)} bits${T.haldane ? ` · ${Lg('con corrección de Haldane (hay una celda en 0)', 'Haldane correction (a zero cell)')}` : ''}</li></ul>
       <p class="nota">${Lg('Lift 1 y phi 0 = no se relacionan. Un odds ratio cuyo intervalo incluye 1 no muestra relación clara. Que dos cosas pasen juntas más seguido no prueba que una cause la otra.', 'Lift 1 and phi 0 = unrelated. An odds-ratio interval including 1 shows no clear link. Association is not causation.')}${T.chica ? ' ' + Lg('Muestra chica o alguna celda con menos de 5 partidos: tomalo como orientación.', 'Small sample or a cell under 5: take it as a guide only.') : ''}</p></details>` : '';
-    const pie = `<p class="nota">${Lg(`Coincidencia exacta: las mismas condiciones en ${nf(R.n, 0)} partidos terminados (${esc(R.fechas[0])} a ${esc(R.fechas[1])}, ${nf(R.ligas, 0)} ${R.ligas === 1 ? 'competición' : 'competiciones'}). Fuente: ${esc(D.fuente)}. Quedan afuera ${nf(D.descartados_sin_stats, 0)} partidos sin estadísticas. Es lo que pasó, no un pronóstico: la probabilidad del próximo partido la da el modelo.`, `Exact match: the same conditions over ${nf(R.n, 0)} finished matches (${esc(R.fechas[0])} to ${esc(R.fechas[1])}). Source: ${esc(D.fuente)}. This is what happened, not a forecast.`)}${G.chica || R.n < 50 ? ' <b>' + Lg('Muestra chica (menos de 50 partidos): el número puede moverse mucho.', 'Small sample: the figure can move a lot.') + '</b>' : ''}</p>`;
+    const eqN = u.eq !== '*' ? ((D.equipos && D.equipos[u.eq]) || u.eq) : null, eqTx = eqN ? `<b>${esc(eqN)}</b>${u.lado === 'l' ? Lg(' de local', ' at home') : u.lado === 'v' ? Lg(' de visitante', ' away') : ''}: ` : '';
+    const pie = `<p class="nota">${eqTx}${Lg(`Coincidencia exacta: las mismas condiciones en ${nf(R.n, 0)} partidos terminados (${esc(R.fechas[0])} a ${esc(R.fechas[1])}, ${nf(R.ligas, 0)} ${R.ligas === 1 ? 'competición' : 'competiciones'}). Fuente: ${esc(D.fuente)}. Quedan afuera ${nf(D.descartados_sin_stats, 0)} partidos sin estadísticas. Es lo que pasó, no un pronóstico: la probabilidad del próximo partido la da el modelo.`, `Exact match: the same conditions over ${nf(R.n, 0)} finished matches (${esc(R.fechas[0])} to ${esc(R.fechas[1])}). Source: ${esc(D.fuente)}. This is what happened, not a forecast.`)}${G.chica || R.n < 50 ? ' <b>' + Lg('Muestra chica (menos de 50 partidos): el número puede moverse mucho.', 'Small sample: the figure can move a lot.') + '</b>' : ''}</p>`;
     return `<section class="cj">${h}<p class="sub">${Lg('Elegí hasta tres condiciones. Se cuentan los partidos reales en los que se cumplió cada una y en los que se cumplieron todas a la vez.', 'Pick up to three conditions. We count real matches where each one happened and where all happened at once.')}</p>${filtros}${conds}${res}${tc}${pie}</section>`;
   }
   document.addEventListener('change', (e) => {
@@ -89,6 +99,8 @@
     else if (d.cjl != null) u.c[Number(d.cjl)].l = Number(el.value);
     else if (d.cjliga != null) u.liga = el.value;
     else if (d.cjv != null) u.v = el.value;
+    else if (d.cjeq != null) { u.eq = el.value; if (el.value === '*') u.lado = '*'; }
+    else if (d.cjlado != null) u.lado = el.value;
     else return;
     AD.rerender();
   });
