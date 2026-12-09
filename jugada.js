@@ -642,12 +642,13 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
     const d = op === '+' ? 1 : -1, n2 = n + d, min = t === 'a' ? 1 : t === 'e' ? 0 : 0.5;
     if (n2 < min || n2 > 30) return null; return pre + t + ':' + (Number.isInteger(n2) ? String(n2) : n2.toFixed(1));
   }
+  const etqEd = (campo, c2) => { if (c2 == null) return ''; if (campo === 'k') return ['1', 'X', '2', '1X', '12', 'X2'][Number(c2)] + ' '; if (c2 === 'btts' || c2 === 'nbtts') return (c2 === 'btts' ? Lg('sí', 'yes') : 'no') + ' '; const m = /(o|u|a|e):(\d+(?:\.5)?)$/.exec(c2); return m ? `${{o: Lg('más', 'over'), u: Lg('menos', 'under'), a: '≥', e: '='}[m[1]]} ${String(m[2]).replace('.', en() ? '.' : ',')} ` : ''; };
   function edBtns(i, q, x, p, cm, ev) {
     const arg = (op) => `${i}|${q.campo}|${q.cod}|${op}`, ops = ['-', 'sw', '+'].filter((op) => codEd(q.campo, q.cod, op) != null);
     if (!ops.length) return '';
     const pv = (op) => { if (!cm || !p) return ''; const c2 = codEd(q.campo, q.cod, op); try { const v = ev ? pIV(p, [{campo: q.campo, cod: c2}], x.vivo) : pI(p, [{campo: q.campo, cod: c2}]); return v == null ? '' : ` ${P1(v)}`; } catch (e) { return ''; } };
     const ic = {'-': '‹', '+': '›', sw: '⇅'}, tt = {'-': q.campo === 'k' ? Lg('Resultado anterior', 'Previous result') : Lg('Bajar la línea', 'Lower the line'), '+': q.campo === 'k' ? Lg('Resultado siguiente', 'Next result') : Lg('Subir la línea', 'Raise the line'), sw: Lg('Cambiar más / menos', 'Swap over / under')};
-    return `<span class="bjh-ed"><small>${Lg('Editar', 'Edit')}:</small>${ops.map((op) => `<button type="button" data-bjed="${esc(arg(op))}" title="${tt[op]}" aria-label="${tt[op]}${pv(op)}">${ic[op]}<small>${pv(op)}</small></button>`).join('')}</span>`;
+    return `<span class="bjh-ed"><small>${Lg('Editar', 'Edit')}:</small>${ops.map((op) => `<button type="button" data-bjed="${esc(arg(op))}" title="${tt[op]}" aria-label="${tt[op]}${pv(op)}">${ic[op]}<small>${etqEd(q.campo, codEd(q.campo, q.cod, op))}${pv(op).trim()}</small></button>`).join('')}</span>`;
   }
   function textoBoleta(A, T) {   /* compartir: solo condiciones y % AD, sin importes */
     const out = [Lg('Mi boleta AD · AnalyticData', 'My AD slip · AnalyticData')];
