@@ -13,11 +13,11 @@
  {
   "c": "ELC",
   "partidos": 1666,
-  "finalizados": 1342,
+  "finalizados": 1350,
   "con_cuota": 0,
   "con_stats": 0,
-  "con_descanso": 1341,
-  "con_modelo": 1239,
+  "con_descanso": 1349,
+  "con_modelo": 1247,
   "dif_marcador": 0,
   "sin_match_couk": 0
  },
@@ -101,10 +101,10 @@
  {
   "c": "CL",
   "partidos": 522,
-  "finalizados": 470,
+  "finalizados": 477,
   "con_cuota": 0,
   "con_stats": 0,
-  "con_descanso": 470,
+  "con_descanso": 477,
   "con_modelo": 0,
   "dif_marcador": 0,
   "sin_match_couk": 0
