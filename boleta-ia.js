@@ -117,7 +117,12 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
     });
     const tot = low.findIndex((t) => /combinada|cuota total|cuotas totales/.test(t)); let cuota_total = null;
     if (tot >= 0) { const c = [...lin[tot].matchAll(CUOTA)].map((m) => Number(m[1].replace(',', '.'))).filter((v) => v > 1); cuota_total = c.length ? c[c.length - 1] : null; }
-    return {es_boleta: true, partidos, cuota_total, importe: null, estado: null, ocr: true};
+    /* importe apostado (9-dic): "Importe", "Apuesta", "Monto" o "Stake" seguido de un número; formato argentino 1.000,50 o inglés 1,000.50 */
+    const montoN = (t) => { let x = String(t).replace(/[^\d.,]/g, ''); if (!x) return null; if (/,\d{1,2}$/.test(x)) x = x.replace(/\./g, '').replace(',', '.'); else if (/\.\d{3}$/.test(x) || /,\d{3}$/.test(x)) x = x.replace(/[.,]/g, ''); else x = x.replace(/,/g, ''); const v = Number(x); return v > 0 && v < 1e8 ? v : null; };
+    let importe = null;
+    for (let i = 0; i < low.length && importe == null; i++) { const m = /(importe|apuesta total|apuesta|monto|stake)\b[^\d]{0,12}([\d][\d.,]*)/.exec(low[i]); if (m && !/ganancia|pago|retorno|posible/.test(low[i])) importe = montoN(m[2]); }
+    let estado = null; if (low.some((t) => /\bganada\b|\bganaste\b/.test(t))) estado = 'ganada'; else if (low.some((t) => /\bperdida\b|\bperdiste\b/.test(t))) estado = 'perdida';
+    return {es_boleta: true, partidos, cuota_total, importe, estado, ocr: true};
   }
   async function leerOCR(fs) {
     const T = await cargaTess(); if (!T) throw {code: 'ocr_carga'};
@@ -236,7 +241,7 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
   function bloque() {
     const B = U.bol || {};
     const subir = `<label class="btn pri bol-subir">${'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="2"/></svg>'}<span>${B.est === 'rev' ? Lg('Leer otra captura', 'Read another screenshot') : Lg('Subir captura de la boleta', 'Upload slip screenshot')}</span><input type="file" accept="image/*" multiple data-bolfile="1" aria-label="${Lg('Elegir captura de la boleta', 'Choose slip screenshot')}"></label>`;
-    const intro = `<div class="bol-intro">${subir}<p class="cv2-sub">${Lg('Sacá una captura de tu boleta (Betano, bet365 u otra) y subila. AD lee partidos, selecciones, cuotas e importe, te los muestra para corregir y calcula la probabilidad con nuestra base. La imagen no se guarda.', 'Upload a screenshot of your slip. AD reads matches, picks, odds and stake, lets you fix them and computes the probability with our database. The image is not stored.')}${hayLector() ? '' : ' ' + Lg('Para leer capturas, ingresá con tu cuenta.', 'Log in to read screenshots.')}</p></div>`;
+    const intro = `<div class="bol-intro">${subir}<p class="cv2-sub">${Lg('Sacá una captura de tu boleta (Betano, bet365 u otra) y subila. AD lee en tu celular partidos, selecciones, cuotas e importe (si se ven), te los muestra para corregir y calcula la probabilidad con nuestra base. La imagen no se guarda.', 'Upload a screenshot of your slip. AD reads matches, picks, odds and stake, lets you fix them and computes the probability with our database. The image is not stored.')}${hayLector() ? '' : ' ' + Lg('Para leer capturas, ingresá con tu cuenta.', 'Log in to read screenshots.')}</p></div>`;
     if (B.est === 'lee') return `<section class="bol" aria-live="polite">${intro}<p class="bol-est" role="status"><span class="bol-spin" aria-hidden="true"></span>${Lg(`Leyendo ${B.n > 1 ? B.n + ' capturas' : 'la captura'}… puede tardar hasta un minuto.`, 'Reading… up to a minute.')} <button type="button" class="btn" data-bolcancel="1">${Lg('Cancelar', 'Cancel')}</button></p></section>`;
     if (B.est === 'err') return `<section class="bol">${intro}<p class="alerta warn" role="status">${esc(B.msg)}</p></section>`;
     if (B.est !== 'rev' || !B.d) return `<section class="bol">${intro}</section>`;
