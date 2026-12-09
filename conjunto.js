@@ -29,14 +29,15 @@
     am: {es: 'Amarillas del partido', en: 'Match yellow cards', v: (r) => r[9] + r[10], lin: [1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5]},
     ro: {es: 'Expulsiones', en: 'Red cards', v: (r) => r[11] + r[12], lin: [0.5], si: true}
   };
-  const VENT = [['todos', Lg('Todos', 'All')], ['365', Lg('Últimos 365 días', 'Last 365 days')], ['n1000', Lg('Últimos 1.000 partidos', 'Last 1,000 matches')], ['n500', Lg('Últimos 500', 'Last 500')], ['n100', Lg('Últimos 100', 'Last 100')], ['n50', Lg('Últimos 50', 'Last 50')], ['n30', Lg('Últimos 30', 'Last 30')], ['n20', Lg('Últimos 20', 'Last 20')], ['n10', Lg('Últimos 10', 'Last 10')], ['n5', Lg('Últimos 5', 'Last 5')]];
+  const VENT = [['todos', Lg('Todos', 'All')], ['365', Lg('Últimos 365 días', 'Last 365 days')], ['n1000', Lg('Últimos 1.000 partidos', 'Last 1,000 matches')], ['n500', Lg('Últimos 500', 'Last 500')], ['n100', Lg('Últimos 100', 'Last 100')], ['n50', Lg('Últimos 50', 'Last 50')], ['n30', Lg('Últimos 30', 'Last 30')], ['n20', Lg('Últimos 20', 'Last 20')], ['n10', Lg('Últimos 10', 'Last 10')], ['n5', Lg('Últimos 5', 'Last 5')], ['fechas', Lg('Entre fechas', 'Custom dates')]];
   const st = () => (S.ui.cj = S.ui.cj || {c: [{m: 'g', d: 'o', l: 0.5}, {m: 'co', d: 'o', l: 6.5}, {m: 'am', d: 'u', l: 7.5}], liga: '*', v: 'todos', eq: '*', lado: '*'});
   const cumple = (r, c) => { const v = MERC[c.m].v(r); return c.d === 'o' ? v > c.l : v < c.l; };
   const txtC = (c) => { const m = MERC[c.m]; if (m.si) return `${Lg(m.es, m.en)}: ${c.d === 'o' ? Lg('sí', 'yes') : 'no'}`; return `${Lg(m.es, m.en)} ${c.d === 'o' ? Lg('más de', 'over') : Lg('menos de', 'under')} ${nf(c.l, 1)}`; };
   function base(u) {
     let P = D.p; if (u.liga !== '*') P = P.filter((r) => String(r[2]) === u.liga);
     if (u.eq && u.eq !== '*') P = P.filter((r) => (u.lado !== 'v' && String(r[13]) === u.eq) || (u.lado !== 'l' && String(r[14]) === u.eq));
-    if (u.v === '365') { const lim = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10); P = P.filter((r) => r[1] >= lim); }
+    if (u.v === 'fechas') { if (u.desde) P = P.filter((r) => r[1] >= u.desde); if (u.hasta) P = P.filter((r) => r[1] <= u.hasta); }
+    else if (u.v === '365') { const lim = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10); P = P.filter((r) => r[1] >= lim); }
     else if (/^n\d+$/.test(u.v)) P = P.slice(-Number(u.v.slice(1)));
     return P;
   }
@@ -68,7 +69,8 @@
     const filtros = `<div class="cj-f"><label>${Lg('Competición', 'Competition')} <select data-cjliga><option value="*">${Lg('Todas', 'All')}</option>${ligas.map(([k, v]) => `<option value="${k}"${k === u.liga ? ' selected' : ''}>${esc(v || k)}</option>`).join('')}</select></label>
       <label>${Lg('Equipo', 'Team')} <select data-cjeq><option value="*">${Lg('Todos', 'All')}</option>${equipos().map(([k, v, c]) => `<option value="${k}"${k === u.eq ? ' selected' : ''}>${esc(v)} (${c})</option>`).join('')}</select></label>
       ${u.eq !== '*' ? `<label>${Lg('Condición', 'Venue')} <select data-cjlado>${[['*', Lg('Local y visitante', 'Home and away')], ['l', Lg('Solo de local', 'Home only')], ['v', Lg('Solo de visitante', 'Away only')]].map(([k, l]) => `<option value="${k}"${k === u.lado ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
-      <label>${Lg('Período', 'Period')} <select data-cjv>${VENT.map(([k, l]) => `<option value="${k}"${k === u.v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>`;
+      <label>${Lg('Período', 'Period')} <select data-cjv>${VENT.map(([k, l]) => `<option value="${k}"${k === u.v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      ${u.v === 'fechas' ? `<label>${Lg('Desde', 'From')} <input type="date" data-cjdesde value="${esc(u.desde || '')}" min="${esc(D.p[0][1])}" max="${esc(D.p[D.p.length - 1][1])}"></label><label>${Lg('Hasta', 'To')} <input type="date" data-cjhasta value="${esc(u.hasta || '')}" min="${esc(D.p[0][1])}" max="${esc(D.p[D.p.length - 1][1])}"></label>` : ''}</div>`;
     const conds = `<div class="cj-cs">${u.c.map(selC).join('')}${u.c.length < 3 ? `<button type="button" class="btn cj-add" data-cjadd="1">+ ${Lg('Agregar condición', 'Add condition')}</button>` : ''}</div>`;
     if (!G) return `<section class="cj">${h}${filtros}${conds}<p class="ma-aviso no">${Lg('No hay partidos con estos filtros: no se puede medir.', 'No matches with these filters.')}</p></section>`;
     const ind = u.c.map((c, i) => `<li><span class="cj-n">${String.fromCharCode(65 + i)}</span>${esc(txtC(c))}<b>${pc(G.individuales[i])}</b><small>${nf(R.K[i], 0)} ${Lg('de', 'of')} ${nf(R.n, 0)}</small></li>`).join('');
@@ -101,6 +103,8 @@
     else if (d.cjv != null) u.v = el.value;
     else if (d.cjeq != null) { u.eq = el.value; if (el.value === '*') u.lado = '*'; }
     else if (d.cjlado != null) u.lado = el.value;
+    else if (d.cjdesde != null) u.desde = el.value;
+    else if (d.cjhasta != null) u.hasta = el.value;
     else return;
     AD.rerender();
   });
@@ -111,7 +115,7 @@
     AD.rerender();
   });
   const css = document.createElement('style');
-  css.textContent = '.cj{margin-top:14px}.cj-f,.cj-cs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.cj-f label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9fb3d4;flex:1 1 140px}.cj-c{display:grid;grid-template-columns:26px 1fr 1fr 44px;gap:6px;align-items:center;width:100%;background:#0f1c33;border:1px solid #1d3050;border-radius:10px;padding:6px}.cj-c select,.cj-f select{min-height:44px;border-radius:8px;background:#0a1426;color:#e6eefc;border:1px solid #2a3d5c;padding:0 8px;max-width:100%}.cj-c select{width:100%;min-width:0}.cj-c select[data-cjm]{grid-column:2/4;grid-row:1}.cj-c .cj-x{grid-column:4;grid-row:1}.cj-c select[data-cjd]{grid-column:2}.cj-c select[data-cjl]{grid-column:3}.cj-n{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:50%;background:#00e5ff22;color:#33EBFF;font-weight:700;font-size:13px}.cj-x{min-width:44px;min-height:44px;border-radius:8px;border:1px solid #2a3d5c;background:#0a1426;color:#fca5a5;font-size:18px;cursor:pointer}.cj-add{min-height:44px}.cj-i{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.cj-i li{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center;font-size:13px}.cj-i li b{color:#fff}.cj-i li small{grid-column:2/-1;color:#8aa0c2}.cj-t td,.cj-t th{text-align:center;white-space:nowrap}';
+  css.textContent = '.cj{margin-top:14px}.cj-f,.cj-cs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.cj-f label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9fb3d4;flex:1 1 140px}.cj-c{display:grid;grid-template-columns:26px 1fr 1fr 44px;gap:6px;align-items:center;width:100%;background:#0f1c33;border:1px solid #1d3050;border-radius:10px;padding:6px}.cj-f input{min-height:44px;border-radius:8px;background:#0a1426;color:#e6eefc;border:1px solid #2a3d5c;padding:0 8px;max-width:100%;color-scheme:dark}.cj-c select,.cj-f select{min-height:44px;border-radius:8px;background:#0a1426;color:#e6eefc;border:1px solid #2a3d5c;padding:0 8px;max-width:100%}.cj-c select{width:100%;min-width:0}.cj-c select[data-cjm]{grid-column:2/4;grid-row:1}.cj-c .cj-x{grid-column:4;grid-row:1}.cj-c select[data-cjd]{grid-column:2}.cj-c select[data-cjl]{grid-column:3}.cj-n{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:50%;background:#00e5ff22;color:#33EBFF;font-weight:700;font-size:13px}.cj-x{min-width:44px;min-height:44px;border-radius:8px;border:1px solid #2a3d5c;background:#0a1426;color:#fca5a5;font-size:18px;cursor:pointer}.cj-add{min-height:44px}.cj-i{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.cj-i li{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center;font-size:13px}.cj-i li b{color:#fff}.cj-i li small{grid-column:2/-1;color:#8aa0c2}.cj-t td,.cj-t th{text-align:center;white-space:nowrap}';
   document.head.appendChild(css);
   AD.conjuntoHist = {panel, calcular, cargar, MERC, VERSION: 'AD Joint Historical Compliance v1'};
 })();
