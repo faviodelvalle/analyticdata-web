@@ -340,7 +340,7 @@ function vProyectos() { const L = ST.proyectos;
  return marco('proyectos', `<div class="cs-ph"><div><h1 class="cs-h1">Mis proyectos</h1><p class="cs-sub">Se guardan solos en este navegador. Para no perderlos, no borres los datos del sitio.</p></div><a class="cs-btn pri" href="#creator-nuevo">${I('plus', 16)} Nuevo proyecto</a></div>
  ${L.length ? `<div class="cs-plist">${L.map(p => `<article class="cs-pc"><canvas class="cs-thumb" data-pid="${p.id}" width="${p.formato === '16:9' ? 320 : p.formato === '1:1' ? 180 : 180}" height="${p.formato === '16:9' ? 180 : p.formato === '1:1' ? 180 : 320}"></canvas><div class="cs-pcb"><b>${h(p.nombre)}</b>
   <small>${p.partido ? h(p.partido.L.n + ' vs ' + p.partido.V.n) + ' · ' + (p.partido.fuente === 'demo' ? 'demostración' : 'datos reales') : 'Sin partido'}</small><small>${p.formato} · ${mmss0(total(p))} · ${p.escenas.length} escenas${p.narr ? ' · con narración' : ''}</small><small>Editado ${fecha(p.actualizado, true)}</small>
-  <div class="cs-row"><button class="cs-btn sm pri" data-cs="abrir" data-id="${p.id}">Abrir</button><button class="cs-btn sm" data-cs="duplicar" data-id="${p.id}">${I('dup', 14)} Duplicar</button><button class="cs-btn sm" data-cs="versiones" data-id="${p.id}">${I('hist', 14)} Versiones</button><button class="cs-btn sm danger" data-cs="borrar" data-id="${p.id}">${I('trash', 14)} Borrar</button></div></div></article>`).join('')}</div>`
+  <div class="cs-row"><button class="cs-btn sm pri" data-cs="abrir" data-id="${p.id}">Abrir</button><button class="cs-btn sm" data-cs="duplicar" data-id="${p.id}">${I('dup', 14)} Duplicar</button><button class="cs-btn sm" data-cs="versiones" data-id="${p.id}">${I('hist', 14)} Versiones</button><button class="cs-btn sm" data-cs="mplsave" data-id="${p.id}">${I('tpl', 14)} ${enLang() ? 'Save as template' : 'Guardar como plantilla'}</button><button class="cs-btn sm danger" data-cs="borrar" data-id="${p.id}">${I('trash', 14)} Borrar</button></div></div></article>`).join('')}</div>`
   : `<div class="cs-empty">${I('folder', 28)}<b>Todavía no hay proyectos</b><span>Empezá uno nuevo o abrí el de demostración para ver cómo funciona.</span><div class="cs-row"><a class="cs-btn pri" href="#creator-nuevo">Nuevo proyecto</a><button class="cs-btn" data-cs="demo">Proyecto de demostración</button></div></div>`}
  <div id="cs-dlg"></div>`); }
 
@@ -352,7 +352,9 @@ function vPartidos() { return marco('partidos', `<h1 class="cs-h1">Partidos y da
  <tr><td>Tracking (posición de los 22 y la pelota)</td><td>Mapas de calor, velocidades</td><td>A · Basada en datos registrados</td><td><span class="cs-est off">Requiere proveedor con licencia</span></td></tr></tbody></table></section>`); }
 
 function vPlantillas() { return marco('plantillas', `<h1 class="cs-h1">Plantillas</h1><p class="cs-sub">Son estructuras, no videos terminados: traen las escenas y marcas para que escribas tu propio guion. Nada se completa con frases genéricas.</p>
+ ${mplL().length ? mplSec() : ''}
  <div class="cs-tpls big">${PLANTILLAS.map(t => `<div class="cs-tpl"><b>${t.n}</b><span>${t.d}</span><small>${t.dur} s · ${t.esc.map(([e]) => TIPOS[e][0]).join(' → ')}</small><button class="cs-btn sm" data-cs="usart" data-k="${t.k}">Usar esta plantilla</button></div>`).join('')}</div>
+ ${mplL().length ? '' : mplSec()}
  <section class="cs-box"><span class="cs-k">Pendientes</span><p class="cs-sub">Necesitan datos de jugadores o de eventos que hoy no tenemos con licencia: ${PLANT_PEND.join(', ')}.</p></section>`); }
 
 function vMarca() { const m = ST.marca; return marco('marca', `<h1 class="cs-h1">Marca e identidad</h1><p class="cs-sub">Tu nombre y tu color van en todos tus videos. La marca de AnalyticData es opcional.</p>
@@ -3225,6 +3227,75 @@ document.addEventListener('drop', ev => { const z = ev.target.closest?.('#nec-dr
 if (window.ADI18N?.frases) window.ADI18N.frases('en', {'Mi biblioteca': 'My library', 'Subir de mi celular': 'Upload from my phone', 'Revisar antes de publicar': 'Check before publishing', 'Quitar silencios de mi video': 'Remove silences from my video', 'Mis materiales': 'My materials', 'Espacio y protección': 'Storage and protection', 'Copia de seguridad y revisión': 'Backup and check', 'Proteger mi biblioteca': 'Protect my library', 'Descargar copia': 'Download backup', 'Restaurar copia': 'Restore backup', 'Revisar mi biblioteca': 'Check my library', 'Armar un video con los elegidos': 'Build a video with the selected items', 'Guardar en Mi biblioteca': 'Save to My library', 'Salud y errores (este navegador)': 'Health and errors (this browser)', 'Tus archivos y herramientas para cualquier video': 'Your files and tools for any video'});
 /* ===== fin CS-NEC ===== */
 
+/* NOC-1208 · Mis plantillas con «Reemplazar» (8-dic-2026, mejora nocturna): guardar un proyecto como plantilla propia y crear otro igual con un partido distinto.
+   Se copian escenas, guion, formato, tono, duración y colores. Los nombres de los equipos viejos se cambian por los nuevos en el nombre, el guion y los títulos y textos de las escenas.
+   Los gráficos toman los datos del partido nuevo. Las cifras que el creador escribió a mano NO se cambian: se avisa y la revisión antes de publicar las marca. La narración grabada no se copia (habla del partido viejo). */
+const MPL_MAX = 30;
+const mplL = () => { if (!Array.isArray(ST.mpl)) ST.mpl = []; return ST.mpl; };
+const mplEsc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function mplPares(viejo, nuevo) { if (!viejo || !nuevo || !viejo.L || !nuevo.L) return []; const P = [];
+ [['L', 'L'], ['V', 'V']].forEach(([a, b]) => ['nl', 'n', 't'].forEach(k => { const o = viejo[a][k], n = nuevo[b][k]; if (o && n && String(o).length >= 2 && o !== n) P.push([String(o), String(n)]); }));
+ return P.sort((x, y) => y[0].length - x[0].length); }
+function mplCambiar(txt, P) { if (!txt || !P.length || typeof txt !== 'string') return txt; let t = txt; const tok = [];
+ P.forEach(([o, n], i) => { const re = new RegExp('(?<![\\p{L}\\p{N}])' + mplEsc(o) + '(?![\\p{L}\\p{N}])', 'gu'); t = t.replace(re, () => { tok[i] = n; return '\u0001' + i + '\u0001'; }); });
+ return t.replace(/\u0001(\d+)\u0001/g, (_, i) => tok[+i]); }
+function mplGuardar(id) { const q = ST.proyectos.find(x => x.id === id); if (!q) return; const L = mplL(), en = enLang();
+ if (L.length >= MPL_MAX) { aviso(en ? `You already have ${MPL_MAX} templates. Delete one first.` : `Ya tenés ${MPL_MAX} plantillas. Borrá una primero.`); return; }
+ const n = prompt(en ? 'Name of your template' : 'Nombre de tu plantilla', q.nombre); if (n == null) return;
+ const c = JSON.parse(JSON.stringify(q)); ['id', 'narr', 'exportado', 'borrador', 'pedido', 'creado', 'actualizado'].forEach(k => delete c[k]);
+ L.unshift({id: uid(), nombre: (n.trim() || q.nombre).slice(0, 80), creado: new Date().toISOString(), origen: q.nombre, base: c}); guardarYa();
+ aviso(en ? 'Saved in Templates › My templates.' : 'Guardada en Plantillas › Mis plantillas.'); }
+function mplOpciones(sel) { const ahora = Date.now(), D = 864e5, f = x => Date.parse(x.f) || 0, en = enLang();
+ let M = S.P.filter(x => Math.abs(f(x) - ahora) <= 14 * D); if (M.length < 10) M = S.P.slice().sort((a, b) => f(b) - f(a)).slice(0, 150);
+ M = M.slice().sort((a, b) => f(a) - f(b)).slice(0, 250); const G = {}; M.forEach(x => { (G[x.c] = G[x.c] || []).push(x); });
+ const op = x => `<option value="${x.id}" ${String(sel) === String(x.id) ? 'selected' : ''}>${h(eqN(x.l) + ' vs ' + eqN(x.v))} · ${fecha(x.f)}${jugado(x) && x.gl != null ? ` · ${x.gl}-${x.gv}` : ''}</option>`;
+ return `<option value="mismo" ${sel === 'mismo' ? 'selected' : ''}>${en ? 'Same match as the original' : 'El mismo partido del original'}</option><option value="demo">${en ? 'Demo match (fictional)' : 'Partido de demostración (ficticio)'}</option><option value="nada">${en ? 'No match' : 'Sin partido'}</option>`
+  + Object.entries(G).map(([c, L]) => `<optgroup label="${h((S.CC[c] || {}).n || c)}">${L.map(op).join('')}</optgroup>`).join(''); }
+function mplSec() { const L = mplL(), en = enLang();
+ return `<section class="cs-box cs-mpl" aria-labelledby="cs-mpl-h"><h2 class="cs-k" id="cs-mpl-h" style="margin:0 0 6px">${en ? 'My templates' : 'Mis plantillas'}</h2>
+ <p class="cs-sub">${en ? 'Save a project you like as a template (in My projects, “Save as template”) and reuse it with another match: the scenes, script, format and colours stay; team names and charts change to the new match.' : 'Guardá un proyecto que te guste como plantilla (en Mis proyectos, «Guardar como plantilla») y reusalo con otro partido: quedan las escenas, el guion, el formato y los colores; los nombres de los equipos y los gráficos pasan al partido nuevo.'}</p>
+ ${L.length ? `<ul class="cs-mpl-l">${L.map(t => { const b = t.base || {}, dp = b.partido; return `<li class="cs-mpl-c"><div class="cs-mpl-tx"><b>${h(t.nombre)}</b><small>${b.formato || '9:16'} · ${mmss0((b.escenas || []).reduce((a, e) => a + (+e.dur || 0), 0))} · ${(b.escenas || []).length} ${en ? 'scenes' : 'escenas'}</small><small>${dp ? (en ? 'Original: ' : 'Original: ') + h(dp.L.n + ' vs ' + dp.V.n) : (en ? 'Original without match' : 'Original sin partido')}</small></div>
+  <label class="cs-lab">${en ? 'Use it with' : 'Usarla con'}<select data-mplsel="${t.id}">${mplOpciones('mismo')}</select></label>
+  <div class="cs-row"><button class="cs-btn sm pri" data-cs="mpluse" data-id="${t.id}">${I('plus', 14)} ${en ? 'Create project' : 'Crear proyecto'}</button><button class="cs-btn sm" data-cs="mplren" data-id="${t.id}">${en ? 'Rename' : 'Renombrar'}</button><button class="cs-btn sm danger" data-cs="mpldel" data-id="${t.id}">${I('trash', 14)} ${en ? 'Delete' : 'Borrar'}</button></div></li>`; }).join('')}</ul>`
+  : `<p class="cs-nota">${en ? 'You have no templates of your own yet.' : 'Todavía no tenés plantillas propias.'} <a href="#creator-proyectos">${en ? 'Go to My projects' : 'Ir a Mis proyectos'}</a></p>`}</section>`; }
+function mplUsar(id, val) { const t = mplL().find(x => x.id === id); if (!t) return; const en = enLang(), c = JSON.parse(JSON.stringify(t.base || {})), viejo = c.partido || null;
+ let nuevo = viejo; if (val === 'demo') nuevo = DEMO(); else if (val === 'nada') nuevo = null; else if (val && val !== 'mismo') { const m = S.byId.get(+val) || S.byId.get(val); if (m) nuevo = datosPartido(m); }
+ const P = nuevo ? mplPares(viejo, nuevo) : [];
+ const p = Object.assign(c, {id: uid(), creado: new Date().toISOString(), actualizado: new Date().toISOString(), partido: nuevo, narr: null, exportado: false, desdePlantilla: t.id});
+ p.nombre = (mplCambiar(c.nombre || t.nombre, P) || t.nombre).slice(0, 90); p.guion = mplCambiar(c.guion || '', P); p.escenas = (c.escenas || []).map(e => { e.id = uid(); ['titulo', 'texto'].forEach(k => { if (typeof e[k] === 'string') e[k] = mplCambiar(e[k], P); });
+  if (e.tipo === 'datos' && nuevo) { const ks = (nuevo.metricas || []).map(m => m.k); if (!nuevo.jugado) e.metricas = ks; else if (Array.isArray(e.metricas)) { const q = e.metricas.filter(k => ks.includes(k)); e.metricas = q.length ? q : null; } } return e; });
+ if (!p.escenas.length) p.escenas = [escena('portada'), escena('cierre')];
+ ST.proyectos.unshift(p); ST.actual = p.id; guardarYa();
+ const cambio = nuevo !== viejo && (val !== 'mismo');
+ aviso(cambio ? (en ? 'Project created. Charts use the new match; check any figure you wrote by hand.' : 'Proyecto creado. Los gráficos usan el partido nuevo; revisá las cifras que escribiste a mano.') : (en ? 'Project created from your template.' : 'Proyecto creado desde tu plantilla.'));
+ irEditor(); }
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-cs]'); if (!b || !b.closest('.cs') || b.disabled) return; const a = b.dataset.cs; if (!/^mpl/.test(a)) return; const id = b.dataset.id, en = enLang();
+ if (a === 'mplsave') { mplGuardar(id); return; }
+ if (a === 'mpluse') { const s = b.closest('.cs-mpl-c')?.querySelector('[data-mplsel]'); mplUsar(id, s ? s.value : 'mismo'); return; }
+ const t = mplL().find(x => x.id === id); if (!t) return;
+ if (a === 'mplren') { const n = prompt(en ? 'New name' : 'Nuevo nombre', t.nombre); if (n && n.trim()) { t.nombre = n.trim().slice(0, 80); guardarYa(); render(); } return; }
+ if (a === 'mpldel') { if (!confirm(en ? `Delete the template “${t.nombre}”? Projects already created stay.` : `¿Borrar la plantilla «${t.nombre}»? Los proyectos ya creados quedan.`)) return; ST.mpl = mplL().filter(x => x !== t); guardarYa(); render(); return; } });
+{ const st = document.createElement('style'); st.textContent = `
+.cs .cs-mpl-l{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:700px){.cs .cs-mpl-l{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:1500px){.cs .cs-mpl-l{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cs .cs-mpl-c{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid #2A3443;border-radius:12px;background:#0F172A;min-width:0}
+.cs .cs-mpl-tx{display:flex;flex-direction:column;gap:2px;min-width:0}.cs .cs-mpl-tx b{overflow-wrap:anywhere}.cs .cs-mpl-tx small{opacity:.85}
+.cs .cs-mpl-c select{width:100%;max-width:100%;min-height:44px}.cs .cs-mpl-c .cs-lab{min-width:0}.cs .cs-mpl-c .cs-btn{min-height:44px}
+`; document.head.appendChild(st); }
+/* fin NOC-1208 */
+
+/* NOC-1208b · Mis plantillas también en Nuevo proyecto (9-dic-2026, mejora de cada 3 h).
+   Si el creador guardó plantillas propias, el paso 1 del asistente las ofrece. Se usan con el partido elegido en el paso 2
+   (o el del original si todavía no eligió). Misma lógica que Plantillas › Mis plantillas (mplUsar): no cambia cifras escritas a mano. */
+function mplWizVal() { const p = UI.wiz.partido; return p === 'demo' ? 'demo' : p === 0 ? 'nada' : p == null ? 'mismo' : String(p); }
+function mplWizSec() { const L = mplL(); if (!L.length) return ''; const en = enLang(), v = mplWizVal();
+ const usa = v === 'mismo' ? (en ? 'the match of the original (choose another one in step 2)' : 'el partido del original (podés elegir otro en el paso 2)') : v === 'nada' ? (en ? 'no match' : 'sin partido') : v === 'demo' ? (en ? 'the demo match (fictional)' : 'el partido de demostración (ficticio)') : (en ? 'the match chosen in step 2' : 'el partido elegido en el paso 2');
+ return `<details class="cs-mas cs-mplw"><summary>${en ? 'Or use one of your templates' : 'O usá una de tus plantillas'} (${L.length})</summary><p class="cs-nota">${en ? 'It will use ' : 'Va a usar '}${usa}.</p>
+ <div class="cs-mplw-l">${L.map(t => { const b = t.base || {}; return `<button type="button" class="cs-tpl" data-cs="mplwiz" data-id="${t.id}"><b>${h(t.nombre)}</b><span>${b.partido ? (en ? 'Original: ' : 'Original: ') + h(b.partido.L.n + ' vs ' + b.partido.V.n) : (en ? 'Original without match' : 'Original sin partido')}</span><small>${b.formato || '9:16'} · ${mmss0((b.escenas || []).reduce((a, e) => a + (+e.dur || 0), 0))} · ${(b.escenas || []).length} ${en ? 'scenes' : 'escenas'}</small></button>`; }).join('')}</div></details>`; }
+{ const base = vNuevo; vNuevo = function () { const html = base(); const extra = mplWizSec(); if (!extra || typeof html !== 'string') return html; const i = html.indexOf('</details></section>'); return i < 0 ? html : html.slice(0, i + 10) + extra + html.slice(i + 10); }; VISTAS.nuevo = vNuevo; }
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-cs="mplwiz"]'); if (!b || !b.closest('.cs')) return; mplUsar(b.dataset.id, mplWizVal()); });
+{ const st = document.createElement('style'); st.textContent = `.cs .cs-mplw-l{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}@media(min-width:700px){.cs .cs-mplw-l{grid-template-columns:repeat(2,minmax(0,1fr))}}.cs .cs-mplw .cs-tpl{min-width:0;min-height:44px}.cs .cs-mplw .cs-tpl b,.cs .cs-mplw .cs-tpl span{overflow-wrap:anywhere}`; document.head.appendChild(st); }
+/* fin NOC-1208b */
 window.__cs = {ST, UI, proy, total, dibujar, datosPartido, cifrasSinRespaldo, repartirGuion, tipoVideo, estadoPartes, tjResolver, puntosClave, textoPublicar, interpretarPedido, contradicciones, afirmaciones, rotuloDe, imgEl: f => imgEl(f), precargarFotos: p => precargarFotos(p), tituloHonesto, insertarPasos, pasosPara, guionPasos};
 if (location.hash.startsWith('#creator') && S.P.length) render();
 })();
