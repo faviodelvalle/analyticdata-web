@@ -3392,6 +3392,45 @@ document.addEventListener('input', ev => { if (ev.target.id !== 'cap-mom') retur
  const em = document.querySelector(`#cs-cap .cap-et-${vSel()}`) || [...document.querySelectorAll('#cs-cap .cap-vt')][vSel()]?.querySelector('.cap-et'); if (em) { em.textContent = 'Jugada' + (v ? ' · ' + v : ''); em.classList.add('cap-et-' + vSel()); } });
 { const st = document.createElement('style'); st.textContent = `#cs-cap .cap-mom{display:flex;flex-direction:column;gap:4px;margin:8px 0;min-width:0;max-width:100%}#cs-cap .cap-mom input{min-height:44px;max-width:100%;box-sizing:border-box}#cs-cap .cap-et{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}`; document.head.appendChild(st); }
 /* fin NOC-1209e */
+/* AIV-P1 · AI Video Engine, P1: video automático de 30 s desde un partido real (10-dic-2026, orden «AD Creator Studio — AI Video Engine»).
+   Ruta #creator-auto (y #creator-auto-<id>). El creador elige un partido jugado y el estudio arma solo un video de 30 s exactos con datos reales
+   (resultado, descanso, forma reciente y el hecho principal calculado de los datos) y lo exporta en MP4 cuando el navegador lo permite (si no, WebM).
+   Sin IA paga, sin servidores: generación programática en el navegador. Sin encuestas ficticias ni opiniones inventadas. Queda como borrador editable. */
+const AUTO_DUR = [5, 9, 8, 4, 4];
+function autoPartidos() { const f = x => Date.parse(x.f) || 0; return S.P.filter(x => jugado(x) && x.gl != null).sort((a, b) => f(b) - f(a)).slice(0, 120); }
+function autoProyecto(x) { const dp = datosPartido(x), L = dp.L.n, Vn = dp.V.n, F = hechosPP(x), en = enLang();
+ const st = x.hl != null ? [x.gl - x.hl, x.gv - x.hv] : null, fl = resumenForma(x.l, x.f), fv = resumenForma(x.v, x.f), nf = Math.min(fl.n || 0, fv.n || 0);
+ const clave = (F.M && F.M[0]) || (x.gl === x.gv ? `${L} y ${Vn} empataron ${x.gl} a ${x.gv}.` : `${x.gl > x.gv ? L : Vn} ganó ${Math.max(x.gl, x.gv)} a ${Math.min(x.gl, x.gv)}.`);
+ const guion = [`[${L} ${x.gl} - ${x.gv} ${Vn}]\n${L} y ${Vn} terminaron ${x.gl} a ${x.gv} (${dp.comp}).`,
+  `[Los números]\n${st ? `Al descanso iban ${x.hl} a ${x.hv}. En el segundo tiempo, ${L} hizo ${st[0]} y ${Vn} hizo ${st[1]}.` : 'No tenemos el resultado del descanso.'}`,
+  `[Cómo llegaban]\n${nf ? `En sus últimos ${nf} partidos, ${L} sumó ${fl.pts} puntos y ${Vn} sumó ${fv.pts}.` : 'No hay partidos previos suficientes en la base.'}`,
+  `[La clave]\n${clave}`, `[Cierre]\nDatos reales · cálculo AnalyticData.`].join('\n\n');
+ const p = {id: uid(), nombre: `Auto 30 s: ${L} ${x.gl}-${x.gv} ${Vn}`, creado: new Date().toISOString(), actualizado: new Date().toISOString(), formato: '9:16', tono: 'periodistico', objetivo: 30, plantilla: 'resumen',
+  partido: dp, guion, subt: true, narr: null, colA: '#4F8CFF', colB: '#F2C94C', borrador: {origen: 'auto30', creado: new Date().toISOString(), estado: en ? 'Automatic draft · review before publishing' : 'Borrador automático · revisalo antes de publicar'},
+  escenas: [escena('portada'), escena('datos'), escena('racha'), escena('texto'), escena('cierre')]};
+ p.escenas[1].metricas = ['res', 'ht', 'st2'].filter(k => dp.metricas.some(m => m.k === k)); if (!p.escenas[1].metricas.length) p.escenas[1].metricas = null;
+ repartirGuion(p, true); p.escenas.forEach((e, i) => { e.dur = AUTO_DUR[i]; }); p.escenas[3].titulo = 'La clave'; p.escenas[4].titulo = 'Cierre';
+ return p; }
+function vAuto() { const en = enLang(), L = autoPartidos(), id = +(location.hash.match(/creator-auto-(\d+)/) || [])[1] || (L[0] && L[0].id);
+ const op = x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${h(eqN(x.l) + ' ' + x.gl + '-' + x.gv + ' ' + eqN(x.v))} · ${fecha(x.f)}</option>`, mp4 = tipoVideo().startsWith('video/mp4');
+ return marco('auto', `<h1 class="cs-h1">${en ? 'Automatic 30-second video' : 'Video automático de 30 segundos'}</h1>
+ <p class="cs-sub">${en ? 'Pick a finished match. The studio writes the script, builds 5 scenes with real data and exports the video by itself. Then you can edit it like any project.' : 'Elegí un partido terminado. El estudio escribe el guion, arma 5 escenas con datos reales y exporta el video solo. Después lo podés editar como cualquier proyecto.'}</p>
+ <section class="cs-box cs-auto">${L.length ? `<label class="cs-lab">${en ? 'Match' : 'Partido'}<select id="cs-auto-sel">${L.map(op).join('')}</select></label>
+  <ul class="cs-auto-l"><li>${en ? 'Cover with the score' : 'Portada con el resultado'} · 5 s</li><li>${en ? 'Score, half-time and second half' : 'Resultado, descanso y segundo tiempo'} · 9 s</li><li>${en ? 'Recent form' : 'Cómo llegaban'} · 8 s</li><li>${en ? 'Key fact, calculated from the data' : 'La clave, calculada de los datos'} · 4 s</li><li>${en ? 'Closing with the source' : 'Cierre con la fuente'} · 4 s</li></ul>
+  <p class="cs-nota">${mp4 ? (/avc1/.test(tipoVideo()) ? (en ? 'This browser exports MP4 (H.264), ready for WhatsApp, iPhone and social networks.' : 'Este navegador exporta MP4 (H.264), listo para WhatsApp, iPhone y redes.') : (en ? 'This browser exports MP4 with the VP9 codec: it plays on Android and computers; for iPhone or WhatsApp, export from Safari.' : 'Este navegador exporta MP4 con códec VP9: se ve en Android y computadoras; para iPhone o WhatsApp, exportá desde Safari.')) : (en ? 'This browser exports WebM (MP4 is not available here). Safari and recent Chrome export MP4.' : 'Este navegador exporta WebM (acá no hay MP4). Safari y Chrome recientes exportan MP4.')} ${en ? 'Vertical 9:16, 720p, with subtitles. No narration yet (next stage).' : 'Vertical 9:16, 720p, con subtítulos. Sin narración por ahora (siguiente etapa).'}</p>
+  <button type="button" class="cs-btn pri big" data-cs="autogo">${I('film', 16)} ${en ? 'Create and export' : 'Crear y exportar'}</button>`
+  : `<p class="cs-nota">${en ? 'There are no finished matches in the database yet.' : 'Todavía no hay partidos terminados en la base.'}</p>`}</section>`); }
+VISTAS.auto = vAuto;
+function autoCrear(id, exportarYa) { const x = S.byId.get(+id); if (!x) return null; const p = autoProyecto(x); ST.proyectos.unshift(p); ST.actual = p.id; guardarVersion(p, 'Borrador automático de 30 s'); guardarYa(); UI.autoExp = !!exportarYa; irEditor(); return p; }
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-cs="autogo"]'); if (!b || !b.closest('.cs')) return; const s = $q('#cs-auto-sel'); if (s) autoCrear(s.value, true); });
+{ const base = pintarEditor; pintarEditor = function () { base.apply(this, arguments); if (!UI.autoExp) return; UI.autoExp = false;
+  setTimeout(() => { const e = document.querySelector('[data-cs="exportar"]'); if (!e) return; e.click(); setTimeout(() => { const g = document.querySelector('[data-cs="grabar"]'); if (g && !g.disabled) g.click(); }, 400); }, 300); }; }
+{ const base = vInicio; vInicio = function () { const html = base(); if (typeof html !== 'string') return html; const en = enLang();
+  const card = `<a class="cs-box cs-auto-cta" href="#creator-auto">${I('film', 20)}<span><b>${en ? 'Automatic 30-second video' : 'Video automático de 30 s'}</b><small>${en ? 'Pick a match: script, scenes and export, done by the studio.' : 'Elegí un partido: guion, escenas y exportación los hace el estudio.'}</small></span></a>`;
+  const i = html.indexOf('</h1>'); return i < 0 ? html : html.slice(0, i + 5) + card + html.slice(i + 5); }; VISTAS.herramientas = vInicio; }
+{ const st = document.createElement('style'); st.textContent = `.cs .cs-auto select{width:100%;max-width:100%;min-height:44px}.cs .cs-auto-l{margin:10px 0;padding-left:18px;display:grid;gap:4px}.cs .cs-auto .cs-btn{max-width:100%;white-space:normal}
+.cs .cs-auto-cta{display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit;margin:8px 0;min-width:0;border-color:#22D3EE}.cs .cs-auto-cta span{display:flex;flex-direction:column;min-width:0}.cs .cs-auto-cta small{opacity:.85;overflow-wrap:anywhere}`; document.head.appendChild(st); }
+/* fin AIV-P1 */
 window.__cs = {ST, UI, proy, total, dibujar, datosPartido, cifrasSinRespaldo, repartirGuion, tipoVideo, estadoPartes, tjResolver, puntosClave, textoPublicar, interpretarPedido, contradicciones, afirmaciones, rotuloDe, imgEl: f => imgEl(f), precargarFotos: p => precargarFotos(p), tituloHonesto, insertarPasos, pasosPara, guionPasos};
 if (location.hash.startsWith('#creator') && S.P.length) render();
 })();
