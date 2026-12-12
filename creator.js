@@ -3485,6 +3485,46 @@ function autoSinVacias(p) { const pt = p.escenas.find(e => e.tipo === 'portada')
  const fuera = p.escenas.filter(e => (e.tipo === 'texto') && !(e.texto || '').trim()); if (!fuera.length) return [];
  p.pendientes = fuera.map(e => ({titulo: e.titulo, tipo: e.tipo, opinion: !!e.opinion})); p.escenas = p.escenas.filter(e => !fuera.includes(e)); return fuera.map(e => `«${e.titulo}»`); }
 /* fin AIV-P1b */
+/* AIV-P2a · Tu voz en el video automático (12-dic-2026, orden 3.0 P2). Voz REAL del creador, grabada o subida: no hay voz sintética hasta que FAVIO la autorice.
+   Se graba en la misma página (hasta 30 s) o se sube un audio. Al crear, la voz entra como narración del proyecto (misma ruta que «Importar narración»),
+   y recién entonces se exporta: Render Assurance avisa si el archivo final no trae audio. */
+const AVZ = {rec: null, chunks: [], t0: 0, tm: 0, msg: ''};
+function avzHtml() { const en = enLang(), f = UI.autoVoz, grab = !!AVZ.rec, ok = puedeCapturar();
+ return `<div class="cs-avz" id="cs-avz"><span class="cs-lab">${en ? 'Your voice (optional)' : 'Tu voz (opcional)'}</span>
+ <p class="cs-nota">${en ? 'Read your description out loud or say what you want. Up to 30 s. It is your own voice: nothing is synthesized.' : 'Leé tu descripción en voz alta o decí lo que quieras. Hasta 30 s. Es tu voz real: no se genera ninguna voz.'}</p>
+ <div class="cs-row">${ok ? `<button type="button" class="cs-btn sm ${grab ? 'rec' : ''}" data-cs="avzrec">${I('mic', 15)} ${grab ? (en ? 'Stop' : 'Detener') : (en ? 'Record my voice' : 'Grabar mi voz')}</button>` : ''}
+ <label class="cs-btn sm">${en ? 'Upload audio' : 'Subir audio'}<input type="file" id="cs-avz-f" accept="audio/*" hidden></label>
+ ${f && !grab ? `<button type="button" class="cs-btn sm" data-cs="avzdel">${en ? 'Remove voice' : 'Quitar voz'}</button>` : ''}</div>
+ <p class="cs-nota" id="cs-avz-m" role="status">${grab ? (en ? 'Recording… ' : 'Grabando… ') + Math.floor((Date.now() - AVZ.t0) / 1000) + ' s / 30 s' : f ? (en ? 'Voice ready: ' : 'Voz lista: ') + h(f.name) + ' · ' + (f.size / 1024).toFixed(0) + ' KB' : h(AVZ.msg)}</p>
+ ${f && !grab ? `<audio controls src="${UI.autoVozUrl}" class="cs-avz-a"></audio>` : ''}</div>`; }
+function avzPintar() { const el = $q('#cs-avz'); if (el) el.outerHTML = avzHtml(); }
+function avzSet(file) { if (UI.autoVozUrl) URL.revokeObjectURL(UI.autoVozUrl); UI.autoVoz = file; UI.autoVozUrl = file ? URL.createObjectURL(file) : ''; avzPintar(); }
+async function avzGrabar() { const en = enLang();
+ if (AVZ.rec) { try { AVZ.rec.stop(); } catch (e) {} return; }
+ let st; try { st = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}}); } catch (e) { AVZ.msg = en ? 'Microphone not allowed. You can upload an audio file instead.' : 'No se pudo usar el micrófono. Podés subir un audio.'; avzPintar(); return; }
+ const tipo = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported?.(t)) || '';
+ let r; try { r = new MediaRecorder(st, tipo ? {mimeType: tipo} : undefined); } catch (e) { st.getTracks().forEach(t => t.stop()); AVZ.msg = en ? 'This browser cannot record audio here.' : 'Este navegador no puede grabar audio acá.'; avzPintar(); return; }
+ AVZ.chunks = []; r.ondataavailable = ev => { if (ev.data?.size) AVZ.chunks.push(ev.data); };
+ r.onstop = () => { clearInterval(AVZ.tm); st.getTracks().forEach(t => t.stop()); AVZ.rec = null; const ty = (r.mimeType || tipo || 'audio/webm').split(';')[0], b = new Blob(AVZ.chunks, {type: ty});
+  if (b.size < 1000) { AVZ.msg = en ? 'Nothing was recorded. Try again.' : 'No se grabó nada. Probá de nuevo.'; avzPintar(); return; }
+  avzSet(new File([b], 'mi-voz.' + (/mp4/.test(ty) ? 'm4a' : 'webm'), {type: ty})); };
+ AVZ.rec = r; AVZ.t0 = Date.now(); r.start(500); avzPintar();
+ AVZ.tm = setInterval(() => { const m = $q('#cs-avz-m'); const s = (Date.now() - AVZ.t0) / 1000; if (m && AVZ.rec) m.textContent = (en ? 'Recording… ' : 'Grabando… ') + Math.floor(s) + ' s / 30 s'; if (s >= 30 && AVZ.rec) { try { AVZ.rec.stop(); } catch (e) {} } }, 250); }
+{ const base = vAuto; vAuto = function () { const html = base(); if (typeof html !== 'string') return html; const en = enLang();
+  let out = html.replace(en ? 'No narration yet (next stage).' : 'Sin narración por ahora (siguiente etapa).', en ? 'With your voice if you record or upload it.' : 'Con tu voz si la grabás o la subís.');
+  const k = out.indexOf('<button type="button" class="cs-btn pri big" data-cs="autogo"'); return k < 0 ? out : out.slice(0, k) + avzHtml() + out.slice(k); }; VISTAS.auto = vAuto; }
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-cs="avzrec"],[data-cs="avzdel"]'); if (!b || !b.closest('.cs')) return;
+ if (b.dataset.cs === 'avzrec') avzGrabar(); else { AVZ.msg = ''; avzSet(null); } });
+document.addEventListener('change', ev => { if (ev.target.id !== 'cs-avz-f') return; const f = ev.target.files?.[0]; if (!f) return; const en = enLang();
+ if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|wav|ogg|oga|aac|webm|flac)$/i.test(f.name)) { AVZ.msg = en ? 'That file is not audio.' : 'Ese archivo no es de audio.'; avzPintar(); return; }
+ if (f.size > 60 * 1048576) { AVZ.msg = en ? 'The audio is over 60 MB.' : 'El audio pesa más de 60 MB.'; avzPintar(); return; } AVZ.msg = ''; avzSet(f); });
+{ const base = irEditor; irEditor = function () { const f = UI.autoVoz; if (!f || !UI.autoExp) return base.apply(this, arguments);
+  UI.autoExp = false; UI.autoVoz = null; base.apply(this, arguments); const en = enLang();
+  setTimeout(async () => { const p = ST.proyectos.find(x => x.id === ST.actual); if (!p) return; try { await importarAudio(p, f); } catch (e) {}
+   if (p.narr) { if (p.narr.dur > 30.5) aviso(en ? 'Your voice lasts more than 30 s: the video keeps the first 30 s.' : 'Tu voz dura más de 30 s: el video usa los primeros 30 s.'); UI.autoExp = true; pintarEditor(); }
+   else aviso(en ? 'Your voice could not be read, so the video was not exported. Import it in the editor (Narration) and export.' : 'No se pudo leer tu voz y por eso no se exportó. Importala en el editor (Narración) y exportá.'); }, 350); }; }
+{ const st = document.createElement('style'); st.textContent = `.cs .cs-avz{margin:12px 0;display:grid;gap:6px;min-width:0}.cs .cs-avz .cs-row{flex-wrap:wrap}.cs .cs-avz-a{width:100%;max-width:100%}.cs .cs-avz label.cs-btn{cursor:pointer}`; document.head.appendChild(st); }
+/* fin AIV-P2a */
 window.__cs = {ST, UI, proy, total, dibujar, datosPartido, cifrasSinRespaldo, repartirGuion, tipoVideo, estadoPartes, tjResolver, puntosClave, textoPublicar, interpretarPedido, contradicciones, afirmaciones, rotuloDe, imgEl: f => imgEl(f), precargarFotos: p => precargarFotos(p), tituloHonesto, insertarPasos, pasosPara, guionPasos};
 if (location.hash.startsWith('#creator') && S.P.length) render();
 })();
