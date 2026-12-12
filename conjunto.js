@@ -138,5 +138,5 @@
       o.push({yo: true, gl: r[3], gv: r[4], hl: r[5], hv: r[6], col: r[7], cov: r[8], aml: r[9], amv: r[10], f: r[1]}); }
     return o;
   }
-  AD.conjuntoHist = {panel, calcular, cargar, deEquipo, deLiga, MERC, VERSION: 'AD Joint Historical Compliance v1'};
+  AD.conjuntoHist = {panel, calcular, cargar, deEquipo, deLiga, crudo: () => (est === 'listo' ? D : (cargar(), null)), MERC, VERSION: 'AD Joint Historical Compliance v1'};
 })();
