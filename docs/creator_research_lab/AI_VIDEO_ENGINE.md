@@ -98,3 +98,28 @@ Un solo motor y cinco módulos encima. Nada se borra: los módulos reorganizan l
 2. ¿Aprobás probar una voz sintética gratis (Kokoro o Piper) para P2? Se rotula «voz sintética», nunca reemplaza tu voz sin que lo pidas y no se clona ninguna voz.
 3. Lo pago (ElevenLabs, Runway, Kling, Veo, GPU) queda apagado hasta que lo autorices.
 4. Para ChatGPT: este documento está listo para pegarle y que lo audite.
+
+## 9. Diagnóstico para la Orden Maestra Creator Studio 3.0 (12-dic-2026)
+Estado de cada prioridad de la 3.0 según lo publicado y probado. «Hecho» quiere decir generado, guardado, reproducido, editable y descargable, verificado con Playwright y ffprobe.
+
+| Prioridad 3.0 | Estado | Evidencia o qué falta |
+|---|---|---|
+| P0 Auditar y preservar | Hecho | 13/13 controles en iPhone, Android, tablet y PC (perfiles de Chromium) el 10 y el 12-dic |
+| P1 MP4 de 30 s con instrucciones escritas | Hecho (v137) | #creator-auto: «Describí tu video» → reglas sin IA paga → 30 s exactos → exporta solo. Probado con partido (Arsenal 2-4 Real Madrid) y sin partido (historia del Mundial). Tarda unos 32 s en PC. Sin partido usa las frases del creador; las opiniones que no escribió quedan fuera del video y se avisan |
+| Control de calidad (informe 007) | Hecho (v136) | Render Assurance v0: pistas de video y audio de cada exportación, verificado contra ffprobe |
+| P2 Narración, subtítulos, plantillas | Parcial | Subtítulos y 15 plantillas, sí. **Falta voz sintética**: espera el OK de FAVIO (Kokoro o Piper gratis; ElevenLabs pago). La voz propia grabada ya funciona |
+| P3 Grabación de voz y video propio, edición por escenas | Hecho en Chromium; **falta el iPhone real** | Grabar video, fotos, idea por voz, narración y recorte. Transcripción: Safari muestra «Sin transcripción» y hay que escribirla (v123); para transcribir en el iPhone haría falta Whisper |
+| P4 Generación 2D y 3D | Parcial | Pizarra 2D, 3D con Three.js y ADX.visual. Faltan animaciones reutilizables |
+| P5 Videos largos para YouTube | Falta | El motor exporta hasta 10 min en el navegador; para 5–20 min conviene el render en servidor (tools/creator_auto_mp4.js) |
+| P6 Identidad del creador | Parcial | Marca (logo, colores, intro, rótulos) y plantillas propias. Faltan personajes, voz autorizada guardada y música |
+| P7 Publicación en redes | Falta | Hoy: «Compartir» del celular y texto para publicar. OAuth con YouTube, Instagram, TikTok y Facebook necesita cuentas de desarrollador (decisión de FAVIO) |
+| P8 Monetización y WhatsApp | Falta | Depende de decisiones comerciales de FAVIO |
+
+**Casos de validación (punto 13):**
+1. Análisis táctico de 30 s: hecho (MP4 real).
+2. Histórico de 60 s: posible con frases propias, pero sin investigación automática del tema (sin IA de texto).
+3. Publicidad de Cursos UBA: falta material de FAVIO.
+4. Educativo de 5 min: falta voz.
+5. Edición de una grabación de FAVIO: falta su archivo.
+
+**Límite honesto:** sin un modelo de lenguaje, el estudio no puede investigar ni escribir de cero sobre temas generales. Opciones: (a) la API de Claude con pago por uso, que FAVIO pospuso hasta los testers; (b) que el creador escriba o dicte el contenido, como hoy.

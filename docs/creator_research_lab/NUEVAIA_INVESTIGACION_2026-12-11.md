@@ -62,3 +62,52 @@ ReelSDK USD 0,03 · Vidova USD 0,06 · Shotstack USD 0,20 · JSON2Video USD 0,42
 
 ## Nota de Creator (Claude)
 Esto coincide con nuestra arquitectura del 10-dic: motor propio y plantillas a USD 0, y servicios generativos intercambiables detrás de un estimador de costo con aprobación de FAVIO. fal.ai sería un buen punto único para esa capa opcional el día que se apruebe un presupuesto. Hoy no se integra nada pago.
+
+## Anexo · 7 capturas de ChatGPT enviadas por FAVIO (12-dic-2026, 9:05 ART)
+Son solo referencia: no se contrata nada.
+
+**NuevaIA, cómo funciona su negocio.** Según ChatGPT, su plataforma pública cubre proyectos web, comercio electrónico, presentaciones, imágenes, música, videos y código, con selección automática de modelos, almacenamiento de proyectos y consumo por créditos.
+
+**Proveedores**
+- Identificados en su interfaz pública: MiniMax, Google Gemini, xAI Grok, Zhipu GLM, (…)shot y un «Motor NuevaIA» que selecciona y coordina modelos. Eso muestra que los ofrecen, no si contratan directo o por intermediarios.
+- No confirmados: Runway, Kling, ElevenLabs, fal.ai.
+- ChatGPT no pudo confirmar qué proveedor usa NuevaIA para video ni verificar una generación completa.
+
+**Planes publicados (referencia, no condiciones actuales confirmadas)**
+| Plan | Precio mensual | Créditos |
+|---|---|---|
+| Starter | USD 10 | 20.000 |
+| Standard | USD 16 | 50.000 |
+| Pro | USD 32 | 120.000 |
+| Enterprise | USD 200 | 1.000.000 |
+
+- Recarga a 1 peso colombiano por crédito; una imagen generada cuesta 600 créditos.
+- Hay otra versión pública con cantidades distintas de créditos.
+- Fuentes de ingreso: margen entre el costo de las API y el precio de los créditos, suscripciones, créditos que no se usan y que vencen según las condiciones, y servicios adicionales.
+
+**Precios por segundo según Runway Dev (referencia; puede haber cargos extra por entradas, resolución, audio, regeneraciones e impuestos)**
+| Modelo | Por segundo | Clip de 10 s | 1 minuto |
+|---|---|---|---|
+| Hailuo 3 Lite 480p | USD 0,03 | 0,30 | 1,80 |
+| Runway Gen-4 Turbo | 0,05 | 0,50 | 3,00 |
+| Gemini Omni 1.2 Flash 720p | 0,07 | 0,70 | 4,20 |
+| Kling 3.0 Standard sin audio | 0,09 | 0,90 | 5,40 |
+| Wan 3.0 720p | 0,10 | 1,00 | 6,00 |
+| Runway Gen-4.5 | 0,12 | 1,20 | 7,20 |
+| Kling 4.0 1080p | 0,235 | 2,35 | 14,10 |
+
+**Empresas que podrían proveernos herramientas:** Runway (API de video con modelos de varios fabricantes), Kling AI (escenas realistas desde imagen o texto), fal.ai (intermediario multimodelo para imagen, audio y video) y ElevenLabs (narración, doblaje y clonación autorizada de voz).
+
+**Plan de desarrollo de ChatGPT (orientativo, no confirmado)**
+| Fase | Objetivo | Tiempo |
+|---|---|---|
+| 1 | Grabación, guardado y transcripción funcional | 3–7 días |
+| 2 | Guiones, opiniones y proyectos editables | 1–2 semanas |
+| 3 | Integración con AD Analytic y gráficos | 1–3 semanas |
+| 4 | Integración de proveedores audiovisuales | 2–4 semanas |
+| 5 | Editor y render de videos completos | 3–6 semanas |
+| 6 | Universal Creator y plantillas | 2–4 semanas |
+| 7 | Créditos, costos y monetización | 1–3 semanas |
+| 8 | Automatización avanzada y optimización | Continua |
+
+MVP estimado por ChatGPT: 6 a 12 semanas, según el estado real del código. La «orden maestra para Claude» del punto 14 de las capturas es la Orden Maestra 3.0 guardada en docs/ordenes/ORDEN_CREATOR_STUDIO_3_0_2026-12-12.md.

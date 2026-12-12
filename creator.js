@@ -3452,6 +3452,39 @@ async function exPistas(blob) { const N = 4 << 20, partes = blob.size <= 2 * N ?
   box.prepend(d); }; }
 window.__csPistas = exPistas;
 /* fin AIV-RA */
+/* AIV-P1b · Orden Creator Studio 3.0, P1: MP4 de 30 s a partir de instrucciones escritas (12-dic-2026).
+   En #creator-auto se suma «Describí tu video» (escrito o dictado). Con texto, el pedido se interpreta con las mismas reglas de Nuevo proyecto
+   (nuevoDesdePedido, sin IA paga), se ajusta a 30 s exactos y se exporta solo. Sin texto, sigue el video automático de datos (AIV-P1).
+   También se puede elegir «Sin partido» para un tema general. No inventa cifras ni opiniones: lo que falta queda marcado para completar. */
+function autoAjustar(p, obj) { const E = p.escenas; if (!E.length) return; let t = E.reduce((a, e) => a + e.dur, 0); const k = obj / (t || 1);
+ E.forEach(e => { e.dur = Math.max(2, Math.round(e.dur * k * 2) / 2); }); t = E.reduce((a, e) => a + e.dur, 0); let i = E.length - 1, d = +(obj - t).toFixed(2);
+ while (Math.abs(d) >= .5 && i >= 0) { const nv = Math.max(2, E[i].dur + d); d = +(d - (nv - E[i].dur)).toFixed(2); E[i].dur = nv; i--; } }
+{ const base = vAuto; vAuto = function () { let html = base(); if (typeof html !== 'string') return html; const en = enLang(), pd = UI.autoPed || '';
+  const sel = html.indexOf('<select id="cs-auto-sel">'); if (sel >= 0) html = html.slice(0, sel + 25) + `<option value="0">${en ? 'No match (general topic)' : 'Sin partido (tema general)'}</option>` + html.slice(sel + 25);
+  const campo = `<label class="cs-lab">${en ? 'Describe your video (optional)' : 'Describí tu video (opcional)'}<textarea id="cs-auto-ped" rows="3" maxlength="1200" placeholder="${en ? 'E.g.: Why the away team won: the score, how they arrived and my conclusion.' : 'Ej.: Por qué ganó el visitante: el resultado, cómo llegaban y mi conclusión.'}">${h(pd)}</textarea></label>
+  <div class="cs-row"><button type="button" class="cs-btn sm" data-cs="dictar" data-dt="#cs-auto-ped" ${typeof DIC !== 'undefined' && DIC.ns ? '' : 'hidden'}>${I('mic', 15)} ${en ? 'Dictate' : 'Dictar'}</button></div>
+  <p class="cs-nota">${en ? 'With a description, the studio follows it (rules, no paid AI) and adjusts it to 30 s. Without one, it makes the data video below.' : 'Con descripción, el estudio la sigue (reglas, sin IA paga) y la ajusta a 30 s. Sin descripción, arma el video de datos de abajo.'}</p>`;
+  const k = html.indexOf('<ul class="cs-auto-l">'); return k < 0 ? html : html.slice(0, k) + campo + html.slice(k); }; VISTAS.auto = vAuto; }
+document.addEventListener('input', ev => { if (ev.target.id === 'cs-auto-ped') UI.autoPed = ev.target.value; });
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-cs="autogo"]'); if (!b || !b.closest('.cs')) return; const ped = ($q('#cs-auto-ped')?.value || '').trim(), v = +($q('#cs-auto-sel')?.value || 0);
+ if (!ped && v) return; /* sin texto: lo resuelve AIV-P1 */ ev.stopImmediatePropagation(); const en = enLang();
+ if (!ped) { aviso(en ? 'Describe your video or choose a match.' : 'Describí tu video o elegí un partido.'); $q('#cs-auto-ped')?.focus(); return; }
+ const p = nuevoDesdePedido({pedido: ped, partido: v || 0, dur: 30, formato: '9:16', tono: 'periodistico', nombre: ''}); autoPropias(p, ped); const quit = autoSinVacias(p); autoAjustar(p, 30); p.subt = true;
+ p.borrador = {origen: 'auto30-pedido', creado: new Date().toISOString(), estado: en ? 'Automatic draft from your description · review before publishing' : 'Borrador automático desde tu descripción · revisalo antes de publicar'};
+ guardarVersion(p, 'Borrador automático de 30 s desde tu descripción'); guardarYa(); UI.autoPed = ''; UI.autoExp = true; irEditor();
+ if (quit.length) setTimeout(() => aviso(en ? `Left out because it is empty: ${quit.join(', ')}. Write it in the editor and export again.` : `Quedó afuera porque está vacía: ${quit.join(', ')}. Escribila en el editor y volvé a exportar.`), 1500); }, true);
+/* Sin partido, las reglas no tienen datos que contar: se usan las frases del propio creador (sus palabras, sin cambiarles el sentido) en las escenas vacías.
+   Las escenas de opinión quedan vacías para que las complete él. */
+function autoPropias(p, ped) { const F = String(ped).split(/(?<=[.!?;:])\s+|\n+/).map(x => x.replace(/[:;]$/, '.').trim()).filter(x => x.length > 2); if (!F.length) return; let i = 0;
+ if (!p.partido) { p.escenas = p.escenas.map(e => { if (e.tipo !== 'datos' && e.tipo !== 'racha') return e; const n = escena('texto'); n.titulo = e.titulo; n.tituloAuto = e.tituloAuto; n.dur = e.dur; return n; });
+  const pt = p.escenas.find(e => e.tipo === 'portada'); if (pt) { pt.titulo = F[0].slice(0, 70); pt.tituloAuto = false; pt.texto = ''; i = 1; } }
+ p.escenas.forEach(e => { if (e.tipo === 'texto' && !e.opinion && !(e.texto || '').trim() && i < F.length) { e.texto = F[i++]; e.deCreador = true; } }); }
+/* Nada de textos de relleno en un video exportado solo: la portada usa la pregunta del pedido y las escenas que quedaron vacías (por ejemplo, «Mi conclusión»,
+   que es opinión del creador y no se inventa) salen del video automático y se avisa. Quedan anotadas en p.pendientes para sumarlas después. */
+function autoSinVacias(p) { const pt = p.escenas.find(e => e.tipo === 'portada'); if (pt && /^(Pregunta|Question)$/i.test(pt.titulo || '') && (pt.texto || '').trim()) { pt.titulo = pt.texto.trim().slice(0, 70); pt.texto = ''; pt.tituloAuto = false; }
+ const fuera = p.escenas.filter(e => (e.tipo === 'texto') && !(e.texto || '').trim()); if (!fuera.length) return [];
+ p.pendientes = fuera.map(e => ({titulo: e.titulo, tipo: e.tipo, opinion: !!e.opinion})); p.escenas = p.escenas.filter(e => !fuera.includes(e)); return fuera.map(e => `«${e.titulo}»`); }
+/* fin AIV-P1b */
 window.__cs = {ST, UI, proy, total, dibujar, datosPartido, cifrasSinRespaldo, repartirGuion, tipoVideo, estadoPartes, tjResolver, puntosClave, textoPublicar, interpretarPedido, contradicciones, afirmaciones, rotuloDe, imgEl: f => imgEl(f), precargarFotos: p => precargarFotos(p), tituloHonesto, insertarPasos, pasosPara, guionPasos};
 if (location.hash.startsWith('#creator') && S.P.length) render();
 })();
