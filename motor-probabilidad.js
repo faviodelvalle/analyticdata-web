@@ -65,9 +65,32 @@
   const errorMC = (p, iteraciones) => (iteraciones > 0 ? Math.sqrt((p * (1 - p)) / iteraciones) : null);
   /* iteraciones necesarias para un error estándar objetivo (criterio de detención) */
   const iteracionesPara = (p, se) => Math.ceil((p * (1 - p)) / (se * se));
+  /* ---------- v1.2 (órdenes 003, 004 y 005, 12-dic-2026) ---------- */
+  /* P(X >= k) con X ~ Poisson(mu) */
+  function alMenosPoisson(mu, k) { if (!(mu >= 0)) return null; let s = 0, t = Math.exp(-mu); for (let i = 0; i < k; i++) { s += t; t *= mu / (i + 1); } return Math.max(0, Math.min(1, 1 - s)); }
+  /* goles esperados en el tiempo que queda, con intensidad constante (simplificación rotulada) */
+  const restante = (lam90, minuto, total = 90) => Math.max(0, lam90 * (total - minuto) / total);
+  /* laboratorio de sensibilidad: un cambio relativo de intensidad NO es un cambio igual en puntos de probabilidad */
+  function sensibilidad(lam90, minRestantes, cambioRel, k = 1) {
+    const mu0 = lam90 * minRestantes / 90, mu1 = mu0 * (1 + cambioRel), p0 = alMenosPoisson(mu0, k), p1 = alMenosPoisson(mu1, k);
+    return {mu0, mu1, p0, p1, pp: 100 * (p1 - p0), relativa: p0 > 0 ? (p1 - p0) / p0 : null, supuesto: 'Poisson con intensidad constante; escenario hipotético, no coeficiente validado'};
+  }
+  /* clasificación con umbral definido ANTES de calcular; no reemplaza la evaluación de probabilidades */
+  function clasificacion(tp, fp, fn, tn) { const n = tp + fp + fn + tn; return {n, precision: tp + fp ? tp / (tp + fp) : null, sensibilidad: tp + fn ? tp / (tp + fn) : null, especificidad: tn + fp ? tn / (tn + fp) : null, exactitud: n ? (tp + tn) / n : null}; }
+  /* muestra aproximada para un margen ±e con 95 % (independencia) */
+  const muestraNecesaria = (p, e, z = 1.96) => Math.ceil((z * z * p * (1 - p)) / (e * e));
+  /* bandas no superpuestas [a, b): predicciones {p, y, partido, estado}; pendientes y anuladas fuera del denominador */
+  function bandas(R, cortes) {
+    return cortes.slice(0, -1).map((a, i) => { const b = cortes[i + 1], S = R.filter((r) => r.p >= a && (r.p < b || (i === cortes.length - 2 && r.p <= b)));
+      const V = S.filter((r) => r.estado === undefined || r.estado === 'resuelta'), k = V.filter((r) => r.y).length, n = V.length, W = muestra(k, n), pm = n ? V.reduce((s0, r) => s0 + r.p, 0) / n : null;
+      return {a, b, n, partidos: new Set(V.map((r) => r.partido)).size, si: k, no: n - k, pendientes: S.filter((r) => r.estado === 'pendiente').length, anuladas: S.filter((r) => r.estado === 'anulada').length,
+        prob_media: pm, frecuencia: W.f, desvio_pp: n ? 100 * (W.f - pm) : null, ic: W.ic, chica: n < 30}; });
+  }
+  /* reducción relativa de una métrica de error (no autoriza promover un modelo por sí sola) */
+  const reduccionRelativa = (antes, despues) => (antes > 0 ? (antes - despues) / antes : null);
   const DEPORTES = {futbol: {estado: 'activo', modulos: ['1X2 (modelo combinado)', 'goles (Poisson por equipo y por tiempo)', 'córners y amarillas (binomial negativa por liga)']},
     basquet: {estado: 'futuro (fase 2)'}, tenis: {estado: 'futuro (fase 3)'}, beisbol: {estado: 'futuro'}, futbol_americano: {estado: 'futuro'}, hockey: {estado: 'futuro'}};
-  const API = {conjunta, aciertos, alMenos, cuotaJusta, implicita, margen, frechet, muestra, brier, logLoss, condicional, contingencia, grupo, resuelta, errorMC, iteracionesPara, DEPORTES, VERSION: 'AD Probability Engine v1.1'};
+  const API = {conjunta, aciertos, alMenos, cuotaJusta, implicita, margen, frechet, muestra, brier, logLoss, condicional, contingencia, grupo, resuelta, errorMC, iteracionesPara, alMenosPoisson, restante, sensibilidad, clasificacion, muestraNecesaria, bandas, reduccionRelativa, DEPORTES, VERSION: 'AD Probability Engine v1.2'};
   /* 8-dic-2026: ADX.prob ya era la función prob(p, sel) de app.js (la usan estrategias.js, nivel.js, cuentas.js y portada-360.js).
      Se conserva como función y se le suman los métodos del motor, para que sirvan las dos formas: ADX.prob(p, '1') y ADX.prob.muestra(k, n). */
   if (raiz.ADX) { const f0 = raiz.ADX.prob; raiz.ADX.prob = typeof f0 === 'function' ? Object.assign(function () { return f0.apply(this, arguments); }, API) : API; }
