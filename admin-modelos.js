@@ -21,9 +21,10 @@
   const est = (ok, t) => `<span class="adi-est ${ok === true ? 'ok' : ok === false ? 'ko' : 'av'}">${ok === true ? '●' : ok === false ? '✕' : '◐'} ${t}</span>`;
   const tabla = (cab, filas) => `<div class="scroll"><table class="adi-t"><thead><tr>${cab.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table></div>`;
 
-  let D = null, estD = 'nada';
+  let D = null, estD = 'nada', ER = null;
   function cargar() {
     if (estD !== 'nada') return; estD = 'cargando';
+    fetch('data/modelos/registro_errores.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { ER = d; if (d && estD === 'listo' && fn(A.rerender) && /^#admin-modelos-registro/.test(location.hash)) A.rerender(); });
     fetch('data/modelos/panel_006.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).catch(() => null)
       .then((d) => { D = d; estD = d ? 'listo' : 'error'; if (fn(A.rerender) && /^#admin-modelos/.test(location.hash)) A.rerender(); });
   }
@@ -65,6 +66,16 @@
   /* ================= 2 · Registro y gobierno de modelos ================= */
   const PASOS = () => [Lg('Desarrollo', 'Development'), Lg('Backtest', 'Backtest'), Lg('Calibración', 'Calibration'), Lg('Revisión', 'Review'), Lg('Aprobación de FAVIO', 'FAVIO approval'), Lg('Producción', 'Production')];
   function flujo(est0) { return `<ol class="amd-flujo">${PASOS().map((p, i) => `<li class="${est0[i] || 'no'}"><b>${est0[i] === 'ok' ? '✓' : est0[i] === 'ko' ? '✕' : est0[i] === 'av' ? '◐' : i + 1}</b><span>${p}</span></li>`).join('')}</ol>`; }
+  const CATS = () => ({'variabilidad': [Lg('Variabilidad', 'Variability'), '#22D3EE', Lg('la banda está dentro del IC: el fallo es compatible con la probabilidad', 'band inside CI: compatible with the probability')], 'posible exceso de confianza': [Lg('Posible exceso de confianza', 'Possible overconfidence'), '#F7A9AB', Lg('la banda está fuera del IC', 'band outside CI')], 'muestra chica': [Lg('Muestra chica', 'Small sample'), '#FFD892', Lg('menos de 20 predicciones en la banda', 'fewer than 20 predictions in the band')]});
+  function errores() {
+    if (!ER) return `<p class="adi-nota">${Lg('Cargando…', 'Loading…')}</p>`;
+    const C = CATS(), mx = Math.max(1, ...Object.values(ER.por_categoria));
+    const cat = Object.entries(ER.por_categoria).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<li><span>${C[k] ? C[k][0] : esc(k)}<small>${C[k] ? C[k][2] : ''}</small></span>${barra(n, mx, C[k] ? C[k][1] : '#8F9DBB')}<b>${nf(n)}</b></li>`).join('');
+    const mer = Object.entries(ER.por_mercado).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${esc(k)} ${nf(n)}`).join(' · ');
+    const top = ER.errores.slice(0, 6).map((e) => `<tr><td><code>${esc(e.id)}</code></td><td>${esc(e.mercado)}<small>${esc(e.seleccion)} · ${esc(e.competicion)} · ${esc(e.fecha)}</small></td><td>${pc(e.probabilidad)}<small>${e.se_cumplio ? Lg('se cumplió', 'happened') : Lg('no se cumplió', 'did not happen')} · ${esc(e.resultado)}</small></td><td>${C[e.categoria] ? C[e.categoria][0] : esc(e.categoria)}</td></tr>`);
+    return `<div class="adi-kpis">${kpi(Lg('Fallos de alta confianza', 'High-confidence misses'), nf(ER.fallos), `${Lg('de', 'of')} ${nf(ER.resueltas)} ${Lg('resueltas', 'resolved')} (${pc(ER.fallos / ER.resueltas)})`)}${kpi(Lg('Causa de contexto', 'Context cause'), 's/d', Lg('faltan alineaciones y eventos', 'lineups and events missing'))}</div>
+      <ul class="amd-cat">${cat}</ul><p class="adi-nota">${Lg('Por mercado', 'By market')}: ${mer}.</p>${tabla(['ID', Lg('Mercado', 'Market'), Lg('Dijimos', 'We said'), Lg('Categoría', 'Category')], top)}<p class="adi-nota">${Lg('Fallo de alta confianza: publicada con 70 % o más y no se cumplió, o con 30 % o menos y se cumplió. Las categorías salen de la validación por bandas, sin inventar causas.', 'High-confidence miss: published at 70%+ and did not happen, or at 30% or less and happened. Categories come from band validation; no causes are invented.')}</p>`;
+  }
   function sRegistro() {
     const M = D.versiones.models, E = D.backtest.E, Am = D.backtest.A;
     const estado = (s) => (/^activo/.test(s) ? est(true, Lg('Activo', 'Active')) : /candidato/.test(s) ? est(null, Lg('Candidato no promovido', 'Candidate, not promoted')) : est(null, Lg('Referencia', 'Reference')));
@@ -75,7 +86,7 @@
       ${card(Lg('Registro de modelos', 'Model registry'), tabla(['ID', Lg('Modelo / versión', 'Model / version'), Lg('Origen', 'Origin'), Lg('Estado', 'Status'), 'Brier'], filas) + `<p class="adi-nota">${Lg('El Brier de A y E es del backtest 1X2 (tres resultados); el de lo publicado es por predicción. No se comparan entre sí.', 'A and E Brier is from the 1X2 backtest (three outcomes); published Brier is per prediction. Not comparable.')}</p>`)}
       <div class="amd-g2">${card(Lg('Flujo de aprobación · candidato E (Dixon-Coles + Elo calibrado)', 'Approval flow · candidate E'), `${flujo(['ok', 'ok', 'ko', 'av', 'no', 'no'])}<ul class="amd-li"><li>${Lg('Backtest walk-forward', 'Walk-forward backtest')}: Brier ${nf(E.metricas.brier, 4)} ${Lg('contra', 'vs')} ${nf(Am.metricas.brier, 4)} ${Lg('de A', 'for A')} (${nf(E.metricas.partidos)} ${Lg('partidos', 'matches')}).</li><li>${Lg('Calibración', 'Calibration')}: ${Ef.length ? `${Lg('fuera del IC en', 'outside CI in')} ${Ef.map((b) => `${esc(b.banda)} (${Lg('dijo', 'said')} ${pc(b.prob_media)}, ${Lg('pasó', 'happened')} ${pc(b.frecuencia)})`).join(', ')}` : Lg('todas las bandas dentro', 'all bands inside')}.</li><li>${Lg('Decisión', 'Decision')}: <b>${Lg('no se promueve', 'not promoted')}</b>. ${Lg('Pasa a producción solo con la aprobación de FAVIO, después de corregir la confianza alta.', 'Goes to production only with FAVIO approval, after fixing high-confidence overreach.')}</li></ul>`)}
       ${card(Lg('Flujo · modelo activo v2 (40 % Poisson + 60 % Elo)', 'Flow · active model v2'), `${flujo(['ok', 'ok', 'av', 'ok', 'ok', 'ok'])}<ul class="amd-li"><li>${Lg('Aprobado por FAVIO el 2-dic-2026.', 'Approved by FAVIO on 2 Dec 2026.')}</li><li>${Lg('Calibración en revisión: en el backtest A se pasa en 50–60 % y se queda corto en 75–80 %.', 'Calibration under review: backtest A overshoots in 50–60% and undershoots in 75–80%.')}</li><li>${Lg('Coherencia matemática', 'Mathematical coherence')}: ${nf(Object.values(D.coherencia.chequeos).reduce((s, v) => s + v, 0))} ${Lg('chequeos', 'checks')}, ${nf(D.coherencia.hallazgos)} ${Lg('incoherencias', 'inconsistencies')}.</li></ul>`)}</div>
-      <div class="amd-g2">${card(Lg('Clasificación de errores', 'Error classification'), `<p class="adi-nota">${Lg('El registro de errores AD-E001 a AD-E048 todavía no está cargado por partido: s/d. Lo único medido hasta hoy: las 2 fallas de la banda 95–98 % fueron partidos 0-0.', 'The AD-E001–E048 error registry is not loaded per match yet: n/a. Only measured so far: the 2 misses in the 95–98% band were 0-0 matches.')}</p>`)}
+      <div class="amd-g2">${card(Lg('Clasificación de errores', 'Error classification'), errores())}
       ${card(Lg('Auditoría y trazabilidad', 'Audit trail'), tabla([Lg('Fecha', 'Date'), Lg('Cambio', 'Commit'), Lg('Detalle', 'Detail')], aud))}</div>`;
   }
 
@@ -233,6 +244,7 @@
 .amd-hist{display:flex;gap:6px;align-items:flex-end;height:130px;padding:4px 0}.amd-hist>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;min-width:0}
 .amd-hb{flex:1;width:100%;display:flex;gap:2px;align-items:flex-end}.amd-hb i{flex:1;border-radius:3px 3px 0 0;min-height:1px}.amd-hist small{color:#8F9DBB;font-size:var(--t1,11px)}
 .amd-gen{display:inline-block;color:#8F9DBB}
+.amd-cat{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}.amd-cat li{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(60px,1fr) auto;gap:8px;align-items:center;font-size:var(--t2,12px)}.amd-cat small{display:block;color:#8F9DBB;font-size:var(--t1,11px)}
 @media (min-width:640px){.amd-escs{grid-template-columns:repeat(3,minmax(0,1fr))}.amd-esc{grid-template-columns:1fr}.amd-esc small{grid-row:auto}.amd-esc b{grid-row:auto;grid-column:auto}.amd-flujo{grid-template-columns:repeat(6,minmax(0,1fr))}.amd-form{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
 @media (min-width:1024px){.amd-k4{grid-template-columns:repeat(4,minmax(0,1fr))}.amd-g2{grid-template-columns:repeat(2,minmax(0,1fr))}}`;
   document.head.appendChild(css);
