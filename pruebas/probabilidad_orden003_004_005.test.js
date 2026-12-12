@@ -49,4 +49,16 @@ t('005-G: una fuente gratis sin permiso comercial no entra a producción', () =>
   const entra = (f) => f.licencia_comercial === true; assert.strictEqual(entra({id: 'football-data.co.uk', licencia_comercial: false}), false); });
 t('bandas: no se superponen y cubren el 100 % sin repetir', () => {
   const R = [0, 0.5, 0.7, 0.75, 0.8, 0.999, 1].map((p, i) => ({p, y: 1, partido: i})), B = M.bandas(R, [0, 0.5, 0.75, 1]); assert.strictEqual(B.reduce((s, b) => s + b.n, 0), R.length); });
+
+/* ---------- orden 006 ---------- */
+t('006-A: 85, 82, 88, 79 y 81 % → promedio descriptivo 83 %, discrepancia 9 pp, y no es una predicción', () => {
+  const c = M.consenso([0.85, 0.82, 0.88, 0.79, 0.81]); cerca(c.media, 0.83); cerca(c.discrepancia_pp, 9, 1e-9); cerca(c.mediana, 0.82); assert.strictEqual(c.es_prediccion, false); });
+t('006-B: 1.000 con media 80 %, 790 sí → 79 %, −1 pp', () => { const B = M.bandas([...rep(790, {p: 0.8, y: 1}), ...rep(210, {p: 0.8, y: 0})], [0.78, 0.82]); cerca(B[0].frecuencia, 0.79); cerca(B[0].desvio_pp, -1, 1e-9); });
+t('006-C y D: mejor Brier o mejor entrenamiento no alcanzan para promover', () => {
+  const promover = (c) => !!(c.brier_mejora && c.calibracion_ok_todas && c.fuera_de_muestra_mejor);
+  assert.strictEqual(promover({brier_mejora: true, calibracion_ok_todas: false, fuera_de_muestra_mejor: true}), false);
+  assert.strictEqual(promover({brier_mejora: true, calibracion_ok_todas: true, fuera_de_muestra_mejor: false}), false); });
+t('006-I: condiciones incompatibles → conjunta 0', () => { const c = M.contingencia(0, 500, 400, 100); cerca(c.pAB, 0); });
+t('006-J: condición redundante no baja la conjunta', () => { const c = M.contingencia(600, 300, 0, 100); cerca(M.condicional(c.pB, c.pA, c.pAdadoB).conjunta, c.pB); });
+t('006 stress test: 1,8 goles ±20 % → 76,31 / 83,47 / 88,47 %', () => { const e = M.estres(1.8, 0.2); cerca(e.inferior, 0.7631, 1e-4); cerca(e.base, 0.8347, 1e-4); cerca(e.superior, 0.8847, 1e-4); });
 console.log(`${ok}/${ok}`);

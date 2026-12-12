@@ -86,11 +86,20 @@
       return {a, b, n, partidos: new Set(V.map((r) => r.partido)).size, si: k, no: n - k, pendientes: S.filter((r) => r.estado === 'pendiente').length, anuladas: S.filter((r) => r.estado === 'anulada').length,
         prob_media: pm, frecuencia: W.f, desvio_pp: n ? 100 * (W.f - pm) : null, ic: W.ic, chica: n < 30}; });
   }
+  /* consenso entre modelos para el MISMO acontecimiento y horizonte (orden 006): describe el desacuerdo; el promedio no es una predicción validada
+     y el rango entre modelos no es un intervalo de confianza */
+  function consenso(P) {
+    const v = P.filter((x) => x != null && isFinite(x)).slice().sort((a, b) => a - b), n = v.length; if (!n) return null;
+    const media = v.reduce((a, x) => a + x, 0) / n, mediana = n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2, de = Math.sqrt(v.reduce((a, x) => a + (x - media) ** 2, 0) / n);
+    return {n, min: v[0], max: v[n - 1], media, mediana, desvio: de, discrepancia_pp: 100 * (v[n - 1] - v[0]), es_prediccion: false, nota: 'rango entre modelos, no intervalo de confianza'};
+  }
+  /* stress test: P(al menos k) con la intensidad movida ±variacion; rango de sensibilidad, no intervalo de confianza */
+  function estres(mu, variacion, k = 1) { return {inferior: alMenosPoisson(mu * (1 - variacion), k), base: alMenosPoisson(mu, k), superior: alMenosPoisson(mu * (1 + variacion), k), nota: 'escenarios hipotéticos'}; }
   /* reducción relativa de una métrica de error (no autoriza promover un modelo por sí sola) */
   const reduccionRelativa = (antes, despues) => (antes > 0 ? (antes - despues) / antes : null);
   const DEPORTES = {futbol: {estado: 'activo', modulos: ['1X2 (modelo combinado)', 'goles (Poisson por equipo y por tiempo)', 'córners y amarillas (binomial negativa por liga)']},
     basquet: {estado: 'futuro (fase 2)'}, tenis: {estado: 'futuro (fase 3)'}, beisbol: {estado: 'futuro'}, futbol_americano: {estado: 'futuro'}, hockey: {estado: 'futuro'}};
-  const API = {conjunta, aciertos, alMenos, cuotaJusta, implicita, margen, frechet, muestra, brier, logLoss, condicional, contingencia, grupo, resuelta, errorMC, iteracionesPara, alMenosPoisson, restante, sensibilidad, clasificacion, muestraNecesaria, bandas, reduccionRelativa, DEPORTES, VERSION: 'AD Probability Engine v1.2'};
+  const API = {conjunta, aciertos, alMenos, cuotaJusta, implicita, margen, frechet, muestra, brier, logLoss, condicional, contingencia, grupo, resuelta, errorMC, iteracionesPara, alMenosPoisson, restante, sensibilidad, clasificacion, muestraNecesaria, bandas, reduccionRelativa, consenso, estres, DEPORTES, VERSION: 'AD Probability Engine v1.2'};
   /* 8-dic-2026: ADX.prob ya era la función prob(p, sel) de app.js (la usan estrategias.js, nivel.js, cuentas.js y portada-360.js).
      Se conserva como función y se le suman los métodos del motor, para que sirvan las dos formas: ADX.prob(p, '1') y ADX.prob.muestra(k, n). */
   if (raiz.ADX) { const f0 = raiz.ADX.prob; raiz.ADX.prob = typeof f0 === 'function' ? Object.assign(function () { return f0.apply(this, arguments); }, API) : API; }
