@@ -249,9 +249,9 @@
     const CJ = AD.conjuntoHist && AD.conjuntoHist.deEquipo, usaCJ = conH && !!CJ;
     if (!p || (!g && k < 0 && !usaCJ)) return conH || sinH.length ? `<p class="nota">${Lg('Historial: s/d para estas condiciones por equipo.', 'History: n/a for these per-team conditions.')}</p>` : '';
     let cargando = false;
-    const fila = (tid, rol) => {
-      let U = AD.CP.ultimosDe ? AD.CP.ultimosDe(Number(tid), p.f, 100) : [];
-      if (usaCJ) { const W = CJ(tid, p.f, 100); if (W == null) cargando = true; U = W || []; }
+    const fila = (tid, rol, U0) => {
+      let U = U0 || (AD.CP.ultimosDe ? AD.CP.ultimosDe(Number(tid), p.f, 100) : []);
+      if (usaCJ && !U0) { const W = CJ(tid, p.f, 100); if (W == null) cargando = true; U = W || []; }
       const ok = (q) => {
         const ht = q.hl != null && q.hv != null; if (usaTiempos(g) && !ht) return null;
         const yo = q.yo != null ? q.yo : q.l === Number(tid);
@@ -264,8 +264,11 @@
         return (k < 0 || RS(k).includes(r)) && okG(g, c);
       };
       const R = U.map(ok);
-      return [5, 10, 20, 50, 100].map((n) => { const V = R.slice(0, n).filter((v) => v != null); return V.length >= Math.min(n, 5) ? [V.filter(Boolean).length, V.length] : null; });
+      const o = [5, 10, 20, 50, 100].map((n) => { const V = R.slice(0, n).filter((v) => v != null); return V.length >= Math.min(n, 5) ? [V.filter(Boolean).length, V.length] : null; });
+      const T = R.filter((v) => v != null); o.todo = T.length ? [T.filter(Boolean).length, T.length] : null; return o;
     };
+    /* referencia de la liga (orden 006): con datos reales, las ventanas cortas por equipo se equivocan más que el promedio de la competición */
+    const LG0 = AD.conjuntoHist && AD.conjuntoHist.deLiga ? AD.conjuntoHist.deLiga(p.c, p.f) : null, LGT = LG0 && LG0.length >= 20 ? fila(null, 'L', LG0).todo : null;
     const FL = fila(x.l, 'L'), FV = fila(x.v, 'V'), nm = eq(x.t);
     /* calidad de la evidencia (orden 002): según cuántos partidos comparables tiene el lado con menos datos en la ventana de 20 */
     const calidad = (A, B) => { const n = Math.min(A[2] ? A[2][1] : A[1] ? A[1][1] : A[0] ? A[0][1] : 0, B[2] ? B[2][1] : B[1] ? B[1][1] : B[0] ? B[0][1] : 0);
@@ -275,8 +278,10 @@
     return `<div class="bj-ev"><p class="bj-evt">${Lg('¿Cuántas veces se cumplió?', 'How often did it happen?')}${calidad(FL, FV)}${cargando ? ` <small>(${Lg('cargando el historial de córners y tarjetas…', 'loading corners and cards history…')})</small>` : ''}${sinH.length ? ` <small>(${Lg('córners por tiempo y remates sin historial por equipo: no entran en la cuenta', 'corners by half and shots have no per-team history: not counted')})</small>` : ''} <small>${Lg('mirado desde el lugar de cada equipo en este partido', 'from each team\'s side in this match')}</small></p>
       <div class="tabla-scroll"><table class="bj-evtab"><thead><tr><th></th><th>${Lg('Últ. 5', 'Last 5')}</th><th>10</th><th>20</th><th>50</th><th>100</th></tr></thead><tbody>
       <tr><th>${crest(x.l)}${esc(nm[0] || '')}</th>${FL.map(celda).join('')}</tr><tr><th>${crest(x.v)}${esc(nm[1] || '')}</th>${FV.map(celda).join('')}</tr>
+      <tr class="bj-evl"><th>${Lg('Promedio de la liga', 'League average')} <small>${Lg('365 días', '365 days')}</small></th><td colspan="5">${LGT ? `<b>${LGT[0]}/${LGT[1]}</b> <small>${pcT(LGT[0] / LGT[1])}</small>` : `<span class="nd">${Lg('s/d para esta competición', 'n/a for this competition')}</span>`}</td></tr>
       <tr class="bj-evm"><th>${Lg('Modelo AD', 'AD model')}</th><td colspan="5"><b>${pcT(x.p)}</b></td></tr></tbody></table></div>
       ${(() => { const c = FL[0]; if (!c || !AD.prob) return ''; const M = AD.prob.muestra(c[0], c[1]); return `<p class="bj-chica">${Lg(`<b>Ojo con la muestra chica:</b> ${c[0]} de ${c[1]} en los últimos ${c[1]} es compatible con una frecuencia real entre ${pcT(M.ic[0])} y ${pcT(M.ic[1])} (intervalo del 95 %). Cuantos más partidos, más confiable; y el próximo rival cambia el contexto.`, `<b>Small sample warning:</b> ${c[0]} of ${c[1]} in the last ${c[1]} is compatible with a true rate between ${pcT(M.ic[0])} and ${pcT(M.ic[1])} (95% interval). More matches mean more reliable; and the next opponent changes the context.`)}</p>`; })()}
+      <p class="nota">${Lg('Medido con 2.838 partidos reales: los últimos 5 de un equipo se equivocan más que el promedio de la liga. Usalos como contexto, no como estimación.', 'Measured on 2,838 real matches: a team\'s last 5 miss more than the league average. Use them as context, not as an estimate.')}</p>
       ${usaCJ ? `<p class="nota">${Lg('Córners y amarillas: partidos terminados con estadísticas de los dos equipos (API-Football, base conjunta). Los partidos sin estadísticas no cuentan.', 'Corners and yellows: finished matches with stats for both sides (API-Football, joint base). Matches without stats are left out.')}</p>` : ''}
       <p class="nota">${Lg('Lo histórico es lo que pasó; el modelo estima este partido con la fuerza de ambos rivales. s/d = sin datos suficientes (por ejemplo, sin resultado del entretiempo).', 'History is what happened; the model estimates this match using both sides\' strength. n/a = not enough data (e.g. no half-time score).')}</p></div>`;
   }

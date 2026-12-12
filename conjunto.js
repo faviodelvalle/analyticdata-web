@@ -127,5 +127,16 @@
       o.push({yo: r[13] === af, gl: r[3], gv: r[4], hl: r[5], hv: r[6], col: r[7], cov: r[8], aml: r[9], amv: r[10], f: r[1]}); }
     return o;
   }
-  AD.conjuntoHist = {panel, calcular, cargar, deEquipo, MERC, VERSION: 'AD Joint Historical Compliance v1'};
+  /* partidos de la misma competición en los 365 días anteriores (referencia de la liga, orden 006 punto 12: las ventanas cortas por equipo
+     se equivocan más que el promedio de la liga). Mismo formato que deEquipo, mirado desde el local (yo = true). null si carga, [] si no hay datos. */
+  const FD2AF = {PL: 39, PD: 140, SA: 135, BL1: 78, FL1: 61, CL: 2, BSA: 71, EL: 3, ASL: 128};
+  function deLiga(comp, hasta) {
+    if (est !== 'listo') { cargar(); return null; }
+    const lg = FD2AF[String(comp)]; if (lg == null) return [];
+    const h = String(hasta || '9999').slice(0, 10), d0 = new Date(new Date(h).getTime() - 365 * 864e5).toISOString().slice(0, 10), o = [];
+    for (let i = D.p.length - 1; i >= 0; i--) { const r = D.p[i]; if (r[1] >= h) continue; if (r[1] < d0) break; if (r[2] !== lg) continue;
+      o.push({yo: true, gl: r[3], gv: r[4], hl: r[5], hv: r[6], col: r[7], cov: r[8], aml: r[9], amv: r[10], f: r[1]}); }
+    return o;
+  }
+  AD.conjuntoHist = {panel, calcular, cargar, deEquipo, deLiga, MERC, VERSION: 'AD Joint Historical Compliance v1'};
 })();
