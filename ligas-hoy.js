@@ -110,9 +110,10 @@
   /* ---------- vista ---------- */
   const TABS = [['ayer', 'Ayer', -1], ['', 'Hoy', 0], ['manana', 'Mañana', 1], ['semana', 'Próximos 7 días', null]];
   const escudo = (u) => (u ? `<img class="crest sm" src="${esc(u)}" alt="" loading="lazy" width="20" height="20" onerror="this.remove()">` : '');
-  const PAIS = {World: 'Internacional', England: 'Inglaterra', Spain: 'España', Italy: 'Italia', Germany: 'Alemania', France: 'Francia', Brazil: 'Brasil', Netherlands: 'Países Bajos',
+  const PAIS = {World: 'Internacional', 'South-Africa': 'Sudáfrica', England: 'Inglaterra', Spain: 'España', Italy: 'Italia', Germany: 'Alemania', France: 'Francia', Brazil: 'Brasil', Netherlands: 'Países Bajos',
     Belgium: 'Bélgica', Turkey: 'Turquía', Mexico: 'México', USA: 'Estados Unidos', 'Saudi-Arabia': 'Arabia Saudita', Portugal: 'Portugal', Argentina: 'Argentina', Paraguay: 'Paraguay', Uruguay: 'Uruguay', Colombia: 'Colombia', Chile: 'Chile'};
   const pais = (x) => PAIS[x] || x;
+  A.paisES = pais;
   function fila(p) {
     const vivo = VIVO.has(p.st), fin = FIN.has(p.st);
     const centro = p.gl != null && (vivo || fin) ? `<b>${p.gl} - ${p.gv}</b>` : `<b>${hora(p.f)}</b>`;
@@ -126,7 +127,7 @@
     const marcas = `<span class="lh-dis">${conSt ? '<i class="ok">Stats en vivo</i>' : vivo ? '<i>Marcador y eventos</i>' : ficha ? '<i>Previa completa</i>' : ''}${conCu ? '<i class="ok">Cuotas en vivo</i>' : ''}</span>`;
     const datos = `data-lh-id="${p.id}" data-lh-lg="${p.lg}" data-q="${q}"`;
     if (vivo || (fin && A.V.envivo && Date.now() - Date.parse(p.f) < 6 * 3600e3)) return `<a class="hy lh-f" ${datos} href="#envivo-${p.id}" aria-label="${esc(p.l[1])} contra ${esc(p.v[1])}: abrir Live Match Center">${cuerpo}<span class="lh-an">${vivo ? 'En vivo ›' : 'Resumen ›'}</span>${marcas}</a>`;
-    return p.base ? `<a class="hy lh-f" ${datos} href="#partido-${p.base}" aria-label="${esc(p.l[1])} contra ${esc(p.v[1])}: ver análisis">${cuerpo}<span class="lh-an">Análisis ›</span>${marcas}</a>` : ficha ? `<a class="hy lh-f" ${datos} href="#ficha-${p.id}" aria-label="${esc(p.l[1])} contra ${esc(p.v[1])}: ver ficha">${cuerpo}<span class="lh-an">Ficha ›</span>${marcas}</a>` : `<div class="hy lh-f" ${datos}>${cuerpo}${marcas}</div>`;
+    return p.base ? `<a class="hy lh-f" ${datos} href="#partido-${p.base}" aria-label="${esc(p.l[1])} contra ${esc(p.v[1])}: ver análisis">${cuerpo}<span class="lh-an">Análisis ›</span>${marcas}</a>` : ficha ? `<a class="hy lh-f" ${datos} href="#ficha-${p.id}" aria-label="${esc(p.l[1])} contra ${esc(p.v[1])}: ver ${(A.fichaAF(p.id) || {}).prev ? 'análisis' : 'ficha'}">${cuerpo}<span class="lh-an">${(A.fichaAF(p.id) || {}).prev ? 'Análisis' : 'Ficha'} ›</span>${marcas}</a>` : `<div class="hy lh-f" ${datos}>${cuerpo}${marcas}</div>`;
   }
   /* Orden Slip & UX, punto 2 (FAVIO 8-dic): agrupado por país y competición, favoritas arriba, banderas, filtro por estado y competición, buscador */
   const BANDERA = {England: 'gb-eng', Spain: 'es', Italy: 'it', Germany: 'de', France: 'fr', Brazil: 'br', Argentina: 'ar', Netherlands: 'nl', Portugal: 'pt', Belgium: 'be', Turkey: 'tr', Mexico: 'mx', USA: 'us', Paraguay: 'py', Uruguay: 'uy', Colombia: 'co', Chile: 'cl', 'Saudi-Arabia': 'sa'};
@@ -251,7 +252,7 @@
   const I = window.ADI18N;
   if (I && I.frases) I.frases('en', {'Ayer': 'Yesterday', 'Mañana': 'Tomorrow', 'Próximos 7 días': 'Next 7 days', 'Partidos de mañana': "Tomorrow's matches", 'Partidos de ayer': "Yesterday's matches",
     'Análisis ›': 'Analysis ›', 'Otros partidos de nuestra base': 'Other matches in our database', 'No hay partidos de las ligas principales en este día.': 'No matches from the main leagues on this day.',
-    'Copas europeas': 'European cups', 'Las 5 grandes de Europa': "Europe's big 5", 'Argentina y Brasil': 'Argentina and Brazil', 'Copas nacionales': 'Domestic cups',
+    'Copas europeas': 'European cups', 'Copas internacionales': 'International cups', 'Otras ligas principales': 'Other top leagues', 'Segundas divisiones': 'Second divisions', 'Las 5 grandes de Europa': "Europe's big 5", 'Argentina y Brasil': 'Argentina and Brazil', 'Copas nacionales': 'Domestic cups',
     'Primer tiempo': 'First half', 'Segundo tiempo': 'Second half', 'Alargue': 'Extra time', 'Penales': 'Penalties', 'Final con alargue': 'Full time (a.e.t.)', 'Final por penales': 'Full time (pens)', 'A confirmar': 'TBC'});
 
   const st = document.createElement('style');
@@ -370,6 +371,47 @@
     filas.length = 0; const am = v('Yellow Cards'); bloque('Partido', am, 4.2, [2.5, 3.5, 4.5, 5.5, 6.5]); const tt = filas.length ? tabla('Amarillas', [2.5, 3.5, 4.5, 5.5, 6.5], filas.join('')) : '';
     return `${tg}${tc}${tt}<p class="nota">Minuto ${m}. "Van" es lo que lleva el partido; el % es la probabilidad de terminar por encima de cada línea según el ritmo del partido mezclado con un promedio de referencia (goles 2,7, córners 10, amarillas 4,2 por partido). Estimación propia y simple, se recalcula sola cada minuto. No es una recomendación de apuesta.</p>`;
   }
+  /* FAVIO 12-dic: análisis completo también en partidos fuera de la base del modelo (copas FIFA, ligas nuevas):
+     cómo llega cada equipo, su liga, últimos partidos, momento y estadísticas promedio. Datos: f.prev (build/api_football_previa.py) */
+  function previa(f) {
+    const P = f.prev; if (!P || !P.eq || P.eq.length !== 2) return '';
+    const pais = (x) => (A.paisES ? A.paisES(x) : x);
+    const [a, b] = P.eq, n1 = (x) => (x == null ? '—' : Number(x).toLocaleString(loc(), {maximumFractionDigits: 1}));
+    const chips = (s) => `<span class="pv-fo" aria-label="Forma: ${esc(s || '')}">${[...(s || '')].slice(0, 10).map((c) => `<i class="pv-${c}">${c}</i>`).join('')}</span>`;
+    const mom = (e) => { const m = e.momento || {}; if (m.p5 == null) return '—'; const d = m.p5ant == null ? null : m.p5 - m.p5ant; return `${m.p5} de 15 pts${d == null ? '' : d > 0 ? ` <b class="pv-up">▲ ${d}</b>` : d < 0 ? ` <b class="pv-dn">▼ ${-d}</b>` : ' <b>=</b>'}`; };
+    const ESTADO = (e) => { const m = e.momento || {}; if (m.p5 == null) return '—'; return m.p5 >= 12 ? 'En alza' : m.p5 >= 9 ? 'Bien' : m.p5 >= 6 ? 'Irregular' : 'En baja'; };
+    const racha = (e) => { const m = e.momento || {}; if (!m.racha) return '—'; const t = {V: 'ganados', E: 'empatados', D: 'perdidos'}[m.racha[0]]; return `${m.racha.slice(1)} ${t} seguidos${m.sin_perder > 1 && m.racha[0] !== 'V' ? ` · ${m.sin_perder} sin perder` : ''}`; };
+    const lg = (e) => { const L = e.liga; if (!L) return '—'; return L.pos ? `${L.pos}.º de ${L.equipos}${L.grupo && L.equipos < 25 && /zona|group|grupo/i.test(L.grupo) ? ` (${esc(L.grupo)})` : ''} · ${L.pts} pts en ${L.pj}` : esc(L.n || '—'); };
+    const rec = (r) => (r ? `${r[1]}G ${r[2]}E ${r[3]}P · ${r[4]}-${r[5]}` : '—');
+    const R = (e, k, suf) => (e.r10 && e.r10[k] != null ? n1(e.r10[k]) + (suf || '') : '—');
+    const RL = (e, k, suf) => (e.liga && e.liga.r && e.liga.r[k] != null ? n1(e.liga.r[k]) + (suf || '') : '—');
+    const S = (e, k, suf) => (e.st5 && e.st5[k] != null ? n1(e.st5[k]) + (suf || '') : '—');
+    const fila = (t, x, y) => `<tr><th scope="row">${t}</th><td>${x}</td><td>${y}</td></tr>`;
+    const comp = `<div class="scroll"><table class="t pv-t"><thead><tr><th></th><th>${esc(a.n)}</th><th>${esc(b.n)}</th></tr></thead><tbody>
+      <tr class="pv-g"><th colspan="3">Cómo llega</th></tr>
+      ${fila('Su liga', esc(((a.liga || {}).n || '—') + ((a.liga || {}).pais ? ' · ' + pais((a.liga || {}).pais) : '')), esc(((b.liga || {}).n || '—') + ((b.liga || {}).pais ? ' · ' + pais((b.liga || {}).pais) : '')))}
+      ${fila('Posición', lg(a), lg(b))}
+      ${fila('Últimos 10 (todas las comp.)', chips(a.forma), chips(b.forma))}
+      ${fila('Momento: últimos 5 vs. 5 anteriores', mom(a), mom(b))}
+      ${fila('Estado de ánimo (por resultados)', ESTADO(a), ESTADO(b))}
+      ${fila('Racha', racha(a), racha(b))}
+      ${fila(`De local en su liga`, rec((a.liga || {}).local), rec((b.liga || {}).local))}
+      ${fila(`De visitante en su liga`, rec((a.liga || {}).visita), rec((b.liga || {}).visita))}
+      <tr class="pv-g"><th colspan="3">Promedios de los últimos 10</th></tr>
+      ${fila('Puntos por partido', R(a, 'ppp'), R(b, 'ppp'))}${fila('Goles a favor', R(a, 'gf'), R(b, 'gf'))}${fila('Goles en contra', R(a, 'gc'), R(b, 'gc'))}
+      ${fila('Más de 2,5 goles', R(a, 'o25', ' %'), R(b, 'o25', ' %'))}${fila('Ambos marcan', R(a, 'btts', ' %'), R(b, 'btts', ' %'))}${fila('Valla invicta', R(a, 'vi', ' %'), R(b, 'vi', ' %'))}
+      <tr class="pv-g"><th colspan="3">Últimos 5 en su liga</th></tr>
+      ${fila('Forma', chips((a.liga || {}).forma && a.liga.forma.slice(0, 5)), chips((b.liga || {}).forma && b.liga.forma.slice(0, 5)))}
+      ${fila('Puntos por partido', RL(a, 'ppp'), RL(b, 'ppp'))}${fila('Goles a favor', RL(a, 'gf'), RL(b, 'gf'))}${fila('Goles en contra', RL(a, 'gc'), RL(b, 'gc'))}
+      <tr class="pv-g"><th colspan="3">Estadísticas promedio, últimos ${Math.max((a.st5 || {}).n || 0, (b.st5 || {}).n || 0) || 5} partidos (a favor / en contra)</th></tr>
+      ${[['Remates', 'rem'], ['Remates al arco', 'arco'], ['Goles esperados (xG)', 'xg'], ['Posesión', 'pos', ' %'], ['Córners', 'cor'], ['Amarillas', 'am'], ['Faltas', 'fal'], ['Pases', 'pas'], ['Precisión de pase', 'pasp', ' %'], ['Atajadas', 'ataj'], ['Offsides', 'off']]
+        .map(([t, k, u]) => fila(t, `${S(a, k, u)} <small>/ ${S(a, 'c_' + k, u)}</small>`, `${S(b, k, u)} <small>/ ${S(b, 'c_' + k, u)}</small>`)).join('')}
+      </tbody></table></div>
+      <p class="nota">«Estado de ánimo» se mide solo por resultados: puntos de los últimos 5 partidos (de 15 posibles) y la diferencia con los 5 anteriores. No incluye opiniones. Datos de API-Football, calculados por AD Analytics a las ${hora(P.t)}.</p>`;
+    const ult = (e) => `<div><h4>${esc(e.n)}</h4><ol class="pv-u">${(e.ult || []).map((u) => { const r = u[4] > u[5] ? 'V' : u[4] === u[5] ? 'E' : 'D'; return `<li><i class="pv-${r}">${r}</i><span>${u[2] === 'L' ? 'vs.' : 'en'} ${esc(u[3])}<small>${esc(u[1])} · ${new Date(u[0] + 'T12:00:00').toLocaleDateString(loc(), {day: 'numeric', month: 'short'})}</small></span><b>${u[4]}-${u[5]}</b></li>`; }).join('')}</ol></div>`;
+    const h2h = P.h2h && P.h2h.length ? `<ol class="pv-u">${P.h2h.map((h) => `<li><span>${esc(h[2])} <b>${h[4]}-${h[5]}</b> ${esc(h[3])}<small>${esc(h[1])} · ${new Date(h[0] + 'T12:00:00').toLocaleDateString(loc(), {day: 'numeric', month: 'short', year: 'numeric'})}</small></span></li>`).join('')}</ol>` : '<p class="nota">No se enfrentaron en los registros del proveedor.</p>';
+    return {comp, ult: `<div class="fa-cols">${ult(a)}${ult(b)}</div>`, h2h};
+  }
   function panel(f, idApi, pBase) {
     if (!f) return '';
     const fin = ['FT', 'AET', 'PEN'].includes(f.st), vivo = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE'].includes(f.st);
@@ -406,9 +448,10 @@
     const pl = f.plantel ? f.plantel.map((t) => `<div><h4>${esc(t.eq)}</h4><div class="scroll"><table class="t fa-jt"><thead><tr><th>#</th><th>Jugador</th><th>Pos</th><th>PJ</th><th>Min</th><th>Rem</th><th>Al arco</th><th>G</th><th>A</th><th>Am</th><th>R</th><th title="Remates al arco en los últimos 5 partidos, del más reciente al más viejo (– = no jugó)">Últ. 5 al arco</th></tr></thead><tbody>${t.j.map((j) => `<tr><td>${esc(j[1] ?? '')}</td><td>${esc(j[0])}</td><td>${esc(POSI[j[2]] || j[2] || '')}</td><td>${j[3]}</td><td>${j[4]}</td><td>${j[5]}</td><td>${j[6]}</td><td>${j[7]}</td><td>${j[8]}</td><td>${j[9]}</td><td>${j[10]}</td><td class="fa-u5">${(j[11] || []).map((x) => (x == null ? '–' : x)).join(' · ')}</td></tr>`).join('')}</tbody></table></div></div>`).join('') : '';
     const sec = (t, h, abierto) => (h ? `<details class="fa-s" ${abierto ? 'open' : ''}><summary>${t}</summary>${h}</details>` : '');
     const pv = vivo ? proyeccionVivo(f) : '';
-    return `<section class="pan fa" aria-label="Ficha completa del partido"><h3>Ficha completa del partido <span class="tag">datos reales · API-Football</span></h3>
+    const PV = previa(f) || {};
+    return `<section class="pan fa" aria-label="Ficha completa del partido"><h3>${f.prev ? 'Análisis completo del partido' : 'Ficha completa del partido'} <span class="tag">datos reales · API-Football</span></h3>
       <p class="nota">${esc(f.l)} – ${esc(f.v)} · actualizado a las ${hora(f.act)}${f.vivoAF ? ' · en vivo, se actualiza solo cada minuto' : ''}.</p>
-      ${sec('Proyección en vivo: goles, córners y tarjetas', pv, true)}${sec('Cuotas de la casa y % AD', cu, !fin && !vivo)}${sec('Estadísticas del partido', st, true)}${sec('Goles, tarjetas y cambios', evH, fin || vivo)}${sec('Alineaciones', al, true)}${sec('Bajas: lesionados y suspendidos', bj, !fin)}${sec('Estadísticas por jugador', jg ? `<div class="fa-cols">${jg}</div>` : '', false)}${sec('Todos los mercados de la casa', tm, false)}${sec('Cuotas por jugador', jm, false)}${sec('Jugadores: temporada y últimos 5 partidos', pl ? `<div class="fa-cols">${pl}</div><p class="nota">Temporada en curso, todas las competiciones del club. Remates al arco de los últimos 5 partidos del equipo, del más reciente al más viejo.</p>` : '', false)}
+      ${sec('Proyección en vivo: goles, córners y tarjetas', pv, true)}${sec('Cómo llega cada equipo: comparativa', PV.comp, !vivo)}${sec('Últimos 10 partidos de cada uno', PV.ult, false)}${sec('Historial entre ellos', PV.h2h, false)}${sec('Cuotas de la casa y % AD', cu, !fin && !vivo)}${sec('Estadísticas del partido', st, true)}${sec('Goles, tarjetas y cambios', evH, fin || vivo)}${sec('Alineaciones', al, true)}${sec('Bajas: lesionados y suspendidos', bj, !fin)}${sec('Estadísticas por jugador', jg ? `<div class="fa-cols">${jg}</div>` : '', false)}${sec('Todos los mercados de la casa', tm, false)}${sec('Cuotas por jugador', jm, false)}${sec('Jugadores: temporada y últimos 5 partidos', pl ? `<div class="fa-cols">${pl}</div><p class="nota">Temporada en curso, todas las competiciones del club. Remates al arco de los últimos 5 partidos del equipo, del más reciente al más viejo.</p>` : '', false)}
       <p class="nota">Datos de terceros con licencia de uso de API-Football (plan Pro). Las probabilidades de abajo son cálculo propio de AD Analytics.</p></section>`;
   }
   /* consumo de consultas en la consola de administración (#admin-analytics). Regla permanente de FAVIO (8-dic):
@@ -456,7 +499,7 @@
   A.panelAF = (idApi) => { const f = A.fichaAF(idApi); return f ? panel(f, idApi, null) : ''; };
   A.V.ficha = (id) => {
     const f = A.fichaAF(id);
-    return `<nav class="migas"><a href="#hoy">Partidos</a><span>›</span><span>Ficha del partido</span></nav><h1>${f ? esc(f.l) + ' – ' + esc(f.v) : 'Ficha del partido'}</h1>${f ? panel(f, id) : '<div class="vacio">Todavía no tenemos la ficha de este partido.</div>'}`;
+    return `<nav class="migas"><a href="#hoy">Partidos</a><span>›</span><span>${f && f.prev ? 'Análisis del partido' : 'Ficha del partido'}</span></nav><h1>${f ? esc(f.l) + ' – ' + esc(f.v) : 'Ficha del partido'}</h1>${f ? panel(f, id) : '<div class="vacio">Todavía no tenemos la ficha de este partido.</div>'}`;
   };
   const st = document.createElement('style');
   st.textContent = `.fa h4{display:flex;align-items:center;gap:6px;margin:6px 0;font-size:15px}.fa h4 img{background:#fff;border-radius:4px;padding:1px}.fa h4 small{color:#8fb4e6;font-weight:600}
@@ -470,6 +513,10 @@
 .fa-sr span{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font-size:12.5px;color:#b9c6e2}.fa-bar{display:block;width:100%;height:6px;border-radius:3px;background:#a78bfa}.fa-bar i{display:block;height:100%;border-radius:3px;background:#22d3ee}
 .fa-ev{list-style:none;padding:0;margin:0}.fa-ev li{padding:5px 0;border-bottom:1px solid #1b2742;font-size:14px}.fa-ev li.v{text-align:right}.fa-ev small{color:#8c9ab6;margin-left:4px}
 .fa-jt td,.fa-jt th{font-size:12.5px;white-space:nowrap}.fa-cu td,.fa-cu th{font-size:13px}.fa-cu td:not(:first-child),.fa-cu th:not(:first-child){text-align:center}
+.pv-t td,.pv-t th{font-size:13px;vertical-align:middle}.pv-t td{text-align:center}.pv-t th[scope=row]{color:#b9c6e2;font-weight:500;min-width:120px}.pv-t small{color:#8c9ab6}.pv-g th{text-align:left;color:#00E5FF;font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding-top:12px}
+@media(max-width:699px){.scroll>table.t.pv-t,.pv-t thead,.pv-t tbody{display:block;width:100%!important;min-width:0!important}.pv-t thead tr,.pv-t tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:8px}.pv-t thead th:first-child{display:none}.pv-t th,.pv-t td{white-space:normal!important;overflow-wrap:anywhere;border:0}.pv-t th[scope=row]{grid-column:1/-1;padding:8px 0 0;text-align:center;font-size:12px;min-width:0}.pv-t tbody tr{border-bottom:1px solid #1b2742;padding-bottom:6px}.pv-g th{grid-column:1/-1}.pv-t thead th{text-align:center;font-weight:800}}
+.pv-fo{display:inline-flex;gap:2px;flex-wrap:wrap;justify-content:center}.pv-fo i,.pv-u i{font-style:normal;font-weight:800;font-size:11px;width:18px;height:18px;display:inline-grid;place-items:center;border-radius:4px;color:#0b1220}.pv-V{background:#34d399}.pv-E{background:#cbd5e1}.pv-D{background:#f87171}
+.pv-up{color:#34d399}.pv-dn{color:#f87171}.pv-u{list-style:none;padding:0;margin:0}.pv-u li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #1b2742;font-size:14px}.pv-u li span{overflow-wrap:anywhere}.pv-u small{display:block;color:#8c9ab6;font-size:12px}
 .ev-auto{margin:4px 0 8px;padding:8px 10px;border-radius:10px;background:#0e2a2a;border:1px solid #1f5f5a;font-size:13.5px}`;
   document.head.appendChild(st);
 })();
