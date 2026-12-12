@@ -3431,6 +3431,27 @@ document.addEventListener('click', ev => { const b = ev.target.closest('[data-cs
 { const st = document.createElement('style'); st.textContent = `.cs .cs-auto select{width:100%;max-width:100%;min-height:44px}.cs .cs-auto-l{margin:10px 0;padding-left:18px;display:grid;gap:4px}.cs .cs-auto .cs-btn{max-width:100%;white-space:normal}
 .cs .cs-auto-cta{display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit;margin:8px 0;min-width:0;border-color:#22D3EE}.cs .cs-auto-cta span{display:flex;flex-direction:column;min-width:0}.cs .cs-auto-cta small{opacity:.85;overflow-wrap:anywhere}`; document.head.appendChild(st); }
 /* fin AIV-P1 */
+/* AIV-RA · AD Render Assurance v0 (12-dic-2026, informe 007 de FAVIO): cada exportación se revisa por dentro, no alcanza con que exista el archivo.
+   Lee el contenedor (MP4: cajas «hdlr» vide/soun; WebM: CodecID V_/A_) y cuenta las pistas de video y de audio.
+   Si el proyecto tiene narración activa y el archivo no trae audio, se marca como error y se avisa. Queda en la ficha de procedencia (pistas). */
+async function exPistas(blob) { const N = 4 << 20, partes = blob.size <= 2 * N ? [blob] : [blob.slice(0, N), blob.slice(blob.size - N)]; let v = 0, a = 0; const cod = new Set();
+ for (const pz of partes) { const u = new Uint8Array(await pz.arrayBuffer());
+  for (let i = 0; i + 16 < u.length; i++) {
+   if (u[i] === 0x68 && u[i + 1] === 0x64 && u[i + 2] === 0x6c && u[i + 3] === 0x72) { const t = String.fromCharCode(u[i + 12], u[i + 13], u[i + 14], u[i + 15]); if (t === 'vide') v++; else if (t === 'soun') a++; }
+   else if ((u[i] === 0x56 || u[i] === 0x41) && u[i + 1] === 0x5f) { const s = String.fromCharCode(...u.subarray(i, i + 16)); const m = /^(V_(VP8|VP9|AV1|MPEG4\/ISO\/AVC)|A_(OPUS|VORBIS|AAC))/.exec(s); if (m && u[i - 2] === 0x86) { cod.add(m[1]); if (m[1][0] === 'V') v++; else a++; } } } }
+ return {video: v > 0, audio: a > 0, codecs: [...cod]}; }
+{ const base = exVerificar; exVerificar = async function (tot, st) { await base.apply(this, arguments); const pr = proy(), en = enLang(), L = [], err = [];
+  const espera = !!(pr && pr.narr && !pr.narr.mute);
+  for (const v of UI.videos || []) { let r = null; try { r = await exPistas(v.blob); } catch (e) { r = null; }
+   if (!r) { L.push(`${v.f}: ${en ? 'tracks could not be checked in this browser' : 'no se pudieron revisar las pistas en este navegador'}`); continue; }
+   const tx = `${v.f}: ${en ? 'video' : 'video'} ${r.video ? '✓' : '✗'} · audio ${r.audio ? '✓' : (espera ? '✗' : (en ? 'none (no narration)' : 'sin pista (el proyecto no tiene narración)'))}`;
+   L.push(tx); if (!r.video) err.push(`${v.f}: ${en ? 'the file has no video track' : 'el archivo no tiene pista de video'}`); if (espera && !r.audio) err.push(`${v.f}: ${en ? 'your narration did not reach the file (no audio track)' : 'tu narración no llegó al archivo (no tiene pista de audio)'}`);
+   const ex = pr?.exportes?.find(x => x.archivo === v.fname); if (ex) ex.pistas = {video: r.video, audio: r.audio, audio_esperado: espera, codecs: r.codecs}; }
+  if (pr) guardarYa(); const box = $q('#cs-expst .ex-ver') || $q('.ex-ver'); if (!box) return; box.querySelector('.ex-ra')?.remove();
+  const d = document.createElement('div'); d.className = 'ex-ra'; d.innerHTML = `<p class="cs-nota"><b>${en ? 'Content check' : 'Control del contenido'}</b><br>${L.map(h).join('<br>')}</p>${err.length ? `<p class="cs-alert err" role="alert">${err.map(h).join('<br>')} ${en ? 'Export again; if it repeats, tell us which device you used.' : 'Exportá de nuevo; si se repite, avisanos con qué dispositivo.'}</p>` : ''}`;
+  box.prepend(d); }; }
+window.__csPistas = exPistas;
+/* fin AIV-RA */
 window.__cs = {ST, UI, proy, total, dibujar, datosPartido, cifrasSinRespaldo, repartirGuion, tipoVideo, estadoPartes, tjResolver, puntosClave, textoPublicar, interpretarPedido, contradicciones, afirmaciones, rotuloDe, imgEl: f => imgEl(f), precargarFotos: p => precargarFotos(p), tituloHonesto, insertarPasos, pasosPara, guionPasos};
 if (location.hash.startsWith('#creator') && S.P.length) render();
 })();
