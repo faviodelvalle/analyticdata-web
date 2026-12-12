@@ -3525,6 +3525,35 @@ document.addEventListener('change', ev => { if (ev.target.id !== 'cs-avz-f') ret
    else aviso(en ? 'Your voice could not be read, so the video was not exported. Import it in the editor (Narration) and export.' : 'No se pudo leer tu voz y por eso no se exportó. Importala en el editor (Narración) y exportá.'); }, 350); }; }
 { const st = document.createElement('style'); st.textContent = `.cs .cs-avz{margin:12px 0;display:grid;gap:6px;min-width:0}.cs .cs-avz .cs-row{flex-wrap:wrap}.cs .cs-avz-a{width:100%;max-width:100%}.cs .cs-avz label.cs-btn{cursor:pointer}`; document.head.appendChild(st); }
 /* fin AIV-P2a */
+/* AIV-S8 · Tipo de video deportivo en el video automático (12-dic-2026, Evolución Integral V3.0 §8). Mismo motor, otro guion.
+   Solo con datos que hay en la base (resultado, descanso, forma previa). Si al partido le falta el dato que el tipo necesita, se avisa y se usa el resumen. Sin inventar cifras. */
+const AUTO_TIPOS = [['resumen', 'Resumen del partido', 'Match summary'], ['tiempos', 'Cómo se dio el resultado (primer y segundo tiempo)', 'How the result happened (first and second half)'], ['comparacion', 'Cómo llegaba cada equipo', 'How each team came in']];
+function autoNum(v) { const s = (+v).toFixed(1); return enLang() ? s : s.replace('.', ','); }
+function autoTipoOk(x, t) { if (t === 'tiempos') return x.hl != null; if (t === 'comparacion') { const a = resumenForma(x.l, x.f), b = resumenForma(x.v, x.f); return !!(a.n && b.n); } return true; }
+function autoEscenasTxt(t, en) { const L = {resumen: [['Portada con el resultado', 'Cover with the score', 5], ['Resultado, descanso y segundo tiempo', 'Score, half-time and second half', 9], ['Cómo llegaban', 'Recent form', 8], ['La clave, calculada de los datos', 'Key fact, calculated from the data', 4], ['Cierre con la fuente', 'Closing with the source', 4]],
+  tiempos: [['Portada con el resultado', 'Cover with the score', 5], ['Primer tiempo', 'First half', 8], ['Segundo tiempo', 'Second half', 8], ['La clave del resultado', 'Key to the result', 5], ['Cierre con la fuente', 'Closing with the source', 4]],
+  comparacion: [['Portada: cómo llegaban', 'Cover: how they came in', 5], ['Goles a favor y en contra', 'Goals for and against', 8], ['Racha de resultados', 'Results streak', 8], ['Y el partido terminó…', 'And the match ended…', 5], ['Cierre con la fuente', 'Closing with the source', 4]]}[t] || [];
+ return L.map(r => `<li>${en ? r[1] : r[0]} · ${r[2]} s</li>`).join(''); }
+{ const base = autoProyecto; autoProyecto = function (x) { const t = UI.autoTipo || 'resumen'; if (t === 'resumen' || !autoTipoOk(x, t)) return base.apply(this, arguments);
+  const p = base.apply(this, arguments), dp = p.partido, L = dp.L.n, Vn = dp.V.n, F = hechosPP(x), fin = `${L} ${x.gl} - ${x.gv} ${Vn}`; let G, E, D, met;
+  if (t === 'tiempos') { const st = F.st, clave = F.M[0] || `Terminó ${x.gl} a ${x.gv}.`;
+   G = [`[${fin}]\n${L} y ${Vn} terminaron ${x.gl} a ${x.gv} (${dp.comp}). Así se dio el resultado.`, `[Primer tiempo]\nAl descanso iban ${x.hl} a ${x.hv}.`, `[Segundo tiempo]\nEn el segundo tiempo, ${L} hizo ${st[0]} y ${Vn} hizo ${st[1]}.`, `[La clave]\n${clave}`, `[Cierre]\nDatos reales · cálculo AnalyticData.`];
+   E = ['portada', 'datos', 'datos', 'texto', 'cierre']; D = [5, 8, 8, 5, 4]; met = [null, ['ht'], ['st2'], null, null]; }
+  else { const n = Math.min(F.fl.n, F.fv.n), forma = F.M.find(m => /^Forma previa/.test(m)) || '';
+   G = [`[${L} y ${Vn}: cómo llegaban]\nAsí venían ${L} y ${Vn} antes de jugar, en sus últimos ${n} partidos.`, `[Goles]\n${L} hacía ${autoNum(F.fl.gf)} goles por partido y recibía ${autoNum(F.fl.gc)}. ${Vn} hacía ${autoNum(F.fv.gf)} y recibía ${autoNum(F.fv.gc)}.`, `[Racha]\n${L} sumó ${F.fl.pts} puntos y ${Vn} sumó ${F.fv.pts}.`, `[Y terminó ${x.gl} a ${x.gv}]\n${forma.replace(/^Forma previa \(últimos \d+\): [^.]*\.\s*/, '') || `Terminó ${x.gl} a ${x.gv}.`}`, `[Cierre]\nDatos reales · cálculo AnalyticData.`];
+   E = ['portada', 'datos', 'racha', 'texto', 'cierre']; D = [5, 8, 8, 5, 4]; met = [null, ['gf5', 'gc5'], null, null, null]; }
+  p.guion = G.join('\n\n'); p.escenas = E.map(k => escena(k)); p.plantilla = 'resumen';
+  p.escenas.forEach((e, i) => { if (met[i]) { e.metricas = met[i].filter(k => dp.metricas.some(m => m.k === k)); if (!e.metricas.length) e.metricas = null; } });
+  repartirGuion(p, true); p.escenas.forEach((e, i) => { e.dur = D[i]; }); p.nombre = `Auto 30 s · ${AUTO_TIPOS.find(r => r[0] === t)[1].split(' (')[0]}: ${fin}`; p.borrador.tipo = t; return p; }; }
+{ const base = vAuto; vAuto = function () { const html = base(); if (typeof html !== 'string') return html; const en = enLang(), t = UI.autoTipo || 'resumen';
+  const sel = `<label class="cs-lab">${en ? 'Type of video' : 'Tipo de video'}<select id="cs-auto-tipo">${AUTO_TIPOS.map(r => `<option value="${r[0]}" ${r[0] === t ? 'selected' : ''}>${en ? r[2] : r[1]}</option>`).join('')}</select></label><p class="cs-nota" id="cs-auto-tn" role="status"></p>`;
+  let out = html.replace(/<ul class="cs-auto-l">[\s\S]*?<\/ul>/, `<ul class="cs-auto-l">${autoEscenasTxt(t, en)}</ul>`);
+  const k = out.indexOf('<ul class="cs-auto-l">'); return k < 0 ? out : out.slice(0, k) + sel + out.slice(k); }; VISTAS.auto = vAuto; }
+function autoTipoAviso() { const n = $q('#cs-auto-tn'); if (!n) return; const t = UI.autoTipo || 'resumen', x = S.byId.get(+($q('#cs-auto-sel')?.value || 0)), en = enLang();
+ n.textContent = x && !autoTipoOk(x, t) ? (en ? 'This match lacks the data for this type (half-time or previous matches): the summary will be used.' : 'A este partido le falta el dato para este tipo (descanso o partidos previos): se usará el resumen.') : ''; }
+document.addEventListener('change', ev => { if (ev.target.id === 'cs-auto-tipo') { UI.autoTipo = ev.target.value; const l = $q('.cs-auto-l'); if (l) l.innerHTML = autoEscenasTxt(UI.autoTipo, enLang()); autoTipoAviso(); } else if (ev.target.id === 'cs-auto-sel') autoTipoAviso(); });
+{ const st = document.createElement('style'); st.textContent = `.cs .cs-auto #cs-auto-tipo{width:100%;max-width:100%;min-height:44px}`; document.head.appendChild(st); }
+/* fin AIV-S8 */
 window.__cs = {ST, UI, proy, total, dibujar, datosPartido, cifrasSinRespaldo, repartirGuion, tipoVideo, estadoPartes, tjResolver, puntosClave, textoPublicar, interpretarPedido, contradicciones, afirmaciones, rotuloDe, imgEl: f => imgEl(f), precargarFotos: p => precargarFotos(p), tituloHonesto, insertarPasos, pasosPara, guionPasos};
 if (location.hash.startsWith('#creator') && S.P.length) render();
 })();
