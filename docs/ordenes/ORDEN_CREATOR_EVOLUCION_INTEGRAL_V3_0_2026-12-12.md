@@ -1128,3 +1128,5 @@ Toda información nueva es para sumar, nunca para quitar.
 Investigar, comparar, verificar, desarrollar, probar, corregir y evolucionar permanentemente.
 
 FIN DE LA ORDEN MAESTRA AD CREATOR STUDIO V3.0.
+
+_Reenviada completa por FAVIO el 12-dic-2026 a las 19:47 UTC (mensaje cmsg_01E1bSUkd8o6iL15oV2D8iveHU659GHDR1DcZ5yqqZ7CFo). El texto de arriba ya estaba completo (41 puntos); sin diferencias._
