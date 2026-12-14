@@ -21,10 +21,11 @@
   const est = (ok, t) => `<span class="adi-est ${ok === true ? 'ok' : ok === false ? 'ko' : 'av'}">${ok === true ? '●' : ok === false ? '✕' : '◐'} ${t}</span>`;
   const tabla = (cab, filas) => `<div class="scroll"><table class="adi-t"><thead><tr>${cab.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table></div>`;
 
-  let D = null, estD = 'nada', ER = null;
+  let D = null, estD = 'nada', ER = null, RV = null;
   function cargar() {
     if (estD !== 'nada') return; estD = 'cargando';
     fetch('data/modelos/registro_errores.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { ER = d; if (d && estD === 'listo' && fn(A.rerender) && /^#admin-modelos-registro/.test(location.hash)) A.rerender(); });
+    fetch('data/modelos/registro_variables.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { RV = d; if (d && estD === 'listo' && fn(A.rerender) && /^#admin-modelos-matriz/.test(location.hash)) A.rerender(); });
     fetch('data/modelos/panel_006.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).catch(() => null)
       .then((d) => { D = d; estD = d ? 'listo' : 'error'; if (fn(A.rerender) && /^#admin-modelos/.test(location.hash)) A.rerender(); });
   }
@@ -101,6 +102,13 @@
       ${card(Lg('Cómo se lee el consenso', 'How to read consensus'), `<p class="adi-nota">${C.nota ? esc(Lg(C.nota, 'The range between models shows disagreement; it is not a confidence interval.')) : ''} ${Lg('El promedio de varios modelos no es una predicción validada: solo se publica el modelo activo. En la boleta y la ficha se muestra el rango entre modelos solo como contexto.', 'The average of several models is not a validated prediction: only the active model is published. The range between models is shown only as context.')}</p>`)}`;
   }
 
+  function variablesCard() {
+    if (!RV) return '';
+    const ev = (e) => (e === 'mas_2_5' ? Lg('más de 2,5 goles', 'over 2.5 goals') : Lg('ambos marcan', 'both teams score'));
+    const es = (x) => (/^aceptada/.test(x) ? est(true, Lg('aceptada para revisión', 'accepted for review')) : /^rechazada/.test(x) ? est(false, Lg('rechazada', 'rejected')) : est(null, Lg('pendiente', 'pending')));
+    const filas = RV.pruebas.flatMap((R) => R.variables.map((v) => `<tr><td>${esc(v.variable)}<small>${ev(v.evento)}</small></td><td>${esc(R.corte_global)}<small>${nf(R.entrenamiento)} / ${nf(R.evaluacion)}</small></td><td>${v.dif_brier > 0 ? '+' : ''}${nf(v.dif_brier, 4)}<small>IC ${nf(v.ic95[0], 4)} a ${nf(v.ic95[1], 4)}</small></td><td>${es(v.estado)}</td></tr>`));
+    return card(Lg('Registro de variables contextuales (ablación, orden 007)', 'Contextual variable registry (ablation, order 007)'), tabla([Lg('Variable', 'Variable'), Lg('Corte global', 'Global cut-off'), Lg('Δ Brier vs base', 'Δ Brier vs base'), Lg('Estado', 'Status')], filas) + `<p class="adi-nota">${Lg('Backtest reconstruido con ', 'Reconstructed backtest with ')}${nf(RV.partidos)} ${Lg('partidos. Mismo conjunto de partidos y misma recalibración para todos los modelos; corte común para todas las ligas. Un Δ positivo es peor. Ninguna variable entra a producción sin mejora clara y sin la aprobación de FAVIO.', 'matches. Same matches and recalibration for every model; common cut-off for all leagues. Positive Δ is worse. No variable goes live without clear improvement and FAVIO approval.')} ${esc(Lg(RV.limitacion, 'Rest days use league and Champions League matches only; domestic cups are missing.'))}</p>`);
+  }
   /* ================= 4 · Matriz histórica ================= */
   function sMatriz() {
     const P = D.publicado.metricas, Am = D.backtest.A.metricas, Em = D.backtest.E.metricas;
@@ -117,6 +125,7 @@
       <div class="amd-g2">${card(Lg('Brier por liga (backtest)', 'Brier by league (backtest)'), tabla([Lg('Liga', 'League'), Lg('Partidos', 'Matches'), 'A', 'E', Lg('Base', 'Base')], ligas))}
       ${ven('mas_2_5', Lg('Ventanas históricas · más de 2,5 goles', 'Historical windows · over 2.5 goals'))}</div>
       ${ven('ambos_marcan', Lg('Ventanas históricas · ambos marcan', 'Historical windows · both teams score'))}
+      ${variablesCard()}
       <p class="adi-nota">${esc(Lg(V0.regla, 'Same set of matches for every window; only prior data.'))}. ${Lg('Mínimo de partidos previos por equipo', 'Minimum prior matches per team')}: ${nf(V0.minimo_previos)}.</p>`;
   }
 

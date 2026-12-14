@@ -3,7 +3,7 @@
 const {chromium} = require('playwright');
 const SP = require('os').tmpdir() + '/'; // capturas de control (no se suben)
 const SEC = ['validacion', 'registro', 'consenso', 'matriz', 'estres', 'deriva'];
-const ESP = {validacion: /617/, registro: /M00\d/, consenso: /4[.,]317/, matriz: /2[.,]838/, estres: /%/, deriva: /Kolmogorov/};
+const ESP = {validacion: /617/, registro: /ERR-0001/, consenso: /4[.,]317/, matriz: /(ablación|ablation)/, estres: /%/, deriva: /Kolmogorov/};
 const WS = (process.env.WS || '320,390,768,1366,2560').split(',').map(Number);
 (async () => {
   const b = await chromium.launch(); let ok = 0, n = 0; const chk = (c, m) => { n++; if (c) ok++; if (!c || process.env.V) console.log(c ? 'OK ' : 'FAIL', m); };
