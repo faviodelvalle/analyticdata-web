@@ -467,12 +467,13 @@
   }
 
   /* =================== consola: usuarios (administrador) =================== */
-  const AD = {d: null, us: null, au: null, j: null, jerr: null, err: null, cargando: false, pedido: 0, msg: null};
+  const AD = {d: null, us: null, au: null, j: null, jerr: null, seg: null, segErr: null, err: null, cargando: false, pedido: 0, msg: null};
   async function rpc(fn, cuerpo = {}) { return CU().rest('rpc/' + fn, {metodo: 'POST', cuerpo}); }
   async function cargarAdmin(forzar) {
     if (!real() || !sesReal() || AD.cargando || (!forzar && AD.pedido && Date.now() - AD.pedido < 60000)) return;
     AD.cargando = true; AD.pedido = Date.now(); AD.err = null;
     try { const [d, us, au] = await Promise.all([rpc('admin_resumen'), rpc('admin_usuarios', {p_busca: '', p_limite: 300}), rpc('admin_auditoria', {p_limite: 12})]); AD.d = d; AD.us = us || []; AD.au = au || [];
+      try { AD.seg = await rpc('admin_seguridad', {p_dias: 7}); AD.segErr = null; } catch (e3) { AD.seg = null; AD.segErr = /admin_seguridad|function|404|PGRST202/i.test(String(e3.message) + (e3.code || '') + (e3.status || '')) ? 'sin_sql' : String(e3.message || e3); }
       try { AD.j = await rpc('admin_juego'); AD.jerr = null; } catch (e2) { AD.j = null; AD.jerr = /admin_juego|function|404|PGRST202/i.test(String(e2.message) + (e2.code || '') + (e2.status || '')) ? 'sin_sql' : String(e2.message || e2); } }
     catch (e) { AD.err = /admin_resumen|function|404|PGRST202/i.test(String(e.message) + (e.code || '') + (e.status || '')) ? 'sin_sql' : /permiso|permission|42501|solo admin/i.test(String(e.message) + (e.code || '')) ? 'sin_rol' : String(e.message || e); }
     AD.cargando = false; if (location.hash.startsWith('#admin-usuarios')) A.rerender();
@@ -572,7 +573,7 @@
     const audit = au.length ? `<ul class="cv2-au">${au.map((a) => `<li><span class="cv2-ico">${icono.escudo}</span><div><b>${esc(a.accion)} · ${esc(a.objetivo || '')}</b><small>${fecC(a.fecha)} · ${esc(a.actor || '')} · ${esc(a.motivo || '')}</small></div></li>`).join('')}</ul>` : `<p class="cv2-sub">${Lg('Sin cambios registrados.', 'No changes logged.')}</p>`;
     return `<div class="cv2 cv2-adm">${migas(Lg('Administración › Usuarios', 'Admin › Users'))}
   <header class="adx-head cv2-adm-head"><div><p class="adx-ruta">AD ADMIN</p><h1>${Lg('Usuarios y roles', 'Users and roles')}</h1></div>${ej || !real() ? `<span class="cv2-badge">${icono.escudo}<span>${ej ? Lg('Datos de ejemplo', 'Example data') : Lg('Demostración', 'Demo')}</span></span>` : `<span class="cv2-badge ok">${icono.escudo}<span>${Lg('Servidor conectado', 'Server connected')}</span></span>`}</header>${tabsAdmin()}
-  <div class="cv2-adm-lay"><aside class="cv2-side" aria-label="${Lg('Secciones', 'Sections')}">${[['cv2-s-res', icono.analytics, Lg('Resumen', 'Overview')], ['cv2-s-graf', icono.tactical, Lg('Gráficos', 'Charts')], ['cv2-s-juego', icono.banca, Lg('Qué juegan', 'What they play')], ['cv2-s-cu', icono.usuario, Lg('Cuentas', 'Accounts')], ['cv2-s-au', icono.escudo, Lg('Auditoría', 'Audit')]].map(([id, i, t], k) => `<button type="button" data-cv2ir="${id}" class="${k === 0 ? 'on' : ''}">${i}<span>${t}</span></button>`).join('')}</aside><div class="cv2-adm-main">
+  <div class="cv2-adm-lay"><aside class="cv2-side" aria-label="${Lg('Secciones', 'Sections')}">${[['cv2-s-res', icono.analytics, Lg('Resumen', 'Overview')], ['cv2-s-graf', icono.tactical, Lg('Gráficos', 'Charts')], ['cv2-s-juego', icono.banca, Lg('Qué juegan', 'What they play')], ['cv2-s-cu', icono.usuario, Lg('Cuentas', 'Accounts')], ['cv2-s-au', icono.escudo, Lg('Auditoría', 'Audit')], ['cv2-s-seg', icono.escudo, Lg('Seguridad', 'Security')]].map(([id, i, t], k) => `<button type="button" data-cv2ir="${id}" class="${k === 0 ? 'on' : ''}">${i}<span>${t}</span></button>`).join('')}</aside><div class="cv2-adm-main">
   ${ej ? `<p class="alerta warn cv2-ejb" role="status"><b>${Lg('EJEMPLO', 'EXAMPLE')}.</b> ${Lg('Usuarios y números inventados para mostrar el diseño. No son cuentas reales.', 'Made-up users and numbers to preview the design.')} <button class="btn" type="button" data-cv2eja="0">${Lg('Salir del ejemplo', 'Exit example')}</button></p>` : aviso}
   ${AD.msg && sr && sr.rol ? `<p class="alerta ok" role="status">${esc(AD.msg)}</p>` : ''}
   <div class="cv2-kpis" id="cv2-s-res">${kpi(Lg('Cuentas', 'Accounts'), nf(d.total), d.suspendidos ? `${nf(d.suspendidos)} ${Lg('suspendidas', 'suspended')}` : '', icono.usuario, d.suspendidos ? 'neg' : '')}${kpi(Lg('Altas 7 días', 'Sign-ups 7d'), nf(d.altas_7), '', icono.analytics, d.altas_7 ? 'pos' : '')}${kpi(Lg('Activos 7 días', 'Active 7d'), nf(d.activos_7), Lg('con un pronóstico o más', 'with 1+ forecast'), icono.tactical)}${kpi(Lg('Pronósticos sellados', 'Sealed forecasts'), nf(d.pron_total), '', icono.escudo)}</div>
@@ -580,7 +581,24 @@
   <div class="cv2-grafs" id="cv2-s-graf">${g.join('')}</div>
   ${seccionJuego(ej)}
   <section class="cv2-graf cv2-g-full" id="cv2-s-cu"><header><h3>${Lg('Cuentas', 'Accounts')}</h3>${marcaEj(ej)}</header><p class="cv2-sub">${Lg('Solo se muestra el FAN #: el correo de cada persona es privado, también para la administración. Cada cambio de rol o estado pide un motivo y queda sellado en la auditoría.', 'Only FAN # is shown; emails stay private. Each role or status change asks for a reason and is sealed in the audit log.')}</p>${tabla}</section>
-  <section class="cv2-graf cv2-g-full" id="cv2-s-au"><header><h3>${Lg('Auditoría reciente', 'Recent audit')}</h3>${marcaEj(ej)}</header>${audit}</section></div></div></div>`;
+  <section class="cv2-graf cv2-g-full" id="cv2-s-au"><header><h3>${Lg('Auditoría reciente', 'Recent audit')}</h3>${marcaEj(ej)}</header>${audit}</section>
+  ${seguridadHTML(ej)}</div></div></div>`;
+  }
+  /* ---- seguridad: IP bloqueadas y señales de robots (admin_seguridad, SQL 013; pedido de FAVIO 9-dic) ---- */
+  function seguridadHTML(ej) {
+    const hora = (t) => { try { return new Date(t).toLocaleString(S.cfg.lang === 'en' ? 'en-GB' : 'es-AR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}); } catch (e) { return '—'; } };
+    const d = ej ? {bloqueadas: [{ip: '203.0.113.7', hasta: Date.now() + 8e7, motivo: 'robot detectado: webdriver', creada: Date.now() - 3e6}], senales: [{ip: '203.0.113.7', n: 5, fuertes: 4, ultima: Date.now() - 3e6, motivos: ['webdriver', 'trampa']}], excesos: [], escrituras_24h: 412} : AD.seg;
+    let cuerpo;
+    if (!d) cuerpo = `<p class="cv2-sub">${AD.segErr === 'sin_sql' ? Lg('Falta correr el SQL 013 de seguridad en Supabase. Cuando esté, acá aparecen las IP bloqueadas y los robots detectados.', 'Security SQL 013 has not been run in Supabase yet.') : AD.segErr ? esc(AD.segErr) : Lg('Cargando…', 'Loading…')}</p>`;
+    else {
+      const fila = (cols) => `<tr>${cols.map((c) => `<td>${c}</td>`).join('')}</tr>`;
+      const tabla = (tit, cab, filas, vacio) => `<h4 style="font-size:var(--t3,14px);margin:14px 0 4px">${tit}</h4>${filas.length ? `<div class="cv2-tabla" style="overflow-x:auto"><table><thead><tr>${cab.map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table></div>` : `<p class="cv2-sub">${vacio}</p>`}`;
+      cuerpo = `<p class="cv2-sub">${Lg('Escrituras a la base en las últimas 24 h', 'Database writes, last 24 h')}: <b>${Number(d.escrituras_24h || 0).toLocaleString('es-AR')}</b></p>`
+        + tabla(Lg('IP bloqueadas ahora', 'Blocked IPs now'), ['IP', Lg('Motivo', 'Reason'), Lg('Hasta', 'Until'), ''], (d.bloqueadas || []).map((b) => fila([esc(b.ip), esc(b.motivo), hora(b.hasta), ej ? '' : `<button class="btn" type="button" data-cv2desb="${esc(b.ip)}">${Lg('Desbloquear', 'Unblock')}</button>`])), Lg('Ninguna IP bloqueada.', 'No blocked IPs.'))
+        + tabla(Lg('Señales de robots (7 días)', 'Bot signals (7 days)'), ['IP', Lg('Señales', 'Signals'), Lg('Fuertes', 'Strong'), Lg('Motivos', 'Reasons'), Lg('Última', 'Last')], (d.senales || []).map((x) => fila([esc(x.ip), x.n, x.fuertes, esc((x.motivos || []).join(', ')), hora(x.ultima)])), Lg('Sin señales de robots.', 'No bot signals.'))
+        + tabla(Lg('Excesos de pedidos (7 días)', 'Rate-limit hits (7 days)'), ['IP', Lg('Veces', 'Times'), Lg('Última', 'Last')], (d.excesos || []).map((x) => fila([esc(x.ip), x.n, hora(x.ultima)])), Lg('Nadie superó el límite.', 'Nobody hit the limit.'));
+    }
+    return `<section class="cv2-graf cv2-g-full" id="cv2-s-seg"><header><h3>${Lg('Seguridad', 'Security')}</h3>${marcaEj(ej)}</header>${cuerpo}</section>`;
   }
   async function cambiar(tipo, fan, valor) {
     const motivo = prompt(Lg(`Motivo del cambio para ${fan} (queda en la auditoría):`, `Reason for changing ${fan} (kept in the audit log):`));
@@ -629,6 +647,7 @@
   document.addEventListener('click', (ev) => {
     const ir = ev.target.closest('[data-cv2ir]'); if (ir) { const el = document.getElementById(ir.dataset.cv2ir); if (el) el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'}); document.querySelectorAll('[data-cv2ir]').forEach((b) => b.classList.toggle('on', b === ir)); return; }
     const jt = ev.target.closest('[data-cv2jtodo]'); if (jt) { U.cv2JTodo = jt.dataset.cv2jtodo === '1'; A.rerender(); return; }
+    const db = ev.target.closest('[data-cv2desb]'); if (db) { const ip = db.dataset.cv2desb; if (confirm(Lg(`¿Desbloquear la IP ${ip}?`, `Unblock IP ${ip}?`))) rpc('admin_desbloquear_ip', {p_ip: ip}).then(() => cargarAdmin(true)).catch((e) => alert(e.message || e)); return; }
     const t = ev.target.closest('[data-cv2ej],[data-cv2eja],[data-cv2ver],[data-cv2rec],[data-cv2recargar],[data-cv2est]'); if (!t) return;
     if (t.dataset.cv2ej != null) { U.cv2Ej = t.dataset.cv2ej === '1'; A.rerender(); }
     else if (t.dataset.cv2eja != null) { U.cv2EjA = t.dataset.cv2eja === '1'; A.rerender(); }
