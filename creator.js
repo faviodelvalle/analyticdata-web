@@ -2282,7 +2282,7 @@ async function guArmar() { const idea = (UI.ar.idea || '').trim(), G = ST.gu, L 
   else { e = escena('pizarra', {jugada: /presi/i.test(f) ? 'presion' : /banda|lateral|carril/i.test(f) ? 'banda' : 'profundidad'}); }
   e.texto = f; e.rol = r === 'humano' ? 'humano' : rolDe(e); if (e.tipo !== 'video' || !e.vid) e.dur = clamp(Math.round((durLectura(f) + 1.5) * 2) / 2, 3, 20); E.push(e); });
  /* v126: las tomas marcadas «Jugada» van como escenas de análisis, después de la primera explicación táctica */
- jugs.forEach((b, j) => { const e = escena('video'); e.vid = Object.assign({}, b.meta); e.trazos = []; e.full = true; e.rol = 'tactico'; e.titulo = 'Jugada' + (jugs.length > 1 ? ' ' + (j + 1) : ''); e.dur = clamp(Math.round(Math.min(b.meta?.dur || 6, 20) * 2) / 2, 2, 60); const k = E.findIndex((x, i) => i > 0 && x.rol !== 'humano' && x.rol !== 'marco'); E.splice(k < 0 ? E.length : k + 1 + j, 0, e); });
+ jugs.forEach((b, j) => { const e = escena('video'); e.vid = Object.assign({}, b.meta); e.trazos = []; e.full = true; e.rol = 'tactico'; e.titulo = 'Jugada' + (jugs.length > 1 ? ' ' + (j + 1) : '') + (b.momento ? ' · ' + b.momento : ''); e.dur = clamp(Math.round(Math.min(b.meta?.dur || 6, 20) * 2) / 2, 2, 60); const k = E.findIndex((x, i) => i > 0 && x.rol !== 'humano' && x.rol !== 'marco'); E.splice(k < 0 ? E.length : k + 1 + j, 0, e); });
  if (!cuerpo.length) vids.forEach(b => { const e = escena('video'); e.vid = Object.assign({}, b.meta); e.trazos = []; e.full = true; e.rol = 'humano'; e.dur = clamp(Math.round(Math.min(b.meta.dur, 15) * 2) / 2, 2, 60); E.push(e); });
  if (p.partido && !usoDatos && G.estilo !== 'video') E.splice(1, 0, Object.assign(escena('datos'), {rol: 'dato'}));
  fotos.forEach((b, j) => { const e = escena('foto'); e.foto = b.meta; e.titulo = ''; e.rol = 'imagen'; e.dur = 4; E.splice(Math.min(E.length, 2 + j * 2), 0, e); });
@@ -3372,6 +3372,188 @@ document.addEventListener('change', ev => { const t = ev.target; if (!t.closest 
   return html; }; VISTAS.proyectos = vProyectos; }
 { const st = document.createElement('style'); st.textContent = `.cs .cs-pdn-l{display:flex;gap:6px;align-items:flex-start;color:#FBBF24;font-weight:600;overflow-wrap:anywhere;min-width:0}.cs .cs-pdn-l svg{flex:none;margin-top:2px}.cs .cs-ph .cs-h1+.cs-sub{margin-top:4px}`; document.head.appendChild(st); }
 /* fin NOC-1209d */
+/* NOC-1209c · Búsqueda por jugador con clubes de nombre traducido o largo (9-dic-2026, mejora de cada 3 h).
+   Tabla de equivalencias revisada a mano: nombre del club en Wikidata (data/scouting_jugadores.json) → equipo de la base. Solo coincidencias exactas e inequívocas;
+   los clubes que no están en la base (por ejemplo, los argentinos) siguen sin mostrarse, para no equivocar el club. */
+const BP_ALIAS = {'Real Club Deportivo Espanyol de Barcelona': 80, 'Genoa Cricket & Football Club': 107, 'Real Club Deportivo de A Coruña': 560, 'Clube de Regatas do Flamengo': 1783, 'Sociedade Esportiva Palmeiras': 1769, 'Clube Atlético Paranaense': 1768, 'A.C. Milan': 98, 'Grêmio Foot-Ball Porto Alegrense': 1767, 'F. C. Bayern Múnich': 5, 'Società Sportiva Calcio Napoli': 113, 'OGC Niza': 522, 'Cruzeiro Esporte Clube': 1771, 'Leeds United Association Football Club': 341, 'Club de Regatas Vasco da Gama': 1780, 'Inter de Milán': 108, 'A.S. Roma': 100, 'Club Atlético Osasuna': 79, 'Sport Club Corinthians Paulista': 1779, 'Olympique de Lyon': 523, 'Atalanta Bergamasca Calcio': 102, 'Santos Futebol Clube': 6685, 'A.S. Monaco F.C.': 548, 'Botafogo de Futebol e Regatas': 1770, 'Clube Atlético Mineiro': 1766, 'São Paulo Futebol Clube': 1776, 'Sport Club Internacional': 6684, 'SC Friburgo': 17, 'Racing de Santander': 5335, 'Stade Rennais Football Club': 529, 'Olympique de Marsella': 516, 'Sunderland Association Football Club': 71, 'Società Sportiva Lazio': 110, 'Hull City Association Football Club': 322, 'Hamburgo S.V.': 7, 'F. C. Unión Berlín': 28, 'U.S. Lecce': 5890, 'Real Club Celta de Vigo': 558, 'Levante Unión Deportiva': 88, 'Everton F.C.': 62, 'F. C. Colonia': 1, 'Rayo Vallecano': 87, 'Association de la Jeunesse Auxerroise': 519, 'Lille Olympique Sporting Club': 521, 'Football Club Lorient-Bretagne Sud': 525, 'Le Havre Athletic Club Football Association': 533, 'Espérance Sportive Troyes Aube Champagne': 531, 'Red Bull Bragantino': 4286, 'Sport Club do Recife': 1778, 'SV Elversberg': 719, 'Racing Estrasburgo': 576, 'Esporte Clube Bahia': 1777, 'Esporte Clube Vitória': 1782, 'Unione Sportiva Sassuolo Calcio': 471, 'Fortaleza Esporte Clube': 3984, 'Venezia F.C.': 454, 'A.C. Monza': 5911, 'Esporte Clube Juventude': 4245, 'Criciúma Esporte Clube': 4243, 'Atlético Clube Goianiense': 3988};
+{ const base = bpEqDeClub; bpEqDeClub = function (club) { const r = base(club); if (r != null) return r; const id = BP_ALIAS[String(club || '').trim()]; return id != null && S.E && S.E[id] ? id : null; }; }
+/* fin NOC-1209c */
+/* NOC-1209e · Modo «En vivo», paso 4: minuto y marcador escritos a mano en cada toma «Jugada» (9-dic-2026, mejora de cada 3 h; O-076).
+   El creador escribe, por ejemplo, «34' · 1-0». Es texto suyo: no se calcula ni se completa solo. Se guarda en la toma (it.momento),
+   se ve en la miniatura y el modo guiado lo usa en el título de la escena («Jugada · 34' · 1-0»). */
+const MOM_MAX = 30;
+{ const prev = cuerpoCap; cuerpoCap = () => { let html = prev(); if (CAP.modo !== 'video' || !CAP.vhechos?.length || CAP.est === 'grabando') return html; const en = enLang();
+  CAP.vhechos.forEach((x, i) => { const it = ST.bib.find(b => b.id === x.id); if (it?.etiqueta === 'Jugada' && it.momento) { const pre = `data-i="${i}" aria-label="Borrar el video guardado ${i + 1}">✕</button>`; html = html.replace(pre + `<em class="cap-et">Jugada</em>`, pre + `<em class="cap-et cap-et-${i}">Jugada · ${h(it.momento)}</em>`); } });
+  const x = CAP.vhechos[vSel()], it = x && ST.bib.find(b => b.id === x.id); if (!it || it.etiqueta !== 'Jugada') return html;
+  const campo = `<label class="cs-lab cap-mom">${en ? 'Minute and score (optional, you write it)' : 'Minuto y marcador (opcional, lo escribís vos)'}<input type="text" id="cap-mom" maxlength="${MOM_MAX}" value="${h(it.momento || '')}" placeholder="${en ? "e.g. 34' · 1-0" : "Ej.: 34' · 1-0"}" autocomplete="off"></label>`;
+  const k = html.lastIndexOf('<div class="cap-ctr">'); return k < 0 ? html + campo : html.slice(0, k) + campo + html.slice(k); }; }
+document.addEventListener('input', ev => { if (ev.target.id !== 'cap-mom') return; const x = CAP.vhechos?.[vSel()], it = x && ST.bib.find(b => b.id === x.id); if (!it) return;
+ const v = ev.target.value.replace(/\s+/g, ' ').trim().slice(0, MOM_MAX); it.momento = v || null; guardar();
+ const em = document.querySelector(`#cs-cap .cap-et-${vSel()}`) || [...document.querySelectorAll('#cs-cap .cap-vt')][vSel()]?.querySelector('.cap-et'); if (em) { em.textContent = 'Jugada' + (v ? ' · ' + v : ''); em.classList.add('cap-et-' + vSel()); } });
+{ const st = document.createElement('style'); st.textContent = `#cs-cap .cap-mom{display:flex;flex-direction:column;gap:4px;margin:8px 0;min-width:0;max-width:100%}#cs-cap .cap-mom input{min-height:44px;max-width:100%;box-sizing:border-box}#cs-cap .cap-et{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}`; document.head.appendChild(st); }
+/* fin NOC-1209e */
+/* AIV-P1 · AI Video Engine, P1: video automático de 30 s desde un partido real (10-dic-2026, orden «AD Creator Studio — AI Video Engine»).
+   Ruta #creator-auto (y #creator-auto-<id>). El creador elige un partido jugado y el estudio arma solo un video de 30 s exactos con datos reales
+   (resultado, descanso, forma reciente y el hecho principal calculado de los datos) y lo exporta en MP4 cuando el navegador lo permite (si no, WebM).
+   Sin IA paga, sin servidores: generación programática en el navegador. Sin encuestas ficticias ni opiniones inventadas. Queda como borrador editable. */
+const AUTO_DUR = [5, 9, 8, 4, 4];
+function autoPartidos() { const f = x => Date.parse(x.f) || 0; return S.P.filter(x => jugado(x) && x.gl != null).sort((a, b) => f(b) - f(a)).slice(0, 120); }
+function autoProyecto(x) { const dp = datosPartido(x), L = dp.L.n, Vn = dp.V.n, F = hechosPP(x), en = enLang();
+ const st = x.hl != null ? [x.gl - x.hl, x.gv - x.hv] : null, fl = resumenForma(x.l, x.f), fv = resumenForma(x.v, x.f), nf = Math.min(fl.n || 0, fv.n || 0);
+ const clave = (F.M && F.M[0]) || (x.gl === x.gv ? `${L} y ${Vn} empataron ${x.gl} a ${x.gv}.` : `${x.gl > x.gv ? L : Vn} ganó ${Math.max(x.gl, x.gv)} a ${Math.min(x.gl, x.gv)}.`);
+ const guion = [`[${L} ${x.gl} - ${x.gv} ${Vn}]\n${L} y ${Vn} terminaron ${x.gl} a ${x.gv} (${dp.comp}).`,
+  `[Los números]\n${st ? `Al descanso iban ${x.hl} a ${x.hv}. En el segundo tiempo, ${L} hizo ${st[0]} y ${Vn} hizo ${st[1]}.` : 'No tenemos el resultado del descanso.'}`,
+  `[Cómo llegaban]\n${nf ? `En sus últimos ${nf} partidos, ${L} sumó ${fl.pts} puntos y ${Vn} sumó ${fv.pts}.` : 'No hay partidos previos suficientes en la base.'}`,
+  `[La clave]\n${clave}`, `[Cierre]\nDatos reales · cálculo AnalyticData.`].join('\n\n');
+ const p = {id: uid(), nombre: `Auto 30 s: ${L} ${x.gl}-${x.gv} ${Vn}`, creado: new Date().toISOString(), actualizado: new Date().toISOString(), formato: '9:16', tono: 'periodistico', objetivo: 30, plantilla: 'resumen',
+  partido: dp, guion, subt: true, narr: null, colA: '#4F8CFF', colB: '#F2C94C', borrador: {origen: 'auto30', creado: new Date().toISOString(), estado: en ? 'Automatic draft · review before publishing' : 'Borrador automático · revisalo antes de publicar'},
+  escenas: [escena('portada'), escena('datos'), escena('racha'), escena('texto'), escena('cierre')]};
+ p.escenas[1].metricas = ['res', 'ht', 'st2'].filter(k => dp.metricas.some(m => m.k === k)); if (!p.escenas[1].metricas.length) p.escenas[1].metricas = null;
+ repartirGuion(p, true); p.escenas.forEach((e, i) => { e.dur = AUTO_DUR[i]; }); p.escenas[3].titulo = 'La clave'; p.escenas[4].titulo = 'Cierre';
+ return p; }
+function vAuto() { const en = enLang(), L = autoPartidos(), id = +(location.hash.match(/creator-auto-(\d+)/) || [])[1] || (L[0] && L[0].id);
+ const op = x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${h(eqN(x.l) + ' ' + x.gl + '-' + x.gv + ' ' + eqN(x.v))} · ${fecha(x.f)}</option>`, mp4 = tipoVideo().startsWith('video/mp4');
+ return marco('auto', `<h1 class="cs-h1">${en ? 'Automatic 30-second video' : 'Video automático de 30 segundos'}</h1>
+ <p class="cs-sub">${en ? 'Pick a finished match. The studio writes the script, builds 5 scenes with real data and exports the video by itself. Then you can edit it like any project.' : 'Elegí un partido terminado. El estudio escribe el guion, arma 5 escenas con datos reales y exporta el video solo. Después lo podés editar como cualquier proyecto.'}</p>
+ <section class="cs-box cs-auto">${L.length ? `<label class="cs-lab">${en ? 'Match' : 'Partido'}<select id="cs-auto-sel">${L.map(op).join('')}</select></label>
+  <ul class="cs-auto-l"><li>${en ? 'Cover with the score' : 'Portada con el resultado'} · 5 s</li><li>${en ? 'Score, half-time and second half' : 'Resultado, descanso y segundo tiempo'} · 9 s</li><li>${en ? 'Recent form' : 'Cómo llegaban'} · 8 s</li><li>${en ? 'Key fact, calculated from the data' : 'La clave, calculada de los datos'} · 4 s</li><li>${en ? 'Closing with the source' : 'Cierre con la fuente'} · 4 s</li></ul>
+  <p class="cs-nota">${mp4 ? (/avc1/.test(tipoVideo()) ? (en ? 'This browser exports MP4 (H.264), ready for WhatsApp, iPhone and social networks.' : 'Este navegador exporta MP4 (H.264), listo para WhatsApp, iPhone y redes.') : (en ? 'This browser exports MP4 with the VP9 codec: it plays on Android and computers; for iPhone or WhatsApp, export from Safari.' : 'Este navegador exporta MP4 con códec VP9: se ve en Android y computadoras; para iPhone o WhatsApp, exportá desde Safari.')) : (en ? 'This browser exports WebM (MP4 is not available here). Safari and recent Chrome export MP4.' : 'Este navegador exporta WebM (acá no hay MP4). Safari y Chrome recientes exportan MP4.')} ${en ? 'Vertical 9:16, 720p, with subtitles. No narration yet (next stage).' : 'Vertical 9:16, 720p, con subtítulos. Sin narración por ahora (siguiente etapa).'}</p>
+  <button type="button" class="cs-btn pri big" data-cs="autogo">${I('film', 16)} ${en ? 'Create and export' : 'Crear y exportar'}</button>`
+  : `<p class="cs-nota">${en ? 'There are no finished matches in the database yet.' : 'Todavía no hay partidos terminados en la base.'}</p>`}</section>`); }
+VISTAS.auto = vAuto;
+function autoCrear(id, exportarYa) { const x = S.byId.get(+id); if (!x) return null; const p = autoProyecto(x); ST.proyectos.unshift(p); ST.actual = p.id; guardarVersion(p, 'Borrador automático de 30 s'); guardarYa(); UI.autoExp = !!exportarYa; irEditor(); return p; }
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-cs="autogo"]'); if (!b || !b.closest('.cs')) return; const s = $q('#cs-auto-sel'); if (s) autoCrear(s.value, true); });
+{ const base = pintarEditor; pintarEditor = function () { base.apply(this, arguments); if (!UI.autoExp) return; UI.autoExp = false;
+  setTimeout(() => { const e = document.querySelector('[data-cs="exportar"]'); if (!e) return; e.click(); setTimeout(() => { const g = document.querySelector('[data-cs="grabar"]'); if (g && !g.disabled) g.click(); }, 400); }, 300); }; }
+{ const base = vInicio; vInicio = function () { const html = base(); if (typeof html !== 'string') return html; const en = enLang();
+  const card = `<a class="cs-box cs-auto-cta" href="#creator-auto">${I('film', 20)}<span><b>${en ? 'Automatic 30-second video' : 'Video automático de 30 s'}</b><small>${en ? 'Pick a match: script, scenes and export, done by the studio.' : 'Elegí un partido: guion, escenas y exportación los hace el estudio.'}</small></span></a>`;
+  const i = html.indexOf('</h1>'); return i < 0 ? html : html.slice(0, i + 5) + card + html.slice(i + 5); }; VISTAS.herramientas = vInicio; }
+{ const st = document.createElement('style'); st.textContent = `.cs .cs-auto select{width:100%;max-width:100%;min-height:44px}.cs .cs-auto-l{margin:10px 0;padding-left:18px;display:grid;gap:4px}.cs .cs-auto .cs-btn{max-width:100%;white-space:normal}
+.cs .cs-auto-cta{display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit;margin:8px 0;min-width:0;border-color:#22D3EE}.cs .cs-auto-cta span{display:flex;flex-direction:column;min-width:0}.cs .cs-auto-cta small{opacity:.85;overflow-wrap:anywhere}`; document.head.appendChild(st); }
+/* fin AIV-P1 */
+/* AIV-RA · AD Render Assurance v0 (12-dic-2026, informe 007 de FAVIO): cada exportación se revisa por dentro, no alcanza con que exista el archivo.
+   Lee el contenedor (MP4: cajas «hdlr» vide/soun; WebM: CodecID V_/A_) y cuenta las pistas de video y de audio.
+   Si el proyecto tiene narración activa y el archivo no trae audio, se marca como error y se avisa. Queda en la ficha de procedencia (pistas). */
+async function exPistas(blob) { const N = 4 << 20, partes = blob.size <= 2 * N ? [blob] : [blob.slice(0, N), blob.slice(blob.size - N)]; let v = 0, a = 0; const cod = new Set();
+ for (const pz of partes) { const u = new Uint8Array(await pz.arrayBuffer());
+  for (let i = 0; i + 16 < u.length; i++) {
+   if (u[i] === 0x68 && u[i + 1] === 0x64 && u[i + 2] === 0x6c && u[i + 3] === 0x72) { const t = String.fromCharCode(u[i + 12], u[i + 13], u[i + 14], u[i + 15]); if (t === 'vide') v++; else if (t === 'soun') a++; }
+   else if ((u[i] === 0x56 || u[i] === 0x41) && u[i + 1] === 0x5f) { const s = String.fromCharCode(...u.subarray(i, i + 16)); const m = /^(V_(VP8|VP9|AV1|MPEG4\/ISO\/AVC)|A_(OPUS|VORBIS|AAC))/.exec(s); if (m && u[i - 2] === 0x86) { cod.add(m[1]); if (m[1][0] === 'V') v++; else a++; } } } }
+ return {video: v > 0, audio: a > 0, codecs: [...cod]}; }
+{ const base = exVerificar; exVerificar = async function (tot, st) { await base.apply(this, arguments); const pr = proy(), en = enLang(), L = [], err = [];
+  const espera = !!(pr && pr.narr && !pr.narr.mute);
+  for (const v of UI.videos || []) { let r = null; try { r = await exPistas(v.blob); } catch (e) { r = null; }
+   if (!r) { L.push(`${v.f}: ${en ? 'tracks could not be checked in this browser' : 'no se pudieron revisar las pistas en este navegador'}`); continue; }
+   const tx = `${v.f}: ${en ? 'video' : 'video'} ${r.video ? '✓' : '✗'} · audio ${r.audio ? '✓' : (espera ? '✗' : (en ? 'none (no narration)' : 'sin pista (el proyecto no tiene narración)'))}`;
+   L.push(tx); if (!r.video) err.push(`${v.f}: ${en ? 'the file has no video track' : 'el archivo no tiene pista de video'}`); if (espera && !r.audio) err.push(`${v.f}: ${en ? 'your narration did not reach the file (no audio track)' : 'tu narración no llegó al archivo (no tiene pista de audio)'}`);
+   const ex = pr?.exportes?.find(x => x.archivo === v.fname); if (ex) ex.pistas = {video: r.video, audio: r.audio, audio_esperado: espera, codecs: r.codecs}; }
+  if (pr) guardarYa(); const box = $q('#cs-expst .ex-ver') || $q('.ex-ver'); if (!box) return; box.querySelector('.ex-ra')?.remove();
+  const d = document.createElement('div'); d.className = 'ex-ra'; d.innerHTML = `<p class="cs-nota"><b>${en ? 'Content check' : 'Control del contenido'}</b><br>${L.map(h).join('<br>')}</p>${err.length ? `<p class="cs-alert err" role="alert">${err.map(h).join('<br>')} ${en ? 'Export again; if it repeats, tell us which device you used.' : 'Exportá de nuevo; si se repite, avisanos con qué dispositivo.'}</p>` : ''}`;
+  box.prepend(d); }; }
+window.__csPistas = exPistas;
+/* fin AIV-RA */
+/* AIV-P1b · Orden Creator Studio 3.0, P1: MP4 de 30 s a partir de instrucciones escritas (12-dic-2026).
+   En #creator-auto se suma «Describí tu video» (escrito o dictado). Con texto, el pedido se interpreta con las mismas reglas de Nuevo proyecto
+   (nuevoDesdePedido, sin IA paga), se ajusta a 30 s exactos y se exporta solo. Sin texto, sigue el video automático de datos (AIV-P1).
+   También se puede elegir «Sin partido» para un tema general. No inventa cifras ni opiniones: lo que falta queda marcado para completar. */
+function autoAjustar(p, obj) { const E = p.escenas; if (!E.length) return; let t = E.reduce((a, e) => a + e.dur, 0); const k = obj / (t || 1);
+ E.forEach(e => { e.dur = Math.max(2, Math.round(e.dur * k * 2) / 2); }); t = E.reduce((a, e) => a + e.dur, 0); let i = E.length - 1, d = +(obj - t).toFixed(2);
+ while (Math.abs(d) >= .5 && i >= 0) { const nv = Math.max(2, E[i].dur + d); d = +(d - (nv - E[i].dur)).toFixed(2); E[i].dur = nv; i--; } }
+{ const base = vAuto; vAuto = function () { let html = base(); if (typeof html !== 'string') return html; const en = enLang(), pd = UI.autoPed || '';
+  const sel = html.indexOf('<select id="cs-auto-sel">'); if (sel >= 0) html = html.slice(0, sel + 25) + `<option value="0">${en ? 'No match (general topic)' : 'Sin partido (tema general)'}</option>` + html.slice(sel + 25);
+  const campo = `<label class="cs-lab">${en ? 'Describe your video (optional)' : 'Describí tu video (opcional)'}<textarea id="cs-auto-ped" rows="3" maxlength="1200" placeholder="${en ? 'E.g.: Why the away team won: the score, how they arrived and my conclusion.' : 'Ej.: Por qué ganó el visitante: el resultado, cómo llegaban y mi conclusión.'}">${h(pd)}</textarea></label>
+  <div class="cs-row"><button type="button" class="cs-btn sm" data-cs="dictar" data-dt="#cs-auto-ped" ${typeof DIC !== 'undefined' && DIC.ns ? '' : 'hidden'}>${I('mic', 15)} ${en ? 'Dictate' : 'Dictar'}</button></div>
+  <p class="cs-nota">${en ? 'With a description, the studio follows it (rules, no paid AI) and adjusts it to 30 s. Without one, it makes the data video below.' : 'Con descripción, el estudio la sigue (reglas, sin IA paga) y la ajusta a 30 s. Sin descripción, arma el video de datos de abajo.'}</p>`;
+  const k = html.indexOf('<ul class="cs-auto-l">'); return k < 0 ? html : html.slice(0, k) + campo + html.slice(k); }; VISTAS.auto = vAuto; }
+document.addEventListener('input', ev => { if (ev.target.id === 'cs-auto-ped') UI.autoPed = ev.target.value; });
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-cs="autogo"]'); if (!b || !b.closest('.cs')) return; const ped = ($q('#cs-auto-ped')?.value || '').trim(), v = +($q('#cs-auto-sel')?.value || 0);
+ if (!ped && v) return; /* sin texto: lo resuelve AIV-P1 */ ev.stopImmediatePropagation(); const en = enLang();
+ if (!ped) { aviso(en ? 'Describe your video or choose a match.' : 'Describí tu video o elegí un partido.'); $q('#cs-auto-ped')?.focus(); return; }
+ const p = nuevoDesdePedido({pedido: ped, partido: v || 0, dur: 30, formato: '9:16', tono: 'periodistico', nombre: ''}); autoPropias(p, ped); const quit = autoSinVacias(p); autoAjustar(p, 30); p.subt = true;
+ p.borrador = {origen: 'auto30-pedido', creado: new Date().toISOString(), estado: en ? 'Automatic draft from your description · review before publishing' : 'Borrador automático desde tu descripción · revisalo antes de publicar'};
+ guardarVersion(p, 'Borrador automático de 30 s desde tu descripción'); guardarYa(); UI.autoPed = ''; UI.autoExp = true; irEditor();
+ if (quit.length) setTimeout(() => aviso(en ? `Left out because it is empty: ${quit.join(', ')}. Write it in the editor and export again.` : `Quedó afuera porque está vacía: ${quit.join(', ')}. Escribila en el editor y volvé a exportar.`), 1500); }, true);
+/* Sin partido, las reglas no tienen datos que contar: se usan las frases del propio creador (sus palabras, sin cambiarles el sentido) en las escenas vacías.
+   Las escenas de opinión quedan vacías para que las complete él. */
+function autoPropias(p, ped) { const F = String(ped).split(/(?<=[.!?;:])\s+|\n+/).map(x => x.replace(/[:;]$/, '.').trim()).filter(x => x.length > 2); if (!F.length) return; let i = 0;
+ if (!p.partido) { p.escenas = p.escenas.map(e => { if (e.tipo !== 'datos' && e.tipo !== 'racha') return e; const n = escena('texto'); n.titulo = e.titulo; n.tituloAuto = e.tituloAuto; n.dur = e.dur; return n; });
+  const pt = p.escenas.find(e => e.tipo === 'portada'); if (pt) { pt.titulo = F[0].slice(0, 70); pt.tituloAuto = false; pt.texto = ''; i = 1; } }
+ p.escenas.forEach(e => { if (e.tipo === 'texto' && !e.opinion && !(e.texto || '').trim() && i < F.length) { e.texto = F[i++]; e.deCreador = true; } }); }
+/* Nada de textos de relleno en un video exportado solo: la portada usa la pregunta del pedido y las escenas que quedaron vacías (por ejemplo, «Mi conclusión»,
+   que es opinión del creador y no se inventa) salen del video automático y se avisa. Quedan anotadas en p.pendientes para sumarlas después. */
+function autoSinVacias(p) { const pt = p.escenas.find(e => e.tipo === 'portada'); if (pt && /^(Pregunta|Question)$/i.test(pt.titulo || '') && (pt.texto || '').trim()) { pt.titulo = pt.texto.trim().slice(0, 70); pt.texto = ''; pt.tituloAuto = false; }
+ const fuera = p.escenas.filter(e => (e.tipo === 'texto') && !(e.texto || '').trim()); if (!fuera.length) return [];
+ p.pendientes = fuera.map(e => ({titulo: e.titulo, tipo: e.tipo, opinion: !!e.opinion})); p.escenas = p.escenas.filter(e => !fuera.includes(e)); return fuera.map(e => `«${e.titulo}»`); }
+/* fin AIV-P1b */
+/* AIV-P2a · Tu voz en el video automático (12-dic-2026, orden 3.0 P2). Voz REAL del creador, grabada o subida: no hay voz sintética hasta que FAVIO la autorice.
+   Se graba en la misma página (hasta 30 s) o se sube un audio. Al crear, la voz entra como narración del proyecto (misma ruta que «Importar narración»),
+   y recién entonces se exporta: Render Assurance avisa si el archivo final no trae audio. */
+const AVZ = {rec: null, chunks: [], t0: 0, tm: 0, msg: ''};
+function avzHtml() { const en = enLang(), f = UI.autoVoz, grab = !!AVZ.rec, ok = puedeCapturar();
+ return `<div class="cs-avz" id="cs-avz"><span class="cs-lab">${en ? 'Your voice (optional)' : 'Tu voz (opcional)'}</span>
+ <p class="cs-nota">${en ? 'Read your description out loud or say what you want. Up to 30 s. It is your own voice: nothing is synthesized.' : 'Leé tu descripción en voz alta o decí lo que quieras. Hasta 30 s. Es tu voz real: no se genera ninguna voz.'}</p>
+ <div class="cs-row">${ok ? `<button type="button" class="cs-btn sm ${grab ? 'rec' : ''}" data-cs="avzrec">${I('mic', 15)} ${grab ? (en ? 'Stop' : 'Detener') : (en ? 'Record my voice' : 'Grabar mi voz')}</button>` : ''}
+ <label class="cs-btn sm">${en ? 'Upload audio' : 'Subir audio'}<input type="file" id="cs-avz-f" accept="audio/*" hidden></label>
+ ${f && !grab ? `<button type="button" class="cs-btn sm" data-cs="avzdel">${en ? 'Remove voice' : 'Quitar voz'}</button>` : ''}</div>
+ <p class="cs-nota" id="cs-avz-m" role="status">${grab ? (en ? 'Recording… ' : 'Grabando… ') + Math.floor((Date.now() - AVZ.t0) / 1000) + ' s / 30 s' : f ? (en ? 'Voice ready: ' : 'Voz lista: ') + h(f.name) + ' · ' + (f.size / 1024).toFixed(0) + ' KB' : h(AVZ.msg)}</p>
+ ${f && !grab ? `<audio controls src="${UI.autoVozUrl}" class="cs-avz-a"></audio>` : ''}</div>`; }
+function avzPintar() { const el = $q('#cs-avz'); if (el) el.outerHTML = avzHtml(); }
+function avzSet(file) { if (UI.autoVozUrl) URL.revokeObjectURL(UI.autoVozUrl); UI.autoVoz = file; UI.autoVozUrl = file ? URL.createObjectURL(file) : ''; avzPintar(); }
+async function avzGrabar() { const en = enLang();
+ if (AVZ.rec) { try { AVZ.rec.stop(); } catch (e) {} return; }
+ let st; try { st = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}}); } catch (e) { AVZ.msg = en ? 'Microphone not allowed. You can upload an audio file instead.' : 'No se pudo usar el micrófono. Podés subir un audio.'; avzPintar(); return; }
+ const tipo = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported?.(t)) || '';
+ let r; try { r = new MediaRecorder(st, tipo ? {mimeType: tipo} : undefined); } catch (e) { st.getTracks().forEach(t => t.stop()); AVZ.msg = en ? 'This browser cannot record audio here.' : 'Este navegador no puede grabar audio acá.'; avzPintar(); return; }
+ AVZ.chunks = []; r.ondataavailable = ev => { if (ev.data?.size) AVZ.chunks.push(ev.data); };
+ r.onstop = () => { clearInterval(AVZ.tm); st.getTracks().forEach(t => t.stop()); AVZ.rec = null; const ty = (r.mimeType || tipo || 'audio/webm').split(';')[0], b = new Blob(AVZ.chunks, {type: ty});
+  if (b.size < 1000) { AVZ.msg = en ? 'Nothing was recorded. Try again.' : 'No se grabó nada. Probá de nuevo.'; avzPintar(); return; }
+  avzSet(new File([b], 'mi-voz.' + (/mp4/.test(ty) ? 'm4a' : 'webm'), {type: ty})); };
+ AVZ.rec = r; AVZ.t0 = Date.now(); r.start(500); avzPintar();
+ AVZ.tm = setInterval(() => { const m = $q('#cs-avz-m'); const s = (Date.now() - AVZ.t0) / 1000; if (m && AVZ.rec) m.textContent = (en ? 'Recording… ' : 'Grabando… ') + Math.floor(s) + ' s / 30 s'; if (s >= 30 && AVZ.rec) { try { AVZ.rec.stop(); } catch (e) {} } }, 250); }
+{ const base = vAuto; vAuto = function () { const html = base(); if (typeof html !== 'string') return html; const en = enLang();
+  let out = html.replace(en ? 'No narration yet (next stage).' : 'Sin narración por ahora (siguiente etapa).', en ? 'With your voice if you record or upload it.' : 'Con tu voz si la grabás o la subís.');
+  const k = out.indexOf('<button type="button" class="cs-btn pri big" data-cs="autogo"'); return k < 0 ? out : out.slice(0, k) + avzHtml() + out.slice(k); }; VISTAS.auto = vAuto; }
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-cs="avzrec"],[data-cs="avzdel"]'); if (!b || !b.closest('.cs')) return;
+ if (b.dataset.cs === 'avzrec') avzGrabar(); else { AVZ.msg = ''; avzSet(null); } });
+document.addEventListener('change', ev => { if (ev.target.id !== 'cs-avz-f') return; const f = ev.target.files?.[0]; if (!f) return; const en = enLang();
+ if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|wav|ogg|oga|aac|webm|flac)$/i.test(f.name)) { AVZ.msg = en ? 'That file is not audio.' : 'Ese archivo no es de audio.'; avzPintar(); return; }
+ if (f.size > 60 * 1048576) { AVZ.msg = en ? 'The audio is over 60 MB.' : 'El audio pesa más de 60 MB.'; avzPintar(); return; } AVZ.msg = ''; avzSet(f); });
+{ const base = irEditor; irEditor = function () { const f = UI.autoVoz; if (!f || !UI.autoExp) return base.apply(this, arguments);
+  UI.autoExp = false; UI.autoVoz = null; base.apply(this, arguments); const en = enLang();
+  setTimeout(async () => { const p = ST.proyectos.find(x => x.id === ST.actual); if (!p) return; try { await importarAudio(p, f); } catch (e) {}
+   if (p.narr) { if (p.narr.dur > 30.5) aviso(en ? 'Your voice lasts more than 30 s: the video keeps the first 30 s.' : 'Tu voz dura más de 30 s: el video usa los primeros 30 s.'); UI.autoExp = true; pintarEditor(); }
+   else aviso(en ? 'Your voice could not be read, so the video was not exported. Import it in the editor (Narration) and export.' : 'No se pudo leer tu voz y por eso no se exportó. Importala en el editor (Narración) y exportá.'); }, 350); }; }
+{ const st = document.createElement('style'); st.textContent = `.cs .cs-avz{margin:12px 0;display:grid;gap:6px;min-width:0}.cs .cs-avz .cs-row{flex-wrap:wrap}.cs .cs-avz-a{width:100%;max-width:100%}.cs .cs-avz label.cs-btn{cursor:pointer}`; document.head.appendChild(st); }
+/* fin AIV-P2a */
+/* AIV-S8 · Tipo de video deportivo en el video automático (12-dic-2026, Evolución Integral V3.0 §8). Mismo motor, otro guion.
+   Solo con datos que hay en la base (resultado, descanso, forma previa). Si al partido le falta el dato que el tipo necesita, se avisa y se usa el resumen. Sin inventar cifras. */
+const AUTO_TIPOS = [['resumen', 'Resumen del partido', 'Match summary'], ['tiempos', 'Cómo se dio el resultado (primer y segundo tiempo)', 'How the result happened (first and second half)'], ['comparacion', 'Cómo llegaba cada equipo', 'How each team came in']];
+function autoNum(v) { const s = (+v).toFixed(1); return enLang() ? s : s.replace('.', ','); }
+function autoTipoOk(x, t) { if (t === 'tiempos') return x.hl != null; if (t === 'comparacion') { const a = resumenForma(x.l, x.f), b = resumenForma(x.v, x.f); return !!(a.n && b.n); } return true; }
+function autoEscenasTxt(t, en) { const L = {resumen: [['Portada con el resultado', 'Cover with the score', 5], ['Resultado, descanso y segundo tiempo', 'Score, half-time and second half', 9], ['Cómo llegaban', 'Recent form', 8], ['La clave, calculada de los datos', 'Key fact, calculated from the data', 4], ['Cierre con la fuente', 'Closing with the source', 4]],
+  tiempos: [['Portada con el resultado', 'Cover with the score', 5], ['Primer tiempo', 'First half', 8], ['Segundo tiempo', 'Second half', 8], ['La clave del resultado', 'Key to the result', 5], ['Cierre con la fuente', 'Closing with the source', 4]],
+  comparacion: [['Portada: cómo llegaban', 'Cover: how they came in', 5], ['Goles a favor y en contra', 'Goals for and against', 8], ['Racha de resultados', 'Results streak', 8], ['Y el partido terminó…', 'And the match ended…', 5], ['Cierre con la fuente', 'Closing with the source', 4]]}[t] || [];
+ return L.map(r => `<li>${en ? r[1] : r[0]} · ${r[2]} s</li>`).join(''); }
+{ const base = autoProyecto; autoProyecto = function (x) { const t = UI.autoTipo || 'resumen'; if (t === 'resumen' || !autoTipoOk(x, t)) return base.apply(this, arguments);
+  const p = base.apply(this, arguments), dp = p.partido, L = dp.L.n, Vn = dp.V.n, F = hechosPP(x), fin = `${L} ${x.gl} - ${x.gv} ${Vn}`; let G, E, D, met;
+  if (t === 'tiempos') { const st = F.st, clave = F.M[0] || `Terminó ${x.gl} a ${x.gv}.`;
+   G = [`[${fin}]\n${L} y ${Vn} terminaron ${x.gl} a ${x.gv} (${dp.comp}). Así se dio el resultado.`, `[Primer tiempo]\nAl descanso iban ${x.hl} a ${x.hv}.`, `[Segundo tiempo]\nEn el segundo tiempo, ${L} hizo ${st[0]} y ${Vn} hizo ${st[1]}.`, `[La clave]\n${clave}`, `[Cierre]\nDatos reales · cálculo AnalyticData.`];
+   E = ['portada', 'datos', 'datos', 'texto', 'cierre']; D = [5, 8, 8, 5, 4]; met = [null, ['ht'], ['st2'], null, null]; }
+  else { const n = Math.min(F.fl.n, F.fv.n), forma = F.M.find(m => /^Forma previa/.test(m)) || '';
+   G = [`[${L} y ${Vn}: cómo llegaban]\nAsí venían ${L} y ${Vn} antes de jugar, en sus últimos ${n} partidos.`, `[Goles]\n${L} hacía ${autoNum(F.fl.gf)} goles por partido y recibía ${autoNum(F.fl.gc)}. ${Vn} hacía ${autoNum(F.fv.gf)} y recibía ${autoNum(F.fv.gc)}.`, `[Racha]\n${L} sumó ${F.fl.pts} puntos y ${Vn} sumó ${F.fv.pts}.`, `[Y terminó ${x.gl} a ${x.gv}]\n${forma.replace(/^Forma previa \(últimos \d+\): [^.]*\.\s*/, '') || `Terminó ${x.gl} a ${x.gv}.`}`, `[Cierre]\nDatos reales · cálculo AnalyticData.`];
+   E = ['portada', 'datos', 'racha', 'texto', 'cierre']; D = [5, 8, 8, 5, 4]; met = [null, ['gf5', 'gc5'], null, null, null]; }
+  p.guion = G.join('\n\n'); p.escenas = E.map(k => escena(k)); p.plantilla = 'resumen';
+  p.escenas.forEach((e, i) => { if (met[i]) { e.metricas = met[i].filter(k => dp.metricas.some(m => m.k === k)); if (!e.metricas.length) e.metricas = null; } });
+  repartirGuion(p, true); p.escenas.forEach((e, i) => { e.dur = D[i]; }); p.nombre = `Auto 30 s · ${AUTO_TIPOS.find(r => r[0] === t)[1].split(' (')[0]}: ${fin}`; p.borrador.tipo = t; return p; }; }
+{ const base = vAuto; vAuto = function () { const html = base(); if (typeof html !== 'string') return html; const en = enLang(), t = UI.autoTipo || 'resumen';
+  const sel = `<label class="cs-lab">${en ? 'Type of video' : 'Tipo de video'}<select id="cs-auto-tipo">${AUTO_TIPOS.map(r => `<option value="${r[0]}" ${r[0] === t ? 'selected' : ''}>${en ? r[2] : r[1]}</option>`).join('')}</select></label><p class="cs-nota" id="cs-auto-tn" role="status"></p>`;
+  let out = html.replace(/<ul class="cs-auto-l">[\s\S]*?<\/ul>/, `<ul class="cs-auto-l">${autoEscenasTxt(t, en)}</ul>`);
+  const k = out.indexOf('<ul class="cs-auto-l">'); return k < 0 ? out : out.slice(0, k) + sel + out.slice(k); }; VISTAS.auto = vAuto; }
+function autoTipoAviso() { const n = $q('#cs-auto-tn'); if (!n) return; const t = UI.autoTipo || 'resumen', x = S.byId.get(+($q('#cs-auto-sel')?.value || 0)), en = enLang();
+ n.textContent = x && !autoTipoOk(x, t) ? (en ? 'This match lacks the data for this type (half-time or previous matches): the summary will be used.' : 'A este partido le falta el dato para este tipo (descanso o partidos previos): se usará el resumen.') : ''; }
+document.addEventListener('change', ev => { if (ev.target.id === 'cs-auto-tipo') { UI.autoTipo = ev.target.value; const l = $q('.cs-auto-l'); if (l) l.innerHTML = autoEscenasTxt(UI.autoTipo, enLang()); autoTipoAviso(); } else if (ev.target.id === 'cs-auto-sel') autoTipoAviso(); });
+{ const st = document.createElement('style'); st.textContent = `.cs .cs-auto #cs-auto-tipo{width:100%;max-width:100%;min-height:44px}`; document.head.appendChild(st); }
+/* fin AIV-S8 */
 window.__cs = {ST, UI, proy, total, dibujar, datosPartido, cifrasSinRespaldo, repartirGuion, tipoVideo, estadoPartes, tjResolver, puntosClave, textoPublicar, interpretarPedido, contradicciones, afirmaciones, rotuloDe, imgEl: f => imgEl(f), precargarFotos: p => precargarFotos(p), tituloHonesto, insertarPasos, pasosPara, guionPasos};
 if (location.hash.startsWith('#creator') && S.P.length) render();
 })();

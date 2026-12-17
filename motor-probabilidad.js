@@ -65,9 +65,74 @@
   const errorMC = (p, iteraciones) => (iteraciones > 0 ? Math.sqrt((p * (1 - p)) / iteraciones) : null);
   /* iteraciones necesarias para un error estándar objetivo (criterio de detención) */
   const iteracionesPara = (p, se) => Math.ceil((p * (1 - p)) / (se * se));
+  /* ---------- v1.2 (órdenes 003, 004 y 005, 12-dic-2026) ---------- */
+  /* P(X >= k) con X ~ Poisson(mu) */
+  function alMenosPoisson(mu, k) { if (!(mu >= 0)) return null; let s = 0, t = Math.exp(-mu); for (let i = 0; i < k; i++) { s += t; t *= mu / (i + 1); } return Math.max(0, Math.min(1, 1 - s)); }
+  /* goles esperados en el tiempo que queda, con intensidad constante (simplificación rotulada) */
+  const restante = (lam90, minuto, total = 90) => Math.max(0, lam90 * (total - minuto) / total);
+  /* laboratorio de sensibilidad: un cambio relativo de intensidad NO es un cambio igual en puntos de probabilidad */
+  function sensibilidad(lam90, minRestantes, cambioRel, k = 1) {
+    const mu0 = lam90 * minRestantes / 90, mu1 = mu0 * (1 + cambioRel), p0 = alMenosPoisson(mu0, k), p1 = alMenosPoisson(mu1, k);
+    return {mu0, mu1, p0, p1, pp: 100 * (p1 - p0), relativa: p0 > 0 ? (p1 - p0) / p0 : null, supuesto: 'Poisson con intensidad constante; escenario hipotético, no coeficiente validado'};
+  }
+  /* clasificación con umbral definido ANTES de calcular; no reemplaza la evaluación de probabilidades */
+  function clasificacion(tp, fp, fn, tn) { const n = tp + fp + fn + tn; return {n, precision: tp + fp ? tp / (tp + fp) : null, sensibilidad: tp + fn ? tp / (tp + fn) : null, especificidad: tn + fp ? tn / (tn + fp) : null, exactitud: n ? (tp + tn) / n : null}; }
+  /* muestra aproximada para un margen ±e con 95 % (independencia) */
+  const muestraNecesaria = (p, e, z = 1.96) => Math.ceil((z * z * p * (1 - p)) / (e * e));
+  /* bandas no superpuestas [a, b): predicciones {p, y, partido, estado}; pendientes y anuladas fuera del denominador */
+  function bandas(R, cortes) {
+    return cortes.slice(0, -1).map((a, i) => { const b = cortes[i + 1], S = R.filter((r) => r.p >= a && (r.p < b || (i === cortes.length - 2 && r.p <= b)));
+      const V = S.filter((r) => r.estado === undefined || r.estado === 'resuelta'), k = V.filter((r) => r.y).length, n = V.length, W = muestra(k, n), pm = n ? V.reduce((s0, r) => s0 + r.p, 0) / n : null;
+      return {a, b, n, partidos: new Set(V.map((r) => r.partido)).size, si: k, no: n - k, pendientes: S.filter((r) => r.estado === 'pendiente').length, anuladas: S.filter((r) => r.estado === 'anulada').length,
+        prob_media: pm, frecuencia: W.f, desvio_pp: n ? 100 * (W.f - pm) : null, ic: W.ic, chica: n < 30}; });
+  }
+  /* consenso entre modelos para el MISMO acontecimiento y horizonte (orden 006): describe el desacuerdo; el promedio no es una predicción validada
+     y el rango entre modelos no es un intervalo de confianza */
+  function consenso(P) {
+    const v = P.filter((x) => x != null && isFinite(x)).slice().sort((a, b) => a - b), n = v.length; if (!n) return null;
+    const media = v.reduce((a, x) => a + x, 0) / n, mediana = n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2, de = Math.sqrt(v.reduce((a, x) => a + (x - media) ** 2, 0) / n);
+    return {n, min: v[0], max: v[n - 1], media, mediana, desvio: de, discrepancia_pp: 100 * (v[n - 1] - v[0]), es_prediccion: false, nota: 'rango entre modelos, no intervalo de confianza'};
+  }
+  /* stress test: P(al menos k) con la intensidad movida ±variacion; rango de sensibilidad, no intervalo de confianza */
+  function estres(mu, variacion, k = 1) { return {inferior: alMenosPoisson(mu * (1 - variacion), k), base: alMenosPoisson(mu, k), superior: alMenosPoisson(mu * (1 + variacion), k), nota: 'escenarios hipotéticos'}; }
+  /* reducción relativa de una métrica de error (no autoriza promover un modelo por sí sola) */
+  const reduccionRelativa = (antes, despues) => (antes > 0 ? (antes - despues) / antes : null);
+  /* ===== orden 007 · inteligencia contextual ===== */
+  /* ley de probabilidad total para un estado incierto (por ejemplo, si un jugador juega). Escenarios, no estimaciones validadas:
+     los tres parámetros tienen que salir de datos propios antes de mostrarse como reales. */
+  function probTotal(pEstado, pSi, pNo) {
+    if ([pEstado, pSi, pNo].some((x) => x == null || !isFinite(x) || x < 0 || x > 1)) return null;
+    const w = pEstado * pSi + (1 - pEstado) * pNo;
+    return {ponderada: w, si_confirma: pSi, si_ausencia: pNo, dif_confirma_pp: 100 * (pSi - w), dif_ausencia_pp: 100 * (pNo - w),
+      rel_ausencia: w > 0 ? (pNo - w) / w : null, rel_confirma: w > 0 ? (pSi - w) / w : null, es_escenario: true};
+  }
+  /* procedencia temporal: una variable solo entra en una predicción si se puede DEMOSTRAR que estaba disponible antes de calcularla.
+     Sin available_at (o sin fecha de la predicción) no se puede demostrar → no entra. Fechas ISO en UTC. */
+  const ts = (x) => (x == null ? NaN : Date.parse(x));
+  function disponibleAntes(variable, prediccion_creada) {
+    const a = ts(variable && (variable.available_at || variable.ingested_at)), p = ts(prediccion_creada);
+    return isFinite(a) && isFinite(p) && a <= p;
+  }
+  function filtrarSnapshot(prediccion_creada, variables) {
+    const ok = [], rechazadas = [];
+    for (const v of variables || []) (disponibleAntes(v, prediccion_creada) ? ok : rechazadas).push(v);
+    return {usables: ok, rechazadas, motivo: rechazadas.length ? 'publicadas o recibidas después de la predicción, o sin fecha demostrable' : null};
+  }
+  /* corte cronológico GLOBAL: ninguna fila de entrenamiento, de ninguna liga, puede ser posterior al corte de evaluación */
+  function corteGlobal(entrenamiento, corte) {
+    const c = ts(corte), malas = (entrenamiento || []).filter((r) => !(ts(r.fecha) < c));
+    return {ok: malas.length === 0, posteriores: malas.length, ligas: [...new Set(malas.map((r) => r.liga))]};
+  }
+  /* registro de variables: entra a producción solo si mejora fuera de muestra (Brier menor sobre los MISMOS acontecimientos)
+     y la mejora supera el margen; si empeora queda rechazada, y el resultado se conserva igual */
+  function decidirVariable(brierBase, brierCon, margen = 0) {
+    if (brierBase == null || brierCon == null) return {estado: 'pendiente', motivo: 'sin evaluación fuera de muestra'};
+    const d = brierBase - brierCon;
+    return d > margen ? {estado: 'aceptada para revisión', mejora: d, rel: d / brierBase, requiere: 'aprobación de FAVIO'} : {estado: 'rechazada', mejora: d, rel: d / brierBase};
+  }
   const DEPORTES = {futbol: {estado: 'activo', modulos: ['1X2 (modelo combinado)', 'goles (Poisson por equipo y por tiempo)', 'córners y amarillas (binomial negativa por liga)']},
     basquet: {estado: 'futuro (fase 2)'}, tenis: {estado: 'futuro (fase 3)'}, beisbol: {estado: 'futuro'}, futbol_americano: {estado: 'futuro'}, hockey: {estado: 'futuro'}};
-  const API = {conjunta, aciertos, alMenos, cuotaJusta, implicita, margen, frechet, muestra, brier, logLoss, condicional, contingencia, grupo, resuelta, errorMC, iteracionesPara, DEPORTES, VERSION: 'AD Probability Engine v1.1'};
+  const API = {conjunta, aciertos, alMenos, cuotaJusta, implicita, margen, frechet, muestra, brier, logLoss, condicional, contingencia, grupo, resuelta, errorMC, iteracionesPara, alMenosPoisson, restante, sensibilidad, clasificacion, muestraNecesaria, bandas, reduccionRelativa, consenso, estres, DEPORTES, probTotal, disponibleAntes, filtrarSnapshot, corteGlobal, decidirVariable, VERSION: 'AD Probability Engine v1.3'};
   /* 8-dic-2026: ADX.prob ya era la función prob(p, sel) de app.js (la usan estrategias.js, nivel.js, cuentas.js y portada-360.js).
      Se conserva como función y se le suman los métodos del motor, para que sirvan las dos formas: ADX.prob(p, '1') y ADX.prob.muestra(k, n). */
   if (raiz.ADX) { const f0 = raiz.ADX.prob; raiz.ADX.prob = typeof f0 === 'function' ? Object.assign(function () { return f0.apply(this, arguments); }, API) : API; }
