@@ -23,7 +23,7 @@ Leyenda: **Validado** = probado con Playwright/ffprobe (solo Chromium en la nube
 | § | Tema | Estado | Qué hay / qué sigue |
 |---|---|---|---|
 | 1 | Orden fundamental (sumar, no quitar) | Vigente | Norma «no borramos nada de lo viejo» |
-| 2 | Sports Creator y Universal Creator con un solo motor | Parcial | Un solo motor (creator.js). #creator-auto ya hace las dos cosas (con partido / sin partido). Falta la entrada separada por experiencia |
+| 2 | Sports Creator y Universal Creator con un solo motor | Implementado (v140) | #creator-auto con dos entradas, «Deportes» y «Tema libre», sobre el mismo motor |
 | 3 | Investigación permanente de NuevaIA | Implementado (manual) | NUEVAIA_INVESTIGACION_2026-12-11.md. Confirmado: «NuevaIA Remoto» es un agente de webs/tiendas. Programada: espera a FAVIO |
 | 4–5 | Departamento y matriz de proveedores (26 campos) | Parcial | Licencias y precios en AI_VIDEO_ENGINE.md §3 y §5. Falta la matriz completa de 26 campos con fecha de verificación |
 | 6 | Motor multimodelo (económico/equilibrado/profesional/máximo/manual) | Propuesto | Hoy solo hay modo económico (todo propio, USD 0) |
@@ -43,7 +43,7 @@ Leyenda: **Validado** = probado con Playwright/ffprobe (solo Chromium en la nube
 | 20 | Producción combinada (no todo con IA cara) | Implementado | Es el enfoque actual: datos, animación, voz y subtítulos a USD 0 |
 | 21 | Reutilizar en Shorts/Reels/TikTok | Parcial | 16:9 y 9:16 a la vez. Falta cortar un video largo en clips |
 | 22 | YouTube Intelligence | Parcial | Texto para publicar, títulos. Sin promesas de vistas |
-| 23–24 | Costos y optimizador | Propuesto | Presupuesto en §6 del informe. Falta estimación previa en pantalla |
+| 23–24 | Costos y optimizador | Parcial (v140) | Costo estimado visible antes de crear (USD 0 hoy) y guardado en el proyecto. Falta el optimizador con precios reales |
 | 25–26 | Modelo económico de NuevaIA y simulador de rentabilidad | Falta | Solo con precios públicos verificables |
 | 27–29 | Créditos, modalidades A–D, planes | Falta | No se activan cobros. Espera a FAVIO |
 | 30 | Panel de FAVIO | Parcial | Consola #admin tiene pestaña Creator. Faltan costos y proveedores |
