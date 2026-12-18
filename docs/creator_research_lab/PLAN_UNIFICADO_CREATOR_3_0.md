@@ -25,7 +25,7 @@ Leyenda: **Validado** = probado con Playwright/ffprobe (solo Chromium en la nube
 | 1 | Orden fundamental (sumar, no quitar) | Vigente | Norma «no borramos nada de lo viejo» |
 | 2 | Sports Creator y Universal Creator con un solo motor | Implementado (v140) | #creator-auto con dos entradas, «Deportes» y «Tema libre», sobre el mismo motor |
 | 3 | Investigación permanente de NuevaIA | Implementado (manual) | NUEVAIA_INVESTIGACION_2026-12-11.md. Confirmado: «NuevaIA Remoto» es un agente de webs/tiendas. Programada: espera a FAVIO |
-| 4–5 | Departamento y matriz de proveedores (26 campos) | Parcial | Licencias y precios en AI_VIDEO_ENGINE.md §3 y §5. Falta la matriz completa de 26 campos con fecha de verificación |
+| 4–5 | Departamento y matriz de proveedores (26 campos) | Implementado v1 (18-dic) | MATRIZ_PROVEEDORES.md + matriz_proveedores.json: 32 proveedores, estado de verificación y fecha por fila. Faltan datos de 15 |
 | 6 | Motor multimodelo (económico/equilibrado/profesional/máximo/manual) | Propuesto | Hoy solo hay modo económico (todo propio, USD 0) |
 | 7 | Conector con Analytic, Tactical, DataBank, Probabilidad, SimLab, Live | Parcial | Resultado, descanso, racha, métricas y fichas con fuente. Faltan alineaciones, sustituciones, xG por partido y probabilidades en el video |
 | 8 | Videos deportivos automáticos por tipo de contenido | **En curso (v139)** | Siguiente paso del motor: elegir tipo de contenido en el video automático |
