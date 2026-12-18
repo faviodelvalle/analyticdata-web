@@ -41,7 +41,7 @@ Leyenda: **Validado** = probado con Playwright/ffprobe (solo Chromium en la nube
 | 18 | Tactical Video Engine | Parcial | Pizarra 2D con momentos; 3D. Rótulo «Simulación ilustrativa» |
 | 19 | Editor multicapa | Implementado | Línea de tiempo con 5 pistas, capas, cortar/duplicar/mover escenas |
 | 20 | Producción combinada (no todo con IA cara) | Implementado | Es el enfoque actual: datos, animación, voz y subtítulos a USD 0 |
-| 21 | Reutilizar en Shorts/Reels/TikTok | Parcial | 16:9 y 9:16 a la vez. Falta cortar un video largo en clips |
+| 21 | Reutilizar en Shorts/Reels/TikTok | Implementado (v141) | 16:9 y 9:16 a la vez, y «Clips cortos»: un video largo en clips verticales de hasta 60 s con su tramo de voz |
 | 22 | YouTube Intelligence | Parcial | Texto para publicar, títulos. Sin promesas de vistas |
 | 23–24 | Costos y optimizador | Parcial (v140) | Costo estimado visible antes de crear (USD 0 hoy) y guardado en el proyecto. Falta el optimizador con precios reales |
 | 25–26 | Modelo económico de NuevaIA y simulador de rentabilidad | Falta | Solo con precios públicos verificables |

@@ -3577,6 +3577,36 @@ document.addEventListener('click', ev => { const b = ev.target.closest('[data-cs
 .cs .cs-auto.modo-libre label:has(#cs-auto-sel),.cs .cs-auto.modo-libre label:has(#cs-auto-tipo),.cs .cs-auto.modo-libre #cs-auto-tn,.cs .cs-auto.modo-libre .cs-auto-l{display:none}
 .cs .cs-auto-costo{margin:12px 0;padding:10px 12px;border:1px solid rgba(148,163,184,.25);border-radius:10px;min-width:0}.cs .cs-auto-costo ul{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px}.cs .cs-auto-costo li{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.cs .cs-auto-costo li span{font-size:.9em}.cs .cs-auto-costo small{opacity:.8}`; document.head.appendChild(st); }
 /* fin AIV-U2 */
+/* AIV-R21 · Clips cortos desde un video largo (18-dic-2026, Evolución Integral V3.0 §21). Para Shorts, Reels y TikTok.
+   Corta en los bordes de escena (nunca a mitad de una frase), hasta 60 s por clip, en vertical 9:16. Cada clip es un proyecto nuevo:
+   el original no se toca. Las escenas y los textos se copian tal cual (no cambia lo que dijo el creador). Si hay narración, a cada clip le toca su tramo. */
+const CLIP_MAX = 60;
+function clipsPlan(p) { const G = []; let cur = [], t = 0, t0 = 0;
+ p.escenas.forEach(e => { if (cur.length && t + e.dur > CLIP_MAX) { G.push({esc: cur, t0, t1: t0 + t}); t0 += t; cur = []; t = 0; } cur.push(e); t += e.dur; });
+ if (cur.length) G.push({esc: cur, t0, t1: t0 + t}); return G; }
+function clipsPuede(p) { const tot = p.escenas.reduce((a, e) => a + e.dur, 0); return tot > CLIP_MAX && p.escenas.length > 1 && clipsPlan(p).length > 1; }
+async function crearClips(q) { const en = enLang(), G = clipsPlan(q); if (G.length < 2) { aviso(en ? 'This video is already short.' : 'Este video ya es corto.'); return; }
+ if (!confirm(en ? `Create ${G.length} vertical clips (9:16, up to ${CLIP_MAX} s each) from “${q.nombre}”? The original stays as it is.` : `¿Crear ${G.length} clips verticales (9:16, hasta ${CLIP_MAX} s cada uno) a partir de «${q.nombre}»? El original queda como está.`)) return;
+ let a = null; if (q.narr && !q.narr.mute) { try { a = await audioDe(q); } catch (e) { a = null; } }
+ const nuevos = []; let sinVoz = 0;
+ for (let i = 0; i < G.length; i++) { const g = G[i], c = JSON.parse(JSON.stringify(q)); c.id = uid(); c.nombre = `${q.nombre} · clip ${i + 1} de ${G.length}`.slice(0, 120); c.creado = c.actualizado = new Date().toISOString(); c.exportado = false; c.exportes = [];
+  c.formato = '9:16'; c.escenas = JSON.parse(JSON.stringify(g.esc)).map(e => ({...e, id: uid()})); c.objetivo = Math.round(g.t1 - g.t0); c.clipDe = {id: q.id, nombre: q.nombre, n: i + 1, de: G.length, t0: g.t0, t1: g.t1};
+  c.narr = null; delete c.narrHist;
+  if (a?.buf && g.t0 < a.buf.duration - .5) { const fin = Math.min(g.t1, a.buf.duration); try { const blob = wavDe(a.buf, g.t0, fin); await idbPut(c.id, blob); const pk = q.narr.peaks || [], N = pk.length, D = a.buf.duration;
+    c.narr = {nombre: `${(q.narr.nombre || 'narracion').replace(/\.[a-z0-9]+$/i, '')}_clip${i + 1}.wav`, dur: fin - g.t0, bytes: blob.size, vol: q.narr.vol ?? 1, mute: false, peaks: N ? pk.slice(Math.floor(g.t0 / D * N), Math.ceil(fin / D * N)) : []}; } catch (e) { sinVoz++; } }
+  else if (q.narr && !q.narr.mute) sinVoz++;
+  nuevos.push(c); }
+ ST.proyectos.unshift(...nuevos); guardarYa(); render();
+ aviso((en ? `${G.length} clips created in My projects. Open each one to review and export it.` : `Se crearon ${G.length} clips en Mis proyectos. Abrí cada uno para revisarlo y exportarlo.`) + (sinVoz ? (en ? ` ${sinVoz} clip(s) have no narration because the voice did not reach that part.` : ` ${sinVoz} clip(s) quedaron sin narración porque tu voz no llega a esa parte.`) : '')); }
+{ const base = vProyectos; vProyectos = function () { let html = base(); if (typeof html !== 'string') return html; const en = enLang();
+  html = html.replace(/(<button class="cs-btn sm" data-cs="duplicar" data-id="([^"]+)">[\s\S]*?<\/button>)/g, (m, all, id) => { const p = ST.proyectos.find(x => x.id === id); if (!p || !clipsPuede(p)) return all;
+   return all + `<button class="cs-btn sm" data-cs="clips" data-id="${id}" title="${en ? 'Vertical clips for Shorts, Reels and TikTok' : 'Clips verticales para Shorts, Reels y TikTok'}">${en ? 'Short clips' : 'Clips cortos'} (${clipsPlan(p).length})</button>`; });
+
+  return html.replace(/<div class="cs-row"><button class="cs-btn sm pri" data-cs="abrir" data-id="([^"]+)">/g, (m, id) => { const p = ST.proyectos.find(x => x.id === id); return p?.clipDe ? `<small class="cs-clipde">${en ? `Clip ${p.clipDe.n} of ${p.clipDe.de} · from ${Math.round(p.clipDe.t0)} s to ${Math.round(p.clipDe.t1)} s of the original` : `Clip ${p.clipDe.n} de ${p.clipDe.de} · del segundo ${Math.round(p.clipDe.t0)} al ${Math.round(p.clipDe.t1)} del original`}</small>` + m : m; }); };
+  VISTAS.proyectos = vProyectos; }
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-cs="clips"]'); if (!b || !b.closest('.cs')) return; const q = ST.proyectos.find(x => x.id === b.dataset.id); if (q) crearClips(q); });
+{ const st = document.createElement('style'); st.textContent = `.cs .cs-clipde{color:#22D3EE}`; document.head.appendChild(st); }
+/* fin AIV-R21 */
 window.__cs = {ST, UI, proy, total, dibujar, datosPartido, cifrasSinRespaldo, repartirGuion, tipoVideo, estadoPartes, tjResolver, puntosClave, textoPublicar, interpretarPedido, contradicciones, afirmaciones, rotuloDe, imgEl: f => imgEl(f), precargarFotos: p => precargarFotos(p), tituloHonesto, insertarPasos, pasosPara, guionPasos};
 if (location.hash.startsWith('#creator') && S.P.length) render();
 })();
