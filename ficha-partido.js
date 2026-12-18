@@ -128,6 +128,7 @@
     const [cq, tq] = nE >= 20 ? ['a', Lg('buena', 'good')] : nE >= 10 ? ['m', Lg('media', 'fair')] : nE >= 5 ? ['b', Lg('débil', 'weak')] : ['n', 's/d'];
     const celda = (U, l) => { const c20 = fr(U, l, 20), c5 = fr(U, l, 5), c10 = fr(U, l, 10);
       if (!c20) return `<td class="nd">s/d</td>`;
+      if (c20[1] < 10) return `<td class="fp-ev-chica" title="${Lg('Muestra chica: con menos de 10 partidos no se muestra el %.', 'Small sample: no % under 10 matches.')}"><b>${Lg(`${c20[0]} de ${c20[1]}`, `${c20[0]} of ${c20[1]}`)}</b> <small>${Lg('muestra chica', 'small sample')}</small><br><small class="fp-ev-v">5: ${c5 ? c5[0] + '/' + c5[1] : 's/d'}</small></td>`;
       return `<td><b>${c20[0]}/${c20[1]}</b> <small>${pc(c20[0] / c20[1], 0)}</small><br><small class="fp-ev-v">5: ${c5 ? c5[0] + '/' + c5[1] : 's/d'} · 10: ${c10 ? c10[0] + '/' + c10[1] : 's/d'}</small></td>`; };
     const filas = focos.map((l) => {
       const ad = adDe(l), a = fr(UL, l, 20), b = fr(UV, l, 20), k = (a ? a[0] : 0) + (b ? b[0] : 0), n = (a ? a[1] : 0) + (b ? b[1] : 0), M = n >= 5 && MU ? MU(k, n) : null;

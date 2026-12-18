@@ -25,6 +25,11 @@
   const modo = () => (AD.vista ? AD.vista.modo() : 'pct');
   const cuo = (x) => (x > 0 && Number.isFinite(x) ? nf(x, x >= 10 ? 1 : 2) : '—');
   const pcT = (x) => (x < 0.005 && x > 0 ? '<1%' : nf(100 * x, x < 0.1 ? 1 : 0) + '%');
+  /* O-161 (FAVIO 8-dic, caso Villarreal-Sabah): con menos de 10 partidos no se muestra un % grande; va "2 de 2" atenuado */
+  const MIN_PCT = 10;
+  const celdaFr = (c) => (c[1] < MIN_PCT
+    ? `<td class="bj-fr-chica" title="${Lg(`Muestra chica: ${c[0]} de ${c[1]} partidos. Con menos de ${MIN_PCT} no se muestra el %.`, `Small sample: ${c[0]} of ${c[1]} matches. No % shown under ${MIN_PCT}.`)}"><b>${Lg(`${c[0]} de ${c[1]}`, `${c[0]} of ${c[1]}`)}</b><small>${Lg('muestra chica', 'small sample')}</small></td>`
+    : `<td><b>${c[0]}/${c[1]}</b><small>${pcT(c[0] / c[1])}</small></td>`);
   const val = (x) => { const m = modo(); return m === 'cuota' ? cuo(1 / x) : m === 'comp' ? `${pcT(x)} <small>(${cuo(1 / x)})</small>` : pcT(x); };
   const eq = (t) => String(t || '').split(' - ');
   const OPC2 = ['1', 'X', '2', '1X', '12', 'X2'];
@@ -274,7 +279,7 @@
     const calidad = (A, B) => { const n = Math.min(A[2] ? A[2][1] : A[1] ? A[1][1] : A[0] ? A[0][1] : 0, B[2] ? B[2][1] : B[1] ? B[1][1] : B[0] ? B[0][1] : 0);
       const [cl0, t] = n >= 20 ? ['a', Lg('Evidencia: buena', 'Evidence: good')] : n >= 10 ? ['m', Lg('Evidencia: media', 'Evidence: fair')] : n >= 5 ? ['b', Lg('Evidencia: débil', 'Evidence: weak')] : ['n', Lg('Evidencia: s/d', 'Evidence: n/a')];
       return ` <span class="bj-cal bj-cal-${cl0}" title="${esc(Lg(`El equipo con menos datos tiene ${n} partidos comparables (de 20). Buena: 20; media: 10 a 19; débil: 5 a 9.`, `The team with less data has ${n} comparable matches (of 20). Good: 20; fair: 10-19; weak: 5-9.`))}">${t}</span>`; };
-    const celda = (c) => (c ? `<td><b>${c[0]}/${c[1]}</b><small>${pcT(c[0] / c[1])}</small></td>` : `<td class="nd">${Lg('s/d', 'n/a')}</td>`);
+    const celda = (c) => (c ? celdaFr(c) : `<td class="nd">${Lg('s/d', 'n/a')}</td>`);
     return `<div class="bj-ev"><p class="bj-evt">${Lg('¿Cuántas veces se cumplió?', 'How often did it happen?')}${calidad(FL, FV)}${cargando ? ` <small>(${Lg('cargando el historial de córners y tarjetas…', 'loading corners and cards history…')})</small>` : ''}${sinH.length ? ` <small>(${Lg('córners por tiempo y remates sin historial por equipo: no entran en la cuenta', 'corners by half and shots have no per-team history: not counted')})</small>` : ''} <small>${Lg('mirado desde el lugar de cada equipo en este partido', 'from each team\'s side in this match')}</small></p>
       <div class="tabla-scroll"><table class="bj-evtab"><thead><tr><th></th><th>${Lg('Últ. 5', 'Last 5')}</th><th>10</th><th>20</th><th>50</th><th>100</th></tr></thead><tbody>
       <tr><th>${crest(x.l)}${esc(nm[0] || '')}</th>${FL.map(celda).join('')}</tr><tr><th>${crest(x.v)}${esc(nm[1] || '')}</th>${FV.map(celda).join('')}</tr>
@@ -923,6 +928,25 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
       <div class="bj-links"><a href="#partido-${id}">${Lg('Análisis completo del partido', 'Full match analysis')} →</a></div></li>`;
   }
 
+  /* O-165 (FAVIO 8-dic, PRIORIDAD): en la boleta en vivo, agrupar las selecciones por situación y por tipo,
+     con la probabilidad en conjunto de cada grupo calculada con el mismo motor (no se multiplican: respeta las dependencias) */
+  const TIPOS_V = () => [['k', Lg('Resultado', 'Result')], ['g', Lg('Goles', 'Goals')], ['co|c1|c2|cl|cv', Lg('Córners', 'Corners')], ['am|yl|yv', Lg('Tarjetas', 'Cards')], ['sl|sv|tl|tv', Lg('Remates', 'Shots')]];
+  function gruposVivo(x, p, A) {
+    if (!p) return '';
+    const V = x.vivo, conj = (L) => { if (!L.length) return null; try { return pIV(p, L, V); } catch (e) { return null; } };
+    const ya = A.filter((q) => q.pv != null && q.pv >= 0.9995), no = A.filter((q) => q.pv != null && q.pv <= 0.0005), sd = A.filter((q) => q.pv == null), jg = A.filter((q) => q.pv != null && q.pv > 0.0005 && q.pv < 0.9995);
+    const item = (q) => `<li><span>${esc(q.txt)}</span><b>${P1(q.pv)}</b>${q.p != null ? `<small>${Lg('previo', 'pre-match')} ${P1(q.p)}</small>` : ''}</li>`;
+    const caja = (cl, t, L, extra) => (L.length ? `<div class="bj-gv-c bj-gv-${cl}"><p><b>${t}</b> <small>(${L.length})</small>${extra || ''}</p><ul>${L.map(item).join('')}</ul></div>` : '');
+    const pj = conj(jg), sit = caja('ya', Lg('Ya cumplidas', 'Already won'), ya)
+      + caja('jg', Lg('En juego', 'Still open'), jg, jg.length > 1 && pj != null ? ` · ${Lg('todas juntas', 'all together')} <b>${P1(pj)}</b>` : '')
+      + caja('no', Lg('Ya no se pueden cumplir', 'Can no longer happen'), no) + caja('sd', Lg('Sin dato en vivo', 'No live data'), sd);
+    const tipos = TIPOS_V().map(([k, t]) => { const L = A.filter((q) => k.split('|').includes(q.campo)); if (!L.length) return ''; const c = conj(L), c0 = (() => { try { return pI(p, L); } catch (e) { return null; } })();
+      return `<tr><th>${t} <small>(${L.length})</small></th><td><b>${P1(c)}</b></td><td><small>${P1(c0)}</small></td></tr>`; }).filter(Boolean);
+    return `<div class="bj-gv"><p class="bj-gv-t">${Lg('Por situación', 'By situation')}</p><div class="bj-gv-g">${sit}</div>
+      ${tipos.length > 1 ? `<p class="bj-gv-t">${Lg('Por tipo, en conjunto', 'By type, together')}</p><div class="tabla-scroll"><table class="bj-gv-tab"><thead><tr><th></th><th>${Lg('Ahora', 'Now')}</th><th>${Lg('Previo', 'Pre-match')}</th></tr></thead><tbody>${tipos.join('')}</tbody></table></div>` : ''}
+      <p class="nota">${Lg(`Todo junto: ${P1(x.pv)}. Cada grupo se calcula con el mismo motor que la boleta, teniendo en cuenta que los acontecimientos de un mismo partido dependen entre sí; por eso no sale de multiplicar los %.`, `All together: ${P1(x.pv)}. Each group uses the same engine as the slip, accounting for dependence between events in one match, so it is not the product of the %.`)}</p></div>`;
+  }
+
   /* carga en vivo, a mano: minuto, marcador y lo que va del partido */
   function formVivo(x, i) {
     const v = x.vivo || {}, err = x.vivo ? validarV(v) : [], t = Number(v.min), R = sels(x, partido(x.id)), z = arma(R.A);
@@ -945,6 +969,7 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
         ${campo('am', Lg('Amarillas que van', 'Yellows so far'), '—', !!z.am.length)}${campo('rl', Lg('Rojas local', 'Home reds'), '0')}${campo('rv', Lg('Rojas visitante', 'Away reds'), '0')}</div>
       ${err.length ? `<p class="bj-err" role="alert">${err.map(esc).join(' ')}</p>` : ''}${falta.length ? `<p class="bj-err">${Lg('Para calcular falta', 'To calculate, enter')}: ${falta.join(', ')}.</p>` : ''}
       ${x.vivo && !err.length && x.pv != null ? `<p class="bj-dob"><b>${Lg(`Minuto ${t}: este partido pasa de ${P1(x.p)} (antes del partido) a ${P1(x.pv)} ahora.`, `Minute ${t}: this match goes from ${P1(x.p)} (before kick-off) to ${P1(x.pv)} now.`)}</b> ${ya.length ? Lg(`Ya se cumplió: ${ya.map((q) => esc(minus(q.txt))).join(', ')}.`, `Already happened: ${ya.map((q) => esc(minus(q.txt))).join(', ')}.`) : ''} ${no.length ? Lg(`Ya no se puede cumplir: ${no.map((q) => esc(minus(q.txt))).join(', ')}.`, `Can no longer happen: ${no.map((q) => esc(minus(q.txt))).join(', ')}.`) : ''}</p>` : ''}
+      ${x.vivo && !err.length && x.pv != null && R.A.length > 1 ? gruposVivo(x, partido(x.id), R.A) : ''}
       <p class="nota">${Lg('Goles y resultado: modelo AD Live (validado en 1.940 partidos). Córners y amarillas: lo que falta según el minuto y lo que va (a los 45\' y 60\' coincide con la realidad a ±1 punto). Revisá el minuto y el marcador en una fuente oficial.', 'Goals and result: AD Live model (validated on 1,940 matches). Corners and yellows: what is left given the minute and the count so far (within ±1 point of reality at 45\' and 60\'). Check minute and score with an official source.')}</p>
       ${x.vivo ? `<button type="button" class="btn" data-bjvq="${i}">${Lg('Quitar datos en vivo', 'Clear live data')}</button>` : ''}</details>`;
   }
@@ -1163,7 +1188,7 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
       const FL = [['5', '5'], ['10', '10'], ['20', '20'], ['30', '30'], ['50', '50'], ['100', '100'], ['365', Lg('365 días', '365 days')], ['temp', Lg('esta temporada', 'this season')], ['sede', Lg('misma sede', 'same venue')], ['comp', Lg('misma competición', 'same competition')]];
       const fil = (tid, rol) => FL.map(([q]) => histF(tid, rol, p, k, g, q));
       const H = [[x.l, 'L', l], [x.v, 'V', v]].map(([tid, rol, nm]) => [nm, rol, fil(tid, rol)]);
-      const cel = (c) => (c ? `<td><b>${c[0]}/${c[1]}</b><small>${pcT(c[0] / c[1])}</small></td>` : `<td class="nd">s/d</td>`);
+      const cel = (c) => (c ? celdaFr(c) : `<td class="nd">s/d</td>`);
       const w20 = H[0][2][2]; let ic = '', bosque = ''; fh = w20 ? {c: w20, nm: l} : null;
       if (w20 && AD.prob) { const M = AD.prob.muestra(w20[0], w20[1]); ic = Lg(`Con ${w20[1]} partidos de ${esc(l)}, la frecuencia real puede estar entre ${pcT(M.ic[0])} y ${pcT(M.ic[1])} (95 %).`, `With ${w20[1]} matches, the true rate is between ${pcT(M.ic[0])} and ${pcT(M.ic[1])} (95%).`); }
       if (AD.prob) { const fx = (v) => 4 + v * 92, filas = FL.slice(0, 6).map(([q, t], i) => [t, H[0][2][i]]).filter(([, c]) => c && c[1] > 0);
