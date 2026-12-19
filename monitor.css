@@ -157,3 +157,7 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 @media (prefers-reduced-motion:reduce){.mo-actb i{transition:none}}
 .mo-lec p{margin:0 0 6px;font-size:15px;line-height:1.5;color:var(--dv-tx,#EEF3FF)}.mo-lec .mo-lec-n{font-size:12px;color:var(--mo-t3)}
 .mo-tabs{overflow-x:auto;scrollbar-width:none}.mo-tabs button{white-space:nowrap}
+/* capa de dominio (pases por minuto), debajo del ataque */
+.mo-g rect.dom.l{fill:var(--mo-l);opacity:.22}.mo-g rect.dom.v{fill:var(--mo-v);opacity:.22}
+.mo-ley{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:2px 0 0;font-size:11px;color:var(--mo-t3)}
+.mo-ley i{width:10px;height:10px;border-radius:2px;display:inline-block}.mo-ley i.a{background:var(--mo-l)}.mo-ley i.d{background:var(--mo-l);opacity:.3}.mo-ley span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;margin-right:10px}

@@ -116,6 +116,7 @@
     const m = H.get(Number(id)); if (!m || m.size < 2) return null;
     const fotos = [...m].sort((a, b) => a[0] - b[0]);
     const serie = [new Map(), new Map()];
+    const dom = new Map();   // capa gratis de dominio (FAVIO 19-dic): parte de los pases de cada minuto que dio el local, 0..1
     let fin = 0;
     for (let j = 1; j < fotos.length; j++) {
       const [m0, s0] = fotos[j - 1], [m1, s1] = fotos[j];
@@ -126,13 +127,16 @@
         const x = (PESO.arco * arco + PESO.area * area + PESO.otros * otros + PESO.corners * d('Corner Kicks') + PESO.xg * d('expected_goals')) / (m1 - m0);
         for (let t = m0 + 1; t <= m1; t++) serie[i].set(t, x);
       }
+      const pd = (i) => { const a = val(s0, 'Total passes', i), b = val(s1, 'Total passes', i); return a == null || b == null ? null : Math.max(0, b - a); };
+      const p0 = pd(0), p1 = pd(1);
+      if (p0 != null && p1 != null && p0 + p1 > 0) for (let t = m0 + 1; t <= m1; t++) dom.set(t, p0 / (p0 + p1));
       fin = Math.max(fin, m1);
     }
     if (!fin) return null;
     const suma = (i, a, b) => { let s = 0; for (let t = a; t <= b; t++) s += serie[i].get(t) || 0; return s; };
     const u10 = [suma(0, fin - 9, fin), suma(1, fin - 9, fin)], tot = [suma(0, 1, fin), suma(1, 1, fin)];
     const pc = (x) => (x[0] + x[1] > 0 ? [Math.round(100 * x[0] / (x[0] + x[1])), 100 - Math.round(100 * x[0] / (x[0] + x[1]))] : null);
-    return {serie, fin, u10, tot, p10: pc(u10), pTot: pc(tot), nivel: u10[0] + u10[1]};
+    return {serie, dom, fin, u10, tot, p10: pc(u10), pTot: pc(tot), nivel: u10[0] + u10[1]};
   }
   A.indiceAtaque = indice;
 
@@ -159,6 +163,10 @@
     let max = 1; if (ix) for (const i of [0, 1]) for (const v of ix.serie[i].values()) max = Math.max(max, v);
     const bw = Math.max(1.5, (W - 8) / fin - 1.2);
     let barras = '';
+    if (ix) for (const [t, q] of ix.dom) {   // dominio: banda suave del lado del equipo con más pases en ese minuto
+      const k = Math.abs(q - 0.5) * 2; if (k < 0.04) continue; const h = Math.max(1.5, esc2 * 0.55 * k);
+      barras += `<rect class="dom ${q >= 0.5 ? 'l' : 'v'}" x="${(x(t) - bw).toFixed(1)}" y="${(q >= 0.5 ? mid - h : mid).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}"/>`;
+    }
     if (ix) for (const i of [0, 1]) for (const [t, v] of ix.serie[i]) {
       if (!v) continue; const h = Math.max(1.5, esc2 * v / max);
       barras += `<rect class="${i ? 'v' : 'l'}" x="${(x(t) - bw).toFixed(1)}" y="${(i ? mid : mid - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}"/>`;
@@ -169,7 +177,8 @@
     return `<svg class="mo-g" viewBox="0 0 ${W} ${H2}" preserveAspectRatio="none" role="img" aria-label="${esc(T('Índice AD de Ataque por minuto. ', 'AD Attack Index per minute. ') + resumen)}">
       <line class="eje" x1="4" x2="${W - 4}" y1="${mid}" y2="${mid}"/><line class="ht" x1="${x(45)}" x2="${x(45)}" y1="2" y2="${H2 - 18}"/>
       ${barras}${ahora}<line class="carril" x1="4" x2="${W - 4}" y1="${H2 - 9}" y2="${H2 - 9}"/>${marcas}</svg>
-      <div class="mo-gx"><span>0'</span><span>45'</span><span>${fin}'</span></div>`;
+      <div class="mo-gx"><span>0'</span><span>45'</span><span>${fin}'</span></div>
+      <p class="mo-ley"><span><i class="a" aria-hidden="true"></i>${T('Ataque: remates, córners y xG', 'Attack: shots, corners and xG')}</span><span><i class="d" aria-hidden="true"></i>${T('Dominio: más pases en el minuto', 'Control: more passes that minute')}</span></p>`;
   }
   const STATS = [['Ball Possession', ['Posesión', 'Possession'], '%'], ['Total Shots', ['Remates', 'Shots']], ['Shots on Goal', ['Al arco', 'On target']], ['Shots insidebox', ['En el área', 'Inside box']], ['Corner Kicks', ['Córners', 'Corners']], ['expected_goals', ['xG', 'xG'], '', 2], ['Fouls', ['Faltas', 'Fouls']], ['Yellow Cards', ['Amarillas', 'Yellow cards']], ['Red Cards', ['Rojas', 'Red cards']], ['Offsides', ['Fuera de juego', 'Offsides']]];
   function tablaStats(f) {

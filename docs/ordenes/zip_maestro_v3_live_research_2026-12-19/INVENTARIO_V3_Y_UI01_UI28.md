@@ -55,3 +55,15 @@ Rama `claude/project-thread-i67v46`, commit base 1ef5585 (PR 21). Revisado por a
 | V3-08 | Necesita autorización (30 partidos con permiso). |
 | V3-09 | HECHO. |
 | V3-10 a V3-14 | Pendientes. V3-12 (cotizaciones) se hace solo con OK de FAVIO: no se manda ninguna consulta a proveedores. |
+
+## A incorporar sí o sí cuando se pague (FAVIO 19-dic: "mientras todo gratis, pero tené en cuenta lo que tenemos que incorporar sí o sí")
+Orden: copiar las funciones de Overlyzer y mejorarlas. Mientras tanto, todo con lo gratis y nada se compra sin su OK.
+
+| Qué | Por qué | Fuente y costo publicado | Mientras tanto (gratis) |
+|---|---|---|---|
+| Índice de presión por minuto | Es el gráfico central de Overlyzer, siempre lleno | Sportmonks Pressure Index: Starter 29 €/mes (5 ligas) + extra de 9 a 29 €/mes; Growth 99 € (30 ligas) | Índice AD de Ataque + capa de dominio por pases (19-dic) |
+| Ataques y ataques peligrosos | Están detrás de la presión y del "factor ofensivo" | Sportmonks (incluido en las estadísticas en vivo de los planes pagos) | No hay equivalente en API-Football |
+| xG en más ligas | API-Football lo da solo en algunas | Sportmonks, complemento xG | El xG de API-Football donde existe |
+| Cobertura de estadísticas en ligas chicas | Hoy el 25 % de los partidos en vivo tiene estadísticas | Sportmonks Growth/Pro o Sportradar (a cotizar) | Marcador y eventos, con el aviso "Parcial" |
+| Mapas de tiros y de calor | Necesitan coordenadas | Opta/Stats Perform, StatsBomb (a cotizar) | No se muestran: nunca se inventan |
+| Informes con IA | La "Lectura AD" larga en lenguaje natural | Clave de API de Claude, pago por uso | Lectura AD con plantillas (19-dic) |
