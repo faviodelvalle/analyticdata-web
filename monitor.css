@@ -226,3 +226,12 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .mo-aj-pie{flex-wrap:wrap}
 .mo-fr-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
 .mo-fr-chip{min-height:44px;border:1px solid var(--dv-acento,#00E5FF);background:var(--dv-cian-suave,#0B3346);color:var(--dv-tx,#EEF3FF);border-radius:999px;padding:0 12px;font-size:13px}
+/* H2H del Prepartido (V7) */
+.pp-h2h{margin:8px 0 0;border-top:1px solid var(--mo-b);padding-top:6px}
+.pp-h2h summary{min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:4px;cursor:pointer;font-size:13px;color:var(--mo-t2)}
+.pp-h2h summary small{color:var(--mo-t3)}
+.pp-h2h ol{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px;font-size:12px}
+.pp-h2h li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;padding:4px 0;border-bottom:1px solid var(--mo-b)}
+.pp-h2h li b{grid-column:1/-1;font-weight:600;font-variant-numeric:tabular-nums}.pp-h2h-t{color:var(--mo-t3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-h2h-0{margin-top:6px}
+.mo-salud{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12px;color:var(--mo-t3);margin:6px 0}.mo-salud b{color:var(--mo-t2);font-variant-numeric:tabular-nums}.mo-salud-t{font-weight:600}

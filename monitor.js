@@ -288,6 +288,17 @@
       <small>${T("Ataque 10'", "Attack 10'")} · ${nf(ix.u10[0], 1)} / ${nf(ix.u10[1], 1)} u · ${ix.q10}/${ix.den} min${ix.pTot ? ` · ${T('partido', 'match')} ${ix.pTot[0]}-${ix.pTot[1]}` : ''}</small></div>`;
   }
   /* Estado del dato (orden V3, V3-06): fresco, demorado, parcial, pausado o sin datos. Nunca se convierte un hueco en cero. */
+  /* V7 CH-047 "Calidad": resumen del estado de los datos de todos los partidos en juego, con la misma regla que cada tarjeta */
+  function saludK(f) {
+    if (!VIVO.has(f.estado)) return null;
+    const ms = f.stats_hora ? Date.now() - new Date(f.stats_hora).getTime() : null, min = ms == null || !isFinite(ms) ? null : Math.round(ms / 60000);
+    return f.estado === 'HT' ? 'pausa' : recien(f) ? 'nd' : sinCob(f) ? 'parcial' : !tieneStats(f) ? 'nd' : min != null && min > 8 ? 'demora' : 'ok';
+  }
+  function resumenSalud(vivos) {
+    const c = {ok: 0, demora: 0, parcial: 0, pausa: 0, nd: 0}; for (const f of vivos) { const k = saludK(f); if (k) c[k]++; }
+    const N = {ok: ['Al día', 'Up to date'], demora: ['Demorados', 'Delayed'], parcial: ['Solo marcador y eventos', 'Score and events only'], pausa: ['Entretiempo', 'Half-time'], nd: ['Sin datos todavía', 'No data yet']};
+    return `<p class="mo-salud" aria-label="${esc(T('Estado de los datos', 'Data status'))}"><span class="mo-salud-t">${T('Estado de los datos', 'Data status')}:</span>${Object.keys(N).filter((k) => c[k]).map((k) => `<span class="mo-sd ${k}"><i aria-hidden="true"></i>${esc(T(N[k][0], N[k][1]))} <b>${nf(c[k])}</b></span>`).join('')}</p>`;
+  }
   function salud(f) {
     if (!VIVO.has(f.estado)) return '';
     const ms = f.stats_hora ? Date.now() - new Date(f.stats_hora).getTime() : null, min = ms == null || !isFinite(ms) ? null : Math.max(0, Math.round(ms / 60000));
@@ -442,6 +453,7 @@
     return `<section class="mo" style="--mo-l:${cL};--mo-v:${cV}"><nav class="migas"><a href="#partidos">${T('Partidos', 'Matches')}</a><span>›</span><span>${T('En vivo', 'Live')}</span></nav>
       <div class="mo-hd"><h1>${T('En vivo', 'Live')} <span class="mo-n">${nf(vivos.length)}</span></h1>
         <p class="sub">${T(`${nf(vivos.length)} partidos en juego en el mundo, ${nf(conSt)} con estadísticas minuto a minuto.`, `${nf(vivos.length)} matches in play worldwide, ${nf(conSt)} with minute-by-minute stats.`)} </p>
+        ${leido && vivos.length ? resumenSalud(vivos) : ''}
         ${leido ? `<div class="mo-act" role="status"><span class="mo-pt" aria-hidden="true"></span><b>${T('Se actualiza solo cada 1 minuto', 'Updates by itself every minute')}</b><span>${T('Último dato', 'Last data')}: ${hora(leido)} <small>(${esc(zona())})</small></span><span id="moProx" aria-live="off">${T('Próxima actualización en', 'Next update in')} ${Math.max(0, Math.round((proxima - Date.now()) / 1000))} s</span><i class="mo-actb" aria-hidden="true"><i id="moProxB"></i></i></div>` : ''}</div>
       <div class="mo-bar">
         <label class="mo-bus"><span class="sr">${T('Buscar equipo, liga o país', 'Search team, league or country')}</span><input id="moBuscar" type="search" autocomplete="off" placeholder="${esc(T('Buscar equipo, liga o país', 'Search team, league or country'))}" value="${esc(Q)}"></label>
