@@ -97,6 +97,10 @@ if cs and cs.get('ventana_1') and cs.get('ventana_2'):
                           'dif_brier': round((w1['delta'] * w1['n'] + w2['delta'] * w2['n']) / (w1['n'] + w2['n']), 5), 'ic95': None,
                           'estado': f"{cs['estado']} (V1 {w1['delta']:+.4f} IC [{w1['ic95'][0]:+.4f}, {w1['ic95'][1]:+.4f}]; V2 {w2['delta']:+.4f} IC [{w2['ic95'][0]:+.4f}, {w2['ic95'][1]:+.4f}])"})
 
+af = leer('data/modelos/auditoria_fuga.json')
+fuga_txt = (f"Auditoría de fuga temporal ({af['generado'][:10]}): con todos los resultados desde el {af['fecha_D']} alterados, "
+            f"{af['distintos_antes_de_D']} de {af['pronosticos_antes_de_D']} pronósticos anteriores cambiaron y {af['cambian_desde_D']} de {af['pronosticos_desde_D']} posteriores sí cambiaron: {af['veredicto']}.") if af else None
+
 out = {
     'generado': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
     'validacion': {'corte': LAB['corte'], 'n_entrenamiento': LAB['n_entrenamiento'], 'n_validacion': LAB['n_validacion'],
@@ -111,6 +115,7 @@ out = {
         'archivo': 'data/ledger/pronosticos.jsonl',
         'campos': ['forecast_at', 'kickoff', 'model', 'version', 'p_ppm', 'schema'],
         'descripcion': 'Cada pronóstico guarda cuándo se hizo (forecast_at), para qué partido y hora de inicio, con qué modelo y versión, y su huella SHA-256 dentro de un lote con raíz Merkle. Solo se agregan líneas.',
+        'auditoria_fuga': fuga_txt,
         'limite': 'Todavía no guarda la fecha del último dato usado por cada fuente; se sumará en un esquema nuevo (ad.forecast.v2) solo para líneas nuevas, sin tocar las publicadas.',
     },
     'modelos': modelos,

@@ -67,7 +67,7 @@
 <div class="lb-lista" role="list">${I.modelos.map(fila).join('')}</div>
 <p class="nota">${T('Validación y publicado no se comparan entre sí: son partidos y períodos distintos. Más bajo es mejor; el azar da 0,667 de Brier.', 'Validation and published are not comparable: different matches and periods. Lower is better; chance gives 0.667 Brier.')} <a href="#prueba">${T('Ver el registro verificable', 'See the verifiable record')}</a></p>
 <details style="margin-top:8px"><summary>${T(`Variables probadas y rechazadas (${I.rechazadas.length})`, `Variables tested and rejected (${I.rechazadas.length})`)}</summary><ul class="nota">${rech}</ul></details>
-<details style="margin-top:8px"><summary>${T('Registro temporal de cada pronóstico', 'Time record of each forecast')}</summary><p class="nota">${esc(rt.descripcion)} ${T('Campos', 'Fields')}: ${rt.campos.map((c) => `<code>${esc(c)}</code>`).join(', ')}. ${esc(rt.limite)}</p></details>
+<details style="margin-top:8px"><summary>${T('Registro temporal de cada pronóstico', 'Time record of each forecast')}</summary><p class="nota">${esc(rt.descripcion)} ${T('Campos', 'Fields')}: ${rt.campos.map((c) => `<code>${esc(c)}</code>`).join(', ')}. ${esc(rt.limite)}${rt.auditoria_fuga ? ' ' + esc(rt.auditoria_fuga) : ''}</p></details>
 <p class="nota">${I.reglas.map(esc).join(' ')}</p></section>`;
   }
 

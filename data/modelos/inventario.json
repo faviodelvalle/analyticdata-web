@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-19T18:03:04Z",
+ "generado": "2026-12-19T19:48:28Z",
  "validacion": {
   "corte": "2025-07-01",
   "n_entrenamiento": 2498,
@@ -25,6 +25,7 @@
    "schema"
   ],
   "descripcion": "Cada pronóstico guarda cuándo se hizo (forecast_at), para qué partido y hora de inicio, con qué modelo y versión, y su huella SHA-256 dentro de un lote con raíz Merkle. Solo se agregan líneas.",
+  "auditoria_fuga": "Auditoría de fuga temporal (2026-12-19): con todos los resultados desde el 2026-09-01 alterados, 0 de 3455 pronósticos anteriores cambiaron y 2749 de 2809 posteriores sí cambiaron: sin fuga.",
   "limite": "Todavía no guarda la fecha del último dato usado por cada fuente; se sumará en un esquema nuevo (ad.forecast.v2) solo para líneas nuevas, sin tocar las publicadas."
  },
  "modelos": [
