@@ -1,0 +1,12 @@
+{
+ "generado": "2026-12-19T19:48:21Z",
+ "fecha_D": "2026-09-01",
+ "resultados_alterados_desde_D": 1280,
+ "pronosticos_antes_de_D": 3455,
+ "distintos_antes_de_D": 0,
+ "ejemplos_distintos": [],
+ "pronosticos_desde_D": 2809,
+ "cambian_desde_D": 2749,
+ "veredicto": "sin fuga",
+ "metodo": "lab_precision --escribir sobre datos reales y sobre datos con resultados futuros alterados; los pronósticos anteriores a D deben ser idénticos."
+}
