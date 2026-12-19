@@ -1,7 +1,7 @@
-"""Validación del Índice AD de Ataque contra el próximo gol (competir con Overlyzer, 19-dic-2026).
+"""Validación del Índice AD de Ataque contra el próximo gol (competir con la referencia L1, 19-dic-2026).
 
 Pregunta: ¿el índice de los últimos 10 minutos anticipa qué equipo marca en los 10 minutos siguientes?
-Overlyzer nunca publicó cuánto acierta su curva de presión; nosotros lo medimos y lo publicamos.
+La referencia L1 nunca publicó cuánto acierta su curva de presión; nosotros lo medimos y lo publicamos.
 
 Datos: fotos de estadísticas acumuladas de la tabla pública vivo_af_hist (Supabase) y goles de vivo_af.ev.
 Solo lectura con la clave publicable (la misma que usa la web). No consulta API-Football.
@@ -16,6 +16,10 @@ Método (definición versionada, IA v0):
 Métrica: AUC (0,5 = azar) del índice contra solo remates totales y solo remates al arco, con n de casos.
 Regla: el índice entra a la web como métrica descriptiva; solo se usa para anticipar si su AUC supera a la de
 los remates solos con al menos 200 partidos con fotos por minuto.
+
+V6 (19-dic, CH-030): se suma en SOMBRA la fórmula candidata v3 del paquete V6, que no reemplaza a la v0:
+  A3 = 4·Δal arco + 1,5·Δ(remates − al arco) + 2·Δcórners; null si falta un dato o al arco > remates.
+  Se compara con la misma ventana y etiqueta. Solo se adopta si gana con la regla de los 200 partidos.
 
 Uso: python3 -I herramientas/validar_indice_ataque.py [salida.json]
 """
@@ -95,7 +99,7 @@ def main():
         lote = ",".join(str(x) for x in ids[i:i + 100])
         for p in leer("vivo_af", "id,l,v,estado,ev", f"&id=in.({lote})"):
             partidos[p["id"]] = p
-    casos = {"ia": ([], []), "tot": ([], []), "arco": ([], [])}
+    casos = {"ia": ([], []), "tot": ([], []), "arco": ([], []), "v3": ([], [])}
     usados, por_min = 0, 0
     for pid in ids:
         p = partidos.get(pid)
@@ -127,8 +131,13 @@ def main():
                 ia = (PESOS["al_arco"] * arco + PESOS["en_area"] * area_no_arco + PESOS["otros"] * otros
                       + PESOS["corners"] * d("corners") + PESOS["xg"] * d("xg"))
                 n = m1 - m0
+                v3 = None
+                if None not in (x["tot"], y["tot"], x["arco"], y["arco"], x["corners"], y["corners"]):
+                    dt, da, dc = y["tot"] - x["tot"], y["arco"] - x["arco"], y["corners"] - x["corners"]
+                    if min(dt, da, dc) >= 0 and da <= dt:
+                        v3 = 4 * da + 1.5 * (dt - da) + 2 * dc
                 for m in range(m0 + 1, m1 + 1):
-                    serie[lado][m] = (ia / n + 0.02 * (pos - 50), tot / n, arco / n, m1)
+                    serie[lado][m] = (ia / n + 0.02 * (pos - 50), tot / n, arco / n, m1, None if v3 is None else v3 / n)
             por_min += (m1 - m0 == 1)
         usados += 1
         for t in range(10, 81):
@@ -141,6 +150,9 @@ def main():
                 marca = any(t < g <= t + 10 for g in goles[lado])
                 for k, nombre in enumerate(("ia", "tot", "arco")):
                     casos[nombre][0 if marca else 1].append(s[k])
+                v3s = [v[4] for v in ventana if v and v[4] is not None]
+                if len(v3s) >= 7:
+                    casos["v3"][0 if marca else 1].append(sum(v3s))
     res = {
         "version": VERSION, "pesos": PESOS, "partidos_usados": usados,
         "tramos_de_1_minuto": por_min,

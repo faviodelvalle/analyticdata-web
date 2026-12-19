@@ -32,7 +32,7 @@ const TOPE_DIA = 3000, RESERVA_CUENTA = 1500, MAX_STATS_LIGA = 12, MAX_STATS_RES
 const FUENTE = "API-Football v3 (plan Pro)";
 // 19-dic: estadísticas en lotes de 20 partidos por consulta (true). false = vuelve al modo anterior (1 consulta por partido).
 const LOTES = true;
-// 19-dic (FAVIO: "ser como Overlyzer"): guardar TODOS los partidos en vivo del mundo (marcador, minuto y eventos salen de la
+// 19-dic (FAVIO: "ser como la referencia L1"): guardar TODOS los partidos en vivo del mundo (marcador, minuto y eventos salen de la
 // misma consulta /fixtures?live=all, 0 consultas extra). Estadísticas en lotes para los que el proveedor cubre; a los que no
 // tienen cobertura se los vuelve a mirar cada SIN_COB minutos. Cuotas en vivo solo para las ligas de NIVEL (no cambia).
 const TODAS = true, SIN_COB = 10;
@@ -177,7 +177,7 @@ Deno.serve(async (req: Request) => {
       const prio = (a: any, b: any) => (DESTACADOS.has(b.id) ? 1 : 0) - (DESTACADOS.has(a.id) ? 1 : 0);
       const ligas = filas.filter((f: any) => NIVEL[f.liga] === 2 && EN_JUEGO.has(f.estado) && toca(f, cadaLiga)).sort(prio).slice(0, MAX_STATS_LIGA);
       const resto = cadaResto ? filas.filter((f: any) => NIVEL[f.liga] >= 3 && EN_JUEGO.has(f.estado) && toca(f, cadaResto)).slice(0, MAX_STATS_RESTO) : [];
-      // 19-dic (competir con Overlyzer en vivo): /fixtures?ids= trae estadísticas + eventos de hasta 20 partidos en UNA consulta
+      // 19-dic (competir con la referencia L1 en vivo): /fixtures?ids= trae estadísticas + eventos de hasta 20 partidos en UNA consulta
       // (probado el 19-dic con la clave Pro). Antes era 1 consulta por partido. Así todos los partidos en juego de las ligas
       // del alcance tienen una foto por minuto (curva de actividad minuto a minuto) y el gasto baja.
       // Ritmo por lote: cada 1 minuto hasta el 60 % del tope propio, cada 2 hasta el 80 %, cada 4 después.
