@@ -205,6 +205,31 @@
       : ['ok', T('Al día', 'Up to date')];
     return `<span class="mo-sd ${k}" title="${esc(T('Estado de las estadísticas del proveedor', 'Provider stats status'))}"><i aria-hidden="true"></i>${t}${k === 'ok' || k === 'demora' ? hace : ''}</span>`;
   }
+  /* Lectura AD (ZIP V4, HUB-11, fase cero): texto armado con plantillas a partir de los datos recibidos, sin IA de pago.
+     Solo dice lo que está en los datos, declara lo que falta y nunca anticipa un gol ni recomienda nada. */
+  function lectura(f) {
+    const fr = [], L = esc(f.l), V = esc(f.v), vivo = VIVO.has(f.estado);
+    const gl = f.gl ?? 0, gv = f.gv ?? 0;
+    fr.push(vivo ? T(`Al minuto ${f.minuto ?? '?'}, ${gl === gv ? `${L} y ${V} empatan ${gl}-${gv}` : gl > gv ? `${L} gana ${gl}-${gv}` : `${V} gana ${gv}-${gl}`}.`, `At minute ${f.minuto ?? '?'}, ${L} ${gl}-${gv} ${V}.`)
+      : T(`Terminó ${L} ${gl}-${gv} ${V}.`, `Full time: ${L} ${gl}-${gv} ${V}.`));
+    if ((f.rojas_l || 0) + (f.rojas_v || 0)) fr.push(T(`Expulsados: ${L} ${f.rojas_l || 0}, ${V} ${f.rojas_v || 0}.`, `Sent off: ${L} ${f.rojas_l || 0}, ${V} ${f.rojas_v || 0}.`));
+    if (!tieneStats(f)) fr.push(recien(f) ? T('Todavía no llegaron estadísticas del proveedor; suelen llegar entre el minuto 5 y el 15.', 'No provider stats yet; they usually arrive between minute 5 and 15.') : T('El proveedor no da estadísticas de este partido, así que no hay datos de remates, posesión ni ataque.', 'The provider has no stats for this match: no shots, possession or attack data.'));
+    else {
+      const r = (k) => [val(f.stats, k, 0), val(f.stats, k, 1)];
+      const [rl, rv] = r('Total Shots'), [al, av] = r('Shots on Goal'), [xl, xv] = r('expected_goals'), [pl, pv] = r('Ball Possession');
+      if (rl != null && rv != null) fr.push(T(`Remates: ${L} ${nf(rl)} (${al == null ? '–' : nf(al)} al arco) y ${V} ${nf(rv)} (${av == null ? '–' : nf(av)} al arco).`, `Shots: ${L} ${nf(rl)} (${al == null ? '–' : nf(al)} on target), ${V} ${nf(rv)} (${av == null ? '–' : nf(av)} on target).`));
+      if (pl != null && pv != null) fr.push(T(`Posesión ${nf(pl)} % - ${nf(pv)} %.`, `Possession ${nf(pl)}% - ${nf(pv)}%.`));
+      fr.push(xl != null && xv != null ? T(`xG del proveedor: ${nf(xl, 2)} contra ${nf(xv, 2)}.`, `Provider xG: ${nf(xl, 2)} vs ${nf(xv, 2)}.`) : T('No hay registro de xG en este partido.', 'No xG recorded for this match.'));
+      const ix = indice(f.id);
+      if (ix && ix.p10 && ix.nivel < 4) fr.push(T('En los últimos 10 minutos hubo muy poca actividad registrada, así que el reparto del ataque todavía no dice mucho.', 'Very little recorded activity in the last 10 minutes, so the attack split says little yet.'));
+      else if (ix && ix.p10) {
+        const d = ix.p10[0] - ix.p10[1], q = Math.abs(d) < 20 ? T('parejo', 'even') : (d > 0 ? L : V);
+        fr.push(Math.abs(d) < 20 ? T(`En los últimos 10 minutos el ataque observado está parejo (${ix.p10[0]}-${ix.p10[1]}).`, `Last 10 minutes, observed attack is even (${ix.p10[0]}-${ix.p10[1]}).`) : T(`En los últimos 10 minutos ataca más ${q} (${ix.p10[0]}-${ix.p10[1]} en el Índice AD).`, `Last 10 minutes, ${q} attacks more (${ix.p10[0]}-${ix.p10[1]} AD Index).`));
+      } else fr.push(T('Todavía no hay fotos suficientes para el ataque de los últimos 10 minutos.', 'Not enough snapshots yet for the last-10-minute attack.'));
+    }
+    const ult = f.stats_hora ? T(`Último dato del proveedor: ${hora(f.stats_hora)}.`, `Last provider data: ${hora(f.stats_hora)}.`) : '';
+    return `<div class="mo-lec"><p>${fr.join(' ')}</p><p class="mo-lec-n">${ult} ${T('Texto automático armado solo con datos recibidos (API-Football). Describe lo que pasó; no anticipa goles ni es una recomendación.', 'Automatic text built only from received data (API-Football). Describes what happened; it does not anticipate goals and is not advice.')}</p></div>`;
+  }
   function tarjeta(f, grande) {
     const lg = liga(f.liga), vivo = VIVO.has(f.estado), fin = FIN.has(f.estado), fav = FAV.has(f.id), tab = TAB.get(f.id) || 'ataque';
     const [el, ev] = escudo(f.id), cr = (u) => (u ? `<img class="mo-cr" src="${esc(u)}" alt="" width="18" height="18" loading="lazy" onerror="this.remove()">` : '');
@@ -218,8 +243,8 @@
       <div class="mo-eq"><span class="l">${cr(el)}<b>${esc(f.l)}</b>${rojas(f.rojas_l)}</span><span class="mo-gs">${vivo || fin ? `${f.gl ?? 0}` : '–'}</span>
         <span class="v">${cr(ev)}<b>${esc(f.v)}</b>${rojas(f.rojas_v)}</span><span class="mo-gs">${vivo || fin ? `${f.gv ?? 0}` : '–'}</span></div>
       ${vivo || fin ? barraAtaque(f) : ''}
-      ${vivo || fin ? `<div class="mo-tabs" role="tablist" aria-label="${esc(T('Detalle del partido', 'Match detail'))}">${[['ataque', T('Ataque', 'Attack')], ['stats', T('Estadísticas', 'Stats')], ['eventos', T('Eventos', 'Events')]].map(([k, t]) => `<button type="button" role="tab" data-mo-tab="${k}" data-mo-tid="${f.id}" aria-selected="${tab === k}">${t}</button>`).join('')}</div>
-      <div class="mo-pn" role="tabpanel">${tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tieneStats(f) ? grafico(f, grande ? 170 : 110) : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
+      ${vivo || fin ? `<div class="mo-tabs" role="tablist" aria-label="${esc(T('Detalle del partido', 'Match detail'))}">${[['ataque', T('Ataque', 'Attack')], ['stats', T('Estadísticas', 'Stats')], ['eventos', T('Eventos', 'Events')], ['lectura', T('Lectura AD', 'AD reading')]].map(([k, t]) => `<button type="button" role="tab" data-mo-tab="${k}" data-mo-tid="${f.id}" aria-selected="${tab === k}">${t}</button>`).join('')}</div>
+      <div class="mo-pn" role="tabpanel">${tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? grafico(f, grande ? 170 : 110) : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
       <footer class="mo-cf">${enCentro ? `<a href="#envivo-${f.id}">${T('Centro del partido', 'Match centre')} ›</a>` : ''}${salud(f) || (enCentro ? '' : '<span></span>')}${UI.vista !== 'enfoque' && vivo ? `<button type="button" class="mo-lk" data-mo-foco="${f.id}">${T('Enfocar', 'Focus')}</button>` : ''}</footer></article>`;
   }
   function fila(f) {

@@ -1,0 +1,3 @@
+# Hub lab – demostración aislada
+Python 3, biblioteca estándar. Ejecutar desde este directorio: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v`.
+Datos A/B/C/D/E, F y L completamente ficticios. Valida separación de planificación de consulta y lectura de cache, derechos territoriales, liga, métricas compatibles, prioridad, ausencia, cero real, frescura, conflicto, cuota y fallback. No realiza llamadas API. No es un conector real ni valida disponibilidad comercial de datos. En producción harán falta revisión de licencias, autorización de cache, identidad/correcciones/versiones, atomicidad de cuotas, ventanas temporales, manejo de timestamps y pruebas de integración; no copiar este código a producción sin adaptación.

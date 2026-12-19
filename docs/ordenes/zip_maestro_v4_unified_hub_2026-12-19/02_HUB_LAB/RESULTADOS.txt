@@ -1,0 +1,20 @@
+test_conflict (test_hub.LabTests.test_conflict) ... ok
+test_fallback (test_hub.LabTests.test_fallback) ... ok
+test_future (test_hub.LabTests.test_future) ... ok
+test_incompatible (test_hub.LabTests.test_incompatible) ... ok
+test_league (test_hub.LabTests.test_league) ... ok
+test_null_excluded (test_hub.LabTests.test_null_excluded) ... ok
+test_other_fixture (test_hub.LabTests.test_other_fixture) ... ok
+test_primary (test_hub.LabTests.test_primary) ... ok
+test_quota (test_hub.LabTests.test_quota) ... ok
+test_revisions (test_hub.LabTests.test_revisions) ... ok
+test_stale (test_hub.LabTests.test_stale) ... ok
+test_territory (test_hub.LabTests.test_territory) ... ok
+test_unauthorized (test_hub.LabTests.test_unauthorized) ... ok
+test_unavailable (test_hub.LabTests.test_unavailable) ... ok
+test_zero_real (test_hub.LabTests.test_zero_real) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.000s
+
+OK

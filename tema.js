@@ -3,6 +3,11 @@
    El cambio de colores está en monitor.css (html.tema-negro); el <head> lo aplica antes de pintar para que no parpadee. */
 (function () {
   'use strict';
+  // FAVIO 19-dic 11:41 ART: "NO, ES TODO NEGRO". Toda la plataforma va en negro y no se ofrece el azul noche.
+  // El botón queda en el código, apagado: SELECTOR = true lo vuelve a mostrar.
+  const SELECTOR = false;
+  document.documentElement.classList.add('tema-negro');
+  if (!SELECTOR) return;
   const K = 'ad_tema', html = document.documentElement;
   const es = () => !(window.ADI18N && window.ADI18N.lang && window.ADI18N.lang() === 'en');
   const negro = () => html.classList.contains('tema-negro');
