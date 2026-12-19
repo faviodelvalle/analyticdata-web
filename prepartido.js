@@ -268,6 +268,34 @@
       <tbody>${filas.map((f, i) => { const lg = ligaDe(f.p.lg); return `<tr data-q="${esc(`${f.t[1]} ${f.r[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase())}"><td>${i + 1}</td><th scope="row">${escudo(f.t[2])}<span><b>${esc(f.t[1])}</b><small>${bandera(lg.pais)}${esc(lg.n)}</small></span></th><td><span>${f.lado === 'l' ? T('vs', 'vs') : T('en', 'at')} ${esc(f.r[1])}<small>${esc(hora(f.p.f))}</small></span></td><td>${f.x.n}</td><td><b>${pct(f.x.f)}</b> ${hn(f.x)}</td></tr>`; }).join('')}</tbody></table></div>
       ${!filas.length ? `<div class="vacio">${T('Ningún equipo con muestra suficiente.', 'No team with enough sample.')}</div>` : ''}`;
   }
+  /* Promedios (informe L7-1, V6 CH-028): a favor, en contra y total por equipo; combinado = promedio simple de los dos totales.
+     Solo cuentan los partidos con ese dato (n por columna); null no es 0. */
+  const PROM = [['goles', ['Goles', 'Goals'], (p, yo) => (yo === 'l' ? g90(p, 'gl') : g90(p, 'gv'))],
+    ['xg', ['xG', 'xG'], (p, yo) => (p.s && p.s.l && p.s.v && p.s.l.xg != null && p.s.v.xg != null ? p.s[yo].xg : null)],
+    ['co', ['Córners', 'Corners'], (p, yo) => (conStats(p) && p.s[yo].co != null ? p.s[yo].co : null)],
+    ['tj', ['Tarjetas', 'Cards'], (p, yo) => (conStats(p) ? (p.s[yo].am || 0) + (p.s[yo].ro || 0) : null)],
+    ['rem', ['Remates', 'Shots'], (p, yo) => (conStats(p) && p.s[yo].sh != null ? p.s[yo].sh : null)]];
+  function promedio(eq, id, lado, fn) {
+    if (!eq || typeof eq !== 'object') return null;
+    let ps = (eq.partidos || []).filter((p) => FIN.has(p.st) && p.gl != null && p.gv != null);
+    if (UI.cond === 'lv') ps = ps.filter((p) => (lado === 'l' ? p.l === id : p.v === id));
+    ps.sort((a, b) => b.f.localeCompare(a.f));
+    let f = 0, c = 0, n = 0;
+    for (const p of ps.slice(0, UI.n)) { const yo = p.l === id ? 'l' : 'v', el = yo === 'l' ? 'v' : 'l'; const a = fn(p, yo), b = fn(p, el); if (a == null || b == null) continue; f += a; c += b; n++; }
+    return n ? {f: f / n, c: c / n, t: (f + c) / n, n} : {n: 0};
+  }
+  function promedios(lista) {
+    const m = PROM.find((x) => x[0] === UI.pm) || PROM[0], d = m[0] === 'xg' ? 2 : 1;
+    const filas = lista.map((p) => ({p, a: promedio(EQ.get(p.l[0]), p.l[0], 'l', m[2]), b: promedio(EQ.get(p.v[0]), p.v[0], 'v', m[2])}))
+      .filter((x) => x.a && x.b && x.a.n >= (UI.min || 1) && x.b.n >= (UI.min || 1)).map((x) => Object.assign(x, {comb: (x.a.t + x.b.t) / 2})).sort((x, y) => y.comb - x.comb);
+    const c3 = (x) => `<td>${nf(x.f, d)}</td><td>${nf(x.c, d)}</td><td><b>${nf(x.t, d)}</b> <small>n ${x.n}</small></td>`;
+    return `<div class="pp-rk-sel" role="group" aria-label="${esc(T('Dato', 'Metric'))}"><span class="pp-rk-t">${T('Promedio de', 'Average of')}</span>${PROM.map(([k, t]) => `<button type="button" data-pp-pm="${k}" aria-pressed="${m[0] === k}">${esc(T(t[0], t[1]))}</button>`).join('')}</div>
+      <p class="pp-mu pp-cob">${T(`Con dato suficiente: <b>${filas.length} de ${lista.length}</b> partidos. "Combinado" es el promedio de los dos totales: un dato histórico, no un pronóstico.`, `With enough data: <b>${filas.length} of ${lista.length}</b> matches. "Combined" averages both totals: history, not a forecast.`)}</p>
+      <div class="pp-tb" role="region" aria-label="${esc(T('Promedios', 'Averages'))}" tabindex="0"><table class="pp-fr pp-pm"><caption class="sr">${esc(T(`Promedios de ${m[1][0]} por partido`, `${m[1][1]} averages per match`))}</caption>
+      <thead><tr><th scope="col" rowspan="2">${T('Partido', 'Match')}</th><th scope="colgroup" colspan="3">${T('Local', 'Home')}</th><th scope="colgroup" colspan="3">${T('Visitante', 'Away')}</th><th scope="col" rowspan="2">${T('Comb.', 'Comb.')}</th></tr>
+      <tr><th scope="col">${T('Hace', 'For')}</th><th scope="col">${T('Recibe', 'Agst')}</th><th scope="col">Total</th><th scope="col">${T('Hace', 'For')}</th><th scope="col">${T('Recibe', 'Agst')}</th><th scope="col">Total</th></tr></thead>
+      <tbody>${filas.map((x) => { const lg = ligaDe(x.p.lg); return `<tr data-q="${esc(`${x.p.l[1]} ${x.p.v[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase())}"><th scope="row">${bandera(lg.pais)}<span><b>${esc(x.p.l[1])} – ${esc(x.p.v[1])}</b><small>${esc(lg.n)} · ${esc(hora(x.p.f))}</small></span></th>${c3(x.a)}${c3(x.b)}<td><b>${nf(x.comb, d)}</b></td></tr>`; }).join('')}</tbody></table></div>`;
+  }
   function ranking(lista) {
     const mm = MERCADOS.find((x) => x[0] === UI.rk);
     const selProm = `<div class="pp-rk-sel" role="group" aria-label="${esc(T('Promedios', 'Averages'))}"><span class="pp-rk-t">${T('Promedios', 'Averages')}</span>${METRICAS.map(([k, t]) => `<button type="button" data-pp-rk="${k}" aria-pressed="${UI.rk === k}">${esc(T(t[0], t[1]))}</button>`).join('')}</div>`;
@@ -301,14 +329,14 @@
     const paises = [...porPais].sort((a, b) => b[1] - a[1] || pais(a[0]).localeCompare(pais(b[0])));
     setTimeout(filtrar, 0);
     const cuerpo = !lista.length ? `<div class="vacio">${T('No hay partidos programados para ese día.', 'No scheduled matches that day.')}</div>`
-      : UI.vista === 'ranking' ? ranking(lista) : UI.vista === 'equipos' ? equipos(lista) : `<div class="mo-grid ancho">${lista.map(tarjeta).join('')}</div>`;
+      : UI.vista === 'ranking' ? ranking(lista) : UI.vista === 'equipos' ? equipos(lista) : UI.vista === 'promedios' ? promedios(lista) : `<div class="mo-grid ancho">${lista.map(tarjeta).join('')}</div>`;
     return `<section class="mo pp"><nav class="migas"><a href="#partidos">${T('Partidos', 'Matches')}</a><span>›</span><span>${T('Prepartido', 'Pre-match')}</span></nav>
       <div class="mo-hd"><h1>${T('Prepartido', 'Pre-match')} <span class="mo-n pp-n">${nf(prox.length)}</span></h1>
         <p class="sub">${T('Cómo llega cada equipo: promedios, frecuencias y en qué minutos hace y recibe goles. Son datos históricos observados, no el pronóstico del modelo.', 'How each team arrives: averages, frequencies and when they score and concede. Observed history, not the model forecast.')}</p></div>
       <nav class="mo-paises pp-dias" aria-label="${esc(T('Día', 'Day'))}">${dias.map((k) => `<button type="button" data-pp-dia="${k}" aria-pressed="${UI.dia === k}">${esc(nombreDia(k))} <small>${nf(prox.filter((p) => diaClave(p.f) === k).length)}</small></button>`).join('')}</nav>
       <div class="mo-bar">
         <label class="mo-bus"><span class="sr">${T('Buscar equipo, liga o país', 'Search team, league or country')}</span><input id="ppBuscar" type="search" autocomplete="off" placeholder="${esc(T('Buscar equipo, liga o país', 'Search team, league or country'))}" value="${esc(Q)}"></label>
-        <div class="mo-seg" role="group" aria-label="${esc(T('Vista', 'View'))}">${[['comparar', T('Comparar', 'Compare')], ['ranking', T('Partidos', 'Matches')], ['equipos', T('Equipos', 'Teams')]].map(([k, t]) => `<button type="button" data-pp-vista="${k}" aria-pressed="${UI.vista === k}">${t}</button>`).join('')}</div>
+        <div class="mo-seg" role="group" aria-label="${esc(T('Vista', 'View'))}">${[['comparar', T('Comparar', 'Compare')], ['ranking', T('Partidos', 'Matches')], ['equipos', T('Equipos', 'Teams')], ['promedios', T('Promedios', 'Averages')]].map(([k, t]) => `<button type="button" data-pp-vista="${k}" aria-pressed="${UI.vista === k}">${t}</button>`).join('')}</div>
         <button type="button" class="pp-filbtn" data-pp-fil="1" aria-expanded="${!!UI.fil}" aria-controls="ppFil">${T('Filtros', 'Filters')} <small>${T('Últ.', 'Last')} ${UI.n} · ${UI.cond === 'lv' ? T('local/visit.', 'home/away') : T('todos', 'all')}${UI.min ? ` · ${UI.min}+` : ''}${(UI.exc || []).length ? ` · ${T('excluye', 'excl.')} ${(UI.exc || []).length}` : ''}</small><span aria-hidden="true">${UI.fil ? '▴' : '▾'}</span></button>
         <div class="pp-fil" id="ppFil" data-abierto="${UI.fil ? 1 : 0}">
         <div class="mo-seg" role="group" aria-label="${esc(T('Partidos de la muestra', 'Sample size'))}">${[5, 10, 20].map((k) => `<button type="button" data-pp-n="${k}" aria-pressed="${UI.n === k}">${T('Últ.', 'Last')} ${k}</button>`).join('')}</div>
@@ -330,7 +358,7 @@
   }
   document.addEventListener('input', (e) => { if (e.target && e.target.id === 'ppBuscar') { Q = e.target.value; filtrar(); } });
   document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('[data-pp-vista],[data-pp-n],[data-pp-cond],[data-pp-pais],[data-pp-dia],[data-pp-rk],[data-pp-min],[data-pp-exc],[data-pp-fil]'); if (!b || !b.closest('.pp')) return;
+    const b = e.target.closest && e.target.closest('[data-pp-vista],[data-pp-n],[data-pp-cond],[data-pp-pais],[data-pp-dia],[data-pp-rk],[data-pp-min],[data-pp-exc],[data-pp-fil],[data-pp-pm]'); if (!b || !b.closest('.pp')) return;
     const d = b.dataset;
     if (d.ppVista) UI.vista = d.ppVista;
     if (d.ppN) UI.n = +d.ppN;
@@ -339,6 +367,7 @@
     if (d.ppDia) { UI.dia = d.ppDia; UI.pais = ''; }
     if (d.ppRk) UI.rk = d.ppRk;
     if (d.ppFil) UI.fil = !UI.fil;
+    if (d.ppPm) UI.pm = d.ppPm;
     if (d.ppMin != null) UI.min = +d.ppMin;
     if (d.ppExc) { const e = new Set(UI.exc || []); e.has(d.ppExc) ? e.delete(d.ppExc) : e.add(d.ppExc); UI.exc = [...e]; }
     guardar(); A.rerender();
@@ -346,5 +375,5 @@
 
   A.V.prepartido = vista;
   A.prepartidoPerfil = perfil;   // para pruebas
-  A.ppH2H = h2h; A.ppWilson = wilson; A.ppFrecuencia = frecuencia; A.ppMercados = MERCADOS; A.ppExcluido = excluido;
+  A.ppPromedio = promedio; A.ppProm = PROM; A.ppH2H = h2h; A.ppWilson = wilson; A.ppFrecuencia = frecuencia; A.ppMercados = MERCADOS; A.ppExcluido = excluido;
 })();
