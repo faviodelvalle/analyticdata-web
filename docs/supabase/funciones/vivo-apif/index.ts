@@ -30,6 +30,8 @@ const DESTACADOS = new Set([1635626, 1635618, 1635633, 1635610, 1635687, 1635650
 // FAVIO 12-dic: tope total 6.000 por día = 2.500 de los scripts + 3.000 de esta función; la reserva de 1.500 deja libre el resto del plan (7.500).
 const TOPE_DIA = 3000, RESERVA_CUENTA = 1500, MAX_STATS_LIGA = 12, MAX_STATS_RESTO = 20, CUOTAS_RESTO = 5, CADA_COPA = 2, CADA_LIGA = 4, CUOTAS_COPA = 2, CUOTAS_LIGA = 3, CADA_HT = 8;
 const FUENTE = "API-Football v3 (plan Pro)";
+// 19-dic: estadísticas en lotes de 20 partidos por consulta (true). false = vuelve al modo anterior (1 consulta por partido).
+const LOTES = true;
 
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
 const diaAR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
@@ -167,10 +169,27 @@ Deno.serve(async (req: Request) => {
       const prio = (a: any, b: any) => (DESTACADOS.has(b.id) ? 1 : 0) - (DESTACADOS.has(a.id) ? 1 : 0);
       const ligas = filas.filter((f: any) => NIVEL[f.liga] === 2 && EN_JUEGO.has(f.estado) && toca(f, cadaLiga)).sort(prio).slice(0, MAX_STATS_LIGA);
       const resto = cadaResto ? filas.filter((f: any) => NIVEL[f.liga] >= 3 && EN_JUEGO.has(f.estado) && toca(f, cadaResto)).slice(0, MAX_STATS_RESTO) : [];
-      const dest = [...copas, ...ligas, ...resto];
+      // 19-dic (competir con Overlyzer en vivo): /fixtures?ids= trae estadísticas + eventos de hasta 20 partidos en UNA consulta
+      // (probado el 19-dic con la clave Pro). Antes era 1 consulta por partido. Así todos los partidos en juego de las ligas
+      // del alcance tienen una foto por minuto (curva de actividad minuto a minuto) y el gasto baja.
+      // Ritmo por lote: cada 1 minuto hasta el 60 % del tope propio, cada 2 hasta el 80 %, cada 4 después.
+      const cadaLote = usadas < u1 ? 1 : usadas < u2 ? 2 : 4;
+      const dest = LOTES
+        ? filas.filter((f: any) => EN_JUEGO.has(f.estado) && toca(f, cadaLote)).sort(prio)
+        : [...copas, ...ligas, ...resto];
+      const statsDe = new Map<number, any[]>();
+      if (LOTES) {
+        for (let i = 0; i < dest.length; i += 20) {
+          const r = await api(`/fixtures?ids=${dest.slice(i, i + 20).map((f: any) => f.id).join("-")}&timezone=${encodeURIComponent(ZONA)}`);
+          if (!r) break;
+          // el local primero, igual que /fixtures/statistics (en la prueba del 19-dic vino así en 31 de 31)
+          for (const x of r) if (Array.isArray(x.statistics)) statsDe.set(x.fixture.id, [...x.statistics].sort((a: any, b: any) => (b.team?.id === x.teams?.home?.id ? 1 : 0) - (a.team?.id === x.teams?.home?.id ? 1 : 0)));
+        }
+      }
       for (const f of dest) {
-        const r = await api(`/fixtures/statistics?fixture=${f.id}`);
-        if (!r || r.length < 2) continue;
+        const r = LOTES ? statsDe.get(f.id) : await api(`/fixtures/statistics?fixture=${f.id}`);
+        // sin cobertura de estadísticas: el proveedor devuelve listas vacías; no se guarda nada (null ≠ 0)
+        if (!r || r.length < 2 || !(r[0].statistics || []).length) continue;
         const val = (i: number, tipo: string) => { const s = (r[i].statistics || []).find((z: any) => z.type === tipo); const v = s?.value; return v == null ? null : typeof v === "string" ? parseFloat(v) : v; };
         const tipos = (r[0].statistics || []).map((z: any) => z.type);
         const todas = tipos.map((t: string) => [t, (r[0].statistics || []).find((z: any) => z.type === t)?.value ?? null, (r[1].statistics || []).find((z: any) => z.type === t)?.value ?? null]);
