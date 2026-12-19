@@ -1,0 +1,224 @@
+/* AD Analytics · Prepartido (#prepartido)
+   Orden de FAVIO (19-dic): En vivo y Prepartido con la estructura y las funciones de Overlyzer (referencia de calidad visual),
+   con estilo y cálculos propios, sin copiar gráficos, textos ni código. ZIP Maestro V2/V3: UI09 (rankings por métrica, con
+   denominador y fecha de corte), UI10 (comparar próximos, frecuencias separadas del modelo), UI11 (promedios a favor y en
+   contra con localía) y AD-07 (goles por tramos de 15' con n y cobertura).
+   Datos: data/ligas_hoy.json (agenda) + data/equipos/<id>.json (historial propio de API-Football, se actualiza cada 3 h).
+   Todo es FRECUENCIA HISTÓRICA observada, no probabilidad del modelo. Un dato que falta se muestra como "–", nunca como 0. */
+(function () {
+  'use strict';
+  const A = window.ADX;
+  if (!A || !A.V) return;
+  const esc = A.esc || ((s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])));
+  const lang = () => (window.ADI18N && window.ADI18N.lang && window.ADI18N.lang()) || 'es';
+  const T = (es, en) => (lang() === 'en' ? en : es);
+  const loc = () => (window.ADI18N && window.ADI18N.locale && window.ADI18N.locale()) || 'es-AR';
+  const nf = (x, d = 0) => (x == null || !isFinite(x) ? '–' : Number(x).toLocaleString(loc(), {maximumFractionDigits: d, minimumFractionDigits: d}));
+  const hora = (t) => new Date(t).toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+  const diaClave = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const FIN = new Set(['FT', 'AET', 'PEN']);
+  const PEND = new Set(['NS', 'TBD']);
+
+  /* ---------- preferencias (solo en este dispositivo) ---------- */
+  const LS = 'ad_prepartido';
+  const UI = Object.assign({vista: 'comparar', n: 10, cond: 'lv', pais: '', dia: '', rk: 'goles'}, (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } })());
+  const guardar = () => { try { localStorage.setItem(LS, JSON.stringify(UI)); } catch (e) { /* privado o lleno */ } };
+  let Q = '';
+
+  /* ---------- datos ---------- */
+  let AG = null, AGerr = false, pedidoAG = false;
+  const EQ = new Map();   // id -> json | 'cargando' | 'error'
+  const pais = (n) => (A.moPais ? A.moPais.nombre(n) : (A.paisES && A.paisES(n)) || n || '');
+  const bandera = (n) => (A.moPais ? A.moPais.bandera(n) : '');
+  function agenda() {
+    if (AG || pedidoAG) return;
+    pedidoAG = true;
+    const lh = A.ligasHoy && A.ligasHoy();
+    if (lh && lh.partidos) { AG = lh; return; }
+    fetch('data/ligas_hoy.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => { AG = d; repintar(); }).catch(() => { AGerr = true; repintar(); });
+  }
+  let cola = [], activos = 0;
+  function pedirEquipo(id) {
+    if (EQ.has(id)) return;
+    EQ.set(id, 'cargando'); cola.push(id); bombear();
+  }
+  function bombear() {
+    while (activos < 6 && cola.length) {
+      const id = cola.shift(); activos++;
+      fetch(`data/equipos/${id}.json`).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((j) => EQ.set(id, j)).catch(() => EQ.set(id, 'error'))
+        .finally(() => { activos--; bombear(); repintarPronto(); });
+    }
+  }
+  let tRep = null;
+  const repintarPronto = () => { clearTimeout(tRep); tRep = setTimeout(repintar, 250); };
+  const enRuta = () => /^#prepartido/.test(location.hash);
+  function repintar() { if (enRuta() && A.rerender) A.rerender(); }
+
+  /* ---------- cálculos propios (frecuencias observadas) ---------- */
+  const TRAMOS = ["0-15'", "16-30'", "31-45'+", "46-60'", "61-75'", "76-90'+"];
+  const tramo = (m) => (m <= 15 ? 0 : m <= 30 ? 1 : m <= 45 ? 2 : m <= 60 ? 3 : m <= 75 ? 4 : 5);
+  const conStats = (p) => p.s && p.s.l && p.s.v && Object.values(p.s.l).concat(Object.values(p.s.v)).some((x) => x > 0);   // todo en 0 = el proveedor no dio estadísticas
+  function perfil(eq, id, lado) {
+    if (!eq || typeof eq !== 'object') return null;
+    let ps = (eq.partidos || []).filter((p) => FIN.has(p.st) && p.gl != null && p.gv != null);
+    if (UI.cond === 'lv') ps = ps.filter((p) => (lado === 'l' ? p.l === id : p.v === id));
+    ps.sort((a, b) => b.f.localeCompare(a.f));
+    ps = ps.slice(0, UI.n);
+    const n = ps.length;
+    if (!n) return {n: 0, corte: null};
+    let gf = 0, gc = 0, o25 = 0, am = 0, cero = 0, ht = 0, htN = 0, co = 0, coN = 0, tj = 0, ev = 0;
+    const hf = [0, 0, 0, 0, 0, 0], hc = [0, 0, 0, 0, 0, 0];
+    const forma = [];
+    for (const p of ps) {
+      const yo = p.l === id ? 'l' : 'v', el = yo === 'l' ? 'v' : 'l';
+      const f = yo === 'l' ? p.gl : p.gv, c = yo === 'l' ? p.gv : p.gl;
+      gf += f; gc += c; if (f + c > 2.5) o25++; if (f > 0 && c > 0) am++; if (c === 0) cero++;
+      if (p.hl != null && p.hv != null) { ht += p.hl + p.hv; htN++; }
+      if (conStats(p)) { co += (p.s[yo].co || 0); tj += (p.s[yo].am || 0) + (p.s[yo].ro || 0); coN++; }
+      if (Array.isArray(p.ev) && p.ev.length) {
+        ev++;
+        for (const e of p.ev) {
+          if (!['G', 'GP', 'GE'].includes(e[3]) || e[0] > 90) continue;   // sin alargue
+          (e[2] === yo ? hf : hc)[tramo(e[0])]++;
+        }
+      } else if (f + c === 0) ev++;   // 0-0 sin eventos: no falta nada
+      forma.push(f > c ? 'V' : f < c ? 'D' : 'E');
+    }
+    return {n, corte: ps[0].f, desde: ps[n - 1].f, gf: gf / n, gc: gc / n, tot: (gf + gc) / n, o25: o25 / n, am: am / n, cero: cero / n,
+      ht: htN ? ht / htN : null, htN, co: coN ? co / coN : null, tj: coN ? tj / coN : null, coN, hf, hc, evN: ev, forma: forma.slice(0, 5)};
+  }
+  const prom = (a, b, k) => (a && b && a[k] != null && b[k] != null ? (a[k] + b[k]) / 2 : null);
+  const METRICAS = [
+    ['goles', ['Goles por partido', 'Goals per match'], (a, b) => prom(a, b, 'tot'), 2, ''],
+    ['o25', ['Más de 2,5 goles', 'Over 2.5 goals'], (a, b) => prom(a, b, 'o25'), 0, '%'],
+    ['am', ['Ambos marcan', 'Both teams score'], (a, b) => prom(a, b, 'am'), 0, '%'],
+    ['ht', ['Goles en el 1.er tiempo', 'First-half goals'], (a, b) => prom(a, b, 'ht'), 2, ''],
+    ['co', ['Córners (suma de los dos)', 'Corners (both teams)'], (a, b) => (a && b && a.co != null && b.co != null ? a.co + b.co : null), 1, ''],
+    ['tj', ['Tarjetas (suma de los dos)', 'Cards (both teams)'], (a, b) => (a && b && a.tj != null && b.tj != null ? a.tj + b.tj : null), 1, ''],
+  ];
+  const fmt = (v, d, u) => (v == null ? '–' : u === '%' ? `${nf(v * 100, 0)} %` : nf(v, d));
+
+  /* ---------- piezas ---------- */
+  const escudo = (u) => (u && /^https:\/\//.test(u) ? `<img class="mo-cr" src="${esc(u)}" alt="" width="20" height="20" loading="lazy" onerror="this.remove()">` : '');
+  const forma = (fs) => `<span class="pp-fo" aria-label="${esc(T('Forma, del más reciente al más viejo', 'Form, most recent first'))}: ${fs.join(' ')}">${fs.map((x) => `<i class="${x}">${x === 'V' ? T('G', 'W') : x === 'D' ? T('P', 'L') : 'E'}</i>`).join('')}</span>`;
+  function filaComp(nombre, a, b, d, u, mayorEsL) {
+    const va = a == null ? null : a, vb = b == null ? null : b;
+    const s = (va || 0) + (vb || 0), pa = s ? (100 * (va || 0)) / s : 50;
+    return `<div class="mo-sr"><b>${fmt(va, d, u)}</b><span>${esc(nombre)}</span><b>${fmt(vb, d, u)}</b>${va == null || vb == null ? '' : `<i class="mo-sb" aria-hidden="true"><i style="width:${pa.toFixed(1)}%"></i></i>`}</div>`;
+  }
+  function histo(a, b) {
+    if (!a || !b || !a.n || !b.n) return '';
+    const W = 300, H = 92, bw = W / 6, mx = Math.max(1, ...a.hf, ...a.hc, ...b.hf, ...b.hc);
+    const barra = (v, i, k, arriba, cls) => { const h = (v / mx) * 32; const x = i * bw + 6 + k * ((bw - 12) / 2); return `<rect class="${cls}" x="${x.toFixed(1)}" y="${(arriba ? 40 - h : 46).toFixed(1)}" width="${((bw - 14) / 2).toFixed(1)}" height="${h.toFixed(1)}" rx="2"/>`; };
+    let g = '';
+    for (let i = 0; i < 6; i++) { g += barra(a.hf[i], i, 0, true, 'l') + barra(a.hc[i], i, 1, true, 'l c') + barra(b.hf[i], i, 0, false, 'v') + barra(b.hc[i], i, 1, false, 'v c'); }
+    const tit = T(`Goles por tramo de 15 minutos. Arriba el local, abajo el visitante. Barra llena: a favor; barra con borde: en contra. Muestra: ${a.evN} y ${b.evN} partidos con minuto de gol.`, `Goals per 15-minute block. Home above, away below. Filled: scored; outlined: conceded. Sample: ${a.evN} and ${b.evN} matches with goal minutes.`);
+    const sr = TRAMOS.map((t, i) => `${t}: ${a.hf[i]}/${a.hc[i]} – ${b.hf[i]}/${b.hc[i]}`).join('; ');
+    return `<figure class="pp-hi"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tit + ' ' + sr)}"><line class="eje" x1="0" x2="${W}" y1="43" y2="43"/>${g}${TRAMOS.map((t, i) => `<text x="${(i * bw + bw / 2).toFixed(1)}" y="${H - 2}" text-anchor="middle">${t}</text>`).join('')}</svg>
+      <figcaption>${T('Goles por tramo de 15\' · lleno a favor, borde en contra', 'Goals per 15\' block · filled scored, outlined conceded')} <small>(n ${a.evN} · ${b.evN})</small></figcaption></figure>`;
+  }
+  const ligaDe = (id) => ((AG && AG.ligas) || []).find((l) => l.id === id) || {n: `Liga ${id}`, pais: '', nivel: 9};
+  function datosPartido(p) {
+    const el = EQ.get(p.l[0]), ev = EQ.get(p.v[0]);
+    const a = el && typeof el === 'object' ? perfil(el, p.l[0], 'l') : null, b = ev && typeof ev === 'object' ? perfil(ev, p.v[0], 'v') : null;
+    const cargando = el === 'cargando' || ev === 'cargando' || el == null || ev == null;
+    return {a, b, cargando, sinHist: (el === 'error' || ev === 'error')};
+  }
+  function tarjeta(p) {
+    const lg = ligaDe(p.lg), {a, b, cargando, sinHist} = datosPartido(p);
+    const ficha = A.fichaAF && A.fichaAF(p.id);
+    const q = esc(`${p.l[1]} ${p.v[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase());
+    let cuerpo;
+    if (cargando && !(a && b)) cuerpo = `<p class="mo-nd">${T('Cargando el historial de los dos equipos…', 'Loading both teams\' history…')}</p>`;
+    else if (!a || !b || !a.n || !b.n) cuerpo = `<p class="mo-nd">${sinHist ? T('Todavía no tenemos el historial de uno de los equipos.', 'We do not have one of the teams\' history yet.') : T('No hay partidos terminados con ese filtro.', 'No finished matches for that filter.')}</p>`;
+    else {
+      cuerpo = `<div class="pp-fo2">${forma(a.forma)}<small>${T('Forma', 'Form')}</small>${forma(b.forma)}</div>
+        <div class="mo-st">
+          ${filaComp(T('Goles a favor', 'Goals scored'), a.gf, b.gf, 2, '')}
+          ${filaComp(T('Goles en contra', 'Goals conceded'), a.gc, b.gc, 2, '')}
+          ${filaComp(T('Goles por partido', 'Goals per match'), a.tot, b.tot, 2, '')}
+          ${filaComp(T('Más de 2,5 goles', 'Over 2.5 goals'), a.o25, b.o25, 0, '%')}
+          ${filaComp(T('Ambos marcan', 'Both score'), a.am, b.am, 0, '%')}
+          ${filaComp(T('Valla invicta', 'Clean sheet'), a.cero, b.cero, 0, '%')}
+          ${filaComp(T('Goles en el 1.er tiempo', 'First-half goals'), a.ht, b.ht, 2, '')}
+          ${filaComp(T('Córners propios', 'Own corners'), a.co, b.co, 1, '')}
+          ${filaComp(T('Tarjetas propias', 'Own cards'), a.tj, b.tj, 1, '')}
+        </div>${histo(a, b)}
+        <p class="pp-mu">${T('Muestra', 'Sample')}: ${a.n} ${T('y', 'and')} ${b.n} ${T('partidos', 'matches')}${UI.cond === 'lv' ? T(' (local en casa, visitante afuera)', ' (home team at home, away team away)') : ''}${a.coN < a.n || b.coN < b.n ? ` · ${T('córners y tarjetas', 'corners and cards')}: ${a.coN} ${T('y', 'and')} ${b.coN}` : ''} · ${T('hasta el', 'up to')} ${new Date(a.corte > b.corte ? a.corte : b.corte).toLocaleDateString(loc())}${a.n < 5 || b.n < 5 ? ` · <b class="pp-poca">${T('muestra chica', 'small sample')}</b>` : ''}</p>`;
+    }
+    return `<article class="mo-c pp-c" data-q="${q}" aria-label="${esc(`${p.l[1]} – ${p.v[1]}`)}">
+      <header class="mo-ch">${bandera(lg.pais)}<span class="mo-lg"><b>${esc(lg.n)}</b><small>${esc(pais(lg.pais))}</small></span><span class="mo-mi">${esc(hora(p.f))}</span></header>
+      <div class="mo-eq"><span class="l">${escudo(p.l[2])}<b>${esc(p.l[1])}</b></span><span class="mo-gs pp-cond">${UI.cond === 'lv' ? T('local', 'home') : ''}</span>
+        <span class="v">${escudo(p.v[2])}<b>${esc(p.v[1])}</b></span><span class="mo-gs pp-cond">${UI.cond === 'lv' ? T('visit.', 'away') : ''}</span></div>
+      ${cuerpo}
+      <footer class="mo-cf">${ficha ? `<a href="#ficha-${p.id}">${T('Análisis completo', 'Full analysis')} ›</a>` : '<span></span>'}</footer></article>`;
+  }
+  function ranking(lista) {
+    const m = METRICAS.find((x) => x[0] === UI.rk) || METRICAS[0];
+    const filas = lista.map((p) => { const {a, b} = datosPartido(p); return {p, a, b, v: m[2](a, b)}; });
+    const con = filas.filter((f) => f.v != null).sort((x, y) => y.v - x.v), sin = filas.length - con.length;
+    return `<div class="pp-rk-sel" role="group" aria-label="${esc(T('Ordenar por', 'Rank by'))}">${METRICAS.map(([k, t]) => `<button type="button" data-pp-rk="${k}" aria-pressed="${UI.rk === k}">${esc(T(t[0], t[1]))}</button>`).join('')}</div>
+      <ol class="pp-rk">${con.map((f, i) => { const lg = ligaDe(f.p.lg); return `<li data-q="${esc(`${f.p.l[1]} ${f.p.v[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase())}"><span class="pp-pos">${i + 1}</span>${bandera(lg.pais)}<span class="pp-rk-p"><b>${esc(f.p.l[1])} – ${esc(f.p.v[1])}</b><small>${esc(lg.n)} · ${esc(hora(f.p.f))} · n ${f.a.n}/${f.b.n}</small></span><b class="pp-rk-v">${fmt(f.v, m[3], m[4])}</b>${A.fichaAF && A.fichaAF(f.p.id) ? `<a class="mo-lk" href="#ficha-${f.p.id}" aria-label="${esc(T('Análisis de ', 'Analysis of ') + f.p.l[1] + ' – ' + f.p.v[1])}">›</a>` : ''}</li>`; }).join('')}</ol>
+      ${sin ? `<p class="nota">${T(`${sin} partidos sin historial suficiente para esta métrica (no se muestran como cero).`, `${sin} matches without enough history for this metric (not shown as zero).`)}</p>` : ''}`;
+  }
+
+  /* ---------- vista ---------- */
+  const sinH = (p) => (EQ.get(p.l[0]) === 'error' || EQ.get(p.v[0]) === 'error' ? 1 : 0);   // los que no tienen historial van al final
+  function vista() {
+    agenda();
+    if (!AG) return `<section class="mo pp"><div class="vacio">${AGerr ? T('No se pudo leer la agenda.', 'Could not read the schedule.') : T('Cargando la agenda…', 'Loading the schedule…')}</div></section>`;
+    const ahora = Date.now() - 10 * 60e3;
+    const prox = (AG.partidos || []).filter((p) => PEND.has(p.st) && Date.parse(p.f) > ahora).sort((a, b) => a.f.localeCompare(b.f));
+    const dias = [...new Set(prox.map((p) => diaClave(p.f)))];
+    if (!UI.dia || !dias.includes(UI.dia)) UI.dia = dias[0] || '';
+    const delDia = prox.filter((p) => diaClave(p.f) === UI.dia);
+    const porPais = new Map();
+    for (const p of delDia) { const k = ligaDe(p.lg).pais || ''; porPais.set(k, (porPais.get(k) || 0) + 1); }
+    if (UI.pais && !porPais.has(UI.pais)) UI.pais = '';
+    const lista = delDia.filter((p) => !UI.pais || ligaDe(p.lg).pais === UI.pais)
+      .sort((a, b) => sinH(a) - sinH(b) || ligaDe(a.lg).nivel - ligaDe(b.lg).nivel || a.lg - b.lg || a.f.localeCompare(b.f));
+    lista.forEach((p) => { pedirEquipo(p.l[0]); pedirEquipo(p.v[0]); });
+    const hoy = diaClave(Date.now()), man = diaClave(Date.now() + 864e5);
+    const nombreDia = (k) => (k === hoy ? T('Hoy', 'Today') : k === man ? T('Mañana', 'Tomorrow') : new Date(k + 'T12:00').toLocaleDateString(loc(), {weekday: 'short', day: 'numeric', month: 'numeric'}));
+    const paises = [...porPais].sort((a, b) => b[1] - a[1] || pais(a[0]).localeCompare(pais(b[0])));
+    setTimeout(filtrar, 0);
+    const cuerpo = !lista.length ? `<div class="vacio">${T('No hay partidos programados para ese día.', 'No scheduled matches that day.')}</div>`
+      : UI.vista === 'ranking' ? ranking(lista) : `<div class="mo-grid ancho">${lista.map(tarjeta).join('')}</div>`;
+    return `<section class="mo pp"><nav class="migas"><a href="#partidos">${T('Partidos', 'Matches')}</a><span>›</span><span>${T('Prepartido', 'Pre-match')}</span></nav>
+      <div class="mo-hd"><h1>${T('Prepartido', 'Pre-match')} <span class="mo-n pp-n">${nf(prox.length)}</span></h1>
+        <p class="sub">${T('Cómo llega cada equipo: promedios, frecuencias y en qué minutos hace y recibe goles. Son datos históricos observados, no el pronóstico del modelo.', 'How each team arrives: averages, frequencies and when they score and concede. Observed history, not the model forecast.')}</p></div>
+      <nav class="mo-paises pp-dias" aria-label="${esc(T('Día', 'Day'))}">${dias.map((k) => `<button type="button" data-pp-dia="${k}" aria-pressed="${UI.dia === k}">${esc(nombreDia(k))} <small>${nf(prox.filter((p) => diaClave(p.f) === k).length)}</small></button>`).join('')}</nav>
+      <div class="mo-bar">
+        <label class="mo-bus"><span class="sr">${T('Buscar equipo, liga o país', 'Search team, league or country')}</span><input id="ppBuscar" type="search" autocomplete="off" placeholder="${esc(T('Buscar equipo, liga o país', 'Search team, league or country'))}" value="${esc(Q)}"></label>
+        <div class="mo-seg" role="group" aria-label="${esc(T('Vista', 'View'))}">${[['comparar', T('Comparar', 'Compare')], ['ranking', T('Ranking', 'Ranking')]].map(([k, t]) => `<button type="button" data-pp-vista="${k}" aria-pressed="${UI.vista === k}">${t}</button>`).join('')}</div>
+        <div class="mo-seg" role="group" aria-label="${esc(T('Partidos de la muestra', 'Sample size'))}">${[5, 10, 20].map((k) => `<button type="button" data-pp-n="${k}" aria-pressed="${UI.n === k}">${T('Últ.', 'Last')} ${k}</button>`).join('')}</div>
+        <div class="mo-seg" role="group" aria-label="${esc(T('Condición', 'Venue'))}">${[['lv', T('Local / visitante', 'Home / away')], ['todos', T('Todos', 'All')]].map(([k, t]) => `<button type="button" data-pp-cond="${k}" aria-pressed="${UI.cond === k}">${t}</button>`).join('')}</div>
+      </div>
+      <nav class="mo-paises" aria-label="${esc(T('Filtrar por país', 'Filter by country'))}"><button type="button" data-pp-pais="" aria-pressed="${!UI.pais}"><span class="mo-fl mo-gl" aria-hidden="true">◍</span>${T('Todos', 'All')} <small>${nf(delDia.length)}</small></button>${paises.map(([k, n]) => `<button type="button" data-pp-pais="${esc(k)}" aria-pressed="${UI.pais === k}">${bandera(k)}${esc(pais(k))} <small>${nf(n)}</small></button>`).join('')}</nav>
+      <p class="nota" id="ppBuscarN" role="status" aria-live="polite"></p>
+      ${cuerpo}
+      <p class="nota">${T('Cálculo propio de AnalyticData sobre partidos terminados (sin alargue para los minutos de gol). "–" = el proveedor no dio ese dato; no se cuenta como cero. Fuente: API-Football. Para la probabilidad del modelo, abrí el análisis completo.', 'Our own calculation over finished matches (goal minutes exclude extra time). "–" = provider did not give that figure; not counted as zero. Source: API-Football. For the model probability, open the full analysis.')}</p></section>`;
+  }
+  function filtrar() {
+    const q = Q.trim().toLowerCase(), app = document.getElementById('app'); if (!app) return;
+    let n = 0;
+    app.querySelectorAll('.pp [data-q]').forEach((e) => { const ok = !q || e.dataset.q.includes(q); e.hidden = !ok; if (ok) n++; });
+    const st = document.getElementById('ppBuscarN'); if (st) st.textContent = q ? (n ? T(`${nf(n)} partidos encontrados`, `${nf(n)} matches found`) : T('Ningún partido con ese nombre.', 'No match with that name.')) : '';
+  }
+  document.addEventListener('input', (e) => { if (e.target && e.target.id === 'ppBuscar') { Q = e.target.value; filtrar(); } });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-pp-vista],[data-pp-n],[data-pp-cond],[data-pp-pais],[data-pp-dia],[data-pp-rk]'); if (!b || !b.closest('.pp')) return;
+    const d = b.dataset;
+    if (d.ppVista) UI.vista = d.ppVista;
+    if (d.ppN) UI.n = +d.ppN;
+    if (d.ppCond) UI.cond = d.ppCond;
+    if (d.ppPais != null) UI.pais = d.ppPais;
+    if (d.ppDia) { UI.dia = d.ppDia; UI.pais = ''; }
+    if (d.ppRk) UI.rk = d.ppRk;
+    guardar(); A.rerender();
+  });
+
+  A.V.prepartido = vista;
+  A.prepartidoPerfil = perfil;   // para pruebas
+})();
