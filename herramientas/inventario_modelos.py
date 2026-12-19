@@ -82,6 +82,13 @@ for v in rv.get('variables', []):
     rechazadas.append({'variable': v.get('variable'), 'mercado': v.get('evento'), 'dif_brier': v.get('dif_brier'),
                        'ic95': v.get('ic95'), 'estado': v.get('estado')})
 
+ex = leer('data/modelos/experimento_xg.json')
+if ex and ex.get('ventana_1') and ex.get('ventana_2'):
+    v1, v2 = ex['ventana_1'], ex['ventana_2']
+    rechazadas.insert(0, {'variable': 'xG pasado (CH-008, dos ventanas)', 'mercado': '1X2',
+                          'dif_brier': round((v1['delta'] * v1['n'] + v2['delta'] * v2['n']) / (v1['n'] + v2['n']), 5),
+                          'ic95': None, 'estado': f"{ex['estado']} (V1 {v1['delta']:+.4f} IC [{v1['ic95'][0]:+.4f}, {v1['ic95'][1]:+.4f}]; V2 {v2['delta']:+.4f} IC [{v2['ic95'][0]:+.4f}, {v2['ic95'][1]:+.4f}]; umbral −0,005)"})
+
 out = {
     'generado': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
     'validacion': {'corte': LAB['corte'], 'n_entrenamiento': LAB['n_entrenamiento'], 'n_validacion': LAB['n_validacion'],

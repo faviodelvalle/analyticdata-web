@@ -1,0 +1,47 @@
+{
+ "generado": "2026-12-19T15:10:20Z",
+ "variable": "xG pasado (diferencia de xG reciente)",
+ "protocolo": "docs CH-007/CH-008 del 19-dic: una variable, b ajustado solo en entrenamiento, dos ventanas, bloques competición × semana",
+ "parametros": {
+  "ultimos_n": 10,
+  "minimo_con_xg": 5,
+  "dias_max": 150,
+  "margen_horas": 24,
+  "b": 0.065
+ },
+ "cobertura": {
+  "v2_terminados": 4577,
+  "sin_emparejar": 1371,
+  "sin_xg_suficiente": 333,
+  "con_xg": 2873
+ },
+ "entrenamiento": {
+  "n": 826,
+  "hasta": "2026-01-01"
+ },
+ "ventana_1": {
+  "n": 1103,
+  "bloques": 111,
+  "brier_v2": 0.6071,
+  "brier_candidato": 0.6068,
+  "delta": -0.0003,
+  "ic95": [
+   -0.00169,
+   0.00114
+  ]
+ },
+ "ventana_2": {
+  "n": 944,
+  "bloques": 106,
+  "brier_v2": 0.5883,
+  "brier_candidato": 0.5861,
+  "delta": -0.00225,
+  "ic95": [
+   -0.00401,
+   -0.00064
+  ]
+ },
+ "gate": "Δ ≤ −0,005 y IC 95 % entero debajo de 0 en las dos ventanas",
+ "estado": "rechazada",
+ "nota": "Cálculo propio a partir de xG de API-Football; no se publican datos de partidos ni xG."
+}
