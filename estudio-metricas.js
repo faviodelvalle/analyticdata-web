@@ -14,7 +14,7 @@
   const res = (p) => (p.gl > p.gv ? 0 : p.gl === p.gv ? 1 : 2);
   const argmax = (q) => (q[0] >= q[1] && q[0] >= q[2] ? 0 : q[1] >= q[2] ? 1 : 2);
   /* intervalo de Wilson al 95 %: límite inferior (M2, ajuste por muestra) */
-  const wilson = (k, n) => { if (!n) return 0; const z = 1.96, ph = k / n, d = 1 + z * z / n; return (ph + z * z / (2 * n) - z * Math.sqrt(ph * (1 - ph) / n + z * z / (4 * n * n))) / d; };
+  const wilson = (k, n) => { if (!n) return null;   /* n = 0: sin evidencia, nunca 0 % (error E6) */ const z = 1.96, ph = k / n, d = 1 + z * z / n; return (ph + z * z / (2 * n) - z * Math.sqrt(ph * (1 - ph) / n + z * z / (4 * n * n))) / d; };
 
   let cache = null;
   function calcular() {

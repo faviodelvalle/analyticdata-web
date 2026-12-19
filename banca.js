@@ -59,9 +59,17 @@
     const actual = b.inicial + aportes - retiros + neto;
     /* curva: capital tras cada movimiento o registro liquidado, en orden de fecha */
     const ev = [...b.mov.map((m) => ({f: m.fecha, t: m.t, d: m.tipo === 'aporte' ? m.importe : -m.importe, mov: 1})), ...L.map((r) => ({f: r.fecha, t: r.t, d: ganancia(r)}))].sort((x, y) => (x.f + x.t).localeCompare(y.f + y.t));
-    let c = b.inicial, pico = b.inicial, caida = 0, cr = 0, crPico = 0;
+    let c = b.inicial, pico = b.inicial, caida = 0, cr = 0, crPico = 0, picoAj = b.inicial;
     const curva = [{f: '', c}];
-    for (const e of ev) { c += e.d; curva.push({f: e.f, c}); if (!e.mov) { cr += e.d; crPico = Math.max(crPico, cr); caida = Math.max(caida, crPico - cr); } pico = Math.max(pico, c); }
+    /* picoAj = máximo AJUSTADO POR FLUJOS (paquete maestro 18-dic, anexo "ROI e historial"): un aporte o un retiro mueve el máximo en la
+       misma proporción que el capital, así un retiro no aparece como caída y un aporte no aparece como ganancia. */
+    for (const e of ev) {
+      if (e.mov) picoAj = c > 0 ? Math.max(0, picoAj * (c + e.d) / c) : Math.max(0, picoAj + e.d);
+      c += e.d; curva.push({f: e.f, c});
+      if (!e.mov) { cr += e.d; crPico = Math.max(crPico, cr); caida = Math.max(caida, crPico - cr); }
+      pico = Math.max(pico, c); picoAj = Math.max(picoAj, c);
+    }
+    const caidaAj = picoAj > 0 ? Math.max(0, (picoAj - c) / picoAj) : 0;
     let rachaG = 0, rachaP = 0, r0 = 0, actualR = '';
     for (const r of L) { if (r.estado === 'parcial') continue; const g = r.estado === 'ganado'; if (actualR === (g ? 'g' : 'p')) r0++; else { actualR = g ? 'g' : 'p'; r0 = 1; } if (g) rachaG = Math.max(rachaG, r0); else rachaP = Math.max(rachaP, r0); }
     /* ¿lo explica el azar? aciertos esperados con la probabilidad implícita de las cuotas elegidas (1/cuota, incluye el margen de la casa) */
@@ -74,7 +82,7 @@
     const perdMes = -Rm.filter(liquidado).reduce((s, r) => s + ganancia(r), 0), impMes = Rm.filter((r) => r.estado !== 'anulado').reduce((s, r) => s + r.importe, 0);
     return {R, L, n: R.length, gan: gan.length, per: per.length, pend: pend.length, anu: anu.length, neto, bruG, bruP, imp, expo, aportes, retiros, actual, disp: actual - expo,
       roi: imp ? neto / imp : null, rentab: base ? neto / base : null, acierto: GP.length ? gan.length / GP.length : null,
-      cuotaMedia: L.length ? L.reduce((s, r) => s + r.cuota, 0) / L.length : null, rachaG, rachaP, caida, curva, esp, z, nGP: GP.length,
+      cuotaMedia: L.length ? L.reduce((s, r) => s + r.cuota, 0) / L.length : null, rachaG, rachaP, caida, curva, picoAj, caidaAj, crPico, esp, z, nGP: GP.length,
       comp: grupo((r) => r.competicion), cat: grupo((r) => r.categoria), tipo: grupo((r) => (r.conjunto ? Lg('Combinadas', 'Multiples') : Lg('Simples', 'Singles'))), rangos, perdMes, impMes};
   }
 

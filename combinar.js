@@ -37,7 +37,8 @@
     return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
   };
   const nb = (mu, r, K) => { const p = r / (r + mu), o = []; for (let k = 0; k < K; k++) o.push(Math.exp(lgam(k + r) - lgam(r) - lgam(k + 1) + r * Math.log(p) + k * Math.log(1 - p))); return o; };
-  const pois = (l, K) => { const o = []; for (let k = 0; k < K; k++) o.push(Math.exp(-l + k * Math.log(l) - lgam(k + 1))); return o; };
+  /* Poisson por recurrencia: con λ = 0 da P(0) = 1 en lugar de NaN (error E5 del diagnóstico del 19-dic) */
+  const pois = (l, K) => { const o = []; let t = Math.exp(-l); for (let k = 0; k < K; k++) { o.push(t); t *= l / (k + 1); } return o; };
 
   function pre(p) { const m = p && p.m; if (!m) return null; const eh = m.eh ?? m.lh, ea = m.ea ?? m.la; return eh == null || ea == null ? null : {eh, ea}; }
 

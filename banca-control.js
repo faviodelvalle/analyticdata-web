@@ -142,10 +142,11 @@
   const recuperacionNecesaria = (d) => (d >= 1 ? Infinity : d / (1 - d));
   Fn.recuperacionNecesaria = recuperacionNecesaria;
   function seccionDeterioro(b, M) {
-    const pico = Math.max(...M.curva.map((x) => x.c)), d = pico > 0 ? Math.max(0, (pico - M.actual) / pico) : 0;
+    /* máximo y caída ajustados por aportes y retiros: retirar dinero no es perderlo */
+    const pico = M.picoAj, d = M.caidaAj || 0;
     const ej = [0.1, 0.2, 0.3, 0.5].map((x) => `${pc(x)} → ${pc(recuperacionNecesaria(x))}`).join(' · ');
     return `<section class="pan bkc"><h3>${Lg('Deterioro del capital', 'Capital drawdown')}</h3>
-      <p>${Lg(`Estás <b>${pc(d, 1)}</b> por debajo de tu máximo (${BK.fmtM(pico, b)}). Para volver a ese máximo el capital tendría que crecer <b>${pc(recuperacionNecesaria(d), 1)}</b>.`, `You are <b>${pc(d, 1)}</b> below your peak (${BK.fmtM(pico, b)}). To get back to it, capital would have to grow <b>${pc(recuperacionNecesaria(d), 1)}</b>.`)}</p>
+      <p>${Lg(`Estás <b>${pc(d, 1)}</b> por debajo de tu máximo (${BK.fmtM(pico, b)}, ajustado por aportes y retiros). Para volver a ese máximo el capital tendría que crecer <b>${pc(recuperacionNecesaria(d), 1)}</b>.`, `You are <b>${pc(d, 1)}</b> below your peak (${BK.fmtM(pico, b)}, adjusted for deposits and withdrawals). To get back to it, capital would have to grow <b>${pc(recuperacionNecesaria(d), 1)}</b>.`)}</p>
       <p class="nota">${Lg(`Caer cuesta más de recuperar: ${ej}. Es información sobre tu capital, no una indicación de volver a apostar. La recuperación de pérdidas solo se estudia en el simulador, con capital virtual.`, `Falling costs more to recover: ${ej}. This is information about your capital, not a prompt to bet again. Loss recovery is only studied in the simulator, with virtual capital.`)}</p></section>`;
   }
 
