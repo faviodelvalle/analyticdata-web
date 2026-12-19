@@ -53,6 +53,35 @@
   /* cuota justa de una apuesta que puede devolverse (empate en hándicap asiático o total exacto): valor esperado 0
      ⇒ pGana·(O−1) = pPierde ⇒ O = 1 + pPierde/pGana. Sin pGana > 0 no hay precio finito: null. */
   const cuotaJustaPush = (pGana, pPierde) => (pGana > 0 && pPierde >= 0 && pGana + pPierde <= 1 + 1e-9 ? 1 + pPierde / pGana : null);
+  /* v1.6 (plan de 90 días, semana 6): combinar selecciones 1X2 de uno o varios partidos SIN incoherencias.
+     Dentro de un partido las selecciones son conjuntos de resultados (1, X, 2, 1X, 12, X2): se intersecan, así que un duplicado
+     no cuenta dos veces, "1 y 1X" vale P(1) (anidada) y "1 y 2" vale 0 (contradictoria). Entre partidos distintos se informa la
+     estimación con independencia (supuesto, rotulado) y el rango de Fréchet, que vale con cualquier dependencia.
+     Se abstiene (p: null + motivo) si falta la distribución de un partido o no suma 1 (±0,01). */
+  const SEL1X2 = {'1': [0], X: [1], '2': [2], '1X': [0, 1], '12': [0, 2], X2: [1, 2]};
+  function combinar1X2(piernas) {
+    if (!Array.isArray(piernas) || !piernas.length) return {p: null, motivo: 'sin selecciones'};
+    const por = new Map();
+    for (const g of piernas) {
+      const s = SEL1X2[String(g.sel).toUpperCase()];
+      if (!s) return {p: null, motivo: `selección desconocida: ${g.sel}`};
+      const d = g.p1x2;
+      if (!Array.isArray(d) || d.length !== 3 || d.some((x) => !(x >= 0 && x <= 1)) || Math.abs(d[0] + d[1] + d[2] - 1) > 0.01) return {p: null, motivo: `distribución 1X2 no válida en el partido ${g.partido}`};
+      const prev = por.get(g.partido);
+      if (prev && prev.d.some((x, i) => Math.abs(x - d[i]) > 1e-9)) return {p: null, motivo: `dos distribuciones distintas para el partido ${g.partido}`};
+      const inter = prev ? prev.set.filter((k) => s.includes(k)) : s.slice();
+      por.set(g.partido, {d, set: inter, sels: [...(prev ? prev.sels : []), String(g.sel).toUpperCase()]});
+    }
+    const partidos = [...por.entries()].map(([id, v]) => {
+      const p = v.set.reduce((a, k) => a + v.d[k], 0) / (v.d[0] + v.d[1] + v.d[2]);
+      const unicas = [...new Set(v.sels)];
+      return {partido: id, resultados: v.set.map((k) => '1X2'[k]).join('') || '∅', p, contradictoria: !v.set.length, duplicadas: v.sels.length - unicas.length, anidada: unicas.length > 1 && v.set.length > 0};
+    });
+    const P = partidos.map((x) => x.p), indep = P.reduce((a, x) => a * x, 1);
+    const rango = P.length > 1 ? [Math.max(0, P.reduce((a, x) => a + x, 0) - (P.length - 1)), Math.min(...P)] : [P[0], P[0]];
+    return {p: indep, supuesto: P.length > 1 ? 'independencia entre partidos distintos (no medida)' : 'un solo partido: exacta', rango_frechet: rango,
+      partidos, contradictoria: partidos.some((x) => x.contradictoria), cuota_teorica: indep > 0 ? 1 / indep : null, motivo: null};
+  }
   /* sin evidencia de cómo se relacionan dos acontecimientos, P(A y B) solo se puede acotar (cotas de Fréchet) */
   const frechet = (pa, pb) => [Math.max(0, pa + pb - 1), Math.min(pa, pb)];
   /* cotas de Fréchet para N acontecimientos (anexo del paquete maestro): máx(0, Σp − (N − 1)) ≤ P(todos) ≤ mín(p) */
@@ -170,7 +199,7 @@
   }
   const DEPORTES = {futbol: {estado: 'activo', modulos: ['1X2 (modelo combinado)', 'goles (Poisson por equipo y por tiempo)', 'córners y amarillas (binomial negativa por liga)']},
     basquet: {estado: 'futuro (fase 2)'}, tenis: {estado: 'futuro (fase 3)'}, beisbol: {estado: 'futuro'}, futbol_americano: {estado: 'futuro'}, hockey: {estado: 'futuro'}};
-  const API = {conjunta, aciertos, alMenos, cuotaJusta, implicita, margen, sinMargenMetodo, margenMetodos, cuotaJustaPush, frechet, frechetN, dentroDeFrechet, poissonPmf, muestra, brier, logLoss, condicional, contingencia, grupo, resuelta, errorMC, iteracionesPara, alMenosPoisson, restante, sensibilidad, clasificacion, muestraNecesaria, bandas, reduccionRelativa, consenso, estres, DEPORTES, probTotal, disponibleAntes, filtrarSnapshot, corteGlobal, decidirVariable, VERSION: 'AD Probability Engine v1.5'};
+  const API = {conjunta, aciertos, alMenos, cuotaJusta, implicita, margen, sinMargenMetodo, margenMetodos, cuotaJustaPush, combinar1X2, frechet, frechetN, dentroDeFrechet, poissonPmf, muestra, brier, logLoss, condicional, contingencia, grupo, resuelta, errorMC, iteracionesPara, alMenosPoisson, restante, sensibilidad, clasificacion, muestraNecesaria, bandas, reduccionRelativa, consenso, estres, DEPORTES, probTotal, disponibleAntes, filtrarSnapshot, corteGlobal, decidirVariable, VERSION: 'AD Probability Engine v1.6'};
   /* 8-dic-2026: ADX.prob ya era la función prob(p, sel) de app.js (la usan estrategias.js, nivel.js, cuentas.js y portada-360.js).
      Se conserva como función y se le suman los métodos del motor, para que sirvan las dos formas: ADX.prob(p, '1') y ADX.prob.muestra(k, n). */
   if (raiz.ADX) { const f0 = raiz.ADX.prob; raiz.ADX.prob = typeof f0 === 'function' ? Object.assign(function () { return f0.apply(this, arguments); }, API) : API; }

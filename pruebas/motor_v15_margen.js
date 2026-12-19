@@ -7,7 +7,7 @@ const chk = (c, m) => { if (c) { ok++; console.log('OK  ', m); } else { mal++; c
 const cerca = (a, b, t) => Math.abs(a - b) <= t;
 const suma = (p) => p.reduce((a, x) => a + x, 0);
 
-chk(M.VERSION === 'AD Probability Engine v1.5', 'versión v1.5');
+chk(/^AD Probability Engine v1\.[5-9]/.test(M.VERSION), 'versión v1.5 o posterior');
 const O = [2.0, 3.5, 4.0];
 const [pr, sh, po] = M.margenMetodos(O);
 const ej = {proporcional: [48.2759, 27.5862, 24.1379], shin: [48.6734, 27.4328, 23.8938], potencia: [48.8139, 27.3582, 23.8279]};
