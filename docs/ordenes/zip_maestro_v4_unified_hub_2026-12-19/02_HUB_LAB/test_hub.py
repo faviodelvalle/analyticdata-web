@@ -1,0 +1,30 @@
+import unittest
+from hub import Source, Observation, choose, plan_fetch
+A=Source("A",True,("AR",),("L",),("score_home_v1",),1,1)
+B=Source("B",True,("AR",),("L",),("score_home_v1",),2,1)
+C=Source("C",False,("AR",),("L",),("score_home_v1",),0,10)
+D=Source("D",True,("AR",),("L",),("score_home_other",),0,10)
+E=Source("E",True,("AR",),("L",),("score_home_v1",),0,0)
+def obs(src,value,ts=95,defn="score_home_v1", fixture="F"):
+    return Observation(src,fixture,defn,value,ts)
+def run(observations, sources=(A,B,C,D), **kw):
+    args=dict(territory="AR",league="L",fixture="F",definition="score_home_v1",now=100,ttl=10)
+    args.update(kw)
+    return choose(sources,observations,**args)
+class LabTests(unittest.TestCase):
+    def test_primary(self): self.assertEqual(run([obs("B",1),obs("A",1)])["source"],"A")
+    def test_fallback(self): self.assertTrue(run([obs("A",1,70),obs("B",1)])["fallback"])
+    def test_stale(self): self.assertEqual(run([obs("A",1,70)])["state"],"stale")
+    def test_unavailable(self): self.assertIsNone(run([])["value"])
+    def test_zero_real(self): self.assertEqual(run([obs("A",0)])["value"],0)
+    def test_null_excluded(self): self.assertIsNone(run([obs("A",None)])["value"])
+    def test_unauthorized(self): self.assertEqual(run([obs("C",5)])["state"],"unavailable")
+    def test_incompatible(self): self.assertIsNone(run([obs("D",5,defn="score_home_other")])["value"])
+    def test_conflict(self): self.assertEqual(run([obs("A",1),obs("B",2)])["state"],"conflict")
+    def test_other_fixture(self): self.assertIsNone(run([obs("A",1,fixture="G")])["value"])
+    def test_quota(self): self.assertEqual(plan_fetch([A,B,C,D,E],"AR","L","score_home_v1"),["A","B"])
+    def test_territory(self): self.assertIsNone(run([obs("A",1)],territory="US")["value"])
+    def test_future(self): self.assertIsNone(run([obs("A",1,101)])["value"])
+    def test_revisions(self): self.assertEqual(run([obs("A",0,91),obs("A",1,95),obs("B",1,95)])["value"],1)
+    def test_league(self): self.assertIsNone(run([obs("A",1)],league="N")["value"])
+if __name__=="__main__": unittest.main()

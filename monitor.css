@@ -155,3 +155,5 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .mo-act #moProx{font-variant-numeric:tabular-nums}
 .mo-actb{position:absolute;left:0;right:0;bottom:0;height:3px;background:transparent}.mo-actb i{display:block;height:100%;width:0;background:var(--mo-on,#2EE6A6);transition:width 1s linear}
 @media (prefers-reduced-motion:reduce){.mo-actb i{transition:none}}
+.mo-lec p{margin:0 0 6px;font-size:15px;line-height:1.5;color:var(--dv-tx,#EEF3FF)}.mo-lec .mo-lec-n{font-size:12px;color:var(--mo-t3)}
+.mo-tabs{overflow-x:auto;scrollbar-width:none}.mo-tabs button{white-space:nowrap}
