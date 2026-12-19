@@ -32,6 +32,10 @@ const TOPE_DIA = 3000, RESERVA_CUENTA = 1500, MAX_STATS_LIGA = 12, MAX_STATS_RES
 const FUENTE = "API-Football v3 (plan Pro)";
 // 19-dic: estadísticas en lotes de 20 partidos por consulta (true). false = vuelve al modo anterior (1 consulta por partido).
 const LOTES = true;
+// 19-dic (FAVIO: "ser como Overlyzer"): guardar TODOS los partidos en vivo del mundo (marcador, minuto y eventos salen de la
+// misma consulta /fixtures?live=all, 0 consultas extra). Estadísticas en lotes para los que el proveedor cubre; a los que no
+// tienen cobertura se los vuelve a mirar cada SIN_COB minutos. Cuotas en vivo solo para las ligas de NIVEL (no cambia).
+const TODAS = true, SIN_COB = 10;
 
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
 const diaAR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
@@ -129,7 +133,7 @@ Deno.serve(async (req: Request) => {
     // 3) todos los partidos en vivo (trae eventos con minuto)
     const vivo = await api(`/fixtures?live=all&timezone=${encodeURIComponent(ZONA)}`);
     if (vivo) {
-      const filas = vivo.filter((x) => NIVEL[x.league.id]).map(fila);
+      const filas = vivo.filter((x) => TODAS || NIVEL[x.league.id]).map(fila);
       enJuego = filas.length;
       if (filas.length) await sube(filas);
       // auditoría del proveedor (punto 12): versiones y correcciones. Si las tablas de SQL 011 no existen, no pasa nada.
@@ -174,8 +178,11 @@ Deno.serve(async (req: Request) => {
       // del alcance tienen una foto por minuto (curva de actividad minuto a minuto) y el gasto baja.
       // Ritmo por lote: cada 1 minuto hasta el 60 % del tope propio, cada 2 hasta el 80 %, cada 4 después.
       const cadaLote = usadas < u1 ? 1 : usadas < u2 ? 2 : 4;
+      // stats = [] en vivo_af quiere decir "el proveedor no cubre estadísticas de este partido" (distinto de null = todavía no se pidió)
+      const sinCob = (f: any) => { const a: any = antes.get(f.id); return !!a && Array.isArray(a.stats) && a.stats.length === 0; };
       const dest = LOTES
-        ? filas.filter((f: any) => EN_JUEGO.has(f.estado) && toca(f, cadaLote)).sort(prio)
+        ? filas.filter((f: any) => EN_JUEGO.has(f.estado) && toca(f, sinCob(f) ? Math.max(SIN_COB, cadaLote) : cadaLote))
+            .sort((a: any, b: any) => (NIVEL[a.liga] || 9) - (NIVEL[b.liga] || 9) || prio(a, b))
         : [...copas, ...ligas, ...resto];
       const statsDe = new Map<number, any[]>();
       if (LOTES) {
@@ -189,6 +196,7 @@ Deno.serve(async (req: Request) => {
       for (const f of dest) {
         const r = LOTES ? statsDe.get(f.id) : await api(`/fixtures/statistics?fixture=${f.id}`);
         // sin cobertura de estadísticas: el proveedor devuelve listas vacías; no se guarda nada (null ≠ 0)
+        if (LOTES && r && !(r[0]?.statistics || []).length) { await sb.from("vivo_af").update({ stats: [], stats_hora: new Date().toISOString() }).eq("id", f.id); continue; }
         if (!r || r.length < 2 || !(r[0].statistics || []).length) continue;
         const val = (i: number, tipo: string) => { const s = (r[i].statistics || []).find((z: any) => z.type === tipo); const v = s?.value; return v == null ? null : typeof v === "string" ? parseFloat(v) : v; };
         const tipos = (r[0].statistics || []).map((z: any) => z.type);
@@ -216,7 +224,7 @@ Deno.serve(async (req: Request) => {
       // 6) cuotas en vivo por liga (una consulta trae todos los partidos de esa liga). Casa: el proveedor no la identifica en /odds/live.
       const cuotaPrev = new Map((cand || []).map((p: any) => [p.id, p.cuotas_hora]));
       const venceC = (f: any) => { const t = cuotaPrev.get(f.id); const min = NIVEL[f.liga] === 1 ? CUOTAS_COPA : NIVEL[f.liga] === 2 ? CUOTAS_LIGA : CUOTAS_RESTO; return !t || ahora - new Date(t as string).getTime() > min * 60e3 - 20e3; };
-      const ligasC = [...new Set(filas.filter((f: any) => (NIVEL[f.liga] <= 2 || usadas < TOPE_DIA * 0.6) && EN_JUEGO.has(f.estado) && venceC(f)).map((f: any) => f.liga))];
+      const ligasC = [...new Set(filas.filter((f: any) => NIVEL[f.liga] && (NIVEL[f.liga] <= 2 || usadas < TOPE_DIA * 0.6) && EN_JUEGO.has(f.estado) && venceC(f)).map((f: any) => f.liga))];
       const ids = new Set(filas.map((f: any) => f.id));
       for (const lg of ligasC) {
         const r = await api(`/odds/live?league=${lg}`);
