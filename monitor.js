@@ -32,6 +32,15 @@
   /* ---------- preferencias (solo en este dispositivo) ---------- */
   const LS = 'ad_monitor';
   const UI = Object.assign({vista: 'tarjetas', pais: '', soloFav: false, soloStats: false, orden: 'liga', foco: null, fav: []}, (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } })());
+  /* Ajustes y alertas (informe de la referencia L1, paneles 3 y 4): mismo orden de opciones, diseño propio. */
+  const AJ0 = {col: 'az-na', cl: '#638BFF', cv: '#E9A64C', estilo: 'barras', ev: {gol: true, roja: true, amarilla: false, penal: false}, carril: true, total: false};
+  const AL0 = {on: false, soloFav: false, soloFiltro: false, gol: true, roja: true, ataque: true, sonido: false};
+  const ajustesBase = () => { UI.aj = Object.assign({}, AJ0, UI.aj || {}); UI.aj.ev = Object.assign({}, AJ0.ev, (UI.aj && UI.aj.ev) || {}); UI.al = Object.assign({}, AL0, UI.al || {}); };
+  ajustesBase();
+  const COLORES = [['az-na', ['Azul / ámbar', 'Blue / amber'], '#638BFF', '#E9A64C'], ['az-ro', ['Azul / rojo', 'Blue / red'], '#4C8DFF', '#FF5A6A'], ['ve-ro', ['Verde / rojo', 'Green / red'], '#2EE6A6', '#FF5A6A'],
+    ['ci-ro', ['Cian / rosa', 'Cyan / pink'], '#22D3EE', '#F472B6'], ['bl-ro', ['Blanco / rojo', 'White / red'], '#E5E7EB', '#FF5A6A'], ['per', ['Personalizado', 'Custom'], null, null]];
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const colores = () => { const c = COLORES.find((x) => x[0] === UI.aj.col) || COLORES[0]; return c[0] === 'per' ? [HEX.test(UI.aj.cl) ? UI.aj.cl : AJ0.cl, HEX.test(UI.aj.cv) ? UI.aj.cv : AJ0.cv] : [c[2], c[3]]; };
   const FAV = new Set(UI.fav || []);
   const TAB = new Map();   // id -> 'ataque' | 'stats' | 'eventos' (por sesión)
   let Q = '';
@@ -84,7 +93,7 @@
       .then((r) => (r.ok ? r.json() : !sinEq && r.status === 400 ? ((sinEq = true), fetch(url(sel), {headers: {apikey: cfg.clave}}).then((r2) => (r2.ok ? r2.json() : Promise.reject(r2.status)))) : Promise.reject(r.status)))
       .then((filas) => {
         falla = false; leido = Date.now();
-        for (const f of filas) R.set(Number(f.id), f);
+        for (const f of filas) { alertasDe(R.get(Number(f.id)), f); R.set(Number(f.id), f); }
         const ids = filas.filter((f) => (VIVO.has(f.estado) || (FIN.has(f.estado) && Date.now() - Date.parse(f.inicio) < 3 * 3600e3)) && Array.isArray(f.stats) && f.stats.length).map((f) => f.id);
         if (!ids.length) return null;
         const desdeT = histT || new Date(Date.now() - 4 * 3600e3).toISOString();
@@ -93,7 +102,39 @@
           .then((hs) => { for (const h of hs) { if (!H.has(h.id)) H.set(h.id, new Map()); H.get(h.id).set(h.minuto, h.stats); if (h.t > histT) histT = h.t; } });
       })
       .catch(() => { falla = true; })
-      .finally(() => { pend = false; repintar(); });
+      .finally(() => { pend = false; alertasAtaque(); repintar(); });
+  }
+  /* ---------- alertas dentro de la página (L4-1): solo mientras el En vivo está abierto; opt-in; sonido apagado por defecto ---------- */
+  const ALTO = new Set();
+  let audio = null;
+  const alertaVale = (f) => UI.al.on && VIVO.has(f.estado) && (!UI.al.soloFav || FAV.has(Number(f.id))) && (!UI.al.soloFiltro || ((!UI.pais || liga(f.liga).pais === UI.pais) && (!UI.soloStats || tieneStats(f))));
+  function alertasDe(prev, f) {
+    if (!prev || !alertaVale(f)) return;
+    const g0 = (prev.gl || 0) + (prev.gv || 0), g1 = (f.gl || 0) + (f.gv || 0);
+    if (UI.al.gol && g1 > g0) avisar('gol', T(`Gol: ${f.l} ${f.gl ?? 0}-${f.gv ?? 0} ${f.v}`, `Goal: ${f.l} ${f.gl ?? 0}-${f.gv ?? 0} ${f.v}`), f);
+    const r0 = (prev.rojas_l || 0) + (prev.rojas_v || 0), r1 = (f.rojas_l || 0) + (f.rojas_v || 0);
+    if (UI.al.roja && r1 > r0) avisar('roja', T(`Roja en ${f.l} – ${f.v}`, `Red card in ${f.l} – ${f.v}`), f);
+  }
+  function alertasAtaque() {
+    if (!UI.al.on || !UI.al.ataque) return;
+    for (const f of R.values()) {
+      const ix = indice(f.id); if (!ix || !ix.p10 || !alertaVale(f)) continue;
+      const k = ix.p10[0] >= ix.p10[1] ? 0 : 1, p = ix.p10[k], clave = `${f.id}-${k}`;
+      if (p > 75 && ix.nivel >= 4 && !ALTO.has(clave)) { ALTO.add(clave); avisar('ataque', T(`Ataque AD ${p} % de ${k ? f.v : f.l} (${f.l} – ${f.v}, ${f.minuto ?? '?'}')`, `AD attack ${p}% for ${k ? f.v : f.l} (${f.l} – ${f.v}, ${f.minuto ?? '?'}')`), f); }
+      else if (p < 60) ALTO.delete(clave);
+    }
+  }
+  const AVISOS = [];
+  function avisar(tipo, txt, f) {
+    AVISOS.push({tipo, txt, id: f.id, t: Date.now()});
+    let box = document.getElementById('moAlertas');
+    if (!box) { box = document.createElement('div'); box.id = 'moAlertas'; box.className = 'mo-al'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+    const el = document.createElement('div'); el.className = `mo-al-i ${tipo}`;
+    const a = document.createElement('a'); a.href = '#envivo'; a.textContent = txt; a.addEventListener('click', () => { UI.foco = Number(f.id); UI.vista = 'enfoque'; guardar(); });
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', T('Cerrar aviso', 'Close alert')); x.addEventListener('click', () => el.remove());
+    el.append(a, x); box.prepend(el); while (box.children.length > 4) box.lastChild.remove();
+    setTimeout(() => el.remove(), 15000);
+    if (UI.al.sonido && audio) { try { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = tipo === 'gol' ? 880 : 620; g.gain.value = 0.06; o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + 0.18); } catch (e) { /* sin audio */ } }
   }
   const enMonitor = () => /^#envivo$|^#envivo-(tarjetas|ancho|compacta|enfoque)?$/.test(location.hash) || location.hash === '#envivo';
   function repintar() { if (enMonitor() && !document.querySelector('#app input:focus, #app select:focus')) A.rerender(); }
@@ -167,16 +208,26 @@
       const k = Math.abs(q - 0.5) * 2; if (k < 0.04) continue; const h = Math.max(1.5, esc2 * 0.55 * k);
       barras += `<rect class="dom ${q >= 0.5 ? 'l' : 'v'}" x="${(x(t) - bw).toFixed(1)}" y="${(q >= 0.5 ? mid - h : mid).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}"/>`;
     }
-    if (ix) for (const i of [0, 1]) for (const [t, v] of ix.serie[i]) {
+    if (ix && UI.aj.estilo === 'linea') for (const i of [0, 1]) {   // estilo línea: área por minuto, local arriba y visitante abajo
+      const pts = []; for (let t = 1; t <= ix.fin; t++) { const v = ix.serie[i].get(t); if (v == null) { if (pts.length) { barras += area(pts, i); pts.length = 0; } continue; } pts.push([x(t), i ? mid + esc2 * v / max : mid - esc2 * v / max]); }
+      if (pts.length) barras += area(pts, i);
+    } else if (ix) for (const i of [0, 1]) for (const [t, v] of ix.serie[i]) {
       if (!v) continue; const h = Math.max(1.5, esc2 * v / max);
       barras += `<rect class="${i ? 'v' : 'l'}" x="${(x(t) - bw).toFixed(1)}" y="${(i ? mid : mid - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}"/>`;
     }
-    const marcas = ev.filter((e) => ['gol', 'ec', 'roja', 'pfall'].includes(e.tipo)).map((e) => `<g class="ev ${e.tipo} ${e.lado ? 'v' : 'l'}"><line x1="${x(e.m + (e.ex || 0))}" x2="${x(e.m + (e.ex || 0))}" y1="${mid - esc2}" y2="${mid + esc2}"/>${e.tipo === 'roja' ? `<rect x="${x(e.m + (e.ex || 0)) - 3}" y="${H2 - 14}" width="6" height="9" rx="1"/>` : `<circle cx="${x(e.m + (e.ex || 0))}" cy="${H2 - 9}" r="4.5"/>`}<title>${esc(T(NOMBRE_EV[e.tipo][0], NOMBRE_EV[e.tipo][1]))} ${e.m}'${e.ex ? '+' + e.ex : ''}${e.jug ? ' · ' + esc(e.jug) : ''}</title></g>`).join('');
+    function area(pts, i) { return `<path class="ar ${i ? 'v' : 'l'}" d="M${pts[0][0].toFixed(1)},${mid} ${pts.map((q) => `L${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ')} L${pts[pts.length - 1][0].toFixed(1)},${mid}Z"/>`; }
+    if (ix && UI.aj.total) {   // línea del total de los dos equipos (gris), opcional
+      let mx = 0; const tt = []; for (let t = 1; t <= ix.fin; t++) { const a = ix.serie[0].get(t), b = ix.serie[1].get(t); if (a == null && b == null) { tt.push(null); continue; } const s2 = (a || 0) + (b || 0); tt.push([t, s2]); mx = Math.max(mx, s2); }
+      if (mx > 0) { let d = '', ab = false; for (const q of tt) { if (!q) { ab = false; continue; } d += `${ab ? 'L' : 'M'}${x(q[0]).toFixed(1)},${(mid + esc2 - 2 * esc2 * q[1] / mx).toFixed(1)} `; ab = true; } barras += `<path class="tot" d="${d}"/>`; }
+    }
+    const EVK = (e) => (e.tipo === 'gol' || e.tipo === 'ec' ? UI.aj.ev.gol || (UI.aj.ev.penal && e.det === 'Penalty') : e.tipo === 'roja' ? UI.aj.ev.roja : e.tipo === 'amarilla' ? UI.aj.ev.amarilla : e.tipo === 'pfall' ? UI.aj.ev.penal : false);
+    const yM = UI.aj.carril ? H2 - 9 : 7;
+    const marcas = ev.filter(EVK).map((e) => `<g class="ev ${e.tipo} ${e.lado ? 'v' : 'l'}"><line x1="${x(e.m + (e.ex || 0))}" x2="${x(e.m + (e.ex || 0))}" y1="${mid - esc2}" y2="${mid + esc2}"/>${e.tipo === 'roja' || e.tipo === 'amarilla' ? `<rect x="${x(e.m + (e.ex || 0)) - 3}" y="${yM - 5}" width="6" height="9" rx="1"/>` : `<circle cx="${x(e.m + (e.ex || 0))}" cy="${yM}" r="4.5"/>`}<title>${esc(T(NOMBRE_EV[e.tipo][0], NOMBRE_EV[e.tipo][1]))} ${e.m}'${e.ex ? '+' + e.ex : ''}${e.jug ? ' · ' + esc(e.jug) : ''}</title></g>`).join('');
     const ahora = VIVO.has(f.estado) && f.minuto ? `<line class="now" x1="${x(f.minuto)}" x2="${x(f.minuto)}" y1="2" y2="${H2 - 18}"/>` : '';
     const resumen = ix && ix.p10 ? T(`Ataque de los últimos 10 minutos: ${f.l} ${ix.p10[0]} %, ${f.v} ${ix.p10[1]} %.`, `Attack in the last 10 minutes: ${f.l} ${ix.p10[0]}%, ${f.v} ${ix.p10[1]}%.`) : T('Todavía no hay suficientes fotos por minuto.', 'Not enough per-minute snapshots yet.');
     return `<svg class="mo-g" viewBox="0 0 ${W} ${H2}" preserveAspectRatio="none" role="img" aria-label="${esc(T('Índice AD de Ataque por minuto. ', 'AD Attack Index per minute. ') + resumen)}">
       <line class="eje" x1="4" x2="${W - 4}" y1="${mid}" y2="${mid}"/><line class="ht" x1="${x(45)}" x2="${x(45)}" y1="2" y2="${H2 - 18}"/>
-      ${barras}${ahora}<line class="carril" x1="4" x2="${W - 4}" y1="${H2 - 9}" y2="${H2 - 9}"/>${marcas}</svg>
+      ${barras}${ahora}${UI.aj.carril ? `<line class="carril" x1="4" x2="${W - 4}" y1="${H2 - 9}" y2="${H2 - 9}"/>` : ''}${marcas}</svg>
       <div class="mo-gx"><span>0'</span><span>45'</span><span>${fin}'</span></div>
       <p class="mo-ley"><span><i class="a" aria-hidden="true"></i>${T('Ataque: remates, córners y xG', 'Attack: shots, corners and xG')}</span><span><i class="d" aria-hidden="true"></i>${T('Dominio: más pases en el minuto', 'Control: more passes that minute')}</span></p>`;
   }
@@ -269,6 +320,21 @@
   /* ---------- vista ---------- */
   const VISTAS = [['tarjetas', ['Tarjetas', 'Cards']], ['ancho', ['Ancho', 'Wide']], ['compacta', ['Compacta', 'Compact']], ['enfoque', ['Enfoque', 'Focus']]];
   const ORDEN = [['liga', ['Liga', 'League']], ['ataque', ['Más ataque ahora', 'Most attack now']], ['minuto', ['Minuto', 'Minute']]];
+  const chk = (on, attr, txt, dis) => `<button type="button" class="mo-aj-c" ${attr} aria-pressed="${!!on}"${dis ? ' disabled' : ''}><i aria-hidden="true">${on ? '✓' : ''}</i>${txt}</button>`;
+  function panelAjustes() {
+    const [cl, cv] = colores();
+    return `<section class="mo-aj" id="moAj" aria-label="${esc(T('Ajustes del En vivo', 'Live settings'))}">
+      <div class="mo-aj-g"><h2>${T('Colores de los equipos', 'Team colours')}</h2><div class="mo-aj-o">${COLORES.map(([k, t, a, b]) => `<button type="button" class="mo-aj-col" data-mo-col="${k}" aria-pressed="${UI.aj.col === k}"><span aria-hidden="true"><i style="background:${a || cl}"></i><i style="background:${b || cv}"></i></span>${esc(T(t[0], t[1]))}</button>`).join('')}</div>
+        ${UI.aj.col === 'per' ? `<div class="mo-aj-o"><label class="mo-aj-pc">${T('Local', 'Home')} <input type="color" data-mo-colc="cl" value="${esc(cl)}"></label><label class="mo-aj-pc">${T('Visitante', 'Away')} <input type="color" data-mo-colc="cv" value="${esc(cv)}"></label></div>` : ''}</div>
+      <div class="mo-aj-g"><h2>${T('Estilo del gráfico', 'Chart style')}</h2><div class="mo-seg" role="group" aria-label="${esc(T('Estilo del gráfico', 'Chart style'))}">${[['barras', T('Barras por minuto', 'Bars per minute')], ['linea', T('Área', 'Area')]].map(([k, t]) => `<button type="button" data-mo-estilo="${k}" aria-pressed="${UI.aj.estilo === k}">${t}</button>`).join('')}</div></div>
+      <div class="mo-aj-g"><h2>${T('Eventos en el gráfico', 'Events on the chart')}</h2><div class="mo-aj-o">${chk(UI.aj.ev.gol, 'data-mo-ev="gol"', T('Goles', 'Goals'))}${chk(UI.aj.ev.roja, 'data-mo-ev="roja"', T('Rojas', 'Red cards'))}${chk(UI.aj.ev.amarilla, 'data-mo-ev="amarilla"', T('Amarillas', 'Yellow cards'))}${chk(UI.aj.ev.penal, 'data-mo-ev="penal"', T('Penales', 'Penalties'))}${chk(false, '', T('Córners', 'Corners'), true)}</div>
+        <p class="mo-aj-n">${T('Córners: el proveedor no da el minuto exacto de cada córner, así que no se marcan para no inventarlo.', 'Corners: the provider does not give each corner\'s exact minute, so they are not marked rather than guessed.')}</p></div>
+      <div class="mo-aj-g"><h2>${T('Gráfico', 'Chart')}</h2><div class="mo-aj-o">${chk(UI.aj.carril, 'data-mo-aj="carril"', T('Carril de eventos debajo', 'Event lane below'))}${chk(UI.aj.total, 'data-mo-aj="total"', T('Línea del total (gris)', 'Total line (grey)'))}</div></div>
+      <div class="mo-aj-g"><h2>${T('Vista de la lista', 'List view')}</h2><div class="mo-seg" role="group" aria-label="${esc(T('Vista', 'View'))}">${VISTAS.map(([k, t]) => `<button type="button" data-mo-vista="${k}" aria-pressed="${UI.vista === k}">${esc(T(t[0], t[1]))}</button>`).join('')}</div></div>
+      <div class="mo-aj-g"><h2>${T('Alertas', 'Alerts')}</h2><div class="mo-aj-o">${chk(UI.al.on, 'data-mo-al="on"', T('Mostrar alertas', 'Show alerts'))}${chk(UI.al.soloFav, 'data-mo-al="soloFav"', T('Solo favoritos', 'Favourites only'), !UI.al.on)}${chk(UI.al.soloFiltro, 'data-mo-al="soloFiltro"', T('Solo con el filtro actual', 'Current filter only'), !UI.al.on)}${chk(UI.al.gol, 'data-mo-al="gol"', T('Goles', 'Goals'), !UI.al.on)}${chk(UI.al.roja, 'data-mo-al="roja"', T('Rojas', 'Red cards'), !UI.al.on)}${chk(UI.al.ataque, 'data-mo-al="ataque"', T('Ataque AD mayor a 75 %', 'AD attack over 75%'), !UI.al.on)}${chk(UI.al.sonido, 'data-mo-al="sonido"', T('Sonido', 'Sound'), !UI.al.on)}</div>
+        <p class="mo-aj-n">${T('Avisan solo mientras esta página está abierta. El ataque AD es descriptivo: una alerta no anticipa un gol.', 'Alerts work only while this page is open. AD attack is descriptive: an alert does not anticipate a goal.')}</p></div>
+      <div class="mo-aj-g mo-aj-pie"><button type="button" class="mo-lk" data-mo-reset="1">${T('Restablecer ajustes', 'Reset settings')}</button><button type="button" class="mo-lk" data-mo-ajp="0">${T('Cerrar', 'Close')}</button></div></section>`;
+  }
   function monitor() {
     if (!leido && !pend) leer();
     const todos = [...R.values()];
@@ -293,7 +359,8 @@
       cuerpo = `<div class="mo-enf"><div class="mo-enf-m">${tarjeta(foco, true)}</div><aside class="mo-enf-l" aria-label="${esc(T('Otros partidos', 'Other matches'))}"><div class="mo-lista">${lista.filter((f) => f !== foco).map(fila).join('')}</div></aside></div>`;
     } else cuerpo = `<div class="mo-grid ${UI.vista === 'ancho' ? 'ancho' : ''}">${lista.map((f) => tarjeta(f)).join('')}</div>`;
     setTimeout(filtrar, 0);
-    return `<section class="mo"><nav class="migas"><a href="#partidos">${T('Partidos', 'Matches')}</a><span>›</span><span>${T('En vivo', 'Live')}</span></nav>
+    const [cL, cV] = colores();
+    return `<section class="mo" style="--mo-l:${cL};--mo-v:${cV}"><nav class="migas"><a href="#partidos">${T('Partidos', 'Matches')}</a><span>›</span><span>${T('En vivo', 'Live')}</span></nav>
       <div class="mo-hd"><h1>${T('En vivo', 'Live')} <span class="mo-n">${nf(vivos.length)}</span></h1>
         <p class="sub">${T(`${nf(vivos.length)} partidos en juego en el mundo, ${nf(conSt)} con estadísticas minuto a minuto.`, `${nf(vivos.length)} matches in play worldwide, ${nf(conSt)} with minute-by-minute stats.`)} </p>
         ${leido ? `<div class="mo-act" role="status"><span class="mo-pt" aria-hidden="true"></span><b>${T('Se actualiza solo cada 1 minuto', 'Updates by itself every minute')}</b><span>${T('Último dato', 'Last data')}: ${hora(leido)}</span><span id="moProx" aria-live="off">${T('Próxima actualización en', 'Next update in')} ${Math.max(0, Math.round((proxima - Date.now()) / 1000))} s</span><i class="mo-actb" aria-hidden="true"><i id="moProxB"></i></i></div>` : ''}</div>
@@ -302,8 +369,10 @@
         <div class="mo-seg" role="group" aria-label="${esc(T('Vista', 'View'))}">${VISTAS.map(([k, t]) => `<button type="button" data-mo-vista="${k}" aria-pressed="${UI.vista === k}">${esc(T(t[0], t[1]))}</button>`).join('')}</div>
         <div class="mo-tg"><button type="button" data-mo-tog="soloFav" aria-pressed="${UI.soloFav}">★ ${T('Favoritos', 'Favourites')} <small>${nf(vivos.filter((f) => FAV.has(f.id)).length)}</small></button>
           <button type="button" data-mo-tog="soloStats" aria-pressed="${UI.soloStats}">${T('Con estadísticas', 'With stats')} <small>${nf(conSt)}</small></button>
+          <button type="button" data-mo-ajp="1" aria-expanded="${!!UI.ajAbierto}" aria-controls="moAj">⚙ ${T('Ajustes', 'Settings')}${UI.al.on ? ` <small>${T('alertas', 'alerts')}</small>` : ''}</button>
           <label class="mo-ord"><span>${T('Orden', 'Sort')}</span><select data-mo-orden="">${ORDEN.map(([k, t]) => `<option value="${k}" ${UI.orden === k ? 'selected' : ''}>${esc(T(t[0], t[1]))}</option>`).join('')}</select></label></div>
       </div>
+      ${UI.ajAbierto ? panelAjustes() : ''}
       <nav class="mo-paises" aria-label="${esc(T('Filtrar por país', 'Filter by country'))}"><button type="button" data-mo-pais="" aria-pressed="${!UI.pais}"><span class="mo-fl mo-gl" aria-hidden="true">◍</span>${T('Todos', 'All')} <small>${nf(vivos.length)}</small></button>${paises.map(([p, n]) => `<button type="button" data-mo-pais="${esc(p)}" aria-pressed="${UI.pais === p}">${bandera(p)}${esc(nombrePais(p))} <small>${nf(n)}</small></button>`).join('')}</nav>
       <p class="nota" id="moBuscarN" role="status" aria-live="polite"></p>
       ${cuerpo}
@@ -320,9 +389,13 @@
 
   /* ---------- eventos de la interfaz ---------- */
   document.addEventListener('input', (e) => { if (e.target && e.target.id === 'moBuscar') { Q = e.target.value; filtrar(); } });
-  document.addEventListener('change', (e) => { const t = e.target; if (t && t.dataset && t.dataset.moOrden != null) { UI.orden = t.value; guardar(); A.rerender(); } });
+  document.addEventListener('change', (e) => {
+    const t = e.target; if (!t || !t.dataset) return;
+    if (t.dataset.moOrden != null) { UI.orden = t.value; guardar(); A.rerender(); }
+    if (t.dataset.moColc && HEX.test(t.value)) { UI.aj[t.dataset.moColc] = t.value; guardar(); t.blur(); A.rerender(); }
+  });
   document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('[data-mo-vista],[data-mo-tog],[data-mo-pais],[data-mo-fav],[data-mo-tab],[data-mo-foco]'); if (!b || !b.closest('.mo')) return;
+    const b = e.target.closest && e.target.closest('[data-mo-vista],[data-mo-tog],[data-mo-pais],[data-mo-fav],[data-mo-tab],[data-mo-foco],[data-mo-ajp],[data-mo-col],[data-mo-estilo],[data-mo-ev],[data-mo-aj],[data-mo-al],[data-mo-reset]'); if (!b || !b.closest('.mo')) return;
     const d = b.dataset;
     if (d.moVista) UI.vista = d.moVista;
     else if (d.moTog) UI[d.moTog] = !UI[d.moTog];
@@ -330,6 +403,13 @@
     else if (d.moFav) { const id = Number(d.moFav); if (FAV.has(id)) FAV.delete(id); else FAV.add(id); }
     else if (d.moTab) TAB.set(Number(d.moTid), d.moTab);
     else if (d.moFoco) { UI.foco = Number(d.moFoco); UI.vista = 'enfoque'; }
+    else if (d.moAjp) UI.ajAbierto = d.moAjp === '1';
+    else if (d.moCol) UI.aj.col = d.moCol;
+    else if (d.moEstilo) UI.aj.estilo = d.moEstilo;
+    else if (d.moEv) UI.aj.ev[d.moEv] = !UI.aj.ev[d.moEv];
+    else if (d.moAj) UI.aj[d.moAj] = !UI.aj[d.moAj];
+    else if (d.moAl) { UI.al[d.moAl] = !UI.al[d.moAl]; if (d.moAl === 'sonido' && UI.al.sonido && !audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e2) { audio = null; } } }
+    else if (d.moReset) { UI.aj = null; UI.al = null; ajustesBase(); UI.vista = 'tarjetas'; }
     guardar(); A.rerender();
     if (d.moFoco) scrollTo({top: 0});
   });
@@ -341,5 +421,5 @@
     if (arg === 'clasica') return prev ? prev('') : '';
     return monitor();
   };
-  A.monitorVivo = {indice, leer, UI};
+  A.monitorVivo = {indice, leer, UI, alertasDe, AVISOS, colores};
 })();
