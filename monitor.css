@@ -216,3 +216,13 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 @media(max-width:1279px){.mo [data-mo-vista="ancho3"]{display:none}}
 @media(max-width:479px){.mo .mo-seg{overflow-x:auto;flex-wrap:nowrap}.mo .mo-seg button{flex:0 0 auto}}
 .pp-cob{margin:6px 0 8px}
+/* Filtros con reglas (V6 CH-025) */
+.mo-fr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mo-fr-n{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mo-t3)}
+.mo-fr-n input,.mo-fr-n select,.mo-fr-sv input{min-height:44px;border:1px solid var(--mo-b);background:var(--mo-c2);color:var(--dv-tx,#EEF3FF);border-radius:10px;padding:0 10px;font-size:15px;width:100%;box-sizing:border-box}
+.mo-fr-g{display:inline-flex;align-items:center}.mo-fr-x{min-width:44px;min-height:44px;border:0;background:none;color:var(--mo-t3);font-size:18px}
+.mo-fr-sv{display:flex;gap:6px;align-items:center;flex:1 1 260px;min-width:0}.mo-fr-sv button{flex:0 0 auto}.mo-fr-sv label{flex:1;min-width:0}
+.mo-fr-cnt{font-size:13px;color:var(--mo-t2);align-self:center}
+.mo-aj-pie{flex-wrap:wrap}
+.mo-fr-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.mo-fr-chip{min-height:44px;border:1px solid var(--dv-acento,#00E5FF);background:var(--dv-cian-suave,#0B3346);color:var(--dv-tx,#EEF3FF);border-radius:999px;padding:0 12px;font-size:13px}

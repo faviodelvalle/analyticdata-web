@@ -42,6 +42,12 @@
     ['ci-ro', ['Cian / rosa', 'Cyan / pink'], '#22D3EE', '#F472B6'], ['bl-ro', ['Blanco / rojo', 'White / red'], '#E5E7EB', '#FF5A6A'], ['per', ['Personalizado', 'Custom'], null, null]];
   const HEX = /^#[0-9a-f]{6}$/i;
   const colores = () => { const c = COLORES.find((x) => x[0] === UI.aj.col) || COLORES[0]; return c[0] === 'per' ? [HEX.test(UI.aj.cl) ? UI.aj.cl : AJ0.cl, HEX.test(UI.aj.cv) ? UI.aj.cv : AJ0.cv] : [c[2], c[3]]; };
+  /* Filtros con reglas (V6 CH-025, informe L1-2/L1-3): se cumplen TODAS (Y). Si una regla pide un dato que el partido
+     no tiene, el partido no pasa (null no es 0). Accesos rápidos propios y filtros guardados con nombre, en este dispositivo. */
+  const FR0 = {min: null, max: null, marc: '', dif: null, ata: null, vol: null, rem: null, arco: null, co: null, pos: null, rojas: ''};
+  UI.fr = Object.assign({}, FR0, UI.fr || {}); UI.frG = Array.isArray(UI.frG) ? UI.frG : [];
+  const PRESETS = [['abierto', ['Partido abierto', 'Open game'], {rem: 16, arco: 5}], ['dominio', ['Dominio claro', 'Clear control'], {ata: 70, vol: 5}],
+    ['empate', ['Empate con ataque', 'Draw with attack'], {marc: 'empate', min: 55, rem: 14}], ['final', ['Final caliente', 'Hot finish'], {min: 75, dif: 1, vol: 4}]];
   const FAV = new Set(UI.fav || []);
   const TAB = new Map();   // id -> 'ataque' | 'stats' | 'eventos' (por sesión)
   let Q = '';
@@ -108,7 +114,7 @@
   /* ---------- alertas dentro de la página (L4-1): solo mientras el En vivo está abierto; opt-in; sonido apagado por defecto ---------- */
   const ALTO = new Set();
   let audio = null;
-  const alertaVale = (f) => UI.al.on && VIVO.has(f.estado) && (!UI.al.soloFav || FAV.has(Number(f.id))) && (!UI.al.soloFiltro || ((!UI.pais || liga(f.liga).pais === UI.pais) && (!UI.soloStats || tieneStats(f))));
+  const alertaVale = (f) => UI.al.on && VIVO.has(f.estado) && (!UI.al.soloFav || FAV.has(Number(f.id))) && (!UI.al.soloFiltro || ((!UI.pais || liga(f.liga).pais === UI.pais) && (!UI.soloStats || tieneStats(f)) && cumple(f)));
   function alertasDe(prev, f) {
     if (!prev || !alertaVale(f)) return;
     const g0 = (prev.gl || 0) + (prev.gv || 0), g1 = (f.gl || 0) + (f.gv || 0);
@@ -364,6 +370,48 @@
         <p class="mo-aj-n">${T('Avisan solo mientras esta página está abierta. El ataque AD es descriptivo: una alerta no anticipa un gol.', 'Alerts work only while this page is open. AD attack is descriptive: an alert does not anticipate a goal.')}</p></div>
       <div class="mo-aj-g mo-aj-pie"><button type="button" class="mo-lk" data-mo-reset="1">${T('Restablecer ajustes', 'Reset settings')}</button><button type="button" class="mo-lk" data-mo-ajp="0">${T('Cerrar', 'Close')}</button></div></section>`;
   }
+  const frActivas = () => Object.keys(FR0).filter((k) => UI.fr[k] != null && UI.fr[k] !== '');
+  function cumple(f) {
+    const r = UI.fr; if (!frActivas().length) return true;
+    const m = f.minuto, gl = f.gl ?? 0, gv = f.gv ?? 0;
+    if (r.min != null && !(m != null && m >= r.min)) return false;
+    if (r.max != null && !(m != null && m <= r.max)) return false;
+    if (r.marc === 'empate' && gl !== gv) return false;
+    if (r.marc === 'local' && !(gl > gv)) return false;
+    if (r.marc === 'visita' && !(gv > gl)) return false;
+    if (r.dif != null && Math.abs(gl - gv) > r.dif) return false;
+    if (r.rojas === 'con' && !((f.rojas_l || 0) + (f.rojas_v || 0))) return false;
+    if (r.rojas === 'sin' && (f.rojas_l || 0) + (f.rojas_v || 0)) return false;
+    const suma = (k) => { const a = val(f.stats, k, 0), b = val(f.stats, k, 1); return a == null || b == null ? null : a + b; };
+    if (r.rem != null) { const x = suma('Total Shots'); if (x == null || x < r.rem) return false; }
+    if (r.arco != null) { const x = suma('Shots on Goal'); if (x == null || x < r.arco) return false; }
+    if (r.co != null) { const x = suma('Corner Kicks'); if (x == null || x < r.co) return false; }
+    if (r.pos != null) { const a = val(f.stats, 'Ball Possession', 0), b = val(f.stats, 'Ball Possession', 1); if (a == null || b == null || Math.max(a, b) < r.pos) return false; }
+    if (r.ata != null || r.vol != null) {
+      const ix = indice(f.id); if (!ix || !ix.p10 || !ix.okCob) return false;
+      if (r.ata != null && Math.max(ix.p10[0], ix.p10[1]) < r.ata) return false;
+      if (r.vol != null && ix.u10[0] + ix.u10[1] < r.vol) return false;
+    }
+    return true;
+  }
+  const FRN = {min: ['Desde el minuto', 'From minute'], max: ['Hasta el minuto', 'Up to minute'], dif: ['Diferencia de goles hasta', 'Goal difference up to'], ata: ["Ataque 10' de un equipo desde (%)", "One team's 10' attack from (%)"],
+    vol: ["Volumen de ataque 10' desde (u)", "10' attack volume from (u)"], rem: ['Remates (los dos) desde', 'Shots (both) from'], arco: ['Al arco (los dos) desde', 'On target (both) from'], co: ['Córners (los dos) desde', 'Corners (both) from'], pos: ['Posesión de un equipo desde (%)', "One team's possession from (%)"]};
+  const MARC = {'': ['Cualquier marcador', 'Any score'], empate: ['Empate', 'Draw'], local: ['Gana el local', 'Home leads'], visita: ['Gana el visitante', 'Away leads']};
+  const chipTxt = (k) => (k === 'marc' ? T(MARC[UI.fr.marc][0], MARC[UI.fr.marc][1]) : k === 'rojas' ? (UI.fr.rojas === 'con' ? T('Con expulsados', 'With red cards') : T('Sin expulsados', 'No red cards')) : `${T(FRN[k][0], FRN[k][1])} ${UI.fr[k]}`);
+  function panelFiltros(n, total) {
+    const num = (k, mx) => `<label class="mo-fr-n"><span>${esc(T(FRN[k][0], FRN[k][1]))}</span><input type="number" inputmode="numeric" min="0" max="${mx}" data-mo-fr="${k}" value="${UI.fr[k] ?? ''}" placeholder="–"></label>`;
+    return `<section class="mo-aj mo-fr" id="moFr" aria-label="${esc(T('Filtros con reglas', 'Rule filters'))}">
+      <div class="mo-aj-g"><h2>${T('Accesos rápidos', 'Quick presets')}</h2><div class="mo-aj-o">${PRESETS.map(([k, t]) => `<button type="button" class="mo-aj-c" data-mo-frpre="${k}"><i aria-hidden="true">⚡</i>${esc(T(t[0], t[1]))}</button>`).join('')}</div>
+        ${UI.frG.length ? `<h2 style="margin-top:12px">${T('Mis filtros', 'My filters')}</h2><div class="mo-aj-o">${UI.frG.map((g, i) => `<span class="mo-fr-g"><button type="button" class="mo-aj-c" data-mo-frapl="${i}">${esc(g.n)}</button><button type="button" class="mo-fr-x" data-mo-frdel="${i}" aria-label="${esc(T('Borrar el filtro ', 'Delete filter ') + g.n)}">×</button></span>`).join('')}</div>` : ''}</div>
+      <div class="mo-aj-g"><h2>${T('Tiempo y marcador', 'Time and score')}</h2><div class="mo-fr-grid">${num('min', 130)}${num('max', 130)}
+        <label class="mo-fr-n"><span>${T('Marcador', 'Score')}</span><select data-mo-frsel="marc">${Object.entries(MARC).map(([k, t]) => `<option value="${k}" ${UI.fr.marc === k ? 'selected' : ''}>${esc(T(t[0], t[1]))}</option>`).join('')}</select></label>${num('dif', 9)}
+        <label class="mo-fr-n"><span>${T('Expulsados', 'Red cards')}</span><select data-mo-frsel="rojas">${[['', T('Da igual', 'Any')], ['con', T('Con expulsados', 'With')], ['sin', T('Sin expulsados', 'Without')]].map(([k, t]) => `<option value="${k}" ${UI.fr.rojas === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div></div>
+      <div class="mo-aj-g"><h2>${T('Estadísticas y ataque', 'Stats and attack')}</h2><div class="mo-fr-grid">${num('rem', 60)}${num('arco', 30)}${num('co', 30)}${num('pos', 100)}${num('ata', 100)}${num('vol', 99)}</div>
+        <p class="mo-aj-n">${T('Se cumplen todas las reglas a la vez. Un partido sin el dato que pide una regla no aparece (no se toma como cero).', 'All rules must hold. A match lacking the data a rule needs is left out (not taken as zero).')}</p></div>
+      <div class="mo-aj-g mo-aj-pie"><span class="mo-fr-cnt" role="status">${T(`${n} de ${total} partidos cumplen`, `${n} of ${total} matches match`)}</span>
+        <span class="mo-fr-sv"><label><span class="sr">${T('Nombre del filtro', 'Filter name')}</span><input id="moFrNombre" type="text" maxlength="40" placeholder="${esc(T('Nombre del filtro', 'Filter name'))}"></label><button type="button" class="mo-lk" data-mo-frguardar="1" ${frActivas().length ? '' : 'disabled'}>${T('Guardar', 'Save')}</button></span>
+        <button type="button" class="mo-lk" data-mo-frp="0">${T('Cerrar', 'Close')}</button></div></section>`;
+  }
   function monitor() {
     if (!leido && !pend) leer();
     const todos = [...R.values()];
@@ -371,7 +419,9 @@
     const porPais = new Map();
     for (const f of vivos) { const p = liga(f.liga).pais || ''; porPais.set(p, (porPais.get(p) || 0) + 1); }
     if (UI.pais && !porPais.has(UI.pais)) UI.pais = '';
-    let lista = vivos.filter((f) => (!UI.pais || liga(f.liga).pais === UI.pais) && (!UI.soloFav || FAV.has(f.id)) && (!UI.soloStats || tieneStats(f)));
+    const base = vivos.filter((f) => (!UI.pais || liga(f.liga).pais === UI.pais) && (!UI.soloFav || FAV.has(f.id)) && (!UI.soloStats || tieneStats(f)));
+    let lista = base.filter(cumple);
+    const act = frActivas();
     const att = (f) => { const ix = indice(f.id); return ix ? ix.nivel : -1; };
     lista.sort(UI.orden === 'ataque' ? (a, b) => att(b) - att(a) : UI.orden === 'minuto' ? (a, b) => (b.minuto || 0) - (a.minuto || 0) : (a, b) => (FAV.has(b.id) - FAV.has(a.id)) || liga(a.liga).nivel - liga(b.liga).nivel || nombrePais(liga(a.liga).pais).localeCompare(nombrePais(liga(b.liga).pais)) || a.liga - b.liga || a.inicio.localeCompare(b.inicio));
     const conSt = vivos.filter(tieneStats).length;
@@ -398,9 +448,12 @@
         <div class="mo-seg" role="group" aria-label="${esc(T('Vista', 'View'))}">${VISTAS.map(([k, t]) => `<button type="button" data-mo-vista="${k}" aria-pressed="${UI.vista === k}">${esc(T(t[0], t[1]))}</button>`).join('')}</div>
         <div class="mo-tg"><button type="button" data-mo-tog="soloFav" aria-pressed="${UI.soloFav}">★ ${T('Favoritos', 'Favourites')} <small>${nf(vivos.filter((f) => FAV.has(f.id)).length)}</small></button>
           <button type="button" data-mo-tog="soloStats" aria-pressed="${UI.soloStats}">${T('Con estadísticas', 'With stats')} <small>${nf(conSt)}</small></button>
+          <button type="button" data-mo-frp="1" aria-expanded="${!!UI.frAbierto}" aria-controls="moFr" aria-pressed="${act.length > 0}">⧩ ${T('Filtros', 'Filters')}${act.length ? ` <small>${act.length}</small>` : ''}</button>
           <button type="button" data-mo-ajp="1" aria-expanded="${!!UI.ajAbierto}" aria-controls="moAj">⚙ ${T('Ajustes', 'Settings')}${UI.al.on ? ` <small>${T('alertas', 'alerts')}</small>` : ''}</button>
           <label class="mo-ord"><span>${T('Orden', 'Sort')}</span><select data-mo-orden="">${ORDEN.map(([k, t]) => `<option value="${k}" ${UI.orden === k ? 'selected' : ''}>${esc(T(t[0], t[1]))}</option>`).join('')}</select></label></div>
       </div>
+      ${UI.frAbierto ? panelFiltros(lista.length, base.length) : ''}
+      ${act.length ? `<div class="mo-fr-chips" aria-label="${esc(T('Filtros activos', 'Active filters'))}">${act.map((k) => `<button type="button" class="mo-fr-chip" data-mo-frx="${k}" aria-label="${esc(T('Quitar: ', 'Remove: ') + chipTxt(k))}">${esc(chipTxt(k))} <span aria-hidden="true">×</span></button>`).join('')}<button type="button" class="mo-lk" data-mo-frlimpiar="1">${T('Limpiar', 'Clear')}</button><span class="mo-fr-cnt">${T(`${lista.length} de ${base.length}`, `${lista.length} of ${base.length}`)}</span></div>` : ''}
       ${UI.ajAbierto ? panelAjustes() : ''}
       <nav class="mo-paises" aria-label="${esc(T('Filtrar por país', 'Filter by country'))}"><button type="button" data-mo-pais="" aria-pressed="${!UI.pais}"><span class="mo-fl mo-gl" aria-hidden="true">◍</span>${T('Todos', 'All')} <small>${nf(vivos.length)}</small></button>${paises.map(([p, n]) => `<button type="button" data-mo-pais="${esc(p)}" aria-pressed="${UI.pais === p}">${bandera(p)}${esc(nombrePais(p))} <small>${nf(n)}</small></button>`).join('')}</nav>
       <p class="nota" id="moBuscarN" role="status" aria-live="polite"></p>
@@ -421,10 +474,12 @@
   document.addEventListener('change', (e) => {
     const t = e.target; if (!t || !t.dataset) return;
     if (t.dataset.moOrden != null) { UI.orden = t.value; guardar(); A.rerender(); }
+    if (t.dataset.moFr) { const v = t.value === '' ? null : Math.max(0, Math.round(Number(t.value))); UI.fr[t.dataset.moFr] = Number.isFinite(v) ? v : null; guardar(); A.rerender(); return; }
+    if (t.dataset.moFrsel) { UI.fr[t.dataset.moFrsel] = t.value; guardar(); A.rerender(); return; }
     if (t.dataset.moColc && HEX.test(t.value)) { UI.aj[t.dataset.moColc] = t.value; guardar(); t.blur(); A.rerender(); }
   });
   document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('[data-mo-vista],[data-mo-tog],[data-mo-pais],[data-mo-fav],[data-mo-tab],[data-mo-foco],[data-mo-ajp],[data-mo-col],[data-mo-estilo],[data-mo-ev],[data-mo-aj],[data-mo-al],[data-mo-reset]'); if (!b || !b.closest('.mo')) return;
+    const b = e.target.closest && e.target.closest('[data-mo-vista],[data-mo-tog],[data-mo-pais],[data-mo-fav],[data-mo-tab],[data-mo-foco],[data-mo-ajp],[data-mo-col],[data-mo-estilo],[data-mo-ev],[data-mo-aj],[data-mo-al],[data-mo-reset],[data-mo-frp],[data-mo-frpre],[data-mo-frapl],[data-mo-frdel],[data-mo-frx],[data-mo-frlimpiar],[data-mo-frguardar]'); if (!b || !b.closest('.mo')) return;
     const d = b.dataset;
     if (d.moVista) UI.vista = d.moVista;
     else if (d.moTog) UI[d.moTog] = !UI[d.moTog];
@@ -432,7 +487,14 @@
     else if (d.moFav) { const id = Number(d.moFav); if (FAV.has(id)) FAV.delete(id); else FAV.add(id); }
     else if (d.moTab) TAB.set(Number(d.moTid), d.moTab);
     else if (d.moFoco) { UI.foco = Number(d.moFoco); UI.vista = 'enfoque'; }
-    else if (d.moAjp) UI.ajAbierto = d.moAjp === '1';
+    else if (d.moAjp) UI.ajAbierto = d.moAjp === '1' ? !UI.ajAbierto : false;
+    else if (d.moFrp) UI.frAbierto = d.moFrp === '1' ? !UI.frAbierto : false;
+    else if (d.moFrpre) { const pr = PRESETS.find((x) => x[0] === d.moFrpre); if (pr) UI.fr = Object.assign({}, FR0, pr[2]); }
+    else if (d.moFrapl) { const g = UI.frG[Number(d.moFrapl)]; if (g) UI.fr = Object.assign({}, FR0, g.r); }
+    else if (d.moFrdel) UI.frG.splice(Number(d.moFrdel), 1);
+    else if (d.moFrx) UI.fr[d.moFrx] = FR0[d.moFrx];
+    else if (d.moFrlimpiar) UI.fr = Object.assign({}, FR0);
+    else if (d.moFrguardar) { const inp = document.getElementById('moFrNombre'); const n = ((inp && inp.value) || '').trim().slice(0, 40) || T(`Filtro ${UI.frG.length + 1}`, `Filter ${UI.frG.length + 1}`); const r = {}; for (const k of frActivas()) r[k] = UI.fr[k]; UI.frG = UI.frG.filter((g) => g.n !== n).concat([{n, r}]).slice(-12); }
     else if (d.moCol) UI.aj.col = d.moCol;
     else if (d.moEstilo) UI.aj.estilo = d.moEstilo;
     else if (d.moEv) UI.aj.ev[d.moEv] = !UI.aj.ev[d.moEv];
@@ -450,5 +512,5 @@
     if (arg === 'clasica') return prev ? prev('') : '';
     return monitor();
   };
-  A.monitorVivo = {indice, leer, UI, alertasDe, AVISOS, colores, eventos};
+  A.monitorVivo = {indice, leer, UI, alertasDe, AVISOS, colores, eventos, cumple};
 })();
