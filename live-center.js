@@ -286,6 +286,7 @@
         <div class="lmc-main">
           <div class="lmc-chips per" role="group" aria-label="Período">${PERIODOS.map(([k, t]) => `<button type="button" data-lmc-per="${k}" aria-pressed="${ui.per === k}">${t}</button>`).join('')}</div>
           ${caja('Estadísticas comparativas', `<div class="lmc-th"><span>${escudo(d.p.l[2], d.p.l[1])}${esc(d.p.l[1])}</span><span>Estadística</span><span>${esc(d.p.v[1])}${escudo(d.p.v[2], d.p.v[1])}</span></div>${tabla(d)}`)}
+          ${A.actividadVivo ? caja('Actividad observada por tramo', A.actividadVivo(d), 'act-box') : ''}
           ${caja('Probabilidades en vivo (resultado final)', prob(d), 'pr lmc-solo-m')}
           ${caja('Eventos del partido', eventos(d), 'lmc-solo-m')}
           ${caja('Cuotas en vivo', cuotasVivo(d), 'lmc-solo-m')}
