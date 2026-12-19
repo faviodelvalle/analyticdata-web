@@ -89,6 +89,14 @@ if ex and ex.get('ventana_1') and ex.get('ventana_2'):
                           'dif_brier': round((v1['delta'] * v1['n'] + v2['delta'] * v2['n']) / (v1['n'] + v2['n']), 5),
                           'ic95': None, 'estado': f"{ex['estado']} (V1 {v1['delta']:+.4f} IC [{v1['ic95'][0]:+.4f}, {v1['ic95'][1]:+.4f}]; V2 {v2['delta']:+.4f} IC [{v2['ic95'][0]:+.4f}, {v2['ic95'][1]:+.4f}]; umbral −0,005)"})
 
+es = leer('data/modelos/calibracion_espejo.json')
+cs = (es or {}).get('correccion_sesgo')
+if cs and cs.get('ventana_1') and cs.get('ventana_2'):
+    w1, w2 = cs['ventana_1'], cs['ventana_2']
+    rechazadas.insert(0, {'variable': 'Corrección del sesgo por clase (espejo de calibración)', 'mercado': '1X2',
+                          'dif_brier': round((w1['delta'] * w1['n'] + w2['delta'] * w2['n']) / (w1['n'] + w2['n']), 5), 'ic95': None,
+                          'estado': f"{cs['estado']} (V1 {w1['delta']:+.4f} IC [{w1['ic95'][0]:+.4f}, {w1['ic95'][1]:+.4f}]; V2 {w2['delta']:+.4f} IC [{w2['ic95'][0]:+.4f}, {w2['ic95'][1]:+.4f}])"})
+
 out = {
     'generado': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
     'validacion': {'corte': LAB['corte'], 'n_entrenamiento': LAB['n_entrenamiento'], 'n_validacion': LAB['n_validacion'],

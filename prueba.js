@@ -135,6 +135,7 @@
         <tbody>${U.slice(0, ui.ver).map(fila).join('')}</tbody></table></div>
       ${U.length > ui.ver ? `<p><button type="button" class="pz-b" data-pz-mas="1">${T(`Ver ${Math.min(40, U.length - ui.ver)} más`, `Show ${Math.min(40, U.length - ui.ver)} more`)}</button></p>` : ''}
       <p class="nota">${T('En verde, el resultado que ocurrió. Descargá el registro completo:', 'Green marks what happened. Download the full ledger:')} <a href="data/ledger/pronosticos.jsonl" download>pronosticos.jsonl</a> · <a href="data/ledger/lotes.json" download>lotes.json</a> · <a href="data/ledger/universo.json" download>universo.json</a></p>
+      <p class="nota">${T('¿Sobreestima el local, el empate o la visita?', 'Does it overestimate home, draw or away?')} <a href="#espejo">${T('Ver el espejo de calibración', 'See the calibration mirror')}</a></p>
     </section>`;
   };
 
