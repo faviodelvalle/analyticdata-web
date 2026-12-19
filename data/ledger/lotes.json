@@ -159,5 +159,19 @@
 "desde": 782,
 "raiz": "cd4bcedbdfa9e1e7b435f09ddc39433b8a735af8889220ddb9b9fb3122563128",
 "sello_externo": null
+},
+{
+"lote": "2026-12-19T16:43:45Z",
+"n": 13,
+"desde": 792,
+"raiz": "bdc6b7f94c56cdaaa45253c09ba5a6d2746fb0eccad930c615f31af05ee30f8a",
+"sello_externo": null
+},
+{
+"lote": "2026-12-19T19:43:31Z",
+"n": 57,
+"desde": 805,
+"raiz": "03c36c623fe4434f39f26cb319cb095e1527621ab1a129b2190087538f74f20d",
+"sello_externo": null
 }
 ]
