@@ -26,6 +26,7 @@
   const loc = () => (window.ADI18N && window.ADI18N.locale && window.ADI18N.locale()) || 'es-AR';
   const nf = (x, d = 0) => Number(x).toLocaleString(loc(), {maximumFractionDigits: d, minimumFractionDigits: d});
   const hora = (t) => new Date(t).toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+  const zona = () => { try { const z = new Intl.DateTimeFormat(loc(), {timeZoneName: 'short'}).formatToParts(new Date()).find((x) => x.type === 'timeZoneName'); return z ? z.value : ''; } catch (e) { return ''; } };   // V6 CH-039: hora con zona
   const VIVO = new Set(['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT', 'SUSP']);
   const FIN = new Set(['FT', 'AET', 'PEN', 'AWD', 'WO']);
 
@@ -157,6 +158,7 @@
     const m = H.get(Number(id)); if (!m || m.size < 2) return null;
     const fotos = [...m].sort((a, b) => a[0] - b[0]);
     const serie = [new Map(), new Map()];
+    const obs = new Set();   // V6 CH-024/030: minutos con una lectura comparable (tramo de 1 o 2 minutos)
     const dom = new Map();   // capa gratis de dominio (FAVIO 19-dic): parte de los pases de cada minuto que dio el local, 0..1
     let fin = 0;
     for (let j = 1; j < fotos.length; j++) {
@@ -168,6 +170,7 @@
         const x = (PESO.arco * arco + PESO.area * area + PESO.otros * otros + PESO.corners * d('Corner Kicks') + PESO.xg * d('expected_goals')) / (m1 - m0);
         for (let t = m0 + 1; t <= m1; t++) serie[i].set(t, x);
       }
+      if (m1 - m0 <= 2) for (let t = m0 + 1; t <= m1; t++) obs.add(t);
       const pd = (i) => { const a = val(s0, 'Total passes', i), b = val(s1, 'Total passes', i); return a == null || b == null ? null : Math.max(0, b - a); };
       const p0 = pd(0), p1 = pd(1);
       if (p0 != null && p1 != null && p0 + p1 > 0) for (let t = m0 + 1; t <= m1; t++) dom.set(t, p0 / (p0 + p1));
@@ -177,7 +180,10 @@
     const suma = (i, a, b) => { let s = 0; for (let t = a; t <= b; t++) s += serie[i].get(t) || 0; return s; };
     const u10 = [suma(0, fin - 9, fin), suma(1, fin - 9, fin)], tot = [suma(0, 1, fin), suma(1, 1, fin)];
     const pc = (x) => (x[0] + x[1] > 0 ? [Math.round(100 * x[0] / (x[0] + x[1])), 100 - Math.round(100 * x[0] / (x[0] + x[1]))] : null);
-    return {serie, dom, fin, u10, tot, p10: pc(u10), pTot: pc(tot), nivel: u10[0] + u10[1]};
+    // cobertura de la ventana: minutos observados sobre los esperados (en los primeros 10', los que van, mínimo 5)
+    const den = Math.min(10, fin); let q10 = 0; for (let t = fin - den + 1; t <= fin; t++) if (obs.has(t)) q10++;
+    const okCob = fin < 10 ? den >= 5 && q10 >= den - 1 : q10 >= 8;
+    return {serie, dom, fin, u10, tot, p10: pc(u10), pTot: pc(tot), nivel: u10[0] + u10[1], q10, den, okCob};
   }
   A.indiceAtaque = indice;
 
@@ -188,14 +194,21 @@
   const recien = (f) => !tieneStats(f) && f.estado === '1H' && (f.minuto || 0) <= 15;   // el proveedor suele mandar las primeras estadísticas entre el minuto 5 y el 15
   function eventos(f) {
     const ev = Array.isArray(f.ev) ? f.ev : [];
-    return ev.map((e) => {
+    const ev2 = ev.map((e) => {
       const lado = e[2] === f.l ? 0 : e[2] === f.v ? 1 : null;
       const tipo = e[3] === 'Goal' ? (e[4] === 'Missed Penalty' ? 'pfall' : e[4] === 'Own Goal' ? 'ec' : 'gol') : e[3] === 'Card' ? (/red|second/i.test(e[4] || '') ? 'roja' : 'amarilla') : e[3] === 'subst' ? 'cambio' : e[3] === 'Var' ? 'var' : 'otro';
       return {m: e[0], ex: e[1], lado, tipo, jug: e[5], det: e[4]};
     }).filter((e) => e.m != null && e.lado != null);
+    // V6 CH-037: un gol que el VAR anuló (evento Var "Goal cancelled/Disallowed" del mismo equipo hasta 5' después)
+    // queda marcado como anulado: no se dibuja como gol ni se cuenta. El marcador del proveedor manda.
+    for (const v of ev2) if (v.tipo === 'var' && /cancel|disallow|anulad/i.test(v.det || '')) {
+      const g = ev2.filter((e) => (e.tipo === 'gol' || e.tipo === 'ec') && !e.anulado && e.lado === v.lado && v.m - e.m >= 0 && v.m - e.m <= 5).pop();
+      if (g) g.anulado = true;
+    }
+    return ev2;
   }
   const ICONO = {gol: '●', ec: '●', roja: '▮', amarilla: '▮', cambio: '⇄', var: 'VAR', pfall: '○', otro: '·'};
-  const NOMBRE_EV = {gol: ['Gol', 'Goal'], ec: ['Gol en contra', 'Own goal'], roja: ['Roja', 'Red card'], amarilla: ['Amarilla', 'Yellow card'], cambio: ['Cambio', 'Substitution'], var: ['VAR', 'VAR'], pfall: ['Penal errado', 'Missed penalty'], otro: ['Evento', 'Event']};
+  const NOMBRE_EV = {anulado: ['Gol anulado (VAR)', 'Disallowed goal (VAR)'], gol: ['Gol', 'Goal'], ec: ['Gol en contra', 'Own goal'], roja: ['Roja', 'Red card'], amarilla: ['Amarilla', 'Yellow card'], cambio: ['Cambio', 'Substitution'], var: ['VAR', 'VAR'], pfall: ['Penal errado', 'Missed penalty'], otro: ['Evento', 'Event']};
 
   /* gráfico propio: barras divergentes por minuto (local arriba, visitante abajo) + carril de eventos aparte */
   function grafico(f, alto) {
@@ -208,7 +221,21 @@
       const k = Math.abs(q - 0.5) * 2; if (k < 0.04) continue; const h = Math.max(1.5, esc2 * 0.55 * k);
       barras += `<rect class="dom ${q >= 0.5 ? 'l' : 'v'}" x="${(x(t) - bw).toFixed(1)}" y="${(q >= 0.5 ? mid - h : mid).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}"/>`;
     }
-    if (ix && UI.aj.estilo === 'linea') for (const i of [0, 1]) {   // estilo línea: área por minuto, local arriba y visitante abajo
+    if (ix && UI.aj.estilo === 'ema') for (const i of [0, 1]) {   // V6 CH-030: media móvil causal M(t)=0,5·A(t)+0,5·M(t−1), escalonada; se corta en los huecos
+      let M = null, d = '';
+      for (let t = 1; t <= ix.fin; t++) {
+        const v = ix.serie[i].get(t); if (v == null) { M = null; continue; }
+        const ini = M == null; M = ini ? v : 0.5 * v + 0.5 * M;
+        const y = i ? mid + esc2 * M / max : mid - esc2 * M / max;
+        d += ini ? `M${(x(t) - bw).toFixed(1)},${y.toFixed(1)} H${x(t).toFixed(1)} ` : `V${y.toFixed(1)} H${x(t).toFixed(1)} `;
+      }
+      if (d) barras += `<path class="ema ${i ? 'v' : 'l'}" d="${d}"/>`;
+    }
+    if (ix && UI.aj.estilo === 'ema') for (const i of [0, 1]) for (const [t, v] of ix.serie[i]) {   // barras tenues debajo de la media
+      if (!v) continue; const h = Math.max(1.5, esc2 * v / max);
+      barras += `<rect class="tenue ${i ? 'v' : 'l'}" x="${(x(t) - bw).toFixed(1)}" y="${(i ? mid : mid - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}"/>`;
+    }
+    else if (ix && UI.aj.estilo === 'linea') for (const i of [0, 1]) {   // estilo línea: área por minuto, local arriba y visitante abajo
       const pts = []; for (let t = 1; t <= ix.fin; t++) { const v = ix.serie[i].get(t); if (v == null) { if (pts.length) { barras += area(pts, i); pts.length = 0; } continue; } pts.push([x(t), i ? mid + esc2 * v / max : mid - esc2 * v / max]); }
       if (pts.length) barras += area(pts, i);
     } else if (ix) for (const i of [0, 1]) for (const [t, v] of ix.serie[i]) {
@@ -220,7 +247,7 @@
       let mx = 0; const tt = []; for (let t = 1; t <= ix.fin; t++) { const a = ix.serie[0].get(t), b = ix.serie[1].get(t); if (a == null && b == null) { tt.push(null); continue; } const s2 = (a || 0) + (b || 0); tt.push([t, s2]); mx = Math.max(mx, s2); }
       if (mx > 0) { let d = '', ab = false; for (const q of tt) { if (!q) { ab = false; continue; } d += `${ab ? 'L' : 'M'}${x(q[0]).toFixed(1)},${(mid + esc2 - 2 * esc2 * q[1] / mx).toFixed(1)} `; ab = true; } barras += `<path class="tot" d="${d}"/>`; }
     }
-    const EVK = (e) => (e.tipo === 'gol' || e.tipo === 'ec' ? UI.aj.ev.gol || (UI.aj.ev.penal && e.det === 'Penalty') : e.tipo === 'roja' ? UI.aj.ev.roja : e.tipo === 'amarilla' ? UI.aj.ev.amarilla : e.tipo === 'pfall' ? UI.aj.ev.penal : false);
+    const EVK = (e) => (e.anulado ? false : e.tipo === 'gol' || e.tipo === 'ec' ? UI.aj.ev.gol || (UI.aj.ev.penal && e.det === 'Penalty') : e.tipo === 'roja' ? UI.aj.ev.roja : e.tipo === 'amarilla' ? UI.aj.ev.amarilla : e.tipo === 'pfall' ? UI.aj.ev.penal : false);
     const yM = UI.aj.carril ? H2 - 9 : 7;
     const marcas = ev.filter(EVK).map((e) => `<g class="ev ${e.tipo} ${e.lado ? 'v' : 'l'}"><line x1="${x(e.m + (e.ex || 0))}" x2="${x(e.m + (e.ex || 0))}" y1="${mid - esc2}" y2="${mid + esc2}"/>${e.tipo === 'roja' || e.tipo === 'amarilla' ? `<rect x="${x(e.m + (e.ex || 0)) - 3}" y="${yM - 5}" width="6" height="9" rx="1"/>` : `<circle cx="${x(e.m + (e.ex || 0))}" cy="${yM}" r="4.5"/>`}<title>${esc(T(NOMBRE_EV[e.tipo][0], NOMBRE_EV[e.tipo][1]))} ${e.m}'${e.ex ? '+' + e.ex : ''}${e.jug ? ' · ' + esc(e.jug) : ''}</title></g>`).join('');
     const ahora = VIVO.has(f.estado) && f.minuto ? `<line class="now" x1="${x(f.minuto)}" x2="${x(f.minuto)}" y1="2" y2="${H2 - 18}"/>` : '';
@@ -243,14 +270,16 @@
   function listaEventos(f) {
     const ev = eventos(f).filter((e) => e.tipo !== 'otro');
     if (!ev.length) return `<p class="mo-nd">${T('Sin eventos todavía.', 'No events yet.')}</p>`;
-    return `<ol class="mo-ev">${ev.slice().reverse().map((e) => `<li class="${e.lado ? 'v' : 'l'} ${e.tipo}"><b>${e.m}'${e.ex ? '+' + e.ex : ''}</b><i aria-hidden="true">${ICONO[e.tipo]}</i><span>${esc(T(NOMBRE_EV[e.tipo][0], NOMBRE_EV[e.tipo][1]))}${e.jug ? ' · ' + esc(e.jug) : ''}</span></li>`).join('')}</ol>`;
+    return `<ol class="mo-ev">${ev.slice().reverse().map((e) => `<li class="${e.lado ? 'v' : 'l'} ${e.tipo}${e.anulado ? ' anulado' : ''}"><b>${e.m}'${e.ex ? '+' + e.ex : ''}</b><i aria-hidden="true">${e.anulado ? '○' : ICONO[e.tipo]}</i><span>${esc(T(NOMBRE_EV[e.anulado ? 'anulado' : e.tipo][0], NOMBRE_EV[e.anulado ? 'anulado' : e.tipo][1]))}${e.jug ? ' · ' + esc(e.jug) : ''}</span></li>`).join('')}</ol>`;
   }
   function barraAtaque(f) {
     const ix = indice(f.id);
+    if (ix && ix.fin && !ix.okCob) return `<div class="mo-ab nd"><span>${T(`Datos incompletos: ${ix.q10} de ${ix.den} minutos con lectura`, `Incomplete data: ${ix.q10} of ${ix.den} minutes read`)}</span></div>`;
+    if (ix && ix.fin && !ix.p10) return `<div class="mo-ab nd"><span>${T(`Sin actividad observada en los últimos ${ix.den} minutos (${ix.q10}/${ix.den} leídos)`, `No activity observed in the last ${ix.den} minutes (${ix.q10}/${ix.den} read)`)}</span></div>`;
     if (!ix || !ix.p10) return `<div class="mo-ab nd"><span>${tieneStats(f) ? T('Índice de ataque: juntando fotos…', 'Attack index: collecting snapshots…') : recien(f) ? T('Recién empezó: estadísticas en unos minutos', 'Just started: stats in a few minutes') : sinCob(f) ? T('Sin estadísticas del proveedor', 'No provider stats') : T('Esperando estadísticas', 'Waiting for stats')}</span></div>`;
     return `<div class="mo-ab">
       <b class="l">${ix.p10[0]}%</b><span class="mo-split" aria-hidden="true"><i class="l" style="width:${ix.p10[0]}%"></i><i class="v" style="width:${ix.p10[1]}%"></i></span><b class="v">${ix.p10[1]}%</b>
-      <small>${T("Ataque 10'", "Attack 10'")}${ix.pTot ? ` · ${T('partido', 'match')} ${ix.pTot[0]}-${ix.pTot[1]}` : ''}</small></div>`;
+      <small>${T("Ataque 10'", "Attack 10'")} · ${nf(ix.u10[0], 1)} / ${nf(ix.u10[1], 1)} u · ${ix.q10}/${ix.den} min${ix.pTot ? ` · ${T('partido', 'match')} ${ix.pTot[0]}-${ix.pTot[1]}` : ''}</small></div>`;
   }
   /* Estado del dato (orden V3, V3-06): fresco, demorado, parcial, pausado o sin datos. Nunca se convierte un hueco en cero. */
   function salud(f) {
@@ -318,7 +347,7 @@
   }
 
   /* ---------- vista ---------- */
-  const VISTAS = [['tarjetas', ['Tarjetas', 'Cards']], ['ancho', ['Ancho', 'Wide']], ['compacta', ['Compacta', 'Compact']], ['enfoque', ['Enfoque', 'Focus']]];
+  const VISTAS = [['tarjetas', ['Tarjetas', 'Cards']], ['ancho', ['Ancho', 'Wide']], ['ancho3', ['Ancho 3', 'Wide 3']], ['compacta', ['Compacta', 'Compact']], ['enfoque', ['Enfoque', 'Focus']]];
   const ORDEN = [['liga', ['Liga', 'League']], ['ataque', ['Más ataque ahora', 'Most attack now']], ['minuto', ['Minuto', 'Minute']]];
   const chk = (on, attr, txt, dis) => `<button type="button" class="mo-aj-c" ${attr} aria-pressed="${!!on}"${dis ? ' disabled' : ''}><i aria-hidden="true">${on ? '✓' : ''}</i>${txt}</button>`;
   function panelAjustes() {
@@ -326,7 +355,7 @@
     return `<section class="mo-aj" id="moAj" aria-label="${esc(T('Ajustes del En vivo', 'Live settings'))}">
       <div class="mo-aj-g"><h2>${T('Colores de los equipos', 'Team colours')}</h2><div class="mo-aj-o">${COLORES.map(([k, t, a, b]) => `<button type="button" class="mo-aj-col" data-mo-col="${k}" aria-pressed="${UI.aj.col === k}"><span aria-hidden="true"><i style="background:${a || cl}"></i><i style="background:${b || cv}"></i></span>${esc(T(t[0], t[1]))}</button>`).join('')}</div>
         ${UI.aj.col === 'per' ? `<div class="mo-aj-o"><label class="mo-aj-pc">${T('Local', 'Home')} <input type="color" data-mo-colc="cl" value="${esc(cl)}"></label><label class="mo-aj-pc">${T('Visitante', 'Away')} <input type="color" data-mo-colc="cv" value="${esc(cv)}"></label></div>` : ''}</div>
-      <div class="mo-aj-g"><h2>${T('Estilo del gráfico', 'Chart style')}</h2><div class="mo-seg" role="group" aria-label="${esc(T('Estilo del gráfico', 'Chart style'))}">${[['barras', T('Barras por minuto', 'Bars per minute')], ['linea', T('Área', 'Area')]].map(([k, t]) => `<button type="button" data-mo-estilo="${k}" aria-pressed="${UI.aj.estilo === k}">${t}</button>`).join('')}</div></div>
+      <div class="mo-aj-g"><h2>${T('Estilo del gráfico', 'Chart style')}</h2><div class="mo-seg" role="group" aria-label="${esc(T('Estilo del gráfico', 'Chart style'))}">${[['barras', T('Barras por minuto', 'Bars per minute')], ['linea', T('Área', 'Area')], ['ema', T('Suavizado', 'Smoothed')]].map(([k, t]) => `<button type="button" data-mo-estilo="${k}" aria-pressed="${UI.aj.estilo === k}">${t}</button>`).join('')}</div></div>
       <div class="mo-aj-g"><h2>${T('Eventos en el gráfico', 'Events on the chart')}</h2><div class="mo-aj-o">${chk(UI.aj.ev.gol, 'data-mo-ev="gol"', T('Goles', 'Goals'))}${chk(UI.aj.ev.roja, 'data-mo-ev="roja"', T('Rojas', 'Red cards'))}${chk(UI.aj.ev.amarilla, 'data-mo-ev="amarilla"', T('Amarillas', 'Yellow cards'))}${chk(UI.aj.ev.penal, 'data-mo-ev="penal"', T('Penales', 'Penalties'))}${chk(false, '', T('Córners', 'Corners'), true)}</div>
         <p class="mo-aj-n">${T('Córners: el proveedor no da el minuto exacto de cada córner, así que no se marcan para no inventarlo.', 'Corners: the provider does not give each corner\'s exact minute, so they are not marked rather than guessed.')}</p></div>
       <div class="mo-aj-g"><h2>${T('Gráfico', 'Chart')}</h2><div class="mo-aj-o">${chk(UI.aj.carril, 'data-mo-aj="carril"', T('Carril de eventos debajo', 'Event lane below'))}${chk(UI.aj.total, 'data-mo-aj="total"', T('Línea del total (gris)', 'Total line (grey)'))}</div></div>
@@ -357,13 +386,13 @@
     else if (UI.vista === 'enfoque') {
       const foco = lista.find((f) => f.id === UI.foco) || lista.find(tieneStats) || lista[0];
       cuerpo = `<div class="mo-enf"><div class="mo-enf-m">${tarjeta(foco, true)}</div><aside class="mo-enf-l" aria-label="${esc(T('Otros partidos', 'Other matches'))}"><div class="mo-lista">${lista.filter((f) => f !== foco).map(fila).join('')}</div></aside></div>`;
-    } else cuerpo = `<div class="mo-grid ${UI.vista === 'ancho' ? 'ancho' : ''}">${lista.map((f) => tarjeta(f)).join('')}</div>`;
+    } else cuerpo = `<div class="mo-grid ${UI.vista === 'ancho' ? 'ancho' : UI.vista === 'ancho3' ? 'ancho3' : ''}">${lista.map((f) => tarjeta(f)).join('')}</div>`;
     setTimeout(filtrar, 0);
     const [cL, cV] = colores();
     return `<section class="mo" style="--mo-l:${cL};--mo-v:${cV}"><nav class="migas"><a href="#partidos">${T('Partidos', 'Matches')}</a><span>›</span><span>${T('En vivo', 'Live')}</span></nav>
       <div class="mo-hd"><h1>${T('En vivo', 'Live')} <span class="mo-n">${nf(vivos.length)}</span></h1>
         <p class="sub">${T(`${nf(vivos.length)} partidos en juego en el mundo, ${nf(conSt)} con estadísticas minuto a minuto.`, `${nf(vivos.length)} matches in play worldwide, ${nf(conSt)} with minute-by-minute stats.`)} </p>
-        ${leido ? `<div class="mo-act" role="status"><span class="mo-pt" aria-hidden="true"></span><b>${T('Se actualiza solo cada 1 minuto', 'Updates by itself every minute')}</b><span>${T('Último dato', 'Last data')}: ${hora(leido)}</span><span id="moProx" aria-live="off">${T('Próxima actualización en', 'Next update in')} ${Math.max(0, Math.round((proxima - Date.now()) / 1000))} s</span><i class="mo-actb" aria-hidden="true"><i id="moProxB"></i></i></div>` : ''}</div>
+        ${leido ? `<div class="mo-act" role="status"><span class="mo-pt" aria-hidden="true"></span><b>${T('Se actualiza solo cada 1 minuto', 'Updates by itself every minute')}</b><span>${T('Último dato', 'Last data')}: ${hora(leido)} <small>(${esc(zona())})</small></span><span id="moProx" aria-live="off">${T('Próxima actualización en', 'Next update in')} ${Math.max(0, Math.round((proxima - Date.now()) / 1000))} s</span><i class="mo-actb" aria-hidden="true"><i id="moProxB"></i></i></div>` : ''}</div>
       <div class="mo-bar">
         <label class="mo-bus"><span class="sr">${T('Buscar equipo, liga o país', 'Search team, league or country')}</span><input id="moBuscar" type="search" autocomplete="off" placeholder="${esc(T('Buscar equipo, liga o país', 'Search team, league or country'))}" value="${esc(Q)}"></label>
         <div class="mo-seg" role="group" aria-label="${esc(T('Vista', 'View'))}">${VISTAS.map(([k, t]) => `<button type="button" data-mo-vista="${k}" aria-pressed="${UI.vista === k}">${esc(T(t[0], t[1]))}</button>`).join('')}</div>
@@ -421,5 +450,5 @@
     if (arg === 'clasica') return prev ? prev('') : '';
     return monitor();
   };
-  A.monitorVivo = {indice, leer, UI, alertasDe, AVISOS, colores};
+  A.monitorVivo = {indice, leer, UI, alertasDe, AVISOS, colores, eventos};
 })();

@@ -208,3 +208,11 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .mo-al-i.gol{border-left-color:#2EE6A6}.mo-al-i.roja{border-left-color:#FF5A6A}
 .mo-al-i a{flex:1;color:var(--dv-tx,#EEF3FF);text-decoration:none;font-size:13px;min-height:44px;display:flex;align-items:center}
 .mo-al-i button{min-width:44px;min-height:44px;border:0;background:none;color:var(--dv-tx3,#8796B5);font-size:20px}
+/* V6: Ancho 3, media suavizada y gol anulado */
+@media(min-width:1280px){.mo-grid.ancho3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.mo-g path.ema{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}.mo-g path.ema.l{stroke:var(--mo-l)}.mo-g path.ema.v{stroke:var(--mo-v)}
+.mo-g rect.tenue{opacity:.28}
+.mo-ev li.anulado span{text-decoration:line-through;color:var(--mo-t3)}
+@media(max-width:1279px){.mo [data-mo-vista="ancho3"]{display:none}}
+@media(max-width:479px){.mo .mo-seg{overflow-x:auto;flex-wrap:nowrap}.mo .mo-seg button{flex:0 0 auto}}
+.pp-cob{margin:6px 0 8px}

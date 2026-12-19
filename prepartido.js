@@ -164,7 +164,9 @@
     return n ? {h, n, f: h / n} : {h: 0, n: 0, f: null};
   }
   const pct = (x) => (x == null ? '–' : `${nf(x * 100, 0)} %`);
-  const hn = (x) => (x && x.n ? `<small>${x.h}/${x.n}</small>` : '');
+  /* intervalo de Wilson al 95 % para k/n (V6 CH-032): muestra cuánto puede variar una frecuencia con pocos partidos */
+  const wilson = (h, n) => { if (!n) return null; const z = 1.96, p = h / n, d = 1 + z * z / n, c = p + z * z / (2 * n), r = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)); return [Math.max(0, (c - r) / d), Math.min(1, (c + r) / d)]; };
+  const hn = (x) => { if (!x || !x.n) return ''; const w = wilson(x.h, x.n); return `<small title="${esc(T(`Rango probable (95 %): ${nf(w[0] * 100, 0)}–${nf(w[1] * 100, 0)} %`, `Likely range (95%): ${nf(w[0] * 100, 0)}–${nf(w[1] * 100, 0)}%`))}">${x.h}/${x.n}</small>`; };
   /* Excluir (referencia L1): juveniles, femenino y selecciones, por el nombre de la liga o del equipo. */
   const EXC = {juv: /\b(U-?\d{2}|Sub-?\d{2}|Youth|Primavera|Reserves?|Juvenil)\b|\bII$|\sB$/i, fem: /\b(Women|Femenin[oa]|Feminine|Frauen|Féminine|W)\b|\(W\)/i};
   const excluido = (p) => (UI.exc || []).some((k) => EXC[k] && (EXC[k].test(ligaDe(p.lg).n || '') || EXC[k].test(p.l[1]) || EXC[k].test(p.v[1])));
@@ -230,7 +232,7 @@
   function rankingMercado(lista, m) {
     const filas = lista.map((p) => { const el = EQ.get(p.l[0]), ev = EQ.get(p.v[0]); const a = frecuencia(el, p.l[0], 'l', m[2]), b = frecuencia(ev, p.v[0], 'v', m[2]); return {p, a, b, v: a && b && a.f != null && b.f != null && a.n >= (UI.min || 1) && b.n >= (UI.min || 1) ? (a.f + b.f) / 2 : null}; });
     const con = filas.filter((f) => f.v != null).sort((x, y) => y.v - x.v || (y.a.n + y.b.n) - (x.a.n + x.b.n)), sin = filas.length - con.length;
-    return `<div class="pp-tb" role="region" aria-label="${esc(T(m[1][0], m[1][1]))}" tabindex="0"><table class="pp-fr"><caption class="sr">${esc(T(`${m[1][0]}: % del local, % del visitante y combinado`, `${m[1][1]}: home %, away % and combined`))}</caption>
+    return `<p class="pp-mu pp-cob">${T(`Con muestra suficiente: <b>${con.length} de ${filas.length}</b> partidos. "Combinado" es el promedio de los dos %: una frecuencia histórica, no una probabilidad.`, `With enough sample: <b>${con.length} of ${filas.length}</b> matches. "Combined" is the average of both %: a historical frequency, not a probability.`)}</p><div class="pp-tb" role="region" aria-label="${esc(T(m[1][0], m[1][1]))}" tabindex="0"><table class="pp-fr"><caption class="sr">${esc(T(`${m[1][0]}: % del local, % del visitante y combinado`, `${m[1][1]}: home %, away % and combined`))}</caption>
       <thead><tr><th scope="col">#</th><th scope="col">${T('Partido', 'Match')}</th><th scope="col">${T('Local', 'Home')}</th><th scope="col">${T('Visit.', 'Away')}</th><th scope="col">${T('Combinado', 'Combined')}</th></tr></thead>
       <tbody>${con.map((f, i) => { const lg = ligaDe(f.p.lg); return `<tr data-q="${esc(`${f.p.l[1]} ${f.p.v[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase())}"><td>${i + 1}</td><th scope="row">${bandera(lg.pais)}<span><b>${esc(f.p.l[1])} – ${esc(f.p.v[1])}</b><small>${esc(lg.n)} · ${esc(hora(f.p.f))}</small></span></th><td>${pct(f.a.f)} ${hn(f.a)}</td><td>${pct(f.b.f)} ${hn(f.b)}</td><td><b>${pct(f.v)}</b></td></tr>`; }).join('')}</tbody></table></div>
       ${sin ? `<p class="nota">${T(`${sin} partidos sin muestra suficiente para este dato (no se muestran como cero).`, `${sin} matches without enough sample for this figure (not shown as zero).`)}</p>` : ''}`;
@@ -240,7 +242,8 @@
     const filas = [];
     for (const p of lista) for (const [lado, o] of [['l', 'v'], ['v', 'l']]) { const t = p[lado], r = p[o]; const x = frecuencia(EQ.get(t[0]), t[0], lado, m[2]); if (x && x.f != null && x.n >= (UI.min || 1)) filas.push({p, t, r, lado, x}); }
     filas.sort((a, b) => b.x.f - a.x.f || b.x.n - a.x.n);
-    return `${selMerc()}<div class="pp-tb" role="region" aria-label="${esc(T('Ranking de equipos', 'Team ranking'))}" tabindex="0"><table class="pp-fr"><caption class="sr">${esc(T(`Equipos que juegan este día, ordenados por ${m[1][0]}`, `Teams playing that day, ranked by ${m[1][1]}`))}</caption>
+    const cob = `<p class="pp-mu pp-cob">${T(`Con muestra suficiente: <b>${filas.length} de ${lista.length * 2}</b> equipos.`, `With enough sample: <b>${filas.length} of ${lista.length * 2}</b> teams.`)}</p>`;
+    return `${selMerc()}${cob}<div class="pp-tb" role="region" aria-label="${esc(T('Ranking de equipos', 'Team ranking'))}" tabindex="0"><table class="pp-fr"><caption class="sr">${esc(T(`Equipos que juegan este día, ordenados por ${m[1][0]}`, `Teams playing that day, ranked by ${m[1][1]}`))}</caption>
       <thead><tr><th scope="col">#</th><th scope="col">${T('Equipo', 'Team')}</th><th scope="col">${T('Próximo', 'Next')}</th><th scope="col">PJ</th><th scope="col">${esc(T(m[1][0], m[1][1]))}</th></tr></thead>
       <tbody>${filas.map((f, i) => { const lg = ligaDe(f.p.lg); return `<tr data-q="${esc(`${f.t[1]} ${f.r[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase())}"><td>${i + 1}</td><th scope="row">${escudo(f.t[2])}<span><b>${esc(f.t[1])}</b><small>${bandera(lg.pais)}${esc(lg.n)}</small></span></th><td><span>${f.lado === 'l' ? T('vs', 'vs') : T('en', 'at')} ${esc(f.r[1])}<small>${esc(hora(f.p.f))}</small></span></td><td>${f.x.n}</td><td><b>${pct(f.x.f)}</b> ${hn(f.x)}</td></tr>`; }).join('')}</tbody></table></div>
       ${!filas.length ? `<div class="vacio">${T('Ningún equipo con muestra suficiente.', 'No team with enough sample.')}</div>` : ''}`;
@@ -323,5 +326,5 @@
 
   A.V.prepartido = vista;
   A.prepartidoPerfil = perfil;   // para pruebas
-  A.ppFrecuencia = frecuencia; A.ppMercados = MERCADOS; A.ppExcluido = excluido;
+  A.ppWilson = wilson; A.ppFrecuencia = frecuencia; A.ppMercados = MERCADOS; A.ppExcluido = excluido;
 })();
