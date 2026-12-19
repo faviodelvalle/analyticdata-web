@@ -176,6 +176,18 @@
       <b class="l">${ix.p10[0]}%</b><span class="mo-split" aria-hidden="true"><i class="l" style="width:${ix.p10[0]}%"></i><i class="v" style="width:${ix.p10[1]}%"></i></span><b class="v">${ix.p10[1]}%</b>
       <small>${T("Ataque 10'", "Attack 10'")}${ix.pTot ? ` · ${T('partido', 'match')} ${ix.pTot[0]}-${ix.pTot[1]}` : ''}</small></div>`;
   }
+  /* Estado del dato (orden V3, V3-06): fresco, demorado, parcial, pausado o sin datos. Nunca se convierte un hueco en cero. */
+  function salud(f) {
+    if (!VIVO.has(f.estado)) return '';
+    const ms = f.stats_hora ? Date.now() - new Date(f.stats_hora).getTime() : null, min = ms == null || !isFinite(ms) ? null : Math.max(0, Math.round(ms / 60000));
+    const hace = min == null ? '' : min < 1 ? T(' · hace menos de 1 min', ' · under 1 min ago') : T(` · hace ${min} min`, ` · ${min} min ago`);
+    const [k, t] = f.estado === 'HT' ? ['pausa', T('Pausado (entretiempo)', 'Paused (half-time)')]
+      : sinCob(f) ? ['parcial', T('Parcial: marcador y eventos', 'Partial: score and events')]
+      : !tieneStats(f) ? ['nd', T('Sin datos todavía', 'No data yet')]
+      : min != null && min > 8 ? ['demora', T('Demorado', 'Delayed')]
+      : ['ok', T('Al día', 'Up to date')];
+    return `<span class="mo-sd ${k}" title="${esc(T('Estado de las estadísticas del proveedor', 'Provider stats status'))}"><i aria-hidden="true"></i>${t}${k === 'ok' || k === 'demora' ? hace : ''}</span>`;
+  }
   function tarjeta(f, grande) {
     const lg = liga(f.liga), vivo = VIVO.has(f.estado), fin = FIN.has(f.estado), fav = FAV.has(f.id), tab = TAB.get(f.id) || 'ataque';
     const [el, ev] = escudo(f.id), cr = (u) => (u ? `<img class="mo-cr" src="${esc(u)}" alt="" width="18" height="18" loading="lazy" onerror="this.remove()">` : '');
@@ -191,7 +203,7 @@
       ${vivo || fin ? barraAtaque(f) : ''}
       ${vivo || fin ? `<div class="mo-tabs" role="tablist" aria-label="${esc(T('Detalle del partido', 'Match detail'))}">${[['ataque', T('Ataque', 'Attack')], ['stats', T('Estadísticas', 'Stats')], ['eventos', T('Eventos', 'Events')]].map(([k, t]) => `<button type="button" role="tab" data-mo-tab="${k}" data-mo-tid="${f.id}" aria-selected="${tab === k}">${t}</button>`).join('')}</div>
       <div class="mo-pn" role="tabpanel">${tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tieneStats(f) ? grafico(f, grande ? 170 : 110) : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
-      <footer class="mo-cf">${enCentro ? `<a href="#envivo-${f.id}">${T('Centro del partido', 'Match centre')} ›</a>` : '<span></span>'}${UI.vista !== 'enfoque' && vivo ? `<button type="button" class="mo-lk" data-mo-foco="${f.id}">${T('Enfocar', 'Focus')}</button>` : ''}</footer></article>`;
+      <footer class="mo-cf">${enCentro ? `<a href="#envivo-${f.id}">${T('Centro del partido', 'Match centre')} ›</a>` : ''}${salud(f) || (enCentro ? '' : '<span></span>')}${UI.vista !== 'enfoque' && vivo ? `<button type="button" class="mo-lk" data-mo-foco="${f.id}">${T('Enfocar', 'Focus')}</button>` : ''}</footer></article>`;
   }
   function fila(f) {
     const lg = liga(f.liga), ix = indice(f.id), vivo = VIVO.has(f.estado), fav = FAV.has(f.id);
