@@ -57,6 +57,7 @@
     if (n === 'World' || !n) return '<span class="mo-fl mo-gl" aria-hidden="true">◍</span>';
     return f && /^https:\/\/media\.api-sports\.io\//.test(f) ? `<img class="mo-fl" src="${esc(f)}" alt="" width="24" height="16" loading="lazy" onerror="this.outerHTML='<span class=&quot;mo-fl mo-cd&quot; aria-hidden=&quot;true&quot;>${esc(((PA[n] && PA[n].c) || n).split('-').pop().slice(0, 3))}</span>'">` : `<span class="mo-fl mo-cd" aria-hidden="true">${esc(((PA && PA[n] && PA[n].c) || n).split('-').pop().slice(0, 3))}</span>`;
   };
+  A.moPais = {bandera: (n) => bandera(n), nombre: (n) => nombrePais(n), listo: () => !!PA};   // lo reusa prepartido.js
   const liga = (id) => {
     const lh = A.ligasHoy && A.ligasHoy(), L = lh && lh.L && lh.L.get(Number(id));
     const c = LG && LG[String(id)];
