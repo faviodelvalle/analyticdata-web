@@ -1,0 +1,163 @@
+[
+{
+"lote": "2026-12-04T17:23:16Z",
+"n": 168,
+"desde": 0,
+"raiz": "1b8b95945fc5c22c2f8b4e6a3735a3bec10fbcb37685c53bdc9fc3416db64516",
+"sello_externo": null
+},
+{
+"lote": "2026-12-04T19:47:29Z",
+"n": 4,
+"desde": 168,
+"raiz": "214a818bf3280ce5f8bdf7f91a19207c360a0abebbc695bd117579e066935a50",
+"sello_externo": null
+},
+{
+"lote": "2026-12-04T21:20:09Z",
+"n": 1,
+"desde": 172,
+"raiz": "c63c4deeacb7476ba69151807fedc1c13da4890a50cf4f54654cc9875ad397d3",
+"sello_externo": null
+},
+{
+"lote": "2026-12-05T00:20:17Z",
+"n": 11,
+"desde": 173,
+"raiz": "25082c5bb4b4e60c124bbb648f1cef04efb12df0060cf79c9b32bf73e13796f3",
+"sello_externo": null
+},
+{
+"lote": "2026-12-05T03:19:46Z",
+"n": 6,
+"desde": 184,
+"raiz": "4d8cb5d227ddb8d2a8ec2ae966ac6b59c65d815dfd44c746381a75e13141972a",
+"sello_externo": null
+},
+{
+"lote": "2026-12-05T09:19:51Z",
+"n": 47,
+"desde": 190,
+"raiz": "365f0e0b0a36f1832cbb3887dc2eac7b263b1d94bf45dfbbead5ba1e3c204a7b",
+"sello_externo": null
+},
+{
+"lote": "2026-12-07T12:03:17Z",
+"n": 156,
+"desde": 237,
+"raiz": "559a4c4a78560baa098d74b92098939af24429e6917db323a25b81a0d993c5c6",
+"sello_externo": null
+},
+{
+"lote": "2026-12-07T12:05:30Z",
+"n": 14,
+"desde": 393,
+"raiz": "5f03817bc34b5c8ecab7e801888a57394629a1a3d681b246f020c3012cded7a7",
+"sello_externo": null
+},
+{
+"lote": "2026-12-07T21:19:46Z",
+"n": 8,
+"desde": 407,
+"raiz": "17dbc3ebd1fc7f40a860b50e5133b5731e2896816077aa1eef4432126465cb39",
+"sello_externo": null
+},
+{
+"lote": "2026-12-08T00:19:49Z",
+"n": 13,
+"desde": 415,
+"raiz": "852c059839ad6a0089e1d4e6f1b82edbb71391e1d2c4546cffba8701a9c46bd3",
+"sello_externo": null
+},
+{
+"lote": "2026-12-08T15:20:06Z",
+"n": 51,
+"desde": 428,
+"raiz": "f2ad61cbb93b9cda77ee88547b82d6ae4da475eb619a1fc0e1ea1ee2360da17b",
+"sello_externo": null
+},
+{
+"lote": "2026-12-08T21:19:46Z",
+"n": 6,
+"desde": 479,
+"raiz": "f35b1021925a4e5c06b533fe10c3d9540f06922732a05f119854cdd6a84086ce",
+"sello_externo": null
+},
+{
+"lote": "2026-12-09T00:20:07Z",
+"n": 40,
+"desde": 485,
+"raiz": "ed6a589910973f1e0bd2080ec943e4df7a6f34906efe33b6f0c3f0cc3818ae0b",
+"sello_externo": null
+},
+{
+"lote": "2026-12-09T15:19:46Z",
+"n": 42,
+"desde": 525,
+"raiz": "97e1177d38897c03718bb7c25b07ad0a2dae7080cdcd2b7e29ee2046cbbd6215",
+"sello_externo": null
+},
+{
+"lote": "2026-12-09T21:20:07Z",
+"n": 17,
+"desde": 567,
+"raiz": "ff83ba2489aaf4c6ba987b17a74b901e656cefd254a5946ffca58c4bb6aece14",
+"sello_externo": null
+},
+{
+"lote": "2026-12-10T00:19:59Z",
+"n": 18,
+"desde": 584,
+"raiz": "558b7d92a499c9a2bec666a8f2a78eaa69a3f898cccf161b74e1864ce81fe9b8",
+"sello_externo": null
+},
+{
+"lote": "2026-12-10T03:19:46Z",
+"n": 32,
+"desde": 602,
+"raiz": "d277fd554d650d9b389b2ad389ad0c975302592e6881b6e3d54a42c89b40c10f",
+"sello_externo": null
+},
+{
+"lote": "2026-12-12T11:55:03Z",
+"n": 16,
+"desde": 634,
+"raiz": "8895b616891a5b01ae28613ec78479a277ffc3fa14106cca0ae428ab3bf52b54",
+"sello_externo": null
+},
+{
+"lote": "2026-12-17T11:53:45Z",
+"n": 120,
+"desde": 650,
+"raiz": "8df754fc1bcf2f5b86d3197be876de686031f1daf94068b2c96aa290890175eb",
+"sello_externo": null
+},
+{
+"lote": "2026-12-18T13:43:36Z",
+"n": 1,
+"desde": 770,
+"raiz": "d629851840e00cf1346d26e51477a16e469c282b0240403decbf82a0665704a5",
+"sello_externo": null
+},
+{
+"lote": "2026-12-18T16:43:52Z",
+"n": 10,
+"desde": 771,
+"raiz": "73d00eb1b84596e3859eb3f965a27ed74045efd0458fd7240cb2d61a334ed309",
+"sello_externo": null
+},
+{
+"lote": "2026-12-18T19:44:20Z",
+"n": 1,
+"desde": 781,
+"raiz": "9fad165df4d4f358388053314b30e4840fb0f1a0ea0dceb0c04d72d9e62814ce",
+"sello_externo": null
+},
+{
+"lote": "2026-12-19T13:43:37Z",
+"n": 10,
+"desde": 782,
+"raiz": "cd4bcedbdfa9e1e7b435f09ddc39433b8a735af8889220ddb9b9fb3122563128",
+"sello_externo": null
+}
+]
