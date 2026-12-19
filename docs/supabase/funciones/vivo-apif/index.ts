@@ -36,6 +36,9 @@ const LOTES = true;
 // misma consulta /fixtures?live=all, 0 consultas extra). Estadísticas en lotes para los que el proveedor cubre; a los que no
 // tienen cobertura se los vuelve a mirar cada SIN_COB minutos. Cuotas en vivo solo para las ligas de NIVEL (no cambia).
 const TODAS = true, SIN_COB = 10;
+// Retención (19-dic): con todas las ligas, vivo_af_hist crece ~10 MB por día. La rutina de 3 h ya copia los partidos
+// terminados a crudo/apifootball/hist/, así que una vez por hora se borran las fotos de más de HIST_DIAS días.
+const HIST_DIAS = 14;
 
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
 const diaAR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
@@ -244,6 +247,7 @@ Deno.serve(async (req: Request) => {
     }
   }
   await sb.from("af_control").upsert({ k: kDia, t: new Date().toISOString(), n: usadas });
+  if (new Date().getUTCMinutes() === 7) await sb.from("vivo_af_hist").delete().lt("t", new Date(Date.now() - HIST_DIAS * 864e5).toISOString());
   if (quedanCuenta != null) await sb.from("af_control").upsert({ k: "cuenta_restantes", t: new Date().toISOString(), n: quedanCuenta });
   return json({ ok: !error, error, consultas_hoy: usadas, tope_dia: TOPE_DIA, agenda, por_empezar_o_en_juego: activos.length, en_juego: enJuego, estadisticas: stats, cuotas_en_vivo: cuotas, cerrados, quedan_en_la_cuenta: quedanCuenta });
 });
