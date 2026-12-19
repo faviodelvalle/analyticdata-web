@@ -21,8 +21,8 @@ Rama `claude/project-thread-i67v46`, commit base 1ef5585 (PR 21). Revisado por a
 | UI07 Vistas | HECHO | Tarjetas, Ancho, Compacta y Enfoque. Falta una quinta vista, "escritorio múltiple". |
 | UI08 Filtros guardados | PARCIAL | País, favoritos, "con estadísticas", orden y búsqueda, guardados en el navegador. Faltan los filtros con nombre. |
 | UI09 Rankings prepartido | HECHO | #prepartido, vista Ranking (6 métricas, con n por equipo). |
-| UI10 Comparar próximos | PARCIAL | La previa de ligas-hoy.js tiene los últimos 10, la tabla y el h2h. Falta la lista comparativa. |
-| UI11 Promedios a favor y en contra | PARCIAL | Están en equipo-intel.js. Falta llevarlos al prepartido. |
+| UI10 Comparar próximos | HECHO | #prepartido, vista Comparar: frecuencias separadas del modelo. Hoy hay historial para 14 de 51 partidos. |
+| UI11 Promedios a favor y en contra | HECHO | #prepartido: a favor, en contra y total, por condición local/visitante. |
 | UI12 Tabla de liga | PARCIAL | tablas.js. Falta GF+GC con columnas configurables. |
 | UI13 Desglose por mitades | PARCIAL | Hay datos por tiempo en crudo/apifootball/terminados. Falta mostrarlos en la interfaz. |
 | UI14 Forma 365d/30d/10P/5P | HECHO | equipo-intel.js (AD-03). |
