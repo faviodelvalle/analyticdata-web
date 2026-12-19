@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-19T15:10:29Z",
+ "generado": "2026-12-19T18:03:04Z",
  "validacion": {
   "corte": "2025-07-01",
   "n_entrenamiento": 2498,
@@ -150,6 +150,13 @@
   }
  ],
  "rechazadas": [
+  {
+   "variable": "Corrección del sesgo por clase (espejo de calibración)",
+   "mercado": "1X2",
+   "dif_brier": 0.00087,
+   "ic95": null,
+   "estado": "rechazada (V1 +0.0010 IC [-0.0009, +0.0029]; V2 +0.0007 IC [-0.0018, +0.0031])"
+  },
   {
    "variable": "xG pasado (CH-008, dos ventanas)",
    "mercado": "1X2",
