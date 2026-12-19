@@ -21,7 +21,7 @@
 
   /* ---------- preferencias (solo en este dispositivo) ---------- */
   const LS = 'ad_prepartido';
-  const UI = Object.assign({vista: 'comparar', n: 10, cond: 'lv', pais: '', dia: '', rk: 'goles'}, (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } })());
+  const UI = Object.assign({vista: 'comparar', n: 10, cond: 'lv', pais: '', dia: '', rk: 'goles', min: 0, exc: []}, (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } })());
   const guardar = () => { try { localStorage.setItem(LS, JSON.stringify(UI)); } catch (e) { /* privado o lleno */ } };
   let Q = '';
 
@@ -133,6 +133,41 @@
     ['co', ['Córners (suma de los dos)', 'Corners (both teams)'], (a, b) => (a && b && a.co != null && b.co != null ? a.co + b.co : null), 1, ''],
     ['tj', ['Tarjetas (suma de los dos)', 'Cards (both teams)'], (a, b) => (a && b && a.tj != null && b.tj != null ? a.tj + b.tj : null), 1, ''],
   ];
+  /* Frecuencias por mercado (referencia L1, paneles "Ranking de equipos" y "Estadísticas de partidos"): por equipo,
+     aciertos / partidos de su muestra; combinado = promedio de los dos %. null = el partido no tiene el dato (no cuenta). */
+  const g90 = (p, k) => (p[k + '90'] != null ? p[k + '90'] : p[k]);
+  const tot = (p) => g90(p, 'gl') + g90(p, 'gv');
+  const seg = (p) => (p.hl == null || p.hv == null ? null : tot(p) - p.hl - p.hv);
+  const sumS = (p, k) => (conStats(p) && p.s.l[k] != null && p.s.v[k] != null ? p.s.l[k] + p.s.v[k] : null);
+  const tarj = (p) => (conStats(p) ? (p.s.l.am || 0) + (p.s.l.ro || 0) + (p.s.v.am || 0) + (p.s.v.ro || 0) : null);
+  const MERCADOS = [
+    ['o25', ['+2,5 goles', 'Over 2.5'], (p) => tot(p) > 2.5],
+    ['o15', ['+1,5 goles', 'Over 1.5'], (p) => tot(p) > 1.5],
+    ['o35', ['+3,5 goles', 'Over 3.5'], (p) => tot(p) > 3.5],
+    ['o05', ['+0,5 goles', 'Over 0.5'], (p) => tot(p) > 0.5],
+    ['u25', ['−2,5 goles', 'Under 2.5'], (p) => tot(p) < 2.5],
+    ['btts', ['Ambos marcan', 'Both score'], (p) => g90(p, 'gl') > 0 && g90(p, 'gv') > 0],
+    ['h05', ['1.er tiempo +0,5', '1st half over 0.5'], (p) => (p.hl == null || p.hv == null ? null : p.hl + p.hv > 0.5)],
+    ['h15', ['1.er tiempo +1,5', '1st half over 1.5'], (p) => (p.hl == null || p.hv == null ? null : p.hl + p.hv > 1.5)],
+    ['s05', ['2.º tiempo +0,5', '2nd half over 0.5'], (p) => { const x = seg(p); return x == null ? null : x > 0.5; }],
+    ['s15', ['2.º tiempo +1,5', '2nd half over 1.5'], (p) => { const x = seg(p); return x == null ? null : x > 1.5; }],
+    ['c95', ['Córners +9,5', 'Corners over 9.5'], (p) => { const x = sumS(p, 'co'); return x == null ? null : x > 9.5; }],
+    ['t35', ['Tarjetas +3,5', 'Cards over 3.5'], (p) => { const x = tarj(p); return x == null ? null : x > 3.5; }],
+  ];
+  function frecuencia(eq, id, lado, fn) {
+    if (!eq || typeof eq !== 'object') return null;
+    let ps = (eq.partidos || []).filter((p) => FIN.has(p.st) && p.gl != null && p.gv != null);
+    if (UI.cond === 'lv') ps = ps.filter((p) => (lado === 'l' ? p.l === id : p.v === id));
+    ps.sort((a, b) => b.f.localeCompare(a.f));
+    let h = 0, n = 0;
+    for (const p of ps.slice(0, UI.n)) { const r = fn(p); if (r == null) continue; n++; if (r) h++; }
+    return n ? {h, n, f: h / n} : {h: 0, n: 0, f: null};
+  }
+  const pct = (x) => (x == null ? '–' : `${nf(x * 100, 0)} %`);
+  const hn = (x) => (x && x.n ? `<small>${x.h}/${x.n}</small>` : '');
+  /* Excluir (referencia L1): juveniles, femenino y selecciones, por el nombre de la liga o del equipo. */
+  const EXC = {juv: /\b(U-?\d{2}|Sub-?\d{2}|Youth|Primavera|Reserves?|Juvenil)\b|\bII$|\sB$/i, fem: /\b(Women|Femenin[oa]|Feminine|Frauen|Féminine|W)\b|\(W\)/i};
+  const excluido = (p) => (UI.exc || []).some((k) => EXC[k] && (EXC[k].test(ligaDe(p.lg).n || '') || EXC[k].test(p.l[1]) || EXC[k].test(p.v[1])));
   const fmt = (v, d, u) => (v == null ? '–' : u === '%' ? `${nf(v * 100, 0)} %` : nf(v, d));
 
   /* ---------- piezas ---------- */
@@ -191,11 +226,33 @@
       ${cuerpo}
       <footer class="mo-cf">${ficha ? `<a href="#ficha-${p.id}">${T('Análisis completo', 'Full analysis')} ›</a>` : '<span></span>'}</footer></article>`;
   }
+  const selMerc = () => `<div class="pp-rk-sel" role="group" aria-label="${esc(T('Frecuencia', 'Frequency'))}"><span class="pp-rk-t">${T('Frecuencias', 'Frequencies')}</span>${MERCADOS.map(([k, t]) => `<button type="button" data-pp-rk="${k}" aria-pressed="${UI.rk === k}">${esc(T(t[0], t[1]))}</button>`).join('')}</div>`;
+  function rankingMercado(lista, m) {
+    const filas = lista.map((p) => { const el = EQ.get(p.l[0]), ev = EQ.get(p.v[0]); const a = frecuencia(el, p.l[0], 'l', m[2]), b = frecuencia(ev, p.v[0], 'v', m[2]); return {p, a, b, v: a && b && a.f != null && b.f != null && a.n >= (UI.min || 1) && b.n >= (UI.min || 1) ? (a.f + b.f) / 2 : null}; });
+    const con = filas.filter((f) => f.v != null).sort((x, y) => y.v - x.v || (y.a.n + y.b.n) - (x.a.n + x.b.n)), sin = filas.length - con.length;
+    return `<div class="pp-tb" role="region" aria-label="${esc(T(m[1][0], m[1][1]))}" tabindex="0"><table class="pp-fr"><caption class="sr">${esc(T(`${m[1][0]}: % del local, % del visitante y combinado`, `${m[1][1]}: home %, away % and combined`))}</caption>
+      <thead><tr><th scope="col">#</th><th scope="col">${T('Partido', 'Match')}</th><th scope="col">${T('Local', 'Home')}</th><th scope="col">${T('Visit.', 'Away')}</th><th scope="col">${T('Combinado', 'Combined')}</th></tr></thead>
+      <tbody>${con.map((f, i) => { const lg = ligaDe(f.p.lg); return `<tr data-q="${esc(`${f.p.l[1]} ${f.p.v[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase())}"><td>${i + 1}</td><th scope="row">${bandera(lg.pais)}<span><b>${esc(f.p.l[1])} – ${esc(f.p.v[1])}</b><small>${esc(lg.n)} · ${esc(hora(f.p.f))}</small></span></th><td>${pct(f.a.f)} ${hn(f.a)}</td><td>${pct(f.b.f)} ${hn(f.b)}</td><td><b>${pct(f.v)}</b></td></tr>`; }).join('')}</tbody></table></div>
+      ${sin ? `<p class="nota">${T(`${sin} partidos sin muestra suficiente para este dato (no se muestran como cero).`, `${sin} matches without enough sample for this figure (not shown as zero).`)}</p>` : ''}`;
+  }
+  function equipos(lista) {
+    const m = MERCADOS.find((x) => x[0] === UI.rk) || MERCADOS[0];
+    const filas = [];
+    for (const p of lista) for (const [lado, o] of [['l', 'v'], ['v', 'l']]) { const t = p[lado], r = p[o]; const x = frecuencia(EQ.get(t[0]), t[0], lado, m[2]); if (x && x.f != null && x.n >= (UI.min || 1)) filas.push({p, t, r, lado, x}); }
+    filas.sort((a, b) => b.x.f - a.x.f || b.x.n - a.x.n);
+    return `${selMerc()}<div class="pp-tb" role="region" aria-label="${esc(T('Ranking de equipos', 'Team ranking'))}" tabindex="0"><table class="pp-fr"><caption class="sr">${esc(T(`Equipos que juegan este día, ordenados por ${m[1][0]}`, `Teams playing that day, ranked by ${m[1][1]}`))}</caption>
+      <thead><tr><th scope="col">#</th><th scope="col">${T('Equipo', 'Team')}</th><th scope="col">${T('Próximo', 'Next')}</th><th scope="col">PJ</th><th scope="col">${esc(T(m[1][0], m[1][1]))}</th></tr></thead>
+      <tbody>${filas.map((f, i) => { const lg = ligaDe(f.p.lg); return `<tr data-q="${esc(`${f.t[1]} ${f.r[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase())}"><td>${i + 1}</td><th scope="row">${escudo(f.t[2])}<span><b>${esc(f.t[1])}</b><small>${bandera(lg.pais)}${esc(lg.n)}</small></span></th><td><span>${f.lado === 'l' ? T('vs', 'vs') : T('en', 'at')} ${esc(f.r[1])}<small>${esc(hora(f.p.f))}</small></span></td><td>${f.x.n}</td><td><b>${pct(f.x.f)}</b> ${hn(f.x)}</td></tr>`; }).join('')}</tbody></table></div>
+      ${!filas.length ? `<div class="vacio">${T('Ningún equipo con muestra suficiente.', 'No team with enough sample.')}</div>` : ''}`;
+  }
   function ranking(lista) {
+    const mm = MERCADOS.find((x) => x[0] === UI.rk);
+    const selProm = `<div class="pp-rk-sel" role="group" aria-label="${esc(T('Promedios', 'Averages'))}"><span class="pp-rk-t">${T('Promedios', 'Averages')}</span>${METRICAS.map(([k, t]) => `<button type="button" data-pp-rk="${k}" aria-pressed="${UI.rk === k}">${esc(T(t[0], t[1]))}</button>`).join('')}</div>`;
+    if (mm) return selMerc() + selProm + rankingMercado(lista, mm);
     const m = METRICAS.find((x) => x[0] === UI.rk) || METRICAS[0];
     const filas = lista.map((p) => { const {a, b} = datosPartido(p); return {p, a, b, v: m[2](a, b)}; });
-    const con = filas.filter((f) => f.v != null).sort((x, y) => y.v - x.v), sin = filas.length - con.length;
-    return `<div class="pp-rk-sel" role="group" aria-label="${esc(T('Ordenar por', 'Rank by'))}">${METRICAS.map(([k, t]) => `<button type="button" data-pp-rk="${k}" aria-pressed="${UI.rk === k}">${esc(T(t[0], t[1]))}</button>`).join('')}</div>
+    const con = filas.filter((f) => f.v != null && f.a.n >= (UI.min || 1) && f.b.n >= (UI.min || 1)).sort((x, y) => y.v - x.v), sin = filas.length - con.length;
+    return `${selMerc()}${selProm}
       <ol class="pp-rk">${con.map((f, i) => { const lg = ligaDe(f.p.lg); return `<li data-q="${esc(`${f.p.l[1]} ${f.p.v[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase())}"><span class="pp-pos">${i + 1}</span>${bandera(lg.pais)}<span class="pp-rk-p"><b>${esc(f.p.l[1])} – ${esc(f.p.v[1])}</b><small>${esc(lg.n)} · ${esc(hora(f.p.f))} · n ${f.a.n}/${f.b.n}</small></span><b class="pp-rk-v">${fmt(f.v, m[3], m[4])}</b>${A.fichaAF && A.fichaAF(f.p.id) ? `<a class="mo-lk" href="#ficha-${f.p.id}" aria-label="${esc(T('Análisis de ', 'Analysis of ') + f.p.l[1] + ' – ' + f.p.v[1])}">›</a>` : ''}</li>`; }).join('')}</ol>
       ${sin ? `<p class="nota">${T(`${sin} partidos sin historial suficiente para esta métrica (no se muestran como cero).`, `${sin} matches without enough history for this metric (not shown as zero).`)}</p>` : ''}`;
   }
@@ -209,7 +266,7 @@
     const prox = (AG.partidos || []).filter((p) => PEND.has(p.st) && Date.parse(p.f) > ahora).sort((a, b) => a.f.localeCompare(b.f));
     const dias = [...new Set(prox.map((p) => diaClave(p.f)))];
     if (!UI.dia || !dias.includes(UI.dia)) UI.dia = dias[0] || '';
-    const delDia = prox.filter((p) => diaClave(p.f) === UI.dia);
+    const delDia = prox.filter((p) => diaClave(p.f) === UI.dia && !excluido(p));
     const porPais = new Map();
     for (const p of delDia) { const k = ligaDe(p.lg).pais || ''; porPais.set(k, (porPais.get(k) || 0) + 1); }
     if (UI.pais && !porPais.has(UI.pais)) UI.pais = '';
@@ -221,16 +278,21 @@
     const paises = [...porPais].sort((a, b) => b[1] - a[1] || pais(a[0]).localeCompare(pais(b[0])));
     setTimeout(filtrar, 0);
     const cuerpo = !lista.length ? `<div class="vacio">${T('No hay partidos programados para ese día.', 'No scheduled matches that day.')}</div>`
-      : UI.vista === 'ranking' ? ranking(lista) : `<div class="mo-grid ancho">${lista.map(tarjeta).join('')}</div>`;
+      : UI.vista === 'ranking' ? ranking(lista) : UI.vista === 'equipos' ? equipos(lista) : `<div class="mo-grid ancho">${lista.map(tarjeta).join('')}</div>`;
     return `<section class="mo pp"><nav class="migas"><a href="#partidos">${T('Partidos', 'Matches')}</a><span>›</span><span>${T('Prepartido', 'Pre-match')}</span></nav>
       <div class="mo-hd"><h1>${T('Prepartido', 'Pre-match')} <span class="mo-n pp-n">${nf(prox.length)}</span></h1>
         <p class="sub">${T('Cómo llega cada equipo: promedios, frecuencias y en qué minutos hace y recibe goles. Son datos históricos observados, no el pronóstico del modelo.', 'How each team arrives: averages, frequencies and when they score and concede. Observed history, not the model forecast.')}</p></div>
       <nav class="mo-paises pp-dias" aria-label="${esc(T('Día', 'Day'))}">${dias.map((k) => `<button type="button" data-pp-dia="${k}" aria-pressed="${UI.dia === k}">${esc(nombreDia(k))} <small>${nf(prox.filter((p) => diaClave(p.f) === k).length)}</small></button>`).join('')}</nav>
       <div class="mo-bar">
         <label class="mo-bus"><span class="sr">${T('Buscar equipo, liga o país', 'Search team, league or country')}</span><input id="ppBuscar" type="search" autocomplete="off" placeholder="${esc(T('Buscar equipo, liga o país', 'Search team, league or country'))}" value="${esc(Q)}"></label>
-        <div class="mo-seg" role="group" aria-label="${esc(T('Vista', 'View'))}">${[['comparar', T('Comparar', 'Compare')], ['ranking', T('Ranking', 'Ranking')]].map(([k, t]) => `<button type="button" data-pp-vista="${k}" aria-pressed="${UI.vista === k}">${t}</button>`).join('')}</div>
+        <div class="mo-seg" role="group" aria-label="${esc(T('Vista', 'View'))}">${[['comparar', T('Comparar', 'Compare')], ['ranking', T('Partidos', 'Matches')], ['equipos', T('Equipos', 'Teams')]].map(([k, t]) => `<button type="button" data-pp-vista="${k}" aria-pressed="${UI.vista === k}">${t}</button>`).join('')}</div>
+        <button type="button" class="pp-filbtn" data-pp-fil="1" aria-expanded="${!!UI.fil}" aria-controls="ppFil">${T('Filtros', 'Filters')} <small>${T('Últ.', 'Last')} ${UI.n} · ${UI.cond === 'lv' ? T('local/visit.', 'home/away') : T('todos', 'all')}${UI.min ? ` · ${UI.min}+` : ''}${(UI.exc || []).length ? ` · ${T('excluye', 'excl.')} ${(UI.exc || []).length}` : ''}</small><span aria-hidden="true">${UI.fil ? '▴' : '▾'}</span></button>
+        <div class="pp-fil" id="ppFil" data-abierto="${UI.fil ? 1 : 0}">
         <div class="mo-seg" role="group" aria-label="${esc(T('Partidos de la muestra', 'Sample size'))}">${[5, 10, 20].map((k) => `<button type="button" data-pp-n="${k}" aria-pressed="${UI.n === k}">${T('Últ.', 'Last')} ${k}</button>`).join('')}</div>
         <div class="mo-seg" role="group" aria-label="${esc(T('Condición', 'Venue'))}">${[['lv', T('Local / visitante', 'Home / away')], ['todos', T('Todos', 'All')]].map(([k, t]) => `<button type="button" data-pp-cond="${k}" aria-pressed="${UI.cond === k}">${t}</button>`).join('')}</div>
+        <div class="mo-seg" role="group" aria-label="${esc(T('Mínimo de partidos con el dato', 'Minimum matches with data'))}">${[[0, T('Mín. –', 'Min. –')], [5, '5+'], [7, '7+'], [10, '10+']].map(([k, t]) => `<button type="button" data-pp-min="${k}" aria-pressed="${(UI.min || 0) === k}">${t}</button>`).join('')}</div>
+        <div class="mo-seg" role="group" aria-label="${esc(T('Excluir', 'Exclude'))}">${[['juv', T('Sin juveniles', 'No youth')], ['fem', T('Sin femenino', 'No women')]].map(([k, t]) => `<button type="button" data-pp-exc="${k}" aria-pressed="${(UI.exc || []).includes(k)}">${t}</button>`).join('')}</div>
+        </div>
       </div>
       <nav class="mo-paises" aria-label="${esc(T('Filtrar por país', 'Filter by country'))}"><button type="button" data-pp-pais="" aria-pressed="${!UI.pais}"><span class="mo-fl mo-gl" aria-hidden="true">◍</span>${T('Todos', 'All')} <small>${nf(delDia.length)}</small></button>${paises.map(([k, n]) => `<button type="button" data-pp-pais="${esc(k)}" aria-pressed="${UI.pais === k}">${bandera(k)}${esc(pais(k))} <small>${nf(n)}</small></button>`).join('')}</nav>
       <p class="nota" id="ppBuscarN" role="status" aria-live="polite"></p>
@@ -245,7 +307,7 @@
   }
   document.addEventListener('input', (e) => { if (e.target && e.target.id === 'ppBuscar') { Q = e.target.value; filtrar(); } });
   document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('[data-pp-vista],[data-pp-n],[data-pp-cond],[data-pp-pais],[data-pp-dia],[data-pp-rk]'); if (!b || !b.closest('.pp')) return;
+    const b = e.target.closest && e.target.closest('[data-pp-vista],[data-pp-n],[data-pp-cond],[data-pp-pais],[data-pp-dia],[data-pp-rk],[data-pp-min],[data-pp-exc],[data-pp-fil]'); if (!b || !b.closest('.pp')) return;
     const d = b.dataset;
     if (d.ppVista) UI.vista = d.ppVista;
     if (d.ppN) UI.n = +d.ppN;
@@ -253,9 +315,13 @@
     if (d.ppPais != null) UI.pais = d.ppPais;
     if (d.ppDia) { UI.dia = d.ppDia; UI.pais = ''; }
     if (d.ppRk) UI.rk = d.ppRk;
+    if (d.ppFil) UI.fil = !UI.fil;
+    if (d.ppMin != null) UI.min = +d.ppMin;
+    if (d.ppExc) { const e = new Set(UI.exc || []); e.has(d.ppExc) ? e.delete(d.ppExc) : e.add(d.ppExc); UI.exc = [...e]; }
     guardar(); A.rerender();
   });
 
   A.V.prepartido = vista;
   A.prepartidoPerfil = perfil;   // para pruebas
+  A.ppFrecuencia = frecuencia; A.ppMercados = MERCADOS; A.ppExcluido = excluido;
 })();
