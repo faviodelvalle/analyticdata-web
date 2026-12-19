@@ -1,9 +1,9 @@
 /* MONITOR EN VIVO · AD Analytics (19-dic-2026)
-   Orden de FAVIO (19-dic, 10:51-11:01 ART): tomar Overlyzer como referencia principal de calidad visual y ser su competencia
+   Orden de FAVIO (19-dic, 10:51-11:01 ART): tomar la referencia L1 como referencia principal de calidad visual y ser su competencia
    directa en vivo. ZIP Maestro V2 Global: UI02/UI23 (países y banderas), UI03-UI08 (monitor, actividad, estadísticas, estado,
    vistas, filtros), UI17-UI18 (colores y eventos). Se toman las FUNCIONES (muchos partidos a la vez, filtro por país con
    bandera, vistas, ataque por minuto, estadísticas, eventos, favoritos); el diseño, los textos, el gráfico y el cálculo son
-   propios. No se copia nada de Overlyzer.
+   propios. No se copia nada de la referencia L1.
 
    Datos (todos propios o licenciados):
    - vivo_af (Supabase, función vivo-apif cada 1 minuto): minuto, marcador, eventos y estadísticas de API-Football Pro.

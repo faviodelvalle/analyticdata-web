@@ -1,7 +1,7 @@
-"""Validación del Índice AD de Ataque contra el próximo gol (competir con Overlyzer, 19-dic-2026).
+"""Validación del Índice AD de Ataque contra el próximo gol (competir con la referencia L1, 19-dic-2026).
 
 Pregunta: ¿el índice de los últimos 10 minutos anticipa qué equipo marca en los 10 minutos siguientes?
-Overlyzer nunca publicó cuánto acierta su curva de presión; nosotros lo medimos y lo publicamos.
+La referencia L1 nunca publicó cuánto acierta su curva de presión; nosotros lo medimos y lo publicamos.
 
 Datos: fotos de estadísticas acumuladas de la tabla pública vivo_af_hist (Supabase) y goles de vivo_af.ev.
 Solo lectura con la clave publicable (la misma que usa la web). No consulta API-Football.

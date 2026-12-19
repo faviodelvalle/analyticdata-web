@@ -1,5 +1,5 @@
 /* AD Analytics · Prepartido (#prepartido)
-   Orden de FAVIO (19-dic): En vivo y Prepartido con la estructura y las funciones de Overlyzer (referencia de calidad visual),
+   Orden de FAVIO (19-dic): En vivo y Prepartido con la estructura y las funciones de la referencia L1 (referencia de calidad visual),
    con estilo y cálculos propios, sin copiar gráficos, textos ni código. ZIP Maestro V2/V3: UI09 (rankings por métrica, con
    denominador y fecha de corte), UI10 (comparar próximos, frecuencias separadas del modelo), UI11 (promedios a favor y en
    contra con localía) y AD-07 (goles por tramos de 15' con n y cobertura).
@@ -88,6 +88,42 @@
     return {n, corte: ps[0].f, desde: ps[n - 1].f, gf: gf / n, gc: gc / n, tot: (gf + gc) / n, o25: o25 / n, am: am / n, cero: cero / n,
       ht: htN ? ht / htN : null, htN, co: coN ? co / coN : null, tj: coN ? tj / coN : null, coN, hf, hc, evN: ev, forma: forma.slice(0, 5)};
   }
+  /* xG frente a goles reales (pedido FAVIO 19-dic): últimos 5 y 10 partidos CON xG del proveedor, misma condición
+     local/visitante que el filtro. Solo cuentan los partidos donde vino el xG de los dos equipos (null no es 0). */
+  function perfilXG(eq, id, lado) {
+    if (!eq || typeof eq !== 'object') return null;
+    let ps = (eq.partidos || []).filter((p) => FIN.has(p.st) && p.gl != null && p.gv != null && p.s && p.s.l && p.s.v && p.s.l.xg != null && p.s.v.xg != null);
+    if (UI.cond === 'lv') ps = ps.filter((p) => (lado === 'l' ? p.l === id : p.v === id));
+    ps.sort((a, b) => b.f.localeCompare(a.f));
+    const tramoN = (k) => {
+      const L = ps.slice(0, k); if (!L.length) return null;
+      let xf = 0, xc = 0, gf = 0, gc = 0;
+      for (const p of L) { const yo = p.l === id ? 'l' : 'v', el = yo === 'l' ? 'v' : 'l'; xf += p.s[yo].xg; xc += p.s[el].xg; gf += yo === 'l' ? p.gl : p.gv; gc += yo === 'l' ? p.gv : p.gl; }
+      const n = L.length; return {n, xf: xf / n, xc: xc / n, gf: gf / n, gc: gc / n};
+    };
+    return {c5: tramoN(5), c10: tramoN(10), total: ps.length};
+  }
+  A.ppXG = perfilXG;   // para pruebas
+  function lecturaXG(nombre, x) {
+    if (!x || !x.n) return '';
+    const d = x.gf - x.xf, e = x.gc - x.xc;
+    const ataque = Math.abs(d) < 0.25 ? T('marcó más o menos lo que generó', 'scored about what it created') : d < 0 ? T(`marcó ${nf(-d, 2)} goles por partido menos de lo que generó`, `scored ${nf(-d, 2)} goals per match fewer than it created`) : T(`marcó ${nf(d, 2)} goles por partido más de lo que generó`, `scored ${nf(d, 2)} goals per match more than it created`);
+    const defensa = Math.abs(e) < 0.25 ? T('recibió más o menos lo que le generaron', 'conceded about what it allowed') : e < 0 ? T(`recibió ${nf(-e, 2)} menos de lo que le generaron`, `conceded ${nf(-e, 2)} fewer than it allowed`) : T(`recibió ${nf(e, 2)} más de lo que le generaron`, `conceded ${nf(e, 2)} more than it allowed`);
+    return `<li><b>${esc(nombre)}</b>: ${ataque}; ${defensa} <small>(n ${x.n})</small></li>`;
+  }
+  function bloqueXG(p, xa, xb) {
+    if (!xa || !xb || (!xa.total && !xb.total)) return `<p class="pp-mu">${T('xG: el proveedor no informó goles esperados en los partidos recientes de estos equipos.', 'xG: the provider did not report expected goals for these teams\' recent matches.')}</p>`;
+    const celda = (c, xk, gk) => (c ? `${nf(c[xk], 2)} <small>xG</small> · ${nf(c[gk], 2)} <small>${T('G', 'G')}</small>` : '–');
+    const equipo = (nom, x) => `<tr class="pp-xg-eq"><th colspan="3" scope="colgroup">${esc(nom)} <small>(${T('con xG', 'with xG')}: ${x.total})</small></th></tr>
+      <tr><th scope="row">${T('A favor', 'For')}</th><td>${celda(x.c5, 'xf', 'gf')}</td><td>${celda(x.c10, 'xf', 'gf')}</td></tr>
+      <tr><th scope="row">${T('En contra', 'Against')}</th><td>${celda(x.c5, 'xc', 'gc')}</td><td>${celda(x.c10, 'xc', 'gc')}</td></tr>`;
+    const lect = [lecturaXG(p.l[1], xa.c10 || xa.c5), lecturaXG(p.v[1], xb.c10 || xb.c5)].join('');
+    return `<div class="pp-xg"><table><caption>${T('Goles esperados (xG) frente a goles reales, promedio por partido', 'Expected goals (xG) vs real goals, average per match')}</caption>
+      <thead><tr><th scope="col"></th><th scope="col">${T('Últ. 5', 'Last 5')}</th><th scope="col">${T('Últ. 10', 'Last 10')}</th></tr></thead>
+      <tbody>${equipo(p.l[1], xa)}${equipo(p.v[1], xb)}</tbody></table>
+      ${lect ? `<ul class="pp-xg-lec">${lect}</ul>` : ''}
+      <p class="pp-mu">${T('xG = calidad de las ocasiones según el proveedor (API-Football). Si un equipo marcó menos de lo que generó, el resultado pudo ser peor que su juego. Solo partidos con xG de los dos equipos; cálculo propio.', 'xG = chance quality according to the provider (API-Football). If a team scored less than it created, results may have been worse than its play. Only matches with xG for both teams; own calculation.')}</p></div>`;
+  }
   const prom = (a, b, k) => (a && b && a[k] != null && b[k] != null ? (a[k] + b[k]) / 2 : null);
   const METRICAS = [
     ['goles', ['Goles por partido', 'Goals per match'], (a, b) => prom(a, b, 'tot'), 2, ''],
@@ -123,10 +159,11 @@
     const el = EQ.get(p.l[0]), ev = EQ.get(p.v[0]);
     const a = el && typeof el === 'object' ? perfil(el, p.l[0], 'l') : null, b = ev && typeof ev === 'object' ? perfil(ev, p.v[0], 'v') : null;
     const cargando = el === 'cargando' || ev === 'cargando' || el == null || ev == null;
-    return {a, b, cargando, sinHist: (el === 'error' || ev === 'error')};
+    const xa = el && typeof el === 'object' ? perfilXG(el, p.l[0], 'l') : null, xb = ev && typeof ev === 'object' ? perfilXG(ev, p.v[0], 'v') : null;
+    return {a, b, xa, xb, cargando, sinHist: (el === 'error' || ev === 'error')};
   }
   function tarjeta(p) {
-    const lg = ligaDe(p.lg), {a, b, cargando, sinHist} = datosPartido(p);
+    const lg = ligaDe(p.lg), {a, b, xa, xb, cargando, sinHist} = datosPartido(p);
     const ficha = A.fichaAF && A.fichaAF(p.id);
     const q = esc(`${p.l[1]} ${p.v[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase());
     let cuerpo;
@@ -144,7 +181,7 @@
           ${filaComp(T('Goles en el 1.er tiempo', 'First-half goals'), a.ht, b.ht, 2, '')}
           ${filaComp(T('Córners propios', 'Own corners'), a.co, b.co, 1, '')}
           ${filaComp(T('Tarjetas propias', 'Own cards'), a.tj, b.tj, 1, '')}
-        </div>${histo(a, b)}
+        </div>${histo(a, b)}${bloqueXG(p, xa, xb)}
         <p class="pp-mu">${T('Muestra', 'Sample')}: ${a.n} ${T('y', 'and')} ${b.n} ${T('partidos', 'matches')}${UI.cond === 'lv' ? T(' (local en casa, visitante afuera)', ' (home team at home, away team away)') : ''}${a.coN < a.n || b.coN < b.n ? ` · ${T('córners y tarjetas', 'corners and cards')}: ${a.coN} ${T('y', 'and')} ${b.coN}` : ''} · ${T('hasta el', 'up to')} ${new Date(a.corte > b.corte ? a.corte : b.corte).toLocaleDateString(loc())}${a.n < 5 || b.n < 5 ? ` · <b class="pp-poca">${T('muestra chica', 'small sample')}</b>` : ''}</p>`;
     }
     return `<article class="mo-c pp-c" data-q="${q}" aria-label="${esc(`${p.l[1]} – ${p.v[1]}`)}">

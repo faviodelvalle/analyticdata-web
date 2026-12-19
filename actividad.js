@@ -1,5 +1,5 @@
 /* ACTIVIDAD OBSERVADA · AD Analytics (19-dic-2026)
-   Origen: auditoría de Overlyzer y BetStudy (fase 1) que FAVIO mandó el 19-dic. Se toma la IDEA (ver cómo se mueve el partido
+   Origen: auditoría de las referencias L1 y L2 (fase 1) que FAVIO mandó el 19-dic. Se toma la IDEA (ver cómo se mueve el partido
    tramo a tramo, con eventos que se prenden y apagan y colores elegibles) y se construye un gráfico propio, sin copiar diseño,
    textos ni cálculos de terceros.
    Qué muestra: lo que el proveedor (API-Football) contó entre dos lecturas seguidas del servidor (tabla vivo_af_hist):
