@@ -1,0 +1,271 @@
+{
+ "actualizado": "2026-12-19T13:43:37Z",
+ "modelo": "v2 (producción)",
+ "pronosticos": 792,
+ "lotes": 23,
+ "universo": 179,
+ "sin_pronostico": 0,
+ "principal": {
+  "n": 179,
+  "brier": 0.635,
+  "brier_azar": 0.6667,
+  "logloss": 1.0557,
+  "acierto": 0.4302,
+  "acierto_wilson95": [
+   0.3599,
+   0.5034
+  ],
+  "bandas": [
+   {
+    "desde": 0.0,
+    "hasta": 0.1,
+    "n": 18,
+    "ocurrio": 3,
+    "p_media": 0.0687,
+    "frecuencia": 0.1667,
+    "wilson95": [
+     0.0584,
+     0.3922
+    ]
+   },
+   {
+    "desde": 0.1,
+    "hasta": 0.2,
+    "n": 62,
+    "ocurrio": 9,
+    "p_media": 0.1552,
+    "frecuencia": 0.1452,
+    "wilson95": [
+     0.0783,
+     0.2534
+    ]
+   },
+   {
+    "desde": 0.2,
+    "hasta": 0.3,
+    "n": 229,
+    "ocurrio": 70,
+    "p_media": 0.26,
+    "frecuencia": 0.3057,
+    "wilson95": [
+     0.2496,
+     0.3681
+    ]
+   },
+   {
+    "desde": 0.3,
+    "hasta": 0.4,
+    "n": 80,
+    "ocurrio": 28,
+    "p_media": 0.3495,
+    "frecuencia": 0.35,
+    "wilson95": [
+     0.2545,
+     0.4592
+    ]
+   },
+   {
+    "desde": 0.4,
+    "hasta": 0.5,
+    "n": 66,
+    "ocurrio": 22,
+    "p_media": 0.4469,
+    "frecuencia": 0.3333,
+    "wilson95": [
+     0.2316,
+     0.4534
+    ]
+   },
+   {
+    "desde": 0.5,
+    "hasta": 0.6,
+    "n": 38,
+    "ocurrio": 20,
+    "p_media": 0.5439,
+    "frecuencia": 0.5263,
+    "wilson95": [
+     0.3726,
+     0.6752
+    ]
+   },
+   {
+    "desde": 0.6,
+    "hasta": 0.7,
+    "n": 27,
+    "ocurrio": 15,
+    "p_media": 0.6382,
+    "frecuencia": 0.5556,
+    "wilson95": [
+     0.3731,
+     0.7241
+    ]
+   },
+   {
+    "desde": 0.7,
+    "hasta": 0.8,
+    "n": 11,
+    "ocurrio": 7,
+    "p_media": 0.749,
+    "frecuencia": 0.6364,
+    "wilson95": [
+     0.3538,
+     0.8483
+    ]
+   },
+   {
+    "desde": 0.8,
+    "hasta": 0.9,
+    "n": 6,
+    "ocurrio": 5,
+    "p_media": 0.8349,
+    "frecuencia": 0.8333,
+    "wilson95": [
+     0.4365,
+     0.9699
+    ]
+   },
+   {
+    "desde": 0.9,
+    "hasta": 1.0,
+    "n": 0,
+    "ocurrio": 0,
+    "p_media": null,
+    "frecuencia": null,
+    "wilson95": null
+   }
+  ],
+  "horizonte": "última versión antes del inicio"
+ },
+ "secundario": {
+  "n": 145,
+  "brier": 0.6296,
+  "brier_azar": 0.6667,
+  "logloss": 1.0462,
+  "acierto": 0.4345,
+  "acierto_wilson95": [
+   0.3565,
+   0.5158
+  ],
+  "bandas": [
+   {
+    "desde": 0.0,
+    "hasta": 0.1,
+    "n": 13,
+    "ocurrio": 1,
+    "p_media": 0.0675,
+    "frecuencia": 0.0769,
+    "wilson95": [
+     0.0137,
+     0.3331
+    ]
+   },
+   {
+    "desde": 0.1,
+    "hasta": 0.2,
+    "n": 48,
+    "ocurrio": 7,
+    "p_media": 0.154,
+    "frecuencia": 0.1458,
+    "wilson95": [
+     0.0725,
+     0.2717
+    ]
+   },
+   {
+    "desde": 0.2,
+    "hasta": 0.3,
+    "n": 187,
+    "ocurrio": 56,
+    "p_media": 0.2582,
+    "frecuencia": 0.2995,
+    "wilson95": [
+     0.2384,
+     0.3686
+    ]
+   },
+   {
+    "desde": 0.3,
+    "hasta": 0.4,
+    "n": 64,
+    "ocurrio": 23,
+    "p_media": 0.3457,
+    "frecuencia": 0.3594,
+    "wilson95": [
+     0.2529,
+     0.4818
+    ]
+   },
+   {
+    "desde": 0.4,
+    "hasta": 0.5,
+    "n": 57,
+    "ocurrio": 21,
+    "p_media": 0.446,
+    "frecuencia": 0.3684,
+    "wilson95": [
+     0.2552,
+     0.4982
+    ]
+   },
+   {
+    "desde": 0.5,
+    "hasta": 0.6,
+    "n": 30,
+    "ocurrio": 15,
+    "p_media": 0.5412,
+    "frecuencia": 0.5,
+    "wilson95": [
+     0.3315,
+     0.6685
+    ]
+   },
+   {
+    "desde": 0.6,
+    "hasta": 0.7,
+    "n": 24,
+    "ocurrio": 13,
+    "p_media": 0.6375,
+    "frecuencia": 0.5417,
+    "wilson95": [
+     0.3507,
+     0.7211
+    ]
+   },
+   {
+    "desde": 0.7,
+    "hasta": 0.8,
+    "n": 9,
+    "ocurrio": 6,
+    "p_media": 0.7589,
+    "frecuencia": 0.6667,
+    "wilson95": [
+     0.3542,
+     0.8794
+    ]
+   },
+   {
+    "desde": 0.8,
+    "hasta": 0.9,
+    "n": 3,
+    "ocurrio": 3,
+    "p_media": 0.8442,
+    "frecuencia": 1.0,
+    "wilson95": [
+     0.4385,
+     1.0
+    ]
+   },
+   {
+    "desde": 0.9,
+    "hasta": 1.0,
+    "n": 0,
+    "ocurrio": 0,
+    "p_media": null,
+    "frecuencia": null,
+    "wilson95": null
+   }
+  ],
+  "horizonte": "primera versión con 24 h o más de anticipación"
+ },
+ "nota": "Brier de 3 resultados: 0 perfecto, 0,667 al azar uniforme, 2 el peor. Muestra chica: los intervalos son anchos. No es una promesa de acierto."
+}
