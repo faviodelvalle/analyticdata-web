@@ -8,7 +8,7 @@
   /* probabilidad conjunta de acontecimientos INDEPENDIENTES, paso a paso: cuánto queda y cuánto baja con cada uno */
   function conjunta(P) {
     let a = 1;
-    return P.map((p) => { const antes = a; a *= p; return {agrega: p, anterior: antes, conjunta: a, baja_puntos: 100 * (antes - a), baja_relativa: antes > 0 ? (antes - a) / antes : 0, complementaria: 1 - a, cuota_teorica: a > 0 ? 1 / a : Infinity}; });
+    return P.map((p) => { const antes = a; a *= p; return {agrega: p, anterior: antes, conjunta: a, baja_puntos: 100 * (antes - a), baja_relativa: antes > 0 ? (antes - a) / antes : 0, complementaria: 1 - a, cuota_teorica: a > 0 ? 1 / a : null}; });
   }
   /* distribución de aciertos (Poisson-binomial) y "al menos k de n" */
   function aciertos(P) {
@@ -17,12 +17,23 @@
     return d;
   }
   function alMenos(P) { const d = aciertos(P), o = []; let acc = 0; for (let k = d.length - 1; k >= 0; k--) { acc += d[k]; o[k] = acc; } return o; }
-  const cuotaJusta = (p) => (p > 0 ? 1 / p : Infinity);
+  /* p = 0 (o nulo) no tiene precio finito: se devuelve null = "no disponible", nunca Infinity (paquete maestro 18-dic, §6) */
+  const cuotaJusta = (p) => (p > 0 && p <= 1 ? 1 / p : null);
   const implicita = (cuota) => (cuota > 1 ? 1 / cuota : null);
   /* margen de la casa de un mercado completo (suma de implícitas − 1) y probabilidades sin margen (normalización simple) */
-  function margen(cuotas) { const s = cuotas.reduce((a, c) => a + 1 / c, 0); return {margen: s - 1, sinMargen: cuotas.map((c) => 1 / c / s)}; }
+  function margen(cuotas) {
+    /* una cuota decimal válida es > 1; con cualquier otra (0, 1, nula, texto) el margen no se puede calcular (error E4 del 19-dic) */
+    if (!Array.isArray(cuotas) || !cuotas.length || cuotas.some((c) => !(Number(c) > 1))) return {margen: null, sinMargen: null, motivo: 'cuota no válida (debe ser mayor que 1)'};
+    const s = cuotas.reduce((a, c) => a + 1 / c, 0); return {margen: s - 1, sinMargen: cuotas.map((c) => 1 / c / s)};
+  }
   /* sin evidencia de cómo se relacionan dos acontecimientos, P(A y B) solo se puede acotar (cotas de Fréchet) */
   const frechet = (pa, pb) => [Math.max(0, pa + pb - 1), Math.min(pa, pb)];
+  /* cotas de Fréchet para N acontecimientos (anexo del paquete maestro): máx(0, Σp − (N − 1)) ≤ P(todos) ≤ mín(p) */
+  const frechetN = (P) => (P && P.length ? [Math.max(0, P.reduce((a, p) => a + p, 0) - (P.length - 1)), Math.min(...P)] : null);
+  /* una estimación conjunta coherente tiene que caer dentro de esas cotas */
+  const dentroDeFrechet = (P, conjunta, tol = 1e-9) => { const f = frechetN(P); return !!f && conjunta >= f[0] - tol && conjunta <= f[1] + tol; };
+  /* P(X = k) de Poisson por recurrencia: sirve también con λ = 0 (P(0) = 1), sin el NaN de la forma logarítmica (error E5) */
+  function poissonPmf(lam, K) { const o = []; if (!(lam >= 0)) return null; let t = Math.exp(-lam); for (let k = 0; k < K; k++) { o.push(t); t *= lam / (k + 1); } return o; }
   /* frecuencia histórica con intervalo de Wilson al 95 % y aviso de muestra chica */
   function muestra(k, n, z = 1.96) {
     if (!(n > 0)) return {f: null, ic: null, chica: true};
@@ -132,7 +143,7 @@
   }
   const DEPORTES = {futbol: {estado: 'activo', modulos: ['1X2 (modelo combinado)', 'goles (Poisson por equipo y por tiempo)', 'córners y amarillas (binomial negativa por liga)']},
     basquet: {estado: 'futuro (fase 2)'}, tenis: {estado: 'futuro (fase 3)'}, beisbol: {estado: 'futuro'}, futbol_americano: {estado: 'futuro'}, hockey: {estado: 'futuro'}};
-  const API = {conjunta, aciertos, alMenos, cuotaJusta, implicita, margen, frechet, muestra, brier, logLoss, condicional, contingencia, grupo, resuelta, errorMC, iteracionesPara, alMenosPoisson, restante, sensibilidad, clasificacion, muestraNecesaria, bandas, reduccionRelativa, consenso, estres, DEPORTES, probTotal, disponibleAntes, filtrarSnapshot, corteGlobal, decidirVariable, VERSION: 'AD Probability Engine v1.3'};
+  const API = {conjunta, aciertos, alMenos, cuotaJusta, implicita, margen, frechet, frechetN, dentroDeFrechet, poissonPmf, muestra, brier, logLoss, condicional, contingencia, grupo, resuelta, errorMC, iteracionesPara, alMenosPoisson, restante, sensibilidad, clasificacion, muestraNecesaria, bandas, reduccionRelativa, consenso, estres, DEPORTES, probTotal, disponibleAntes, filtrarSnapshot, corteGlobal, decidirVariable, VERSION: 'AD Probability Engine v1.4'};
   /* 8-dic-2026: ADX.prob ya era la función prob(p, sel) de app.js (la usan estrategias.js, nivel.js, cuentas.js y portada-360.js).
      Se conserva como función y se le suman los métodos del motor, para que sirvan las dos formas: ADX.prob(p, '1') y ADX.prob.muestra(k, n). */
   if (raiz.ADX) { const f0 = raiz.ADX.prob; raiz.ADX.prob = typeof f0 === 'function' ? Object.assign(function () { return f0.apply(this, arguments); }, API) : API; }

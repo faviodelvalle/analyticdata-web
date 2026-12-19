@@ -89,13 +89,16 @@
   function revisar(b) {
     const per = b.per, M = BK.metricas(b), c = cfgP(b);
     /* pausa automática por caída desde el máximo */
-    const pico = Math.max(...M.curva.map((x) => x.c)), caida = pico > 0 ? (pico - M.actual) / pico : 0;
+    /* caída ajustada por aportes y retiros (error E1 del diagnóstico del 19-dic: antes un retiro contaba como pérdida y pausaba) */
+    const caida = M.caidaAj || 0;
     if (c.caida > 0 && caida >= c.caida / 100 && !(b.lim.pausaHasta >= hoy())) {
       const d = new Date(Date.now() + 7 * H24); b.lim.pausaHasta = iso(d);
       log(b, 'pausa', Lg(`Caída del ${pc(caida, 1)} desde tu máximo: pausa automática de 7 días.`, `${pc(caida, 1)} drop from your peak: automatic 7-day break.`)); BK.guardar();
     }
     /* apartar ganancias: 20 % de cada máximo nuevo desde que se activó */
-    if (c.apartar) { c.base ??= pico; b.reserva = Math.max(b.reserva || 0, 0.2 * Math.max(0, pico - c.base)); }
+    /* apartar: 20 % de cada máximo nuevo del RESULTADO de los registros; un aporte no es ganancia (error E2 del 19-dic).
+       Quien ya lo tenía activo arranca desde su resultado máximo actual; la reserva ya apartada nunca baja. */
+    if (c.apartar) { c.baseRes ??= M.crPico; b.reserva = Math.max(b.reserva || 0, 0.2 * Math.max(0, M.crPico - c.baseRes)); }
     if (!per || per.estado === 'borrador' || per.estado === 'archivado' || CERRADO.includes(per.estado)) return;
     const U = uso(per, b.reg, BK.ganancia), perdAcum = Math.max(0, -M.neto);
     const E = evaluar(per, U, perdAcum, hoy());

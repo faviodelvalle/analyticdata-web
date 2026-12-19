@@ -98,7 +98,7 @@
   /* 44,4 % de los goles caen en el 1.er tiempo (8.577 partidos de la base; Poisson por tiempo acierta a ±1 punto el "más de 0,5" real) */
   const S1T = 0.444;
   const lf = (k) => { let r = 0; for (let i = 2; i <= k; i++) r += Math.log(i); return r; };
-  const pois = (l) => { const o = []; for (let k = 0; k < 11; k++) o.push(Math.exp(-l + k * Math.log(l) - lf(k))); return o; };
+  const pois = (l) => { const o = []; let t = Math.exp(-l); for (let k = 0; k < 11; k++) { o.push(t); t *= l / (k + 1); } return o; };   /* recurrencia: sin NaN con λ = 0 */
   const esper = (p) => { const m = p && p.m; if (!m) return null; const eh = m.eh ?? m.lh, ea = m.ea ?? m.la; return eh > 0 && ea > 0 ? {eh, ea} : null; };
   /* probabilidad de la elección de un partido: k (0/1/2 o -1 sin 1X2) y g (condición de goles o '') */
   /* córners y amarillas: mismo modelo que el combinador (binomial negativa con el promedio de la liga; las amarillas dependen de la
@@ -996,8 +996,10 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
       acontecimientos: R.A.map((q) => ({clave: q.key, texto: q.txt, p_individual: q.p, p_acumulada: q.acum})), p_conjunta: R.J, p_independiente: R.ind, cuota_teorica: R.J > 0 ? 1 / R.J : null, cuota_comercial: x.casa > 1 ? x.casa : null, cuota_comercial_efectiva: casaB(x), cuotas_por_seleccion: Object.fromEntries(R.A.map((q) => [q.key, cuotaSel(x, q)])),
       vivo: x.vivo ? {datos: x.vivo, p: x.pv, hora: ahora} : null, goles_esperados: esper(p)}; });
     const T = P.reduce((a, q) => a * (q.p_conjunta == null ? 1 : q.p_conjunta), 1), ev = P.flatMap((q) => q.acontecimientos);
-    return {id: 'AN-' + Date.now().toString(36).toUpperCase(), creado: ahora, version_modelo: VERSION_M, datos_al: S.gen || null, fuentes: ['modelo 1X2 AD', 'goles esperados AD', 'córners y amarillas: promedio de liga (Wyscout 2017/18, CC BY 4.0)'],
-      partidos: P, n_acontecimientos: ev.length, promedio_individual: ev.length ? ev.reduce((a, q) => a + (q.p_individual || 0), 0) / ev.length : null, p_total: T, p_falla_alguna: 1 - T, cuota_teorica_total: T > 0 ? 1 / T : null, resultado_final: null};
+    const fCC = CCE && CCE.fuente ? `córners y amarillas por equipo: ${CCE.fuente}, datos hasta ${CCE.hasta || '¿?'}; si falta un equipo, promedio de su liga` : 'córners y amarillas: promedio de liga (Wyscout 2017/18, CC BY 4.0)';
+    return {id: 'AN-' + Date.now().toString(36).toUpperCase(), creado: ahora, version_modelo: VERSION_M, datos_al: S.gen || null, fuentes: ['modelo 1X2 AD', 'goles esperados AD', fCC],
+      partidos: P, n_acontecimientos: ev.length, promedio_individual: ev.length ? ev.reduce((a, q) => a + (q.p_individual || 0), 0) / ev.length : null,
+      promedio_individual_nota: 'promedio descriptivo: NO es la probabilidad conjunta', supuesto_entre_partidos: 'independencia (hipótesis, sin medir)', dependencias_compartidas: compartidos(A), p_total: T, p_falla_alguna: 1 - T, cuota_teorica_total: T > 0 ? 1 / T : null, resultado_final: null};
   }
   /* resultado y goles se pueden verificar con el marcador final; córners y tarjetas: s/d (no hay datos finales por partido) */
   function verificar(G) {
@@ -1049,6 +1051,15 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
 
   /* AD Marginal Probability Impact: caída en puntos porcentuales y caída relativa (80 → 60 % = −20 pp, −25 % relativo) */
   const caidaTxt = (antes, ahora) => { if (antes == null || ahora == null) return '—'; const d = antes - ahora; if (Math.abs(d) < 5e-5) return `<span class="ma-c0">${Lg('sin cambio', 'no change')}</span>`; return `−${nf(100 * d, 1)} ${Lg('pp', 'pp')}<small class="ma-rel">−${nf(antes > 0 ? 100 * d / antes : 0, 1)} % ${Lg('relativo', 'relative')}</small>`; };
+  /* dependencias compartidas ENTRE partidos (paquete maestro 18-dic, §4): el mismo equipo en dos partidos del análisis o dos partidos
+     del mismo equipo el mismo día. Solo se avisa; no se inventa una correlación. */
+  function compartidos(A) {
+    const eq = {}, o = [];
+    for (const x of A) { const p = partido(x.id); if (!p) continue; for (const t of [p.l, p.v]) if (t != null) (eq[t] ||= []).push(x.id); }
+    for (const [t, ids] of Object.entries(eq)) if (new Set(ids).size > 1) { const n = nomE(t); o.push(Lg(`el equipo ${n}`, `the team ${n}`)); }
+    return o;
+  }
+  AD.jugadaCompartidos = compartidos;
   /* ---------- vista "Detalle del cálculo": A cada uno, B cada partido, C total, con la cuenta ---------- */
   function detalle(L) {
     const A = activos(L), T = total(A), conCasa = A.length && A.every((x) => casaB(x)), casaT = conCasa ? A.reduce((s0, x) => s0 * casaB(x).c, 1) : 0;
@@ -1057,8 +1068,11 @@ html:has(body.con-jugada){scroll-padding-bottom:150px}body.con-jugada main{paddi
         <div class="tabla-scroll"><table class="ma-tab-c"><thead><tr><th>${Lg('Condición', 'Condition')}</th><th>${Lg('Sola', 'Alone')}</th><th>${Lg('Cuota teór.', 'Fair odds')}</th><th>${Lg('Acumulado', 'Cumulative')}</th><th>${Lg('Baja', 'Drop')}</th></tr></thead><tbody>
         ${R.A.map((q, j) => `<tr><td><span class="bj-lv bj-A">A</span> ${esc(q.txt)}${q.red ? ` <small class="ma-fl am">${Lg('redundante', 'redundant')}</small>` : ''}${q.inc ? ` <small class="ma-fl no">${Lg('incompatible', 'incompatible')}</small>` : ''}</td><td class="ma-pc">${P1(q.p)}</td><td>${CT(q.p)}</td><td class="ma-pc">${P1(q.acum)}</td><td>${j ? caidaTxt(R.A[j - 1].acum, q.acum) : '—'}</td></tr>`).join('')}
         <tr class="ma-trB"><td><span class="bj-lv bj-B">B</span> ${Lg('Este partido, todo junto', 'This match, all together')}</td><td class="ma-pc">${vv(x.vivo ? x.pv : R.J)}</td><td>${CT(x.vivo ? x.pv : R.J)}</td><td colspan="2">${imp(casaB(x) ? casaB(x).c : 0)}</td></tr></tbody></table></div>
-        ${R.A.length > 1 ? `<p class="nota">${Lg(`Promedio de sus condiciones: ${P1(R.A.reduce((a, q) => a + (q.p || 0), 0) / R.A.length)}. Multiplicadas como independientes: ${P1(R.ind)}. Con la relación real (grilla de marcadores del modelo): <b>${P1(R.J)}</b>.`, `Average of its conditions: ${P1(R.A.reduce((a, q) => a + (q.p || 0), 0) / R.A.length)}. Multiplied as independent: ${P1(R.ind)}. With the real relation (model score grid): <b>${P1(R.J)}</b>.`)}</p>` : ''}</div>`; }).join('');
-    const formula = A.length > 1 ? `<p class="ma-form">C = ${A.map((x) => P1(pe(x))).join(' × ')} = <b>${P1(T)}</b></p>` : '';
+        ${R.A.length > 1 ? `<p class="nota">${Lg(`Promedio descriptivo de sus condiciones (NO es la probabilidad conjunta): ${P1(R.A.reduce((a, q) => a + (q.p || 0), 0) / R.A.length)}. Multiplicadas como independientes: ${P1(R.ind)}. Con la relación real (grilla de marcadores del modelo): <b>${P1(R.J)}</b>.`, `Descriptive average of its conditions (NOT the joint probability): ${P1(R.A.reduce((a, q) => a + (q.p || 0), 0) / R.A.length)}. Multiplied as independent: ${P1(R.ind)}. With the real relation (model score grid): <b>${P1(R.J)}</b>.`)}</p>` : ''}</div>`; }).join('');
+    const dep = compartidos(A);
+    const formula = A.length > 1 ? `<p class="ma-form">C = ${A.map((x) => P1(pe(x))).join(' × ')} = <b>${P1(T)}</b></p>
+      <p class="nota">${Lg('Entre partidos distintos se multiplica suponiendo que son independientes. Es un supuesto, no una medición.', 'Across different matches the probabilities are multiplied assuming independence. That is an assumption, not a measurement.')}</p>
+      ${dep.length ? `<p class="nota bj-dep" role="note">⚠ ${Lg(`Hay partidos que comparten ${dep.map((d) => esc(d)).join(', ')}. Sus resultados pueden estar relacionados y la independencia es menos creíble. Rango posible sin suponer nada (Fréchet): ${P1(Math.max(0, A.reduce((a, x) => a + pe(x), 0) - (A.length - 1)))} a ${P1(Math.min(...A.map(pe)))}.`, `Some matches share ${dep.map((d) => esc(d)).join(', ')}. Their outcomes may be related, so independence is less credible. Possible range with no assumption (Fréchet): ${P1(Math.max(0, A.reduce((a, x) => a + pe(x), 0) - (A.length - 1)))} to ${P1(Math.min(...A.map(pe)))}.`)}</p>` : ''}` : '';
     return `<section class="pan bj-niv"><h3>${Lg('Detalle del cálculo', 'Calculation detail')}</h3>
       <p class="bj-ley"><span><i class="bj-lv bj-A">A</i>${Lg('cada condición sola', 'each condition alone')}</span><span><i class="bj-lv bj-B">B</i>${Lg('el partido, todo junto', 'the match, all together')}</span><span><i class="bj-lv bj-C">C</i>${Lg('todo el análisis', 'whole analysis')}</span></p>
       <p class="ma-leg"><span class="ma-pc">${Lg('Prob. del modelo AD', 'AD model prob.')}</span><span class="ma-ot">${Lg('Cuota teórica = 1 ÷ prob., sin margen', 'Fair odds = 1 ÷ prob., no margin')}</span><span class="ma-com">${Lg('Cuota comercial (de la casa, con margen) y su % implícito', 'Bookmaker odds (with margin) and implied %')}</span></p>
