@@ -26,6 +26,33 @@
     if (!Array.isArray(cuotas) || !cuotas.length || cuotas.some((c) => !(Number(c) > 1))) return {margen: null, sinMargen: null, motivo: 'cuota no válida (debe ser mayor que 1)'};
     const s = cuotas.reduce((a, c) => a + 1 / c, 0); return {margen: s - 1, sinMargen: cuotas.map((c) => 1 / c / s)};
   }
+  /* v1.5 (plan de 90 días, semana 4; informe 04 del 19-dic): tres formas de sacar el margen de un mercado COMPLETO.
+     proporcional p=q/Q · Shin (Clarke, Kovalchik e Ingram 2017; z por bisección hasta que sumen 1) · potencia p=q^k (k por bisección).
+     Ninguna da la probabilidad verdadera: es una referencia para comparar, no una verdad. Con Q<1 (sin margen o mercado anómalo)
+     Shin y potencia no se aplican y se informa el motivo; nunca se inventa un valor. */
+  function biseccion(f, a, b, tol = 1e-12, it = 200) { let fa = f(a); for (let i = 0; i < it && b - a > tol; i++) { const m = (a + b) / 2, fm = f(m); if ((fm > 0) === (fa > 0)) { a = m; fa = fm; } else b = m; } return (a + b) / 2; }
+  function sinMargenMetodo(cuotas, metodo = 'proporcional') {
+    const base = margen(cuotas); if (base.margen == null) return {metodo, p: null, parametro: null, motivo: base.motivo};
+    const q = cuotas.map((c) => 1 / c), Q = q.reduce((a, x) => a + x, 0);
+    if (metodo === 'proporcional') return {metodo, p: q.map((x) => x / Q), parametro: {Q}, motivo: null};
+    if (Q < 1 - 1e-12) return {metodo, p: null, parametro: {Q}, motivo: 'suma de implícitas menor que 1: mercado anómalo, no se aplica ' + metodo};
+    if (Math.abs(Q - 1) <= 1e-12) return {metodo, p: q.slice(), parametro: metodo === 'shin' ? {z: 0} : {k: 1}, motivo: null};
+    if (metodo === 'shin') {
+      const pz = (z) => q.map((x) => (Math.sqrt(z * z + 4 * (1 - z) * x * x / Q) - z) / (2 * (1 - z)));
+      const z = biseccion((z) => pz(z).reduce((a, x) => a + x, 0) - 1, 0, 0.999999);
+      return {metodo, p: pz(z), parametro: {z}, motivo: null};
+    }
+    if (metodo === 'potencia') {
+      let hi = 2; while (q.reduce((a, x) => a + x ** hi, 0) > 1 && hi < 1e3) hi *= 2;
+      const k = biseccion((k) => q.reduce((a, x) => a + x ** k, 0) - 1, 1, hi);
+      return {metodo, p: q.map((x) => x ** k), parametro: {k}, motivo: null};
+    }
+    return {metodo, p: null, parametro: null, motivo: 'método desconocido'};
+  }
+  const margenMetodos = (cuotas) => ['proporcional', 'shin', 'potencia'].map((m) => sinMargenMetodo(cuotas, m));
+  /* cuota justa de una apuesta que puede devolverse (empate en hándicap asiático o total exacto): valor esperado 0
+     ⇒ pGana·(O−1) = pPierde ⇒ O = 1 + pPierde/pGana. Sin pGana > 0 no hay precio finito: null. */
+  const cuotaJustaPush = (pGana, pPierde) => (pGana > 0 && pPierde >= 0 && pGana + pPierde <= 1 + 1e-9 ? 1 + pPierde / pGana : null);
   /* sin evidencia de cómo se relacionan dos acontecimientos, P(A y B) solo se puede acotar (cotas de Fréchet) */
   const frechet = (pa, pb) => [Math.max(0, pa + pb - 1), Math.min(pa, pb)];
   /* cotas de Fréchet para N acontecimientos (anexo del paquete maestro): máx(0, Σp − (N − 1)) ≤ P(todos) ≤ mín(p) */
@@ -143,7 +170,7 @@
   }
   const DEPORTES = {futbol: {estado: 'activo', modulos: ['1X2 (modelo combinado)', 'goles (Poisson por equipo y por tiempo)', 'córners y amarillas (binomial negativa por liga)']},
     basquet: {estado: 'futuro (fase 2)'}, tenis: {estado: 'futuro (fase 3)'}, beisbol: {estado: 'futuro'}, futbol_americano: {estado: 'futuro'}, hockey: {estado: 'futuro'}};
-  const API = {conjunta, aciertos, alMenos, cuotaJusta, implicita, margen, frechet, frechetN, dentroDeFrechet, poissonPmf, muestra, brier, logLoss, condicional, contingencia, grupo, resuelta, errorMC, iteracionesPara, alMenosPoisson, restante, sensibilidad, clasificacion, muestraNecesaria, bandas, reduccionRelativa, consenso, estres, DEPORTES, probTotal, disponibleAntes, filtrarSnapshot, corteGlobal, decidirVariable, VERSION: 'AD Probability Engine v1.4'};
+  const API = {conjunta, aciertos, alMenos, cuotaJusta, implicita, margen, sinMargenMetodo, margenMetodos, cuotaJustaPush, frechet, frechetN, dentroDeFrechet, poissonPmf, muestra, brier, logLoss, condicional, contingencia, grupo, resuelta, errorMC, iteracionesPara, alMenosPoisson, restante, sensibilidad, clasificacion, muestraNecesaria, bandas, reduccionRelativa, consenso, estres, DEPORTES, probTotal, disponibleAntes, filtrarSnapshot, corteGlobal, decidirVariable, VERSION: 'AD Probability Engine v1.5'};
   /* 8-dic-2026: ADX.prob ya era la función prob(p, sel) de app.js (la usan estrategias.js, nivel.js, cuentas.js y portada-360.js).
      Se conserva como función y se le suman los métodos del motor, para que sirvan las dos formas: ADX.prob(p, '1') y ADX.prob.muestra(k, n). */
   if (raiz.ADX) { const f0 = raiz.ADX.prob; raiz.ADX.prob = typeof f0 === 'function' ? Object.assign(function () { return f0.apply(this, arguments); }, API) : API; }
