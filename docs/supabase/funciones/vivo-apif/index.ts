@@ -77,7 +77,7 @@ Deno.serve(async (req: Request) => {
 
   const sube = async (filas: any[]) => {
     const { error: e1 } = await sb.from("vivo_af").upsert(filas, { onConflict: "id" });
-    if (e1) await sb.from("vivo_af").upsert(filas.map(({ periodos, desfase_s, ...r }: any) => r), { onConflict: "id" });
+    if (e1) await sb.from("vivo_af").upsert(filas.map(({ periodos, desfase_s, eq, ...r }: any) => r), { onConflict: "id" });
   };
   const fila = (x: any) => {
     const f = x.fixture, g = x.goals || {}, ht = x.score?.halftime || {};
@@ -86,6 +86,7 @@ Deno.serve(async (req: Request) => {
       inicio: new Date(f.timestamp * 1000).toISOString(), l: x.teams.home.name, v: x.teams.away.name,
       gl: g.home ?? null, gv: g.away ?? null, hl: ht.home ?? null, hv: ht.away ?? null, actualizado: new Date().toISOString(),
       periodos: f.periods ?? null,
+      eq: [x.teams.home.id ?? null, x.teams.away.id ?? null],   // ids de equipo para los escudos del En vivo (SQL 015)
     };
     // desfase aproximado (±1 min) entre el reloj real y el minuto que informa el proveedor (orden Live Analysis Builder, punto 12)
     const el = f.status.elapsed, p1 = f.periods?.first, p2 = f.periods?.second, ahoraS = Date.now() / 1000;
@@ -182,7 +183,7 @@ Deno.serve(async (req: Request) => {
       // Ritmo por lote: cada 1 minuto hasta el 60 % del tope propio, cada 2 hasta el 80 %, cada 4 después.
       const cadaLote = usadas < u1 ? 1 : usadas < u2 ? 2 : 4;
       // stats = [] en vivo_af quiere decir "el proveedor no cubre estadísticas de este partido" (distinto de null = todavía no se pidió)
-      const sinCob = (f: any) => { const a: any = antes.get(f.id); return !!a && Array.isArray(a.stats) && a.stats.length === 0; };
+      const sinCob = (f: any) => { const a: any = antes.get(f.id); return (f.minuto ?? 0) > 15 && !!a && Array.isArray(a.stats) && a.stats.length === 0; };   // en los primeros 15' se insiste cada minuto: el proveedor suele mandar las primeras estadísticas al minuto 2-5
       const dest = LOTES
         ? filas.filter((f: any) => EN_JUEGO.has(f.estado) && toca(f, sinCob(f) ? Math.max(SIN_COB, cadaLote) : cadaLote))
             .sort((a: any, b: any) => (NIVEL[a.liga] || 9) - (NIVEL[b.liga] || 9) || prio(a, b))

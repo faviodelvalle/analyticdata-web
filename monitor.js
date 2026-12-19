@@ -63,19 +63,25 @@
     const c = LG && LG[String(id)];
     return {n: (L && L.n) || (c && c[0]) || T('Competición', 'Competition') + ' ' + id, pais: (L && L.pais) || (c && c[1]) || '', logo: (L && L.logo) || `https://media.api-sports.io/football/leagues/${Number(id)}.png`, nivel: (L && L.nivel) || 9};
   };
-  const escudo = (id) => { const lh = A.ligasHoy && A.ligasHoy(); const p = lh && lh.partidos && lh.partidos.find((q) => q.id === Number(id)); return p ? [p.l[2], p.v[2]] : [null, null]; };
+  const LOGO = (n) => (Number.isInteger(n) && n > 0 ? `https://media.api-sports.io/football/teams/${n}.png` : null);
+  const escudo = (id) => {
+    const f = R.get(Number(id)); if (f && Array.isArray(f.eq) && f.eq.length === 2) return [LOGO(f.eq[0]), LOGO(f.eq[1])];
+    const lh = A.ligasHoy && A.ligasHoy(); const p = lh && lh.partidos && lh.partidos.find((q) => q.id === Number(id)); return p ? [p.l[2], p.v[2]] : [null, null];
+  };
 
   /* ---------- datos en vivo ---------- */
   const R = new Map();          // id -> fila de vivo_af
   const H = new Map();          // id -> Map(minuto -> stats)
-  let leido = 0, histT = '', pend = false, falla = false;
+  let leido = 0, histT = '', pend = false, falla = false, sinEq = false;
   function leer() {
     const cfg = window.AD_CUENTAS_CONFIG; if (!cfg || !cfg.url || pend) return;
     pend = true;
     const desde = new Date(Date.now() - 4 * 3600e3).toISOString(), hasta = new Date(Date.now() + 3 * 3600e3).toISOString();
     const sel = 'id,liga,estado,minuto,extra,inicio,l,v,gl,gv,hl,hv,rojas_l,rojas_v,ev,stats,stats_hora,actualizado';
-    fetch(`${cfg.url}/rest/v1/vivo_af?select=${sel}&inicio=gte.${encodeURIComponent(desde)}&inicio=lte.${encodeURIComponent(hasta)}&limit=1000`, {headers: {apikey: cfg.clave}})
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    const url = (cols) => `${cfg.url}/rest/v1/vivo_af?select=${cols}&inicio=gte.${encodeURIComponent(desde)}&inicio=lte.${encodeURIComponent(hasta)}&limit=1000`;
+    // 'eq' (ids de los equipos, SQL 015) es opcional: si la columna todavía no existe, se lee sin ella
+    fetch(url(sinEq ? sel : sel + ',eq'), {headers: {apikey: cfg.clave}})
+      .then((r) => (r.ok ? r.json() : !sinEq && r.status === 400 ? ((sinEq = true), fetch(url(sel), {headers: {apikey: cfg.clave}}).then((r2) => (r2.ok ? r2.json() : Promise.reject(r2.status)))) : Promise.reject(r.status)))
       .then((filas) => {
         falla = false; leido = Date.now();
         for (const f of filas) R.set(Number(f.id), f);
@@ -91,7 +97,15 @@
   }
   const enMonitor = () => /^#envivo$|^#envivo-(tarjetas|ancho|compacta|enfoque)?$/.test(location.hash) || location.hash === '#envivo';
   function repintar() { if (enMonitor() && !document.querySelector('#app input:focus, #app select:focus')) A.rerender(); }
-  setInterval(() => { if (!document.hidden && enMonitor()) leer(); }, 60e3);
+  let proxima = Date.now() + 60e3;
+  setInterval(() => { if (!document.hidden && enMonitor()) { proxima = Date.now() + 60e3; leer(); } }, 60e3);
+  /* cuenta regresiva visible (pedido de FAVIO 19-dic: "¿por qué no se ve cada cuánto se va a actualizar?"); no repinta la página */
+  setInterval(() => {
+    const el = document.getElementById('moProx'); if (!el) return;
+    const sg = Math.max(0, Math.round((proxima - Date.now()) / 1000));
+    el.textContent = pend ? T('Actualizando…', 'Updating…') : T(`Próxima actualización en ${sg} s`, `Next update in ${sg}s`);
+    const b = document.getElementById('moProxB'); if (b) b.style.width = `${(100 * (60 - Math.min(60, sg))) / 60}%`;
+  }, 1000);
   window.addEventListener('hashchange', () => { if (enMonitor() && Date.now() - leido > 30e3) leer(); });
 
   /* ---------- Índice AD de Ataque (IA v0) ---------- */
@@ -126,6 +140,7 @@
   const reloj = (f) => (f.estado === 'HT' ? T('Entretiempo', 'Half-time') : VIVO.has(f.estado) ? `${f.minuto ?? '?'}'${f.extra ? '+' + f.extra : ''}` : FIN.has(f.estado) ? T('Final', 'Full time') : hora(f.inicio));
   const tieneStats = (f) => Array.isArray(f.stats) && f.stats.length > 0;
   const sinCob = (f) => Array.isArray(f.stats) && f.stats.length === 0;
+  const recien = (f) => !tieneStats(f) && f.estado === '1H' && (f.minuto || 0) <= 15;   // el proveedor suele mandar las primeras estadísticas entre el minuto 5 y el 15
   function eventos(f) {
     const ev = Array.isArray(f.ev) ? f.ev : [];
     return ev.map((e) => {
@@ -158,7 +173,7 @@
   }
   const STATS = [['Ball Possession', ['Posesión', 'Possession'], '%'], ['Total Shots', ['Remates', 'Shots']], ['Shots on Goal', ['Al arco', 'On target']], ['Shots insidebox', ['En el área', 'Inside box']], ['Corner Kicks', ['Córners', 'Corners']], ['expected_goals', ['xG', 'xG'], '', 2], ['Fouls', ['Faltas', 'Fouls']], ['Yellow Cards', ['Amarillas', 'Yellow cards']], ['Red Cards', ['Rojas', 'Red cards']], ['Offsides', ['Fuera de juego', 'Offsides']]];
   function tablaStats(f) {
-    if (!tieneStats(f)) return `<p class="mo-nd">${sinCob(f) ? T('El proveedor no da estadísticas de este partido. Se ven marcador y eventos.', 'The provider has no stats for this match. Score and events are shown.') : T('Esperando la primera foto de estadísticas.', 'Waiting for the first stats snapshot.')}</p>`;
+    if (!tieneStats(f)) return `<p class="mo-nd">${recien(f) ? T('Recién empezó: el proveedor suele mandar las primeras estadísticas entre el minuto 5 y el 15. Mientras tanto se ven marcador y eventos.', 'Just started: the provider usually sends the first stats between minute 5 and 15. Score and events meanwhile.') : sinCob(f) ? T('El proveedor no da estadísticas de este partido. Se ven marcador y eventos.', 'The provider has no stats for this match. Score and events are shown.') : T('Esperando la primera foto de estadísticas.', 'Waiting for the first stats snapshot.')}</p>`;
     return `<div class="mo-st">${STATS.map(([k, n, u, d]) => {
       const a = val(f.stats, k, 0), b = val(f.stats, k, 1); if (a == null && b == null) return '';
       const s = (a || 0) + (b || 0), pa = s ? 100 * (a || 0) / s : 50;
@@ -172,8 +187,8 @@
   }
   function barraAtaque(f) {
     const ix = indice(f.id);
-    if (!ix || !ix.p10) return `<div class="mo-ab nd"><span>${tieneStats(f) ? T('Índice de ataque: juntando fotos…', 'Attack index: collecting snapshots…') : sinCob(f) ? T('Sin estadísticas del proveedor', 'No provider stats') : T('Esperando estadísticas', 'Waiting for stats')}</span></div>`;
-    return `<div class="mo-ab" title="${esc(T('Índice AD de Ataque, descriptivo (no es una probabilidad)', 'AD Attack Index, descriptive (not a probability)'))}">
+    if (!ix || !ix.p10) return `<div class="mo-ab nd"><span>${tieneStats(f) ? T('Índice de ataque: juntando fotos…', 'Attack index: collecting snapshots…') : recien(f) ? T('Recién empezó: estadísticas en unos minutos', 'Just started: stats in a few minutes') : sinCob(f) ? T('Sin estadísticas del proveedor', 'No provider stats') : T('Esperando estadísticas', 'Waiting for stats')}</span></div>`;
+    return `<div class="mo-ab">
       <b class="l">${ix.p10[0]}%</b><span class="mo-split" aria-hidden="true"><i class="l" style="width:${ix.p10[0]}%"></i><i class="v" style="width:${ix.p10[1]}%"></i></span><b class="v">${ix.p10[1]}%</b>
       <small>${T("Ataque 10'", "Attack 10'")}${ix.pTot ? ` · ${T('partido', 'match')} ${ix.pTot[0]}-${ix.pTot[1]}` : ''}</small></div>`;
   }
@@ -183,6 +198,7 @@
     const ms = f.stats_hora ? Date.now() - new Date(f.stats_hora).getTime() : null, min = ms == null || !isFinite(ms) ? null : Math.max(0, Math.round(ms / 60000));
     const hace = min == null ? '' : min < 1 ? T(' · hace menos de 1 min', ' · under 1 min ago') : T(` · hace ${min} min`, ` · ${min} min ago`);
     const [k, t] = f.estado === 'HT' ? ['pausa', T('Pausado (entretiempo)', 'Paused (half-time)')]
+      : recien(f) ? ['nd', T('Recién empezó', 'Just started')]
       : sinCob(f) ? ['parcial', T('Parcial: marcador y eventos', 'Partial: score and events')]
       : !tieneStats(f) ? ['nd', T('Sin datos todavía', 'No data yet')]
       : min != null && min > 8 ? ['demora', T('Demorado', 'Delayed')]
@@ -211,7 +227,7 @@
     return `<div class="mo-f${vivo ? ' vivo' : ''}" data-mo-id="${f.id}" data-q="${esc(`${f.l} ${f.v} ${lg.n} ${nombrePais(lg.pais)}`.toLowerCase())}">
       ${bandera(lg.pais)}<span class="mo-mi${vivo ? ' on' : ''}">${esc(reloj(f))}</span>
       <span class="mo-fe"><b>${esc(f.l)}</b>${f.rojas_l ? '<i class="mo-rj">▮</i>' : ''}</span><span class="mo-fs">${vivo || FIN.has(f.estado) ? `${f.gl ?? 0} - ${f.gv ?? 0}` : '–'}</span><span class="mo-fe v"><b>${esc(f.v)}</b>${f.rojas_v ? '<i class="mo-rj">▮</i>' : ''}</span>
-      <span class="mo-fa">${ix && ix.p10 ? `<span class="mo-split" title="${esc(T("Ataque 10'", "Attack 10'"))}: ${ix.p10[0]}-${ix.p10[1]}"><i class="l" style="width:${ix.p10[0]}%"></i><i class="v" style="width:${ix.p10[1]}%"></i></span>` : `<small>${tieneStats(f) ? '…' : sinCob(f) ? T('sin stats', 'no stats') : ''}</small>`}</span>
+      <span class="mo-fa">${ix && ix.p10 ? `<span class="mo-split" title="${esc(T("Ataque 10'", "Attack 10'"))}: ${ix.p10[0]}-${ix.p10[1]}"><i class="l" style="width:${ix.p10[0]}%"></i><i class="v" style="width:${ix.p10[1]}%"></i></span>` : `<small>${tieneStats(f) ? '…' : recien(f) ? T('empieza', 'starting') : sinCob(f) ? T('sin stats', 'no stats') : ''}</small>`}</span>
       <button type="button" class="mo-fav" data-mo-fav="${f.id}" aria-pressed="${fav}" aria-label="${esc((fav ? T('Quitar de favoritos: ', 'Remove from favourites: ') : T('Agregar a favoritos: ', 'Add to favourites: ')) + f.l + ' – ' + f.v)}">${fav ? '★' : '☆'}</button>
       ${UI.vista === 'compacta' && vivo ? `<button type="button" class="mo-lk" data-mo-foco="${f.id}" aria-label="${esc(T('Enfocar ', 'Focus ') + f.l + ' – ' + f.v)}">›</button>` : ''}</div>`;
   }
@@ -245,7 +261,8 @@
     setTimeout(filtrar, 0);
     return `<section class="mo"><nav class="migas"><a href="#partidos">${T('Partidos', 'Matches')}</a><span>›</span><span>${T('En vivo', 'Live')}</span></nav>
       <div class="mo-hd"><h1>${T('En vivo', 'Live')} <span class="mo-n">${nf(vivos.length)}</span></h1>
-        <p class="sub">${T(`${nf(vivos.length)} partidos en juego en el mundo, ${nf(conSt)} con estadísticas minuto a minuto.`, `${nf(vivos.length)} matches in play worldwide, ${nf(conSt)} with minute-by-minute stats.`)} ${leido ? T(`Actualizado a las ${hora(leido)}, cada 1 minuto.`, `Updated at ${hora(leido)}, every minute.`) : ''}</p></div>
+        <p class="sub">${T(`${nf(vivos.length)} partidos en juego en el mundo, ${nf(conSt)} con estadísticas minuto a minuto.`, `${nf(vivos.length)} matches in play worldwide, ${nf(conSt)} with minute-by-minute stats.`)} </p>
+        ${leido ? `<div class="mo-act" role="status"><span class="mo-pt" aria-hidden="true"></span><b>${T('Se actualiza solo cada 1 minuto', 'Updates by itself every minute')}</b><span>${T('Último dato', 'Last data')}: ${hora(leido)}</span><span id="moProx" aria-live="off">${T('Próxima actualización en', 'Next update in')} ${Math.max(0, Math.round((proxima - Date.now()) / 1000))} s</span><i class="mo-actb" aria-hidden="true"><i id="moProxB"></i></i></div>` : ''}</div>
       <div class="mo-bar">
         <label class="mo-bus"><span class="sr">${T('Buscar equipo, liga o país', 'Search team, league or country')}</span><input id="moBuscar" type="search" autocomplete="off" placeholder="${esc(T('Buscar equipo, liga o país', 'Search team, league or country'))}" value="${esc(Q)}"></label>
         <div class="mo-seg" role="group" aria-label="${esc(T('Vista', 'View'))}">${VISTAS.map(([k, t]) => `<button type="button" data-mo-vista="${k}" aria-pressed="${UI.vista === k}">${esc(T(t[0], t[1]))}</button>`).join('')}</div>

@@ -1,5 +1,5 @@
 /* TEMA NEGRO · AnalyticData (FAVIO 19-dic-2026: "nuestra plataforma quiero que se vea con el color negro también")
-   Botón en el encabezado que alterna Azul noche (el de siempre) y Negro. Se guarda en este dispositivo ('ad_tema').
+   Botón en el encabezado que alterna Negro (por defecto desde el 19-dic, pedido de FAVIO) y Azul noche. Se guarda en este dispositivo ('ad_tema').
    El cambio de colores está en monitor.css (html.tema-negro); el <head> lo aplica antes de pintar para que no parpadee. */
 (function () {
   'use strict';

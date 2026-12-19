@@ -149,3 +149,9 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .pp-rk-p{flex:1;min-width:0;display:flex;flex-direction:column}.pp-rk-p b{overflow-wrap:anywhere}.pp-rk-p small{color:var(--mo-t3);font-size:12px}
 .pp-rk-v{font-size:18px;font-variant-numeric:tabular-nums;flex:none}
 .pp .mo-paises.pp-dias{margin-bottom:2px}
+/* aviso de actualización automática (19-dic) */
+.mo-act{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:8px;padding:8px 12px;border:1px solid var(--mo-b);border-radius:12px;background:var(--mo-c);font-size:14px;color:var(--mo-t2);position:relative;overflow:hidden}
+.mo-act b{color:var(--mo-on,#2EE6A6);font-weight:600}
+.mo-act #moProx{font-variant-numeric:tabular-nums}
+.mo-actb{position:absolute;left:0;right:0;bottom:0;height:3px;background:transparent}.mo-actb i{display:block;height:100%;width:0;background:var(--mo-on,#2EE6A6);transition:width 1s linear}
+@media (prefers-reduced-motion:reduce){.mo-actb i{transition:none}}
