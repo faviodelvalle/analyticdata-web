@@ -1,1 +1,0 @@
-﻿provider,fixture_id,league_id,season,observed_start_utc,observed_end_utc,metric,expected_points_nullable,observed_valid,null_count,duplicates,conflicts,coverage_nullable,provider_timestamp_available,latency_p50_ms_nullable,latency_p95_ms_nullable,requests,http_429,http_5xx,licence_evidence,notes
