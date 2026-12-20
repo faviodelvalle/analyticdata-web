@@ -35,11 +35,11 @@
  {
   "c": "SA",
   "partidos": 1140,
-  "finalizados": 915,
+  "finalizados": 912,
   "con_cuota": 0,
   "con_stats": 0,
-  "con_descanso": 915,
-  "con_modelo": 846,
+  "con_descanso": 912,
+  "con_modelo": 843,
   "dif_marcador": 0,
   "sin_match_couk": 0
  },
