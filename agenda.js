@@ -66,25 +66,37 @@
     return Date.now() - d.getTime() <= ({'3d': 3, '7d': 7}[k] || 7) * 864e5;
   }
 
-  /* ---------- tarjeta compacta: local a la izquierda, visitante a la derecha ---------- */
+  /* ---------- fila compacta (FAVIO 19-dic, celular: "tiene que ser más chico, así entra más información, más centrado").
+     Una fila por partido, como una lista deportiva: hora a la izquierda, los dos equipos uno debajo del otro con su escudo
+     (y el marcador si empezó), las tres casillas 1 X 2 del modelo y la estrella. Toda la fila lleva al análisis. ---------- */
   const pct = (x) => (x == null ? '—' : nf(100 * x) + '%');
+  const nomT = (id, n) => (S.E && S.E[id] && (S.E[id].s || S.E[id].n)) || n || '?';
+  function minVivo(x) {
+    const m = x.min != null ? x.min : ((S.P || []).find((q) => q.id === x.id) || {}).min;
+    return m != null ? m + "'" : 'En juego';
+  }
   function tarjeta(x, conLiga) {
     const C = comp(x.c), m = x.m, fav = favs().has(String(x.id));
-    const centro = fin(x) ? `<b class="ag-sc">${x.gl} - ${x.gv}</b><small>Final</small>` : ['IN_PLAY', 'PAUSED'].includes(x.st) && x.gl != null ? `<b class="ag-sc" style="color:#37c46f">${x.gl} - ${x.gv}</b><small>${x.st === 'PAUSED' ? 'Entretiempo' : (x.min ?? ((window.ADX && window.ADX.S && (window.ADX.S.P || []).find((q) => q.id === x.id)) || {}).min) != null ? (x.min ?? window.ADX.S.P.find((q) => q.id === x.id).min) + "'" : 'En juego'} · en vivo</small>` : empezado(x) ? `<b class="ag-sc">${hora(x.f)}</b><small>${enJuego(x) ? 'Empezado' : 'Sin resultado aún'}</small>` : `<b class="ag-sc">${hora(x.f)}</b><small>${fechaCorta(x.f)}</small>`;
+    const vivo = ['IN_PLAY', 'PAUSED'].includes(x.st) && x.gl != null, conGoles = fin(x) || vivo;
+    const estado = fin(x) ? '<small>Final</small>' : vivo ? `<small class="vv">${x.st === 'PAUSED' ? 'ET' : esc(minVivo(x))}</small>`
+      : empezado(x) ? `<small title="${enJuego(x) ? 'Empezado' : 'Sin resultado aún'}">Empezó</small>` : `<small>${esc(fechaCorta(x.f))}</small>`;
+    const gol = (g) => (conGoles ? `<b class="ag-g${vivo ? ' vv' : ''}">${g}</b>` : '');
+    const titulo = `${nomT(x.l, x.ln)} - ${nomT(x.v, x.vn)}`;
+    const izq = `<span class="ag-t"><b>${hora(x.f)}</b>${estado}</span>
+      <span class="ag-eqs">${conLiga ? `<span class="ag-lgm">${bandera(x.c)}<span>${esc(C ? C.n : x.c)}</span></span>` : ''}<span class="ag-e">${crest(x.l)}<span class="ag-nm">${eqN(x.l, x.ln)}</span>${gol(x.gl)}</span><span class="ag-e">${crest(x.v)}<span class="ag-nm">${eqN(x.v, x.vn)}</span>${gol(x.gv)}</span></span>`;
+    const ir = x.base ? `<a class="ag-ir" href="#partido-${x.id}" aria-label="${esc('Análisis completo: ' + titulo)}">${izq}</a>`
+      : `<span class="ag-ir sin" title="Calendario de The Odds API · sin análisis todavía">${izq}</span>`;
     let fila;
     if (m && m.p1 != null) {
       const mx = Math.max(m.p1, m.px, m.p2), r = fin(x) ? (x.gl > x.gv ? 0 : x.gl === x.gv ? 1 : 2) : -1;
       /* jugada de varios partidos (jugada.js): solo partidos que no empezaron */
-      const pick = !fin(x) && !empezado(x) && A.jugada ? {sel: A.jugada.eleccion(x.id), t: `${(S.E && S.E[x.l] && (S.E[x.l].s || S.E[x.l].n)) || x.ln || '?'} - ${(S.E && S.E[x.v] && (S.E[x.v].s || S.E[x.v].n)) || x.vn || '?'}`} : null;
+      const pick = !fin(x) && !empezado(x) && A.jugada ? {sel: A.jugada.eleccion(x.id), t: titulo} : null;
       fila = `<div class="ag-1x2" role="group" aria-label="Estimación del modelo antes del partido">${[['1', m.p1], ['X', m.px], ['2', m.p2]].map(([k, v], i) =>
         (pick ? `<button type="button" class="ag-op ag-pick${v === mx ? ' max' : ''}${pick.sel === i ? ' sel' : ''}" data-agpick="${esc(String(x.id))}" data-agk="${i}" data-agp="${v}" data-agt="${esc(pick.t)}" data-agl="${x.l}" data-agv="${x.v}" data-agc="${esc(String(x.c))}" aria-pressed="${pick.sel === i}" aria-label="${k} ${pct(v)}"><i>${k}</i><b>${pct(v)}</b><em style="width:${Math.round(100 * v)}%"></em></button>`
           : `<span class="ag-op${v === mx ? ' max' : ''}${i === r ? ' ok' : ''}"><i>${k}</i><b>${pct(v)}</b><em style="width:${Math.round(100 * v)}%"></em></span>`)).join('')}</div>`;
-    } else fila = `<div class="ag-sin">${tag('nd')} Sin estimación: falta historia de alguno de los equipos en nuestra base.</div>`;
-    const acc = x.base ? `<a class="ag-ir" href="#partido-${x.id}">Análisis completo →</a>` : '<span class="ag-fu">Calendario de The Odds API · sin análisis todavía</span>';
+    } else fila = '<div class="ag-sin" title="Sin estimación: falta historia de alguno de los equipos en nuestra base.">Sin estimación</div>';
     const estrella = `<button class="ag-fav" data-agfav="${esc(String(x.id))}" aria-pressed="${fav}" aria-label="${fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}" title="${fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${fav ? '★' : '☆'}</button>`;
-    return `<article class="ag-card">${conLiga ? `<div class="ag-hd"><span class="ag-lg">${bandera(x.c)}${ligaIco(x.c)}<span>${esc(C ? C.n : x.c)}</span></span></div>` : ''}
-      <div class="ag-vs"><span class="ag-eq l"><span class="ag-nm">${eqN(x.l, x.ln)}</span>${crest(x.l)}</span><span class="ag-c">${centro}</span><span class="ag-eq">${crest(x.v)}<span class="ag-nm">${eqN(x.v, x.vn)}</span></span></div>
-      ${fila}<div class="ag-ft">${estrella}${acc}</div></article>`;
+    return `<article class="ag-card${vivo ? ' vivo' : ''}${fin(x) ? ' fin' : ''}">${ir}${fila}${estrella}</article>`;
   }
   function ordenar(L) {
     const u = ui(), F = favs(), nom = (x) => (S.E && S.E[x.l] && S.E[x.l].n) || x.ln || '';
@@ -109,9 +121,11 @@
   }
   const ORD = [['ligas', 'Principales ligas'], ['hora', 'Hora de inicio'], ['pais', 'País'], ['comp', 'Competición'], ['alfa', 'Orden alfabético'], ['fav', 'Favoritos primero'], ['relev', 'Relevancia deportiva'], ['datos', 'Con estadísticas primero']];
   const selOrden = () => `<span class="ag-ctl"><label class="ag-ordl"><span>Ordenar por</span> <select data-agord aria-label="Ordenar por">${ORD.map(([k, t]) => `<option value="${k}" ${ui().orden === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${AGRUPA.includes(ui().orden) ? `<button class="btn sm" data-agpleg="1">${ui().plegar ? 'Expandir todas' : 'Contraer todas'}</button>` : ''}</span>`;
+  /* una sola línea de orientación arriba de la lista (FAVIO: "poco orientativo") */
+  const GUIA = '<p class="ag-guia">Tocá un partido para ver su análisis. <span>1 · X · 2 = probabilidad del modelo, no son cuotas.</span></p>';
   function motivo(L, txt) {
     const prox = L.filter(porJugar).slice(0, 4);
-    return `<div class="vacio">${txt}${prox.length ? ' Estos son los próximos que tenemos:' : ''}</div>${prox.length ? `<div class="ag-lst">${prox.map((x) => tarjeta(x, true)).join('')}</div>` : ''}`;
+    return `<div class="vacio">${txt}${prox.length ? ' Los próximos:' : ''}</div>${prox.length ? `<div class="ag-lst">${prox.map((x) => tarjeta(x, true)).join('')}</div>` : ''}`;
   }
 
   /* ---------- Destacados ---------- */
@@ -139,7 +153,7 @@
     const F = L.filter((x) => !fin(x) && new Date(x.f).getTime() > Date.now() - 2 * 36e5), hoy = F.filter((x) => enVent(x, 'hoy'));
     const pool = hoy.length >= 6 ? hoy : F.filter((x) => new Date(x.f).getTime() <= Date.now() + 48 * 36e5);
     const top = [...(pool.length ? pool : F.slice(0, 20))].sort((a, b) => importancia(b) - importancia(a)).slice(0, 8).sort((a, b) => a.f.localeCompare(b.f));
-    return `<p class="sub">Los partidos más importantes ${pool === hoy ? 'de hoy' : 'de las próximas 48 horas'} entre las competiciones que cubrimos. Criterio fijo: el peso de la competición, el nivel de los dos equipos en esta temporada (puntos por partido) y qué tan parejo es el partido según el modelo.</p>
+    return `<div class="sub ag-sub">${pool === hoy ? 'Los 8 partidos más importantes de hoy.' : 'Los 8 partidos más importantes de las próximas 48 horas.'} <details class="ag-cri"><summary>¿Cómo los elegimos?</summary>Criterio fijo: el peso de la competición, el nivel de los dos equipos en esta temporada (puntos por partido) y qué tan parejo es el partido según el modelo.</details></div>${GUIA}
       <div class="ag-lst">${top.map((x) => tarjeta(x, true)).join('') || '<div class="vacio">No hay partidos próximos en la base.</div>'}</div>
       <h2 class="ag-h2">Tendencia por liga ${tag('calc')}</h2><div class="ag-tns">${tendencias(L)}</div>
       <p class="nota">Liga Profesional Argentina: todavía no la cubrimos, porque la fuente gratuita (football-data.org) no la incluye. Se suma cuando tengamos una fuente con permiso de uso.</p>`;
@@ -155,17 +169,17 @@
     const u = ui(); if (!u.vent || !VENT.some(([k]) => k === u.vent)) u.vent = L.some((x) => enVent(x, 'hoy')) ? 'hoy' : '24h';
     const sel = L.filter((x) => enVent(x, u.vent, u.fecha)), cnt = (k) => (k === 'fecha' ? '' : L.filter((x) => enVent(x, k)).length);
     const hoyL = diaL(new Date()), max = diaL(new Date(Date.now() + 9 * 864e5));
-    const porque = u.vent === 'fecha' && !u.fecha ? 'Elegí una fecha en el calendario.' : 'No hay partidos de las competiciones que cubrimos en este período (las ligas pueden estar en pausa por fecha FIFA o por fin de temporada).';
+    const porque = u.vent === 'fecha' && !u.fecha ? 'Elegí una fecha en el calendario.' : 'No hay partidos en este período. Puede ser fecha FIFA o fin de temporada.';
     return `<div class="chips ag-chips" role="group" aria-label="Cuándo">${VENT.map(([k, t]) => `<button class="chip" data-agvent="${k}" aria-pressed="${u.vent === k}">${esc(t)}${cnt(k) !== '' ? ` <small>${cnt(k)}</small>` : ''}</button>`).join('')}</div>
       ${u.vent === 'fecha' ? `<label class="ag-ordl">Fecha <input type="date" data-agfecha min="${hoyL}" max="${max}" value="${esc(u.fecha || '')}"></label>` : ''}
-      <div class="ag-bar"><span class="sub">${nf(sel.length)} partidos</span>${selOrden()}</div>${sel.length ? lista(sel) : motivo(L, porque)}`;
+      <div class="ag-bar"><span class="sub">${nf(sel.length)} partidos</span>${selOrden()}</div>${sel.length ? GUIA + lista(sel) : motivo(L, porque)}`;
   }
   function resultados(L) {
     const u = ui(), sel = L.filter((x) => enRes(x, u.res)).reverse(), cnt = (k) => L.filter((x) => enRes(x, k)).length;
     const conM = sel.filter((x) => x.m && x.m.p1 != null), ac = conM.filter((x) => { const q = [x.m.p1, x.m.px, x.m.p2], r = x.gl > x.gv ? 0 : x.gl === x.gv ? 1 : 2; return q[r] === Math.max(...q); }).length;
     return `<div class="chips ag-chips" role="group" aria-label="Período">${RES.map(([k, t]) => `<button class="chip" data-agres="${k}" aria-pressed="${u.res === k}">${esc(t)} <small>${cnt(k)}</small></button>`).join('')}</div>
       ${conM.length ? `<p class="sub">${tag('ver')} Resultados de football-data.org. El resultado más probable según el modelo antes del partido se dio en ${nf(ac)} de ${nf(conM.length)} partidos (${pct(ac / conM.length)}). El recuadro verde marca lo que pasó.</p>` : ''}
-      <div class="ag-bar"><span class="sub">${nf(sel.length)} partidos</span>${selOrden()}</div>${sel.length ? lista(sel) : '<div class="vacio">No hay resultados de las competiciones que cubrimos en este período.</div>'}`;
+      <div class="ag-bar"><span class="sub">${nf(sel.length)} partidos</span>${selOrden()}</div>${sel.length ? GUIA + lista(sel) : '<div class="vacio">No hay resultados de las competiciones que cubrimos en este período.</div>'}`;
   }
   function competencias(L) {
     const g = {}; for (const x of L.filter(porJugar)) (g[x.c] ||= []).push(x);
@@ -218,7 +232,7 @@
       'Ordenar por': 'Sort by', 'Principales ligas': 'Top leagues', 'Hora de inicio': 'Kick-off time', 'País': 'Country', 'Competición': 'Competition', 'Orden alfabético': 'Alphabetical', 'Favoritos primero': 'Favourites first',
       'Relevancia deportiva': 'Sporting relevance', 'Con estadísticas primero': 'With stats first', 'Expandir todas': 'Expand all', 'Contraer todas': 'Collapse all', 'Fecha': 'Date',
       'Final': 'Full time', 'Empezado': 'Started', 'Sin resultado aún': 'No result yet', 'Análisis completo →': 'Full analysis →', 'Calendario de The Odds API · sin análisis todavía': 'The Odds API calendar · no analysis yet',
-      'Guardar en favoritos': 'Save to favourites', 'Quitar de favoritos': 'Remove from favourites',
+      'Guardar en favoritos': 'Save to favourites', 'Sin estimación': 'No estimate', 'Los 8 partidos más importantes de hoy.': 'The 8 most important matches today.', 'Los 8 partidos más importantes de las próximas 48 horas.': 'The 8 most important matches in the next 48 hours.', '¿Cómo los elegimos?': 'How do we pick them?', 'Criterio fijo: el peso de la competición, el nivel de los dos equipos en esta temporada (puntos por partido) y qué tan parejo es el partido según el modelo.': 'Fixed criterion: the weight of the competition, both teams\' level this season (points per match) and how even the match is according to the model.', 'Los próximos:': 'Next ones:', 'No hay partidos en este período. Puede ser fecha FIFA o fin de temporada.': 'No matches in this period. It may be an international break or the end of the season.', 'Tocá un partido para ver su análisis.': 'Tap a match to see its analysis.', '1 · X · 2 = probabilidad del modelo, no son cuotas.': '1 · X · 2 = model probability, not odds.', 'Empezó': 'Started', 'ET': 'HT', 'Quitar de favoritos': 'Remove from favourites',
       'Dato verificado': 'Verified data', 'Estadística calculada': 'Calculated statistic', 'Estimación del modelo': 'Model estimate', 'Simulación': 'Simulation', 'Pendiente de actualización': 'Pending update', 'No disponible': 'Not available', 'Demostración': 'Demo',
       'Sin estimación: falta historia de alguno de los equipos en nuestra base.': 'No estimate: one of the teams lacks history in our database.',
       'Estos son los próximos que tenemos:': 'These are the next ones we have:', 'Elegí una fecha en el calendario.': 'Pick a date in the calendar.',
@@ -235,42 +249,52 @@
       'Los partidos que marcaste con ☆. Se guardan en este navegador.': 'Matches you starred ☆. Saved in this browser.', 'Todavía no marcaste partidos. Tocá la estrella ☆ de cualquier partido para guardarlo acá.': 'You have not starred any match yet. Tap the ☆ on any match to save it here.',
       'No hay partidos próximos en la base.': 'No upcoming matches in the database.', 'Jugar a ciegas': 'Blind game', 'Elegí 5, 10, 20, 50 o 100 partidos al azar y compará tu intuición con el modelo →': 'Pick 5, 10, 20, 50 or 100 random matches and compare your intuition with the model →',
       'Modelo v2: Dixon-Coles + Elo + momento, calibrado · modelo actual': 'Model v2: Dixon-Coles + Elo + momentum, calibrated · current model'});
-    if (I.patrones) I.patrones('en', [T('{n} partidos de esta temporada', '{n} matches this season'), T('Tabla y estadísticas de {t} →', '{t} table and stats →'), T('{n} partidos', '{n} matches'),
+    if (I.patrones) I.patrones('en', [T('{n} partidos de esta temporada', '{n} matches this season'), T('Tabla y estadísticas de {t} →', '{t} table and stats →'), T('{n} partidos', '{n} matches'), T('Análisis completo: {t}', 'Full analysis: {t}'),
       T('Combinado ({n}% Poisson + {n}% Elo) · modelo anterior', 'Combined ({n}% Poisson + {n}% Elo) · previous model'),
       T('Resultados de football-data.org. El resultado más probable según el modelo antes del partido se dio en {n} de {n} partidos ({t}). El recuadro verde marca lo que pasó.', 'Results from football-data.org. The most likely result according to the pre-match model happened in {n} of {n} matches ({t}). The green box marks what happened.')]);
   }
 
   const st = document.createElement('style');
   st.textContent = `.ag-h1{margin:4px 0 8px}
-.ag-tabs{display:flex;gap:2px;padding:3px;border-radius:12px;background:#131D33;border:1px solid #22304d;margin:0 0 10px;overflow-x:auto;scrollbar-width:none}
-.ag-tabs button{flex:1 0 auto;border:0;background:none;color:#b9c6e2;font:600 13.5px Inter,sans-serif;padding:8px 12px;border-radius:9px;cursor:pointer;min-height:40px;white-space:nowrap}
-.ag-tabs button[aria-selected=true]{background:var(--cy,#00E5FF);color:#04111f}.ag-tabs small{font-size:11px;opacity:.8}
-.ag-chips{margin-bottom:6px}.ag-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:2px 0 8px}.ag-bar .sub{margin:0}
-.ag-ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.ag-ordl span{white-space:nowrap}.ag-ordl select{max-width:200px}@media(max-width:520px){.ag-ordl>span{display:none}.ag-ordl select{max-width:170px}}.ag-ordl{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#b9c6e2}.ag-ordl select,.ag-ordl input{background:#0e1628;color:#fff;border:1px solid #22304d;border-radius:8px;padding:6px 8px;font-size:13px;min-height:36px}
-.ag-tools{display:flex;justify-content:flex-end;margin:0 0 4px}.btn.sm{padding:5px 10px;min-height:34px;font-size:12.5px}
-.ag-lst{display:grid;grid-template-columns:1fr;gap:6px}
-@media(min-width:760px){.ag-lst{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:1280px){.ag-lst{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.ag-card{background:#131D33;border:1px solid #22304d;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;min-width:0}
-.ag-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:24px}
-.ag-lg{display:flex;align-items:center;gap:5px;font-size:11.5px;color:#8c9ab6;min-width:0}.ag-lg span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ag-lg .flag{width:16px;height:12px}
+.ag-tabs{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--dv-s1,#0B0E13);border:1px solid var(--dv-borde-suave,#1C222C);margin:0 0 10px;overflow-x:auto;scrollbar-width:none}
+.ag-tabs button{flex:1 0 auto;border:0;background:none;color:var(--dv-tx2,#B9C2D0);font:600 13.5px Inter,sans-serif;padding:8px 12px;border-radius:9px;cursor:pointer;min-height:44px;white-space:nowrap}
+.ag-tabs button[aria-selected=true]{background:var(--cy,#00E5FF);color:#001018}.ag-tabs small{font-size:11px;opacity:.8}
+.ag-chips{margin-bottom:6px}.ag-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:2px 0 6px}.ag-bar .sub{margin:0}
+.ag-ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.ag-ordl span{white-space:nowrap;flex:none}.ag-ordl select{max-width:200px}@media(max-width:520px){.ag-ordl>span{display:none}.ag-ordl select{max-width:170px}}.ag-ordl{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--dv-tx2,#B9C2D0)}.ag-ordl select,.ag-ordl input{background:var(--dv-s1,#0B0E13);color:#fff;border:1px solid var(--dv-borde,#262E3A);border-radius:8px;padding:6px 8px;font-size:13px;min-height:44px}
+.ag-tools{display:flex;justify-content:flex-end;margin:0 0 4px}.btn.sm{padding:5px 10px;min-height:44px;font-size:12.5px}
+.ag-sub{margin:0 0 6px}.ag-cri{display:inline}.ag-cri>summary{display:inline-flex;align-items:center;min-height:32px;cursor:pointer;color:var(--cy,#00E5FF);font-size:12.5px}.ag-cri[open]{display:block;font-size:12.5px;color:var(--dv-tx2,#B9C2D0)}
+.ag-guia{margin:0 0 8px;font-size:12.5px;color:var(--dv-tx2,#B9C2D0);line-height:1.35}.ag-guia span{color:var(--dv-tx3,#8E99AA)}
+/* lista: filas compactas dentro de un bloque negro por liga */
+.ag-lst{display:grid;grid-template-columns:1fr;gap:0;background:var(--dv-s1,#0B0E13);border:1px solid var(--dv-borde-suave,#1C222C);border-radius:12px;overflow:hidden}
+@media(min-width:760px){.ag-lst{grid-template-columns:repeat(2,minmax(0,1fr))}.ag-lst>.ag-card{border-right:1px solid var(--dv-borde-suave,#1C222C)}}@media(min-width:1280px){.ag-lst{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ag-card{display:grid;grid-template-columns:minmax(0,1fr) auto 36px;align-items:center;gap:5px;padding:6px 2px 6px 6px;background:var(--dv-s1,#0B0E13);border-bottom:1px solid var(--dv-borde-suave,#1C222C);min-width:0;min-height:56px}
+.ag-card.vivo{box-shadow:inset 3px 0 0 #2EE6A6}
+.ag-ir{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:center;gap:6px;color:inherit;text-decoration:none;min-width:0;min-height:44px;border-radius:8px}
+a.ag-ir:hover .ag-nm,a.ag-ir:focus-visible .ag-nm{color:var(--cy,#00E5FF)}a.ag-ir:focus-visible{outline:2px solid var(--cy,#00E5FF);outline-offset:2px}
+.ag-ir.sin .ag-nm{color:var(--dv-tx2,#B9C2D0)}
+.ag-t{display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.15}.ag-t b{font:700 13px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--dv-tx,#F2F5FA)}
+.ag-t small{font-size:10.5px;color:var(--dv-tx3,#8E99AA);white-space:nowrap}.ag-t small.vv{color:#2EE6A6;font-weight:700}
+.ag-eqs{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ag-e{display:flex;align-items:center;gap:5px;min-width:0;font-weight:600;font-size:13px;line-height:1.2}
+.ag-nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-g{font:800 14px Inter,sans-serif;font-variant-numeric:tabular-nums;min-width:14px;text-align:right}.ag-g.vv{color:#2EE6A6}
+.ag-cr{width:18px;height:18px;flex:0 0 18px;object-fit:contain;display:inline-block}
+.ag-lgm{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--dv-tx3,#8E99AA);min-width:0}.ag-lgm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ag-lgm .flag{width:14px;height:10px}
 .ag-li{width:16px;height:16px;object-fit:contain;flex:0 0 16px}
-.ag-fav{border:0;background:none;color:#8c9ab6;font-size:18px;line-height:1;cursor:pointer;min-width:32px;min-height:32px;border-radius:8px}.ag-fav[aria-pressed=true]{color:#fbbf24}
-.ag-vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
-.ag-eq{display:flex;align-items:center;gap:6px;min-width:0;font-weight:600;font-size:14px}.ag-eq.l{justify-content:flex-end;text-align:right}
-.ag-nm{overflow-wrap:anywhere;line-height:1.2}
-.ag-cr{width:22px;height:22px;flex:0 0 22px;object-fit:contain;display:inline-block}
-.ag-c{display:flex;flex-direction:column;align-items:center;min-width:58px}.ag-sc{font:800 15px Inter,sans-serif;font-variant-numeric:tabular-nums}.ag-c small{font-size:10.5px;color:#8c9ab6;white-space:nowrap}
-.ag-1x2{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-.ag-op{position:relative;display:flex;justify-content:space-between;align-items:center;padding:5px 9px;border-radius:8px;background:#0e1628;border:1px solid #22304d;overflow:hidden;font-size:12.5px;min-height:32px}
-.ag-op i{font-style:normal;color:#8c9ab6}.ag-op b{font-variant-numeric:tabular-nums;z-index:1}.ag-op em{position:absolute;left:0;bottom:0;height:3px;background:#2E6BD8}
-.ag-op.max{border-color:#2E6BD8}button.ag-op{font:inherit;color:inherit;cursor:pointer;text-align:left;width:100%;min-height:40px}button.ag-op:hover{border-color:#4b7be0}.ag-op.sel{border-color:#22C55E;background:#22C55E26;box-shadow:inset 0 0 0 1px #22C55E}.ag-op.sel i{color:#22C55E}.ag-op.max em{background:var(--cy,#00E5FF)}.ag-op.ok{border-color:#22C55E;background:#22C55E1a}
-.ag-sin{font-size:12px;color:#8c9ab6}.ag-ft{display:flex;justify-content:space-between;align-items:center}.ag-ir{color:var(--cy,#00E5FF);text-decoration:none;font-weight:600;font-size:12.5px;padding:4px 0}.ag-fu{font-size:11px;color:#8c9ab6}
-.ag-grp{margin:0 0 6px;border-bottom:1px solid #1b2742}.ag-grp>summary{display:flex;align-items:center;gap:7px;cursor:pointer;padding:8px 2px;font-weight:700;font-size:15px;list-style:none;min-height:44px}
-.ag-grp>summary::-webkit-details-marker{display:none}.ag-grp>summary .flag{width:18px;height:13px}.ag-grp>summary small{margin-left:auto;color:#8c9ab6;font-weight:600}.ag-grp>summary::after{content:'▾';color:#8c9ab6}.ag-grp[open]>summary::after{content:'▴'}
-.ag-grp>.ag-lst{padding-bottom:8px}.ag-ver{margin:4px 0 10px}.ag-ver a{color:var(--cy,#00E5FF)}
+.ag-fav{border:0;background:none;color:var(--dv-tx3,#8E99AA);font-size:18px;line-height:1;cursor:pointer;width:36px;min-height:44px;border-radius:8px;padding:0}.ag-fav[aria-pressed=true]{color:#fbbf24}
+.ag-1x2{display:grid;grid-template-columns:repeat(3,42px);gap:3px}@media(min-width:420px){.ag-1x2{grid-template-columns:repeat(3,46px)}}
+.ag-op{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:3px 2px 5px;border-radius:7px;background:var(--dv-s2,#12161D);border:1px solid var(--dv-borde-suave,#1C222C);overflow:hidden;font-size:12.5px;min-height:44px;line-height:1.1}
+.ag-op i{font-style:normal;color:var(--dv-tx3,#8E99AA);font-size:10.5px}.ag-op b{font-variant-numeric:tabular-nums;z-index:1;font-size:12.5px}.ag-op em{position:absolute;left:0;bottom:0;height:2px;background:#3A4656}
+.ag-op.max{border-color:#0E7C8C}.ag-op.max b{color:var(--cy,#00E5FF)}button.ag-op{font:inherit;color:inherit;cursor:pointer;width:100%}button.ag-op:hover{border-color:var(--cy,#00E5FF)}.ag-op.sel{border-color:#22C55E;background:#22C55E26;box-shadow:inset 0 0 0 1px #22C55E}.ag-op.sel i{color:#22C55E}.ag-op.max em{background:var(--cy,#00E5FF)}.ag-op.ok{border-color:#22C55E;background:#22C55E1a}
+.ag-sin{font-size:11px;color:var(--dv-tx3,#8E99AA);width:132px;text-align:center}
+@media(max-width:359px){.ag-1x2{grid-template-columns:repeat(3,36px);gap:2px}.ag-op b{font-size:12px}.ag-sin{width:112px}.ag-ir{grid-template-columns:36px minmax(0,1fr);gap:4px}.ag-t b{font-size:12px}.ag-fav{width:28px}.ag-card{grid-template-columns:minmax(0,1fr) auto 28px;gap:3px;padding-left:4px}.ag-e{font-size:12.5px;gap:4px}.ag-cr{width:16px;height:16px;flex-basis:16px}}
+.ag-grp{margin:0 0 10px}.ag-grp>summary{display:flex;align-items:center;gap:7px;cursor:pointer;padding:6px 4px;font-weight:700;font-size:14px;list-style:none;min-height:44px}
+.ag-grp>summary::-webkit-details-marker{display:none}.ag-grp>summary .flag{width:18px;height:13px}.ag-grp>summary>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ag-grp>summary small{margin-left:auto;color:var(--dv-tx3,#8E99AA);font-weight:600}.ag-grp>summary::after{content:'▾';color:var(--dv-tx3,#8E99AA)}.ag-grp[open]>summary::after{content:'▴'}
+.ag-ver{margin:4px 0 10px}.ag-ver a{color:var(--cy,#00E5FF)}
+.ag-lst>.vacio{grid-column:1/-1;margin:0;border:0}
 .ag-h2{margin:16px 0 8px;font-size:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ag-tns{display:grid;grid-template-columns:1fr;gap:6px}@media(min-width:900px){.ag-tns{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.ag-tn{background:#131D33;border:1px solid #22304d;border-radius:12px;padding:8px 10px}.ag-tnh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.ag-tnh small{color:#8c9ab6;font-size:11.5px}.ag-tnh .flag{width:16px;height:12px}
+.ag-tn{background:var(--dv-s1,#0B0E13);border:1px solid var(--dv-borde-suave,#1C222C);border-radius:12px;padding:8px 10px}.ag-tnh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.ag-tnh small{color:#8c9ab6;font-size:11.5px}.ag-tnh .flag{width:16px;height:12px}
 .ag-tnd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:4px}.ag-tnd span{display:flex;flex-direction:column;font-size:10.5px;color:#8c9ab6;min-width:0}.ag-tnd b{color:#fff;font-size:14px}.ag-tnd i{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dtag{display:inline-block;font:600 10.5px Inter,sans-serif;padding:2px 7px;border-radius:999px;border:1px solid;vertical-align:middle;white-space:nowrap}
 .dtag-ver{color:#4ade80;border-color:#22C55E66}.dtag-calc{color:#7dd3fc;border-color:#38bdf866}.dtag-est{color:#c4b5fd;border-color:#8b5cf666}.dtag-sim{color:#f9a8d4;border-color:#ec489966}.dtag-pend{color:#fbbf24;border-color:#f59e0b66}.dtag-nd{color:#94a3b8;border-color:#64748b66}.dtag-demo{color:#fca5a5;border-color:#ef444466}

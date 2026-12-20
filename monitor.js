@@ -22,7 +22,7 @@
   if (!A || !A.V) return;
   const esc = A.esc || ((s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])));
   const lang = () => (window.ADI18N && window.ADI18N.lang && window.ADI18N.lang()) || 'es';
-  const T = (es, en) => (lang() === 'en' ? en : es);
+  const T = (es, en, de) => (lang() === 'en' ? en : lang() === 'de' && de != null ? de : es);   // de opcional: lo demás lo traduce i18n-de-envivo.js
   const loc = () => (window.ADI18N && window.ADI18N.locale && window.ADI18N.locale()) || 'es-AR';
   const nf = (x, d = 0) => Number(x).toLocaleString(loc(), {maximumFractionDigits: d, minimumFractionDigits: d});
   const hora = (t) => new Date(t).toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
@@ -49,6 +49,7 @@
   const PRESETS = [['abierto', ['Partido abierto', 'Open game'], {rem: 16, arco: 5}], ['dominio', ['Dominio claro', 'Clear control'], {ata: 70, vol: 5}],
     ['empate', ['Empate con ataque', 'Draw with attack'], {marc: 'empate', min: 55, rem: 14}], ['final', ['Final caliente', 'Hot finish'], {min: 75, dif: 1, vol: 4}]];
   const FAV = new Set(UI.fav || []);
+  const POS = new Set();   // terminados abiertos (por sesión)
   const TAB = new Map();   // id -> 'ataque' | 'stats' | 'eventos' (por sesión)
   let Q = '';
   const guardar = () => { UI.fav = [...FAV]; try { localStorage.setItem(LS, JSON.stringify(UI)); } catch (e) { /* privado o lleno */ } };
@@ -334,10 +335,78 @@
       } else fr.push(T('Todavía no hay fotos suficientes para el ataque de los últimos 10 minutos.', 'Not enough snapshots yet for the last-10-minute attack.'));
     }
     const ult = f.stats_hora ? T(`Último dato del proveedor: ${hora(f.stats_hora)}.`, `Last provider data: ${hora(f.stats_hora)}.`) : '';
-    return `<div class="mo-lec"><p>${fr.join(' ')}</p><p class="mo-lec-n">${ult} ${T('Texto automático armado solo con datos recibidos (API-Football). Describe lo que pasó; no anticipa goles ni es una recomendación.', 'Automatic text built only from received data (API-Football). Describes what happened; it does not anticipate goals and is not advice.')}</p></div>`;
+    return `<div class="mo-lec"><p>${fr.map((x) => `<span>${x}</span>`).join(' ')}</p><p class="mo-lec-n">${ult ? `<span>${ult}</span>` : ''} <span>${T('Texto automático armado solo con datos recibidos (API-Football). Describe lo que pasó; no anticipa goles ni es una recomendación.', 'Automatic text built only from received data (API-Football). Describes what happened; it does not anticipate goals and is not advice.')}</span></p></div>`;
+  }
+
+  /* ---------- pospartido (V7 CH-047): 1 a 3 hechos, pronóstico sellado ANTES del partido y su resultado ----------
+     Hechos armados solo con datos recibidos (marcador, eventos con VAR reconciliado, estadísticas e Índice AD). El
+     pronóstico sale del registro público (data/ledger, #prueba): solo cuenta uno sellado antes del inicio; nunca se reescribe. */
+  let LED = null, pedLED = false;
+  function ledger() {
+    if (LED || pedLED) return LED;
+    pedLED = true;
+    fetch('data/ledger/pronosticos.jsonl', {cache: 'no-cache'}).then((r) => (r.ok ? r.text() : Promise.reject(r.status))).then((t) => {
+      const m = new Map();
+      for (const l of t.split('\n')) { if (!l.trim()) continue; try { const o = JSON.parse(l), c = JSON.parse(o.c); if (c.market !== '1X2_90' || !(c.forecast_at < c.kickoff)) continue; const k = c.fixture; const y = m.get(k); if (!y || c.forecast_at > y.forecast_at) m.set(k, Object.assign(c, {sha: o.sha256})); } catch (e) { /* línea rota: se ignora */ } }
+      LED = m; if (enMonitor() && A.rerender) A.rerender();
+    }).catch(() => { LED = new Map(); });
+    return null;
+  }
+  function selloDe(f) {
+    if (!LED || !A.idBaseDeApi) return null;
+    const b = A.idBaseDeApi(f.id); if (!b) return null;
+    const c = LED.get(`fd:${b}`); if (!c || Date.parse(c.forecast_at) >= Date.parse(f.inicio || c.kickoff)) return null;
+    return c;
+  }
+  function hechos(f) {
+    const L = f.l, V = f.v, gl = f.gl ?? 0, gv = f.gv ?? 0, out = [];
+    const gan = gl > gv ? 0 : gv > gl ? 1 : null, nom = (i) => (i === 0 ? L : V);
+    const hi = Math.max(gl, gv), lo = Math.min(gl, gv);
+    out.push(gan == null ? T(`Terminó empatado ${gl}-${gv}.`, `Ended level at ${gl}-${gv}.`, `Endete unentschieden ${gl}-${gv}.`) : gan === 0 ? T(`Ganó ${L} ${hi}-${lo} de local.`, `${L} won ${hi}-${lo} at home.`, `${L} gewann ${hi}-${lo} zu Hause.`) : T(`Ganó ${V} ${hi}-${lo} de visitante.`, `${V} won ${hi}-${lo} away.`, `${V} gewann ${hi}-${lo} auswärts.`));
+    // gol que definió: el que dejó al ganador arriba para siempre (sin anulados por VAR)
+    if (gan != null) {
+      const gs = eventos(f).filter((e) => (e.tipo === 'gol' || e.tipo === 'ec') && !e.anulado).sort((a, b) => a.m - b.m || (a.ex || 0) - (b.ex || 0));
+      let a = 0, b = 0, clave = null;
+      for (const e of gs) {
+        const lado = e.tipo === 'ec' ? 1 - e.lado : e.lado, antes = gan === 0 ? a - b : b - a;
+        if (lado === 0) a++; else b++;
+        const ahora = gan === 0 ? a - b : b - a;
+        if (antes <= 0 && ahora >= 1) clave = e;   // el ganador pasa adelante (si después lo empatan, el próximo que lo adelante reemplaza a este)
+      }
+      if (clave && gs.length) out.push(T(`El gol que lo definió llegó al ${clave.m}'${clave.ex ? '+' + clave.ex : ''}${clave.jug ? ` (${clave.jug})` : ''}.`, `The deciding goal came at ${clave.m}'${clave.ex ? '+' + clave.ex : ''}${clave.jug ? ` (${clave.jug})` : ''}.`));
+    }
+    const xl = val(f.stats, 'expected_goals', 0), xv = val(f.stats, 'expected_goals', 1), ix = indice(f.id);
+    if (xl != null && xv != null) {
+      const mx = xl > xv ? 0 : xv > xl ? 1 : null;
+      const txt = T(`xG ${nf(xl, 2)} a ${nf(xv, 2)}`, `xG ${nf(xl, 2)} to ${nf(xv, 2)}`);
+      if (gan != null && mx != null && mx !== gan && Math.abs(xl - xv) >= 0.5) out.push(T(`${nom(gan)} ganó con menos ocasiones claras: ${txt}.`, `${nom(gan)} won with fewer clear chances: ${txt}.`));
+      else if (gan == null && mx != null && Math.abs(xl - xv) >= 0.8) out.push(T(`${nom(mx)} generó bastante más y no lo pudo ganar: ${txt}.`, `${nom(mx)} created much more but could not win: ${txt}.`));
+      else out.push(T(`Las ocasiones fueron acordes al resultado: ${txt}.`, `Chances matched the result: ${txt}.`));
+    } else if (ix && ix.pTot && ix.tot[0] + ix.tot[1] > 0) {
+      out.push(T(`Ataque observado del partido (Índice AD): ${ix.pTot[0]} % ${L}, ${ix.pTot[1]} % ${V}.`, `Observed attack over the match (AD Index): ${ix.pTot[0]}% ${L}, ${ix.pTot[1]}% ${V}.`));
+    }
+    return out.slice(0, 3);
+  }
+  function resumen(f) {
+    ledger();
+    const hs = hechos(f), s = selloDe(f);
+    let sello;
+    if (!LED) sello = `<p class="mo-pos-n">${T('Buscando el pronóstico sellado…', 'Looking for the sealed forecast…')}</p>`;
+    else if (!s) sello = `<p class="mo-pos-n">${T('Este partido no tenía pronóstico sellado antes del inicio en nuestro registro público (solo cubrimos algunas ligas).', 'This match had no forecast sealed before kick-off in our public record (we only cover some leagues).')}</p>`;
+    else {
+      const p = s.p_ppm.map((x) => x / 1e6), gl = f.gl ?? 0, gv = f.gv ?? 0, r = gl > gv ? 0 : gl === gv ? 1 : 2, top = p.indexOf(Math.max(...p));
+      const brier = p.reduce((a, x, k) => a + (x - (k === r ? 1 : 0)) ** 2, 0);
+      const nomR = [T('Local', 'Home'), T('Empate', 'Draw'), T('Visitante', 'Away')];
+      sello = `<div class="mo-pos-s"><h3>${T('Pronóstico sellado antes del partido', 'Forecast sealed before the match')}</h3>
+        <ul>${p.map((x, k) => `<li class="${k === r ? 'r' : ''}"><span>${nomR[k]}</span><b>${nf(x * 100, 0)} %</b>${k === r ? `<small>${T('resultado', 'result')}</small>` : ''}</li>`).join('')}</ul>
+        <p class="mo-pos-n"><span class="mo-pos-t ${top === r ? 'ok' : 'mal'}">${top === r ? T('acertó el más probable', 'top pick right') : T('falló el más probable', 'top pick wrong')}</span> · Brier ${nf(brier, 3)} <small>(${T('0 es perfecto; el azar da 0,667', '0 is perfect; chance gives 0.667')})</small></p>
+        <p class="mo-pos-n">${T('Modelo', 'Model')} ${esc(s.model)} · ${T('sellado el', 'sealed on')} ${new Date(s.forecast_at).toLocaleString(loc(), {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'})} · ${T('huella', 'fingerprint')} <code>${esc(String(s.sha).slice(0, 10))}</code> · <a href="#prueba">${T('Verificar en el registro', 'Verify in the record')} ›</a></p></div>`;
+    }
+    return `<div class="mo-pos"><h3>${T('Qué pasó', 'What happened')}</h3><ol class="mo-pos-h">${hs.map((h) => `<li>${esc(h)}</li>`).join('')}</ol>${sello}
+      <p class="mo-pos-n">${T('Texto automático armado solo con datos recibidos (API-Football). El pronóstico no se cambia después del partido.', 'Automatic text built only from received data (API-Football). The forecast is never changed after the match.')}</p></div>`;
   }
   function tarjeta(f, grande) {
-    const lg = liga(f.liga), vivo = VIVO.has(f.estado), fin = FIN.has(f.estado), fav = FAV.has(f.id), tab = TAB.get(f.id) || 'ataque';
+    const lg = liga(f.liga), vivo = VIVO.has(f.estado), fin = FIN.has(f.estado), fav = FAV.has(f.id), tab = TAB.get(f.id) || (fin ? 'resumen' : 'ataque');
     const [el, ev] = escudo(f.id), cr = (u) => (u ? `<img class="mo-cr" src="${esc(u)}" alt="" width="18" height="18" loading="lazy" onerror="this.remove()">` : '');
     const rojas = (n) => (n ? `<span class="mo-rj" title="${esc(T('Expulsados', 'Sent off'))}: ${n}">${'▮'.repeat(Math.min(n, 3))}</span>` : '');
     const lh = A.ligasHoy && A.ligasHoy(), enCentro = !!(lh && lh.partidos && lh.partidos.some((p) => p.id === f.id));
@@ -349,17 +418,18 @@
       <div class="mo-eq"><span class="l">${cr(el)}<b>${esc(f.l)}</b>${rojas(f.rojas_l)}</span><span class="mo-gs">${vivo || fin ? `${f.gl ?? 0}` : '–'}</span>
         <span class="v">${cr(ev)}<b>${esc(f.v)}</b>${rojas(f.rojas_v)}</span><span class="mo-gs">${vivo || fin ? `${f.gv ?? 0}` : '–'}</span></div>
       ${vivo || fin ? barraAtaque(f) : ''}
-      ${vivo || fin ? `<div class="mo-tabs" role="tablist" aria-label="${esc(T('Detalle del partido', 'Match detail'))}">${[['ataque', T('Ataque', 'Attack')], ['stats', T('Estadísticas', 'Stats')], ['eventos', T('Eventos', 'Events')], ['lectura', T('Lectura AD', 'AD reading')]].map(([k, t]) => `<button type="button" role="tab" data-mo-tab="${k}" data-mo-tid="${f.id}" aria-selected="${tab === k}">${t}</button>`).join('')}</div>
-      <div class="mo-pn" role="tabpanel">${tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? grafico(f, grande ? 170 : 110) : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
+      ${vivo || fin ? `<div class="mo-tabs" role="tablist" aria-label="${esc(T('Detalle del partido', 'Match detail'))}">${[...(fin ? [['resumen', T('Resumen', 'Summary')]] : []), ['ataque', T('Ataque', 'Attack')], ['stats', T('Estadísticas', 'Stats')], ['eventos', T('Eventos', 'Events')], ['lectura', T('Lectura AD', 'AD reading')]].map(([k, t]) => `<button type="button" role="tab" data-mo-tab="${k}" data-mo-tid="${f.id}" aria-selected="${tab === k}">${t}</button>`).join('')}</div>
+      <div class="mo-pn" role="tabpanel">${tab === 'resumen' && fin ? resumen(f) : tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? grafico(f, grande ? 170 : 110) : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
       <footer class="mo-cf">${enCentro ? `<a href="#envivo-${f.id}">${T('Centro del partido', 'Match centre')} ›</a>` : ''}${salud(f) || (enCentro ? '' : '<span></span>')}${UI.vista !== 'enfoque' && vivo ? `<button type="button" class="mo-lk" data-mo-foco="${f.id}">${T('Enfocar', 'Focus')}</button>` : ''}</footer></article>`;
   }
   function fila(f) {
     const lg = liga(f.liga), ix = indice(f.id), vivo = VIVO.has(f.estado), fav = FAV.has(f.id);
-    return `<div class="mo-f${vivo ? ' vivo' : ''}" data-mo-id="${f.id}" data-q="${esc(`${f.l} ${f.v} ${lg.n} ${nombrePais(lg.pais)}`.toLowerCase())}">
+    return `<div class="mo-f${vivo ? ' vivo' : ''}${FIN.has(f.estado) ? ' fin' : ''}" data-mo-id="${f.id}" data-q="${esc(`${f.l} ${f.v} ${lg.n} ${nombrePais(lg.pais)}`.toLowerCase())}">
       ${bandera(lg.pais)}<span class="mo-mi${vivo ? ' on' : ''}">${esc(reloj(f))}</span>
       <span class="mo-fe"><b>${esc(f.l)}</b>${f.rojas_l ? '<i class="mo-rj">▮</i>' : ''}</span><span class="mo-fs">${vivo || FIN.has(f.estado) ? `${f.gl ?? 0} - ${f.gv ?? 0}` : '–'}</span><span class="mo-fe v"><b>${esc(f.v)}</b>${f.rojas_v ? '<i class="mo-rj">▮</i>' : ''}</span>
       <span class="mo-fa">${ix && ix.p10 ? `<span class="mo-split" title="${esc(T("Ataque 10'", "Attack 10'"))}: ${ix.p10[0]}-${ix.p10[1]}"><i class="l" style="width:${ix.p10[0]}%"></i><i class="v" style="width:${ix.p10[1]}%"></i></span>` : `<small>${tieneStats(f) ? '…' : recien(f) ? T('empieza', 'starting') : sinCob(f) ? T('sin stats', 'no stats') : ''}</small>`}</span>
       <button type="button" class="mo-fav" data-mo-fav="${f.id}" aria-pressed="${fav}" aria-label="${esc((fav ? T('Quitar de favoritos: ', 'Remove from favourites: ') : T('Agregar a favoritos: ', 'Add to favourites: ')) + f.l + ' – ' + f.v)}">${fav ? '★' : '☆'}</button>
+      ${FIN.has(f.estado) ? `<button type="button" class="mo-lk mo-pos-b" data-mo-pos="${f.id}" aria-expanded="${POS.has(f.id)}" aria-label="${esc(T('Resumen de ', 'Summary of ', 'Zusammenfassung von ') + f.l + ' – ' + f.v)}"><span class="mo-pos-bt">${T('Resumen', 'Summary')} </span>${POS.has(f.id) ? '▴' : '▾'}</button>` : ''}
       ${UI.vista === 'compacta' && vivo ? `<button type="button" class="mo-lk" data-mo-foco="${f.id}" aria-label="${esc(T('Enfocar ', 'Focus ') + f.l + ' – ' + f.v)}">›</button>` : ''}</div>`;
   }
 
@@ -471,7 +541,7 @@
       <p class="nota" id="moBuscarN" role="status" aria-live="polite"></p>
       ${cuerpo}
       ${prox.length ? `<details class="mo-más"><summary>${T('Empiezan pronto', 'Starting soon')} (${nf(prox.length)})</summary><div class="mo-lista">${prox.map(fila).join('')}</div></details>` : ''}
-      ${term.length ? `<details class="mo-más"><summary>${T('Terminados hace poco', 'Recently finished')} (${nf(term.length)})</summary><div class="mo-lista">${term.map(fila).join('')}</div></details>` : ''}
+      ${term.length ? `<details class="mo-más"${POS.size ? ' open' : ''}><summary>${T('Terminados hace poco', 'Recently finished')} (${nf(term.length)})</summary><div class="mo-lista">${term.map((f) => fila(f) + (POS.has(f.id) ? `<div class="mo-pos-c">${tarjeta(f)}</div>` : '')).join('')}</div></details>` : ''}
       <p class="nota">${T('Ataque = Índice AD de Ataque, propio: remates (más peso si van al arco o salen del área), córners y xG de cada minuto, en el gráfico local arriba y visitante abajo; ● gol, ▮ roja. Es descriptivo, no una probabilidad ni un pronóstico. Fuente de los datos: API-Football. Banderas: API-Football.', 'Attack = our own AD Attack Index: shots (weighted more when on target or from inside the box), corners and xG each minute; home above, away below; ● goal, ▮ red card. Descriptive, not a probability or forecast. Data source: API-Football. Flags: API-Football.')} <a href="#envivo-clasica">${T('Ver la lista anterior', 'Previous list')}</a></p></section>`;
   }
   function filtrar() {
@@ -491,13 +561,14 @@
     if (t.dataset.moColc && HEX.test(t.value)) { UI.aj[t.dataset.moColc] = t.value; guardar(); t.blur(); A.rerender(); }
   });
   document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('[data-mo-vista],[data-mo-tog],[data-mo-pais],[data-mo-fav],[data-mo-tab],[data-mo-foco],[data-mo-ajp],[data-mo-col],[data-mo-estilo],[data-mo-ev],[data-mo-aj],[data-mo-al],[data-mo-reset],[data-mo-frp],[data-mo-frpre],[data-mo-frapl],[data-mo-frdel],[data-mo-frx],[data-mo-frlimpiar],[data-mo-frguardar]'); if (!b || !b.closest('.mo')) return;
+    const b = e.target.closest && e.target.closest('[data-mo-vista],[data-mo-tog],[data-mo-pais],[data-mo-fav],[data-mo-tab],[data-mo-foco],[data-mo-ajp],[data-mo-col],[data-mo-estilo],[data-mo-ev],[data-mo-aj],[data-mo-al],[data-mo-reset],[data-mo-frp],[data-mo-frpre],[data-mo-frapl],[data-mo-frdel],[data-mo-frx],[data-mo-frlimpiar],[data-mo-frguardar],[data-mo-pos]'); if (!b || !b.closest('.mo')) return;
     const d = b.dataset;
     if (d.moVista) UI.vista = d.moVista;
     else if (d.moTog) UI[d.moTog] = !UI[d.moTog];
     else if (d.moPais != null) UI.pais = d.moPais;
     else if (d.moFav) { const id = Number(d.moFav); if (FAV.has(id)) FAV.delete(id); else FAV.add(id); }
     else if (d.moTab) TAB.set(Number(d.moTid), d.moTab);
+    else if (d.moPos) { const k = Number(d.moPos); POS.has(k) ? POS.delete(k) : POS.add(k); }
     else if (d.moFoco) { UI.foco = Number(d.moFoco); UI.vista = 'enfoque'; }
     else if (d.moAjp) UI.ajAbierto = d.moAjp === '1' ? !UI.ajAbierto : false;
     else if (d.moFrp) UI.frAbierto = d.moFrp === '1' ? !UI.frAbierto : false;
@@ -524,5 +595,5 @@
     if (arg === 'clasica') return prev ? prev('') : '';
     return monitor();
   };
-  A.monitorVivo = {indice, leer, UI, alertasDe, AVISOS, colores, eventos, cumple};
+  A.monitorVivo = {hechos, selloDe, resumen, indice, leer, UI, alertasDe, AVISOS, colores, eventos, cumple};
 })();

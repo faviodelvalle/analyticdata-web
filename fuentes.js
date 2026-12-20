@@ -18,13 +18,14 @@
       ['Resultados de clubes', 'football-data.org (plan gratuito)', `10 competiciones, temporadas 2024 a 2026: ${(S.P || []).length.toLocaleString(((window.ADI18N && window.ADI18N.locale()) || 'es-AR'))} partidos (${fin.toLocaleString(((window.ADI18N && window.ADI18N.locale()) || 'es-AR'))} jugados y ${prox} programados), marcador final y al descanso, calendario.`, 'Términos del plan gratuito de football-data.org. No se republican sus datos en bruto.', f10(S.gen)],
       ['Resultados de selecciones', 'martj42/international_results (GitHub)', `Partidos internacionales masculinos de selecciones mayores${sel ? ` (base histórica de ${(+sel.total_historico).toLocaleString(((window.ADI18N && window.ADI18N.locale()) || 'es-AR'))} partidos; la web carga desde ${f10(sel.desde)})` : ''}, goleadores y tandas de penales.`, 'CC0 1.0 (dominio público).', sel ? `${f10(sel.generado)} (último partido ${f10(sel.ultimo)})` : 'cargando…'],
       ['Probabilidades 1X2', 'Modelo propio de AnalyticData', 'Combinado 40 % Poisson + 60 % Elo. Para cada partido usa solo partidos anteriores. Champions: Elo entre ligas.', 'Propio. Es una estimación estadística, no una recomendación.', f10(S.gen)],
+      ['En vivo, estadísticas, xG, eventos, alineaciones e historial de equipos', 'API-Football (plan Pro, contratado el 8-dic-2026)', 'Marcador y estadísticas en vivo cada 1 minuto, eventos, xG del proveedor, alineaciones, cuotas de la previa, y el historial de partidos de cada equipo que usa Prepartido (se renueva cada 3 horas).', 'Términos de API-Football. Los cálculos propios (Índice AD, frecuencias, promedios) son de AnalyticData.', A.ligasHoy && A.ligasHoy() ? f10(A.ligasHoy().generado) : '—'],
       ['Banderas', 'flag-icons 7.2.3', '270 banderas de países y regiones.', 'MIT.', '—'],
       ['Cuotas de referencia 1X2', 'The Odds API (plan gratuito, 500 consultas por mes)', 'Mediana de las casas de la región EU para las ligas que cubrimos (Brasileirão cuando su temporada esté activa). Se guarda la primera captura y la última antes del inicio. Sirven para medir el mercado y el ROI teórico en unidades virtuales; no se nombra ninguna casa y no son recomendaciones.', 'Términos de uso de The Odds API. Revisar antes de abrir la web al público.', (S.CU && S.CU.generado) ? f10(S.CU.generado) : 'diaria']
     ];
     const NO = [
       ['Football-Data.co.uk', 'Sus términos no permiten procesar los datos con inteligencia artificial.'],
       ['Cuotas de casas de apuestas por scraping', 'No se hace scraping masivo ni se vulneran términos de servicio.'],
-      ['Córners, tarjetas, remates, xG, alineaciones y en vivo', 'Requieren un proveedor pago (por ejemplo API-Football). Se contrata recién al lanzar a testers.']
+      ['Cuotas de casas por scraping o páginas de terceros', 'Solo se usan cuotas que entrega un proveedor contratado o autorizado.']
     ];
     const ESP = [
       ['Adjudicado', cnt('AWARDED'), 'Resultado decidido fuera de la cancha. Cuenta en la tabla de posiciones, como en la oficial, pero no en estadísticas, rachas ni en el modelo.'],
