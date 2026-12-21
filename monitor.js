@@ -34,9 +34,10 @@
   const LS = 'ad_monitor';
   const UI = Object.assign({vista: 'tarjetas', pais: '', soloFav: false, soloStats: false, orden: 'liga', foco: null, fav: []}, (() => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } })());
   /* Ajustes y alertas (informe de la referencia L1, paneles 3 y 4): mismo orden de opciones, diseño propio. */
-  const AJ0 = {col: 'az-na', cl: '#638BFF', cv: '#E9A64C', estilo: 'barras', ev: {gol: true, roja: true, amarilla: false, penal: false}, carril: true, total: false};
+  const AJ0 = {col: 'az-na', cl: '#638BFF', cv: '#E9A64C', estilo: 'curva', ev: {gol: true, roja: true, amarilla: false, penal: false}, carril: true, total: false};
   const AL0 = {on: false, soloFav: false, soloFiltro: false, gol: true, roja: true, ataque: true, sonido: false};
-  const ajustesBase = () => { UI.aj = Object.assign({}, AJ0, UI.aj || {}); UI.aj.ev = Object.assign({}, AJ0.ev, (UI.aj && UI.aj.ev) || {}); UI.al = Object.assign({}, AL0, UI.al || {}); };
+  const ajustesBase = () => { UI.aj = Object.assign({}, AJ0, UI.aj || {}); UI.aj.ev = Object.assign({}, AJ0.ev, (UI.aj && UI.aj.ev) || {}); UI.al = Object.assign({}, AL0, UI.al || {});
+    if (!UI.aj.v21) { if (UI.aj.estilo === 'barras') UI.aj.estilo = 'curva'; UI.aj.v21 = 1; } };   // 21-dic: la curva pasa a ser el estilo de entrada (una sola vez; después manda lo que elija cada uno)
   ajustesBase();
   const COLORES = [['az-na', ['Azul / ámbar', 'Blue / amber'], '#638BFF', '#E9A64C'], ['az-ro', ['Azul / rojo', 'Blue / red'], '#4C8DFF', '#FF5A6A'], ['ve-ro', ['Verde / rojo', 'Green / red'], '#2EE6A6', '#FF5A6A'],
     ['ci-ro', ['Cian / rosa', 'Cyan / pink'], '#22D3EE', '#F472B6'], ['bl-ro', ['Blanco / rojo', 'White / red'], '#E5E7EB', '#FF5A6A'], ['per', ['Personalizado', 'Custom'], null, null]];
@@ -89,6 +90,7 @@
   /* ---------- datos en vivo ---------- */
   const R = new Map();          // id -> fila de vivo_af
   const H = new Map();          // id -> Map(minuto -> stats)
+  const MOVIL = () => !!(window.matchMedia && matchMedia('(max-width: 767px)').matches);
   const HT = new Map();         // id -> Map(minuto -> hora en que se guardó la foto) · V9: hora del dato, no del dibujo
   let leido = 0, histT = '', pend = false, falla = false, sinEq = false;
   function leer() {
@@ -296,6 +298,20 @@
       const k = Math.abs(q - 0.5) * 2; if (k < 0.04) continue; const h = Math.max(1.5, esc2 * 0.55 * k);
       barras += `<rect class="dom ${q >= 0.5 ? 'l' : 'v'}" x="${(x(t) - bw).toFixed(1)}" y="${(q >= 0.5 ? mid - h : mid).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}"/>`;
     }
+    const CUR = {};   // minuto -> altura de la curva de cada lado, para poner los goles encima
+    if (ix && UI.aj.estilo === 'curva') for (const i of [0, 1]) {   // celular (capturas de FAVIO, 21-dic): curva suave con área, local arriba y visitante abajo
+      let M = null, pts = [];
+      const hu = new Set(); const cq0 = A.flags && A.flags.v9 ? calidad(f.id) : null; if (cq0) for (const [a, z] of cq0.huecos) for (let t = a; t <= z; t++) hu.add(t);
+      const tramo = () => { if (pts.length > 1) { let d = `M${pts[0][0].toFixed(1)},${mid} L${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)} `;
+        for (let j = 1; j < pts.length; j++) { const [x0, y0] = pts[j - 1], [x1, y1] = pts[j], cx = (x0 + x1) / 2; d += `C${cx.toFixed(1)},${y0.toFixed(1)} ${cx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)} `; }
+        barras += `<path class="cu ${i ? 'v' : 'l'}" d="${d}L${pts[pts.length - 1][0].toFixed(1)},${mid}Z"/>`; } pts = []; };
+      for (let t = 1; t <= ix.fin; t++) {
+        const v = hu.has(t) ? null : ix.serie[i].get(t); if (v == null) { M = null; tramo(); continue; }   // un hueco corta la curva: no se inventa el tramo
+        M = M == null ? v : 0.45 * v + 0.55 * M;
+        const y = i ? mid + esc2 * M / max : mid - esc2 * M / max; pts.push([x(t), y]); (CUR[t] ||= [mid, mid])[i] = y;
+      }
+      tramo();
+    }
     if (ix && UI.aj.estilo === 'ema') for (const i of [0, 1]) {   // V6 CH-030: media móvil causal M(t)=0,5·A(t)+0,5·M(t−1), escalonada; se corta en los huecos
       let M = null, d = '';
       for (let t = 1; t <= ix.fin; t++) {
@@ -313,7 +329,7 @@
     else if (ix && UI.aj.estilo === 'linea') for (const i of [0, 1]) {   // estilo línea: área por minuto, local arriba y visitante abajo
       const pts = []; for (let t = 1; t <= ix.fin; t++) { const v = ix.serie[i].get(t); if (v == null) { if (pts.length) { barras += area(pts, i); pts.length = 0; } continue; } pts.push([x(t), i ? mid + esc2 * v / max : mid - esc2 * v / max]); }
       if (pts.length) barras += area(pts, i);
-    } else if (ix) for (const i of [0, 1]) for (const [t, v] of ix.serie[i]) {
+    } else if (ix && UI.aj.estilo !== 'curva') for (const i of [0, 1]) for (const [t, v] of ix.serie[i]) {
       if (!v) continue; const h = Math.max(1.5, esc2 * v / max);
       barras += `<rect class="${i ? 'v' : 'l'}" x="${(x(t) - bw).toFixed(1)}" y="${(i ? mid : mid - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}"/>`;
     }
@@ -325,6 +341,9 @@
     const EVK = (e) => (e.anulado ? false : e.tipo === 'gol' || e.tipo === 'ec' ? UI.aj.ev.gol || (UI.aj.ev.penal && e.det === 'Penalty') : e.tipo === 'roja' ? UI.aj.ev.roja : e.tipo === 'amarilla' ? UI.aj.ev.amarilla : e.tipo === 'pfall' ? UI.aj.ev.penal : false);
     const yM = UI.aj.carril ? H2 - 9 : 7;
     const marcas = ev.filter(EVK).map((e) => `<g class="ev ${e.tipo} ${e.lado ? 'v' : 'l'}"><line x1="${x(e.m + (e.ex || 0))}" x2="${x(e.m + (e.ex || 0))}" y1="${mid - esc2}" y2="${mid + esc2}"/>${e.tipo === 'roja' || e.tipo === 'amarilla' ? `<rect x="${x(e.m + (e.ex || 0)) - 3}" y="${yM - 5}" width="6" height="9" rx="1"/>` : `<circle cx="${x(e.m + (e.ex || 0))}" cy="${yM}" r="4.5"/>`}<title>${esc(T(NOMBRE_EV[e.tipo][0], NOMBRE_EV[e.tipo][1]))} ${e.m}'${e.ex ? '+' + e.ex : ''}${e.jug ? ' · ' + esc(e.jug) : ''}</title></g>`).join('');
+    const sobre = UI.aj.estilo === 'curva' ? ev.filter((e) => EVK(e) && (e.tipo === 'gol' || e.tipo === 'ec')).map((e) => { const lado = e.tipo === 'ec' ? 1 - e.lado : e.lado, t = e.m + (e.ex || 0), c = CUR[Math.min(t, ix ? ix.fin : t)];
+      const y = c ? (lado ? Math.min(c[1] + 9, mid + esc2) : Math.max(c[0] - 9, 6)) : (lado ? mid + 9 : mid - 9);
+      return `<g class="gs ${lado ? 'v' : 'l'}"><circle cx="${x(t).toFixed(1)}" cy="${y.toFixed(1)}" r="6"/><title>${esc(T('Gol', 'Goal') + ` ${e.m}'${e.ex ? '+' + e.ex : ''}${e.jug ? ' · ' + e.jug : ''}`)}</title></g>`; }).join('') : '';
     const ahora = VIVO.has(f.estado) && f.minuto ? `<line class="now" x1="${x(f.minuto)}" x2="${x(f.minuto)}" y1="2" y2="${H2 - 18}"/>` : '';
     /* V9 CH-060: los minutos sin lectura de 1 minuto se marcan como hueco (rayado) y no se unen; una cuenta que baja es una corrección */
     const cq = calidad(f.id), V9 = !!(A.flags && A.flags.v9);
@@ -334,10 +353,10 @@
       for (const c of cq.corr) capa += `<path class="corr" d="M${x(c.m).toFixed(1)},${(mid - esc2 - 1).toFixed(1)} l-4,-7 h8z"><title>${esc(T(`Corrección del proveedor en el ${c.m}'`, `Provider correction at ${c.m}'`))}: ${esc(c.bajo.map((z) => `${z[0]} ${z[2]}→${z[3]}`).join(', '))}</title></path>`;
     }
     const resumen = ix && ix.p10 ? T(`Ataque de los últimos 10 minutos: ${f.l} ${ix.p10[0]} %, ${f.v} ${ix.p10[1]} %.`, `Attack in the last 10 minutes: ${f.l} ${ix.p10[0]}%, ${f.v} ${ix.p10[1]}%.`) : T('Todavía no hay suficientes fotos por minuto.', 'Not enough per-minute snapshots yet.');
-    return `<svg class="mo-g" viewBox="0 0 ${W} ${H2}" preserveAspectRatio="none" role="img" aria-label="${esc(T('Índice AD de Ataque por minuto. ', 'AD Attack Index per minute. ') + resumen)}">
+    return `<svg class="mo-g est-${UI.aj.estilo}" viewBox="0 0 ${W} ${H2}" style="aspect-ratio:${W}/${H2}" preserveAspectRatio="none" role="img" aria-label="${esc(T('Índice AD de Ataque por minuto. ', 'AD Attack Index per minute. ') + resumen)}">
       <line class="eje" x1="4" x2="${W - 4}" y1="${mid}" y2="${mid}"/><line class="ht" x1="${x(45)}" x2="${x(45)}" y1="2" y2="${H2 - 18}"/>
-      ${capa}${barras}${ahora}${UI.aj.carril ? `<line class="carril" x1="4" x2="${W - 4}" y1="${H2 - 9}" y2="${H2 - 9}"/>` : ''}${marcas}</svg>
-      <div class="mo-gx"><span>0'</span><span>45'</span><span>${fin}'</span></div>
+      ${capa}${barras}${sobre}${ahora}${UI.aj.carril ? `<line class="carril" x1="4" x2="${W - 4}" y1="${H2 - 9}" y2="${H2 - 9}"/>` : ''}${marcas}</svg>
+      <div class="mo-gx">${[0, 15, 30, 45, 60, 75, 90].filter((m) => m < fin - 4).concat([fin]).map((m) => `<span style="left:${(100 * x(m) / W).toFixed(2)}%">${m}'</span>`).join('')}</div>
       <p class="mo-ley"><span><i class="a" aria-hidden="true"></i>${T('Ataque: remates, córners y xG', 'Attack: shots, corners and xG')}</span><span><i class="d" aria-hidden="true"></i>${T('Dominio: más pases en el minuto', 'Control: more passes that minute')}</span>${V9 && cq && cq.huecos.length ? `<span><i class="h" aria-hidden="true"></i>${T('Sin lectura', 'No reading')}</span>` : ''}${V9 && cq && cq.corr.length ? `<span><i class="c" aria-hidden="true"></i>${T('Corrección', 'Correction')}</span>` : ''}</p>`;
   }
   const STATS = [['Ball Possession', ['Posesión', 'Possession'], '%'], ['Total Shots', ['Remates', 'Shots']], ['Shots on Goal', ['Al arco', 'On target']], ['Shots insidebox', ['En el área', 'Inside box']], ['Corner Kicks', ['Córners', 'Corners']], ['expected_goals', ['xG', 'xG'], '', 2], ['Fouls', ['Faltas', 'Fouls']], ['Yellow Cards', ['Amarillas', 'Yellow cards']], ['Red Cards', ['Rojas', 'Red cards']], ['Offsides', ['Fuera de juego', 'Offsides']]];
@@ -367,11 +386,36 @@
     for (let t = ix.fin; t >= desde; t--) { const a = ix.serie[0].get(t), b = ix.serie[1].get(t); filas.push(`<tr><th scope="row">${t}'</th>${a == null && b == null ? `<td colspan="2">${T('sin lectura', 'no reading')}</td>` : `<td>${nf(a || 0, 1)}</td><td>${nf(b || 0, 1)}</td>`}</tr>`); }
     return `<details class="mo-tg2"><summary>${T('Ver el gráfico como tabla', 'View chart as a table')}</summary><table><caption class="sr">${T('Ataque AD por minuto', 'AD attack per minute')}</caption><thead><tr><th scope="col">${T('Min.', 'Min.')}</th><th scope="col">${esc(f.l)}</th><th scope="col">${esc(f.v)}</th></tr></thead><tbody>${filas.join('')}</tbody></table></details>`;
   }
-  function listaEventos(f) {
-    const ev = eventos(f).filter((e) => e.tipo !== 'otro');
-    if (!ev.length) return `<p class="mo-nd">${T('Sin eventos todavía.', 'No events yet.')}</p>`;
-    return `<ol class="mo-ev">${ev.slice().reverse().map((e) => `<li class="${e.lado ? 'v' : 'l'} ${e.tipo}${e.anulado ? ' anulado' : ''}"><b>${e.m}'${e.ex ? '+' + e.ex : ''}</b><i aria-hidden="true">${e.anulado ? '○' : ICONO[e.tipo]}</i><span>${esc(T(NOMBRE_EV[e.anulado ? 'anulado' : e.tipo][0], NOMBRE_EV[e.anulado ? 'anulado' : e.tipo][1]))}${e.jug ? ' · ' + esc(e.jug) : ''}</span></li>`).join('')}</ol>`;
+  /* Córners observados: el contador "Corner Kicks" sube entre dos fotos. Si las fotos están a 1 minuto, el minuto es ese;
+     si hay un salto, se marca "≈". Una cuenta que baja (corrección) no genera córners. Es un dato derivado, no un evento del proveedor. */
+  function cornersObs(f) {
+    const m = H.get(Number(f.id)); if (!m || m.size < 2) return [];
+    const ks = [...m.keys()].sort((a, b) => a - b), out = [];
+    for (let j = 1; j < ks.length; j++) for (const i of [0, 1]) {
+      const a = val(m.get(ks[j - 1]), 'Corner Kicks', i), b = val(m.get(ks[j]), 'Corner Kicks', i);
+      if (a == null || b == null || b <= a || b - a > 3) continue;
+      for (let k = 0; k < b - a; k++) out.push({m: ks[j], ex: null, lado: i, tipo: 'corner', aprox: ks[j] - ks[j - 1] > 1, n: a + k + 1});
+    }
+    return out;
   }
+  const ORD = (n) => `${n}.º`;
+  function listaEventos(f) {
+    const ev = eventos(f).filter((e) => e.tipo !== 'otro'), co = A.flags.v9 ? cornersObs(f) : [];
+    if (!ev.length && !co.length) return `<p class="mo-nd">${T('Sin eventos todavía.', 'No events yet.')}</p>`;
+    const todos = ev.concat(co).sort((a, b) => a.m + (a.ex || 0) / 100 - b.m - (b.ex || 0) / 100);
+    let ng = 0; const cuenta = {};
+    for (const e of todos) { if ((e.tipo === 'gol' || e.tipo === 'ec') && !e.anulado) e.ord = ++ng; else if (e.tipo === 'amarilla' || e.tipo === 'roja' || e.tipo === 'corner') e.ord = cuenta[e.tipo] = (cuenta[e.tipo] || 0) + 1; }
+    const nom = (e) => { const k = e.anulado ? 'anulado' : e.tipo;
+      if (k === 'corner') return T(`${ORD(e.ord)} córner`, `Corner ${e.ord}`);
+      const base = T(NOMBRE_EV[k][0], NOMBRE_EV[k][1]);
+      const fem = k === 'amarilla' || k === 'roja';
+      return (e.ord && k !== 'anulado' ? T(`${e.ord}.${fem ? 'ª' : 'º'} ${base.toLowerCase()}`, `${base} ${e.ord}`) : base) + (e.jug ? ' · ' + e.jug : ''); };
+    const ico = (e) => (e.tipo === 'corner' ? '⚑' : e.anulado ? '○' : ICONO[e.tipo]);
+    const li = (e) => { const c = `<span class="mo-tlx"><i aria-hidden="true">${ico(e)}</i>${esc(nom(e))}</span>`, ld = e.lado ? T('visitante', 'away') : T('local', 'home');
+      return `<li class="${e.lado ? 'v' : 'l'} ${e.tipo}${e.anulado ? ' anulado' : ''}"${e.tipo === 'corner' ? ` title="${esc(T('Minuto según la foto del proveedor', 'Minute from the provider snapshot'))}"` : ''}>${e.lado ? '<span></span>' : c}<b>${e.aprox ? '≈' : ''}${e.m}'${e.ex ? '+' + e.ex : ''}<span class="sr"> ${ld}</span></b>${e.lado ? c : '<span></span>'}</li>`; };
+    return `<div class="mo-tlh"><span>${esc(f.l)}</span><span>${esc(f.v)}</span></div><ol class="mo-ev mo-tl">${todos.slice().reverse().map(li).join('')}</ol>${co.length ? `<p class="mo-tln">${T('⚑ Córners vistos en las fotos por minuto del proveedor; ≈ = entre dos fotos.', '⚑ Corners seen in the provider per-minute snapshots; ≈ = between two snapshots.')}</p>` : ''}`;
+  }
+
   /* V11 (cambio 11, estadísticas compactas): tres indicadores principales; el resto en la pestaña Estadísticas. null = "—", nunca 0 */
   const CLAVE3 = [['Total Shots', ['Remates', 'Shots']], ['Shots on Goal', ['Al arco', 'On target']], ['Corner Kicks', ['Córners', 'Corners']]];
   function clave3(f) {
@@ -386,7 +430,7 @@
     if (!ix || !ix.p10) return `<div class="mo-ab nd"><span>${tieneStats(f) ? T('Índice de ataque: juntando fotos…', 'Attack index: collecting snapshots…') : recien(f) ? T('Recién empezó: estadísticas en unos minutos', 'Just started: stats in a few minutes') : sinCob(f) ? T('Sin estadísticas del proveedor', 'No provider stats') : T('Esperando estadísticas', 'Waiting for stats')}</span></div>`;
     return `<div class="mo-ab">
       <b class="l">${ix.p10[0]}%</b><span class="mo-split" aria-hidden="true"><i class="l" style="width:${ix.p10[0]}%"></i><i class="v" style="width:${ix.p10[1]}%"></i></span><b class="v">${ix.p10[1]}%</b>
-      <small title="${esc(T(`Volumen ${nf(ix.u10[0], 1)} – ${nf(ix.u10[1], 1)} u · ${ix.q10} de ${ix.den} minutos con lectura`, `Volume ${nf(ix.u10[0], 1)} – ${nf(ix.u10[1], 1)} u · ${ix.q10} of ${ix.den} minutes read`))}">${T("Ataque AD, últimos 10'", "AD attack, last 10'")}${ix.pTot ? ` · ${T('partido', 'match')} ${ix.pTot[0]} – ${ix.pTot[1]}` : ''} · ${nf(ix.u10[0], 1)} / ${nf(ix.u10[1], 1)} u · ${ix.q10}/${ix.den} min</small></div>`;
+      <small title="${esc(T(`Volumen ${nf(ix.u10[0], 1)} – ${nf(ix.u10[1], 1)} u · ${ix.q10} de ${ix.den} minutos con lectura`, `Volume ${nf(ix.u10[0], 1)} – ${nf(ix.u10[1], 1)} u · ${ix.q10} of ${ix.den} minutes read`))}">${T("Ataque AD, últimos 10'", "AD attack, last 10'")}${ix.pTot ? ` · ${T('partido', 'match')} ${ix.pTot[0]} – ${ix.pTot[1]}` : ''}<span class="mo-abx"> · ${nf(ix.u10[0], 1)} / ${nf(ix.u10[1], 1)} u · ${ix.q10}/${ix.den} min</span></small></div>`;
   }
   /* Estado del dato (orden V3, V3-06): fresco, demorado, parcial, pausado o sin datos. Nunca se convierte un hueco en cero. */
   /* V7 CH-047 "Calidad": resumen del estado de los datos de todos los partidos en juego, con la misma regla que cada tarjeta */
@@ -507,6 +551,16 @@
     return `<div class="mo-pos"><h3>${T('Qué pasó', 'What happened')}</h3><ol class="mo-pos-h">${hs.map((h) => `<li>${esc(h)}</li>`).join('')}</ol>${sello}
       <p class="mo-pos-n">${T('Texto automático armado solo con datos recibidos (API-Football). El pronóstico no se cambia después del partido.', 'Automatic text built only from received data (API-Football). The forecast is never changed after the match.')}</p></div>`;
   }
+  /* Celular 21-dic: la referencia muestra cuotas "pre" y "en vivo"; nosotros no mostramos cuotas. En su lugar, la probabilidad
+     1 X 2 que el modelo SELLÓ antes del inicio en el registro público (#prueba). No se recalcula ni se mueve durante el partido. */
+  function previaModelo(f) {
+    ledger(); const c = selloDe(f); if (!c || !Array.isArray(c.p_ppm)) return '';
+    const q = c.p_ppm.map((x) => x / 1e4), b = q.map(Math.floor); let r = 100 - b.reduce((a, x) => a + x, 0);
+    q.map((x, i) => [x - Math.floor(x), i]).sort((a, z) => z[0] - a[0]).forEach(([, i]) => { if (r > 0) { b[i]++; r--; } });
+    const hora = new Date(c.forecast_at).toLocaleString(loc(), {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+    return `<p class="mo-pm" title="${esc(T(`Modelo ${c.model}, sellado el ${hora}. Valores exactos: ${q.map((x) => nf(x, 1)).join(' / ')} %. No son cuotas.`, `Model ${c.model}, sealed on ${hora}. Exact values: ${q.map((x) => nf(x, 1)).join(' / ')}%. Not odds.`))}">
+      <span>${T('Modelo antes del partido', 'Model before kick-off')} · <a href="#prueba">${T('sellado', 'sealed')}</a></span>${['1', 'X', '2'].map((k, i) => `<b><i>${k}</i>${b[i]} %</b>`).join('')}</p>`;
+  }
   function tarjeta(f, grande) {
     const lg = liga(f.liga), vivo = VIVO.has(f.estado), fin = FIN.has(f.estado), fav = FAV.has(f.id), tab = TAB.get(f.id) || (fin ? 'resumen' : 'ataque');
     const [el, ev] = escudo(f.id), cr = (u) => (u ? `<img class="mo-cr" src="${esc(u)}" alt="" width="18" height="18" loading="lazy" onerror="this.remove()">` : '');
@@ -519,9 +573,9 @@
         <button type="button" class="mo-fav" data-mo-fav="${f.id}" aria-pressed="${fav}" aria-label="${esc((fav ? T('Quitar de favoritos: ', 'Remove from favourites: ') : T('Agregar a favoritos: ', 'Add to favourites: ')) + f.l + ' – ' + f.v)}">${fav ? '★' : '☆'}</button></header>
       <div class="mo-eq"><span class="l">${cr(el)}<b>${esc(f.l)}</b>${rojas(f.rojas_l)}</span><span class="mo-gs">${vivo || fin ? `${f.gl ?? 0}` : '–'}</span>
         <span class="v">${cr(ev)}<b>${esc(f.v)}</b>${rojas(f.rojas_v)}</span><span class="mo-gs">${vivo || fin ? `${f.gv ?? 0}` : '–'}</span></div>
-      ${vivo || fin ? barraAtaque(f) + clave3(f) : ''}
+      ${vivo || fin ? barraAtaque(f) + clave3(f) + previaModelo(f) : ''}
       ${vivo || fin ? `<div class="mo-tabs" role="tablist" aria-label="${esc(T('Detalle del partido', 'Match detail'))}">${[...(fin ? [['resumen', T('Resumen', 'Summary')]] : []), ['ataque', T('Ataque', 'Attack')], ['stats', T('Estadísticas', 'Stats')], ['eventos', T('Eventos', 'Events')], ['lectura', T('Lectura AD', 'AD reading')]].map(([k, t]) => `<button type="button" role="tab" data-mo-tab="${k}" data-mo-tid="${f.id}" aria-selected="${tab === k}">${t}</button>`).join('')}</div>
-      <div class="mo-pn" role="tabpanel">${tab === 'resumen' && fin ? resumen(f) : tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? grafico(f, grande ? 170 : 110) + (A.flags.v9 ? tablaGrafico(f) : '') : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
+      <div class="mo-pn" role="tabpanel">${tab === 'resumen' && fin ? resumen(f) : tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? grafico(f, grande ? (MOVIL() ? 320 : 170) : (MOVIL() ? 270 : 110)) + (A.flags.v9 ? tablaGrafico(f) : '') : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
       ${grande || POS.has(f.id) ? fichaDato(f) : ''}
       <footer class="mo-cf">${enCentro ? `<a href="#envivo-${f.id}">${T('Centro del partido', 'Match centre')} ›</a>` : ''}${salud(f) || (enCentro ? '' : '<span></span>')}${UI.vista !== 'enfoque' && vivo ? `<button type="button" class="mo-lk" data-mo-foco="${f.id}">${T('Enfocar', 'Focus')}</button>` : ''}</footer></article>`;
   }
@@ -545,7 +599,7 @@
     return `<section class="mo-aj" id="moAj" aria-label="${esc(T('Ajustes del En vivo', 'Live settings'))}">
       <div class="mo-aj-g"><h2>${T('Colores de los equipos', 'Team colours')}</h2><div class="mo-aj-o">${COLORES.map(([k, t, a, b]) => `<button type="button" class="mo-aj-col" data-mo-col="${k}" aria-pressed="${UI.aj.col === k}"><span aria-hidden="true"><i style="background:${a || cl}"></i><i style="background:${b || cv}"></i></span>${esc(T(t[0], t[1]))}</button>`).join('')}</div>
         ${UI.aj.col === 'per' ? `<div class="mo-aj-o"><label class="mo-aj-pc">${T('Local', 'Home')} <input type="color" data-mo-colc="cl" value="${esc(cl)}"></label><label class="mo-aj-pc">${T('Visitante', 'Away')} <input type="color" data-mo-colc="cv" value="${esc(cv)}"></label></div>` : ''}</div>
-      <div class="mo-aj-g"><h2>${T('Estilo del gráfico', 'Chart style')}</h2><div class="mo-seg" role="group" aria-label="${esc(T('Estilo del gráfico', 'Chart style'))}">${[['barras', T('Barras por minuto', 'Bars per minute')], ['linea', T('Área', 'Area')], ['ema', T('Suavizado', 'Smoothed')]].map(([k, t]) => `<button type="button" data-mo-estilo="${k}" aria-pressed="${UI.aj.estilo === k}">${t}</button>`).join('')}</div></div>
+      <div class="mo-aj-g"><h2>${T('Estilo del gráfico', 'Chart style')}</h2><div class="mo-seg" role="group" aria-label="${esc(T('Estilo del gráfico', 'Chart style'))}">${[['curva', T('Curva', 'Curve')], ['barras', T('Barras por minuto', 'Bars per minute')], ['linea', T('Área', 'Area')], ['ema', T('Suavizado', 'Smoothed')]].map(([k, t]) => `<button type="button" data-mo-estilo="${k}" aria-pressed="${UI.aj.estilo === k}">${t}</button>`).join('')}</div></div>
       <div class="mo-aj-g"><h2>${T('Eventos en el gráfico', 'Events on the chart')}</h2><div class="mo-aj-o">${chk(UI.aj.ev.gol, 'data-mo-ev="gol"', T('Goles', 'Goals'))}${chk(UI.aj.ev.roja, 'data-mo-ev="roja"', T('Rojas', 'Red cards'))}${chk(UI.aj.ev.amarilla, 'data-mo-ev="amarilla"', T('Amarillas', 'Yellow cards'))}${chk(UI.aj.ev.penal, 'data-mo-ev="penal"', T('Penales', 'Penalties'))}${chk(false, '', T('Córners', 'Corners'), true)}</div>
         <p class="mo-aj-n">${T('Córners: el proveedor no da el minuto exacto de cada córner, así que no se marcan para no inventarlo.', 'Corners: the provider does not give each corner\'s exact minute, so they are not marked rather than guessed.')}</p></div>
       <div class="mo-aj-g"><h2>${T('Gráfico', 'Chart')}</h2><div class="mo-aj-o">${chk(UI.aj.carril, 'data-mo-aj="carril"', T('Carril de eventos debajo', 'Event lane below'))}${chk(UI.aj.total, 'data-mo-aj="total"', T('Línea del total (gris)', 'Total line (grey)'))}</div></div>

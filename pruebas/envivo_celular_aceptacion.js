@@ -1,0 +1,86 @@
+/* En vivo en celular (21-dic-2026, capturas de FAVIO de la referencia L1 como piso visual, estilo propio):
+   curva suave con área y goles sobre la curva, gráfico más alto en celular, eje cada 15', pestañas sin cortar,
+   eventos en línea de tiempo central con córners vistos en las fotos por minuto y la probabilidad 1 X 2 SELLADA
+   antes del partido (no cuotas). Datos SINTÉTICOS: se interceptan vivo_af, vivo_af_hist y el registro público.
+   Uso: servir la raíz en 8777 (python3 -m http.server 8777) y correr: node pruebas/envivo_celular_aceptacion.js */
+const {chromium} = require('playwright');
+let ok = 0, mal = 0;
+const chk = (c, m) => { if (c) { ok++; console.log('OK  ', m); } else { mal++; console.log('MAL ', m); } };
+const iso = (ms) => new Date(ms).toISOString();
+const st = (m) => [['Shots on Goal', Math.round(m / 12), Math.round(m / 18)], ['Total Shots', Math.round(m / 5), Math.round(m / 8)], ['Shots insidebox', Math.round(m / 8), Math.round(m / 12)],
+  ['Corner Kicks', Math.round(m / 9), Math.round(m / 15)], ['Total passes', 6 * m, 5 * m], ['Ball Possession', '56%', '44%'], ['Yellow Cards', 1, 2], ['Red Cards', 0, 0], ['expected_goals', (m / 50).toFixed(2), (m / 90).toFixed(2)]];
+const EV = [[9, null, 'Local Norte', 'Goal', 'Normal Goal', 'Jugador A'], [17, null, 'Visita Sur', 'Card', 'Yellow Card', 'Jugador B'], [23, null, 'Local Norte', 'Card', 'Yellow Card', 'Jugador C'],
+  [38, null, 'Visita Sur', 'Goal', 'Normal Goal', 'Jugador D'], [44, null, 'Local Norte', 'Goal', 'Normal Goal', 'Jugador E'], [52, null, 'Visita Sur', 'Card', 'Yellow Card', 'Jugador F'],
+  [58, null, 'Visita Sur', 'subst', 'Substitution 1', 'Jugador G'], [61, null, 'Local Norte', 'Goal', 'Normal Goal', 'Jugador H']];
+function datos() {
+  const now = Date.now();
+  const f = (id, liga, min, l, v, gl, gv, ev) => ({id, liga, estado: min > 45 ? '2H' : '1H', minuto: min, extra: null, inicio: iso(now - (min + 18) * 60e3), l, v, gl, gv, rojas_l: 0, rojas_v: 0, hl: null, hv: null, eq: null, ev, stats: st(min), stats_hora: iso(now - 30e3), actualizado: iso(now - 30e3)});
+  const filas = [f(9101, 140, 67, 'Local Norte', 'Visita Sur', 3, 1, EV), f(9102, 39, 34, 'Local Oeste', 'Visita Este', 0, 0, [])];
+  const hist = [];
+  for (const x of filas) for (let m = 1; m <= x.minuto; m++) {
+    if (x.id === 9102 && m >= 20 && m <= 22) continue;   // hueco de 3 minutos: la curva se corta, no se inventa
+    const s = st(m); s[1][1] = Math.max(0, s[1][1] + Math.round(2 * Math.sin(m / 5)));
+    hist.push({id: x.id, minuto: m, t: iso(now - (x.minuto - m) * 60e3), stats: s});
+  }
+  const c = JSON.stringify({fixture: 'fd:777', forecast_at: iso(now - 30 * 36e5), kickoff: iso(now - 85 * 60e3), market: '1X2_90', model: 'v2', p_ppm: [512300, 251200, 236500]});
+  return {filas, hist, led: JSON.stringify({c, sha256: 'ab'.repeat(32), lote: 'x'}) + '\n'};
+}
+async function abrir(b, w, h, prev) {
+  const D = datos();
+  const ctx = await b.newContext({viewport: {width: w, height: h}}); const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.route(/\/rest\/v1\/vivo_af\?/, (r) => r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(D.filas)}));
+  await p.route(/\/rest\/v1\/vivo_af_hist\?/, (r) => r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(D.hist)}));
+  await p.route(/data\/ledger\/pronosticos\.jsonl/, (r) => r.fulfill({status: 200, contentType: 'text/plain', body: D.led}));
+  if (prev) await p.addInitScript((v) => localStorage.setItem('ad_monitor', v), JSON.stringify(prev));
+  await p.goto('http://localhost:8777/#envivo'); await p.waitForTimeout(5000);
+  await p.evaluate(() => { const o = window.ADX.idBaseDeApi; window.ADX.idBaseDeApi = (id) => (id === 9101 ? 777 : o ? o(id) : null); window.ADX.rerender(); });
+  await p.waitForTimeout(800); await p.evaluate(() => window.ADX.rerender()); await p.waitForTimeout(300);
+  return {ctx, p, errs, D};
+}
+(async () => {
+  const b = await chromium.launch();
+  for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [1440, 900]]) {
+    const {ctx, p, errs, D} = await abrir(b, w, h);
+    const c = '[data-mo-id="9101"]';
+    const g = await p.evaluate((c) => { const s = document.querySelector(c + ' .mo-g'); if (!s) return null; const r = s.getBoundingClientRect();
+      return {cu: s.querySelectorAll('path.cu').length, barras: s.querySelectorAll('rect.l:not(.dom),rect.v:not(.dom)').length, goles: s.querySelectorAll('.gs circle').length, alto: r.height, ancho: r.width,
+        ticks: [...document.querySelectorAll(c + ' .mo-gx span')].map((x) => x.textContent)}; }, c);
+    chk(g && g.cu === 2 && g.barras === 0, `${w}: estilo de entrada = curva suave, local arriba y visitante abajo, sin barras (${JSON.stringify(g && {cu: g.cu, barras: g.barras})})`);
+    chk(g && g.goles === 4, `${w}: los 4 goles van sobre la curva (${g && g.goles})`);
+    chk(g && (w < 768 ? g.alto >= 0.4 * g.ancho : g.alto <= 0.2 * g.ancho + 2), `${w}: alto del gráfico según el dispositivo (${g && Math.round(g.alto)} px de ${g && Math.round(g.ancho)})`);
+    chk(g && g.ticks.join(',') === "0',15',30',45',60',75',90'", `${w}: eje cada 15' (${g && g.ticks.join(' ')})`);
+    const cortes = await p.evaluate(() => document.querySelectorAll('[data-mo-id="9102"] .mo-g path.cu').length);
+    chk(cortes >= 4, `${w}: el hueco de 20' a 22' corta la curva en dos tramos por lado (${cortes} trazos)`);
+    const pm = await p.evaluate((c) => { const e = document.querySelector(c + ' .mo-pm'); return e ? {t: e.textContent.replace(/\s+/g, ' '), n: [...e.querySelectorAll('b')].map((x) => parseInt(x.lastChild.textContent.replace(/\D/g, ''), 10)), a: (e.querySelector('a') || {}).hash, tit: e.title} : null; }, c);
+    chk(pm && pm.n.join(',') === '51,25,24' && pm.a === '#prueba', `${w}: modelo antes del partido 51/25/24 (suma 100) enlazado al registro sellado (${pm && pm.t})`);
+    chk(pm && /No son cuotas/.test(pm.tit) && !/cuota/i.test(pm.t), `${w}: se aclara que no son cuotas y no aparece la palabra en la línea`);
+    const tabs = await p.evaluate((c) => { const t = document.querySelector(c + ' .mo-tabs'); return {cortado: [...t.querySelectorAll('button')].filter((x) => x.scrollWidth > x.clientWidth + 1).length, sobra: t.scrollWidth - t.clientWidth, alto: Math.min(...[...t.querySelectorAll('button')].map((x) => x.getBoundingClientRect().height))}; }, c);
+    chk(tabs.cortado === 0 && (w < 360 || tabs.sobra <= 1), `${w}: pestañas sin texto cortado${w < 360 ? ' (en 320 se deslizan)' : ' y entran todas'} (${JSON.stringify(tabs)})`);
+    chk(w >= 480 || tabs.alto >= 44, `${w}: pestañas de 44 px en celular (${tabs.alto})`);
+    await p.click(`${c} [data-mo-tab="eventos"]`); await p.waitForTimeout(400);
+    const ev = await p.evaluate((c) => { const L = [...document.querySelectorAll(c + ' .mo-tl li')];
+      return {n: L.length, corner: L.filter((x) => x.classList.contains('corner')).length, cl: L.filter((x) => x.classList.contains('corner') && x.classList.contains('l')).length,
+        lados: L.filter((x) => !x.classList.contains('corner')).every((x) => (x.classList.contains('l') ? x.children[0].className === 'mo-tlx' : x.children[2].className === 'mo-tlx')),
+        txt: L.map((x) => x.textContent.replace(/\s+/g, ' ').trim()), cab: (document.querySelector(c + ' .mo-tlh') || {}).textContent || '', nota: !!document.querySelector(c + ' .mo-tln')}; }, c);
+    const ult = D.hist.filter((x) => x.id === 9101), cc = (i) => ult[ult.length - 1].stats[3][i + 1] - ult[0].stats[3][i + 1];
+    chk(ev.n === 8 + ev.corner && ev.corner === cc(0) + cc(1) && ev.cl === cc(0), `${w}: 8 eventos del proveedor + ${cc(0) + cc(1)} córners vistos en las fotos (${ev.corner}, local ${ev.cl})`);
+    chk(ev.lados, `${w}: local a la izquierda y visitante a la derecha de la línea de minutos`);
+    chk(ev.txt.some((t) => /4\.º gol · Jugador H/.test(t)) && ev.txt.some((t) => /3\.ª amarilla/.test(t)), `${w}: ordinales bien escritos (4.º gol, 3.ª amarilla)`);
+    chk(/Local Norte/.test(ev.cab) && /Visita Sur/.test(ev.cab) && ev.nota, `${w}: cabecera con los dos equipos y nota de qué son los córners derivados`);
+    const desb = await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+    chk(!desb, `${w}: sin desborde horizontal`);
+    if (w === 390) await p.screenshot({path: '/tmp/celular_390.png'});
+    chk(!errs.length, `${w}: sin errores de página ${errs.join(' | ')}`);
+    await ctx.close();
+  }
+  /* migración única: quien tenía "barras" guardado por defecto pasa a curva; quien eligió después de este cambio conserva lo suyo */
+  for (const [prev, esp] of [[{aj: {estilo: 'barras'}}, 'curva'], [{aj: {estilo: 'barras', v21: 1}}, 'barras'], [{aj: {estilo: 'ema'}}, 'ema']]) {
+    const {ctx, p} = await abrir(b, 390, 844, prev);
+    const e = await p.evaluate(() => { const s = document.querySelector('[data-mo-id="9101"] .mo-g'); return s ? s.getAttribute('class') : ''; });
+    chk(e.includes('est-' + esp), `migración: ${JSON.stringify(prev.aj)} → ${esp} (${e})`);
+    await ctx.close();
+  }
+  await b.close();
+  console.log(`\n${ok}/${ok + mal} correctas`); process.exit(mal ? 1 : 0);
+})();

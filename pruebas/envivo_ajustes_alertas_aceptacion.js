@@ -35,7 +35,7 @@ const chk = (c, m) => { if (c) { ok++; console.log('OK  ', m); } else { mal++; c
     await p.click('#moAlertas .mo-al-i button'); chk((await p.$$('#moAlertas .mo-al-i')).length === 1, `${w}: se cierra un aviso`);
     await p.click('[data-mo-reset="1"]'); await p.waitForTimeout(300);
     const r = await p.evaluate(() => JSON.parse(localStorage.getItem('ad_monitor')));
-    chk(r.aj.col === 'az-na' && r.aj.estilo === 'barras' && r.al.on === false, `${w}: restablecer vuelve a lo de fábrica`);
+    chk(r.aj.col === 'az-na' && r.aj.estilo === 'curva' && r.al.on === false, `${w}: restablecer vuelve a lo de fábrica`);
     chk(errs.length === 0, `${w}: sin errores de página ${errs.join(' | ')}`);
     await ctx.close();
   }
