@@ -84,6 +84,15 @@ const SECC = ['resumen', '1x2', 'marcadores', 'comparador', 'experimentos', 'his
     ok('R11 calibración con intervalos de Wilson', (await p.locator('#app .lbx-ic').count()) > 3);
     await ir('admin-lab/experimentos');
     ok('R12 experimentos muestra los criterios fijados antes y los 20 elegidos', /ANTES de conocer los resultados/.test(await p.locator('#app .lbx-pre').first().innerText()));
+    const tx = await p.locator('#app').innerText();
+    ok('R13 experimentos muestra Maher con decaimiento, otras pruebas y potencia (V14)', /Maher con decaimiento/.test(tx) && /Potencia/.test(tx));
+    if (CAP) await p.locator('#app section.lbx-card').filter({hasText: 'Maher con decaimiento'}).screenshot({path: `${CAP}/lab_v14_maher_1440.png`});
+    await ir('admin-lab/calibracion');
+    const tc = await p.locator('#app').innerText();
+    ok('R14 calibración muestra métricas V14 (RPS, Brier conjunto) y PIT', /RPS 1X2/.test(tc) && /PIT discreto/.test(tc));
+    if (CAP) await p.locator('#app section.lbx-card').filter({hasText: 'RPS 1X2'}).screenshot({path: `${CAP}/lab_v14_metricas_1440.png`});
+    await ir('admin-lab/calidad');
+    ok('R15 calidad muestra la auditoría de datos y el Brier de producción', /Auditoría de los datos/.test(await p.locator('#app').innerText()) && /Brier del 1X2 de producción/.test(await p.locator('#app').innerText()));
     await c.close();
   }
 
@@ -136,7 +145,7 @@ const SECC = ['resumen', '1x2', 'marcadores', 'comparador', 'experimentos', 'his
     for (const s of SECC) {
       await ir('admin-lab/' + s); const m = await medir(p);
       if (m.sobra > 1 || m.chicos.length || m.cortados) fallas.push(`${w}px ${s}: sobra ${m.sobra}, chicos ${m.chicos.slice(0, 3).join('|')}, cortados ${m.cortados}`);
-      if (CAP && [390, 768, 1440].includes(w) && ['resumen', 'marcadores', 'comparador'].includes(s)) await p.screenshot({path: `${CAP}/lab_${s}_${w}.png`, fullPage: false});
+      if (CAP && [390, 768, 1440].includes(w) && ['resumen', 'marcadores', 'comparador', 'calibracion', 'calidad', 'experimentos'].includes(s)) await p.screenshot({path: `${CAP}/lab_${s}_${w}.png`, fullPage: false});
     }
     await c.close();
   }

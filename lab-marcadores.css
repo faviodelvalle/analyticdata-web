@@ -82,3 +82,4 @@
 .lbx-scroll{max-width:100%;overflow-x:auto}
 @media(max-width:480px){.lbx-calor td{width:30px;height:28px}.lbx-barras li{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 50px}}
 @media (prefers-reduced-motion:reduce){.lbx *{transition:none!important}}
+@media(min-width:1440px){.acx-lay>.lbx-card.acx-ancho{grid-column:1/-1}}  /* en el laboratorio las tablas anchas ocupan toda la fila también en escritorio */

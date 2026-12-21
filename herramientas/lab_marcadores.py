@@ -854,8 +854,15 @@ def cmd_panel():
         P.append(x)
     ex_fn = os.path.join(OUT, 'experimentos_ultimo.json')
     ex = json.load(open(ex_fn, encoding='utf-8')) if os.path.exists(ex_fn) else None
+    v14_fn = os.path.join(OUT, 'v14_ultimo.json')     # herramientas/lab_marcadores_v14.py (auditoría, métricas nuevas, Maher, potencia)
+    v14 = json.load(open(v14_fn, encoding='utf-8')) if os.path.exists(v14_fn) else None
+    if v14:
+        v14 = {k: v14.get(k) for k in ('generado', 'auditoria', 'brier_produccion', 'maher_decaimiento', 'zip', 'x16', 'metricas_v14', 'predictibilidad_por_liga', 'potencia')}
+        v14['auditoria'] = {k: v for k, v in (v14['auditoria'] or {}).items()}
+        if v14['auditoria'].get('api_football'):
+            v14['auditoria']['api_football'] = {k: v for k, v in v14['auditoria']['api_football'].items() if k != 'por_competicion'}
     protocolos = [r for r in R if r.get('schema') == 'ad.exactscore.protocol.v1']
-    paquete = dict(lab=VERSION, generado=NOW(), aviso='LABORATORIO PRIVADO — MODELOS EXPERIMENTALES', backtest=bt, protocolo=prot, protocolos=protocolos, experimentos=ex, predicciones=P, evaluacion=ev,
+    paquete = dict(lab=VERSION, generado=NOW(), aviso='LABORATORIO PRIVADO — MODELOS EXPERIMENTALES', backtest=bt, protocolo=prot, protocolos=protocolos, experimentos=ex, v14=v14, predicciones=P, evaluacion=ev,
                    registro=dict(registros=len(R), hash_final=R[-1]['hash'] if R else None))
     dst = os.path.join(OUT, 'panel_lab.json')
     json.dump(paquete, open(dst, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
