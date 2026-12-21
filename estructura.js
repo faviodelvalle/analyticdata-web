@@ -99,7 +99,7 @@
   /* ---------- 2. Menú de AD Analytics por grupos ---------- */
   const GRUPOS = [
     ['explorar', ['Explorar', 'Explore'], [
-      ['inicio', 'home', 'Inicio de Analytics', 'Analytics home'], ['partidos', 'ball', 'Partidos', 'Matches'], ['envivo', 'play', 'En vivo', 'Live'], ['prepartido', 'compare', 'Prepartido', 'Pre-match'],
+      ['inicio', 'home', 'Inicio de Analytics', 'Analytics home'], ['partidos', 'ball', 'Partidos', 'Matches'], ['probabilidades', 'grid', 'Probabilidades por partido', 'Probabilities by match'], ['envivo', 'play', 'En vivo', 'Live'], ['prepartido', 'compare', 'Prepartido', 'Pre-match'],
       ['calendario', 'cal', 'Calendario', 'Calendar'], ['competiciones', 'trophy', 'Ligas y países', 'Leagues and countries'],
       ['selecciones', 'globe', 'Selecciones', 'National teams'], ['buscar', 'search', 'Buscar', 'Search']]],
     ['analizar', ['Analizar', 'Analyse'], [
