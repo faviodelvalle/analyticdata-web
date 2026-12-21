@@ -99,7 +99,37 @@
   const S1T = 0.444;
   const lf = (k) => { let r = 0; for (let i = 2; i <= k; i++) r += Math.log(i); return r; };
   const pois = (l) => { const o = []; let t = Math.exp(-l); for (let k = 0; k < 11; k++) { o.push(t); t *= l / (k + 1); } return o; };   /* recurrencia: sin NaN con λ = 0 */
-  const esper = (p) => { const m = p && p.m; if (!m) return null; const eh = m.eh ?? m.lh, ea = m.ea ?? m.la; return eh > 0 && ea > 0 ? {eh, ea} : null; };
+  const esperBase = (p) => { const m = p && p.m; if (!m) return null; const eh = m.eh ?? m.lh, ea = m.ea ?? m.la; return eh > 0 && ea > 0 ? {eh, ea} : null; };
+  /* CANDIDATO EN SOMBRA (Research Lab 014, herramientas/goles_sombra.py, 21-dic): goles esperados encogidos hacia la liga.
+     λ' = 0,4·λ del modelo·k + 0,6·promedio de la liga (últimos 380 partidos ya jugados), con k = factor en línea de la liga
+     ((goles reales + 270) / (goles esperados + 270), últimos 200 ya jugados con modelo). Después se reconcilia igual con el
+     1X2 publicado, así que el 1X2 no cambia. SOLO se ve con ?goles=prueba (o localStorage ad_goles=prueba): pasar a todos
+     requiere la aprobación de FAVIO. Sin la marca, todo queda como antes. */
+  const GC = {w: 0.4, liga: 380, minLiga: 50, cal: 200, peso: 270};
+  const candOn = (() => { try { return /[?&]goles=prueba\b/.test(location.search) || localStorage.getItem('ad_goles') === 'prueba'; } catch (e) { return false; } })();
+  let IDXG = null, nIDXG = -1; const CACHEG = new Map();
+  const idxG = () => {
+    const P = S.P || []; if (IDXG && nIDXG === P.length) return IDXG;
+    IDXG = new Map(); nIDXG = P.length; CACHEG.clear();
+    for (const q of P.filter((q) => q.st === 'FINISHED' && q.gl != null && q.gv != null).sort((a, b) => (a.f < b.f ? -1 : a.f > b.f ? 1 : 0))) { let L = IDXG.get(q.c); if (!L) IDXG.set(q.c, (L = [])); L.push(q); }
+    return IDXG;
+  };
+  function candidatoGoles(p) {
+    const b = esperBase(p); if (!b || !p.f || !p.c) return null;
+    const L = idxG().get(p.c) || [], ck = p.id + '|' + b.eh + '|' + b.ea; if (CACHEG.has(ck)) return CACHEG.get(ck);
+    let lo = 0, hi = L.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (L[mid].f < p.f) lo = mid + 1; else hi = mid; }
+    const A = L.slice(Math.max(0, lo - GC.liga), lo); let r = null;
+    if (A.length >= GC.minLiga) {
+      const mh = A.reduce((s, q) => s + q.gl, 0) / A.length, ma = A.reduce((s, q) => s + q.gv, 0) / A.length;
+      let g = 0, x = 0, n = 0; for (let i = lo - 1; i >= 0 && n < GC.cal; i--) { const m = L[i].m; if (m && m.eh != null && m.ea != null) { g += L[i].gl + L[i].gv; x += m.eh + m.ea; n++; } }
+      const k = n ? (g + GC.peso) / (x + GC.peso) : 1;
+      r = {eh: GC.w * b.eh * k + (1 - GC.w) * mh, ea: GC.w * b.ea * k + (1 - GC.w) * ma, k, mh, ma, n_liga: A.length, candidato: true};
+    }
+    CACHEG.set(ck, r); return r;
+  }
+  const esper = (p) => (candOn ? candidatoGoles(p) || esperBase(p) : esperBase(p));
+  AD.golesEsperados = (p) => esper(p);
+  AD.golesCandidato = {activo: candOn, calcular: candidatoGoles, base: esperBase, parametros: GC};
   /* probabilidad de la elección de un partido: k (0/1/2 o -1 sin 1X2) y g (condición de goles o '') */
   /* córners y amarillas: mismo modelo que el combinador (binomial negativa con el promedio de la liga; las amarillas dependen de la
      diferencia final del marcador). No distinguen equipos: no hay datos por equipo con permiso de uso. */

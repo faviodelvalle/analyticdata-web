@@ -40,7 +40,7 @@
   /* Poisson por recurrencia: con λ = 0 da P(0) = 1 en lugar de NaN (error E5 del diagnóstico del 19-dic) */
   const pois = (l, K) => { const o = []; let t = Math.exp(-l); for (let k = 0; k < K; k++) { o.push(t); t *= l / (k + 1); } return o; };
 
-  function pre(p) { const m = p && p.m; if (!m) return null; const eh = m.eh ?? m.lh, ea = m.ea ?? m.la; const e = m.e || (m.p1 != null ? [m.p1, m.px, m.p2] : null); return eh == null || ea == null ? null : {eh, ea, e}; }
+  function pre(p) { const m = p && p.m; if (!m) return null; const gE = AD.golesEsperados ? AD.golesEsperados(p) : null; const eh = gE ? gE.eh : m.eh ?? m.lh, ea = gE ? gE.ea : m.ea ?? m.la; const e = m.e || (m.p1 != null ? [m.p1, m.px, m.p2] : null); return eh == null || ea == null ? null : {eh, ea, e}; }
 
   /* cond: {goles:[tipo,n]?, corners:[tipo,n]?, amarillas:[tipo,n]?}; tipo: 'min' (al menos), 'eq' (exactamente), 'max' (como máximo) */
   const ok = (c, v) => (!c ? true : c[0] === 'min' ? v >= c[1] : c[0] === 'max' ? v <= c[1] : v === c[1]);

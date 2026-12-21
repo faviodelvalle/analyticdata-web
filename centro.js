@@ -140,7 +140,8 @@
   /* Resultado más probable (referencia de FAVIO, centro Bolonia-Roma): marcadores exactos con los goles esperados del modelo */
   function marcadores(p) {
     const m = p.m; if (!m) return '';
-    const a = m.eh ?? m.lh, b = m.ea ?? m.la; if (a == null || b == null) return '';
+    const gE = window.ADX && window.ADX.golesEsperados ? window.ADX.golesEsperados(p) : null;   /* candidato en sombra solo con ?goles=prueba */
+    const a = gE ? gE.eh : m.eh ?? m.lh, b = gE ? gE.ea : m.ea ?? m.la; if (a == null || b == null) return '';
     const po = (l, k) => { let f = 1; for (let i = 2; i <= k; i++) f *= i; return Math.exp(-l) * Math.pow(l, k) / f; };
     const L = []; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) L.push([i, j, po(a, i) * po(b, j)]);
     /* Lab 014 (21-dic): r = q·t/m, para que local/empate/visitante de los marcadores sumen el 1X2 publicado (v2) */
