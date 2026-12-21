@@ -751,6 +751,11 @@
     return vacio('vacio', T('No hay partidos en juego ahora', 'No matches in play right now'), sig ? T(`El próximo empieza a las ${hora(sig.inicio)}: ${sig.l} – ${sig.v}. Está abajo, en "Empiezan pronto".`, `Next kick-off at ${hora(sig.inicio)}: ${sig.l} – ${sig.v}. See "Starting soon" below.`) : T('Cubrimos las ligas activas del alcance. Se revisa solo cada 1 minuto.', 'We cover the active leagues in scope. Checked every minute.'));
   }
   const tbAbierto = () => !!(UI.tb || UI.frAbierto || UI.ajAbierto);
+  /* "Empiezan pronto" y "Terminados": el refresco de cada minuto ya no los cierra (iPhone de FAVIO, 21-dic) y, sin partidos
+     en juego, "Empiezan pronto" viene abierto. Lo que abre o cierra cada uno se recuerda en la sesión. */
+  const MAS = SS('ad_mo_mas') || {};
+  const masAbierto = (k, def) => (k in MAS ? !!MAS[k] : def);
+  document.addEventListener('toggle', (e) => { const d = e.target; if (!d || !d.dataset || !d.dataset.moMas) return; if (MAS[d.dataset.moMas] === d.open) return; MAS[d.dataset.moMas] = d.open; SS('ad_mo_mas', MAS); }, true);
   function monitor() {
     if (!leido && !pend) leer();
     const todos = [...R.values()];
@@ -805,8 +810,8 @@
       <p class="nota" id="moBuscarN" role="status" aria-live="polite"></p>
       ${comparador()}
       ${cuerpo}
-      ${prox.length ? `<details class="mo-más"><summary>${T('Empiezan pronto', 'Starting soon')} (${nf(prox.length)})</summary><div class="mo-lista">${prox.map(fila).join('')}</div></details>` : ''}
-      ${term.length ? `<details class="mo-más"${POS.size ? ' open' : ''}><summary>${T('Terminados hace poco', 'Recently finished')} (${nf(term.length)})</summary><div class="mo-lista">${term.map((f) => fila(f) + (POS.has(f.id) ? `<div class="mo-pos-c">${tarjeta(f)}</div>` : '')).join('')}</div></details>` : ''}
+      ${prox.length ? `<details class="mo-más" data-mo-mas="prox"${masAbierto('prox', !vivos.length) ? ' open' : ''}><summary>${T('Empiezan pronto', 'Starting soon')} (${nf(prox.length)})</summary><div class="mo-lista">${prox.map(fila).join('')}</div></details>` : ''}
+      ${term.length ? `<details class="mo-más" data-mo-mas="term"${masAbierto('term', POS.size > 0) ? ' open' : ''}><summary>${T('Terminados hace poco', 'Recently finished')} (${nf(term.length)})</summary><div class="mo-lista">${term.map((f) => fila(f) + (POS.has(f.id) ? `<div class="mo-pos-c">${tarjeta(f)}</div>` : '')).join('')}</div></details>` : ''}
       <p class="nota">${T('Ataque = Índice AD de Ataque, propio: remates (más peso si van al arco o salen del área), córners y xG de cada minuto, en el gráfico local arriba y visitante abajo; ● gol, ▮ roja. Es descriptivo, no una probabilidad ni un pronóstico. Fuente de los datos: API-Football. Banderas: API-Football.', 'Attack = our own AD Attack Index: shots (weighted more when on target or from inside the box), corners and xG each minute; home above, away below; ● goal, ▮ red card. Descriptive, not a probability or forecast. Data source: API-Football. Flags: API-Football.')} <a href="#envivo-clasica">${T('Ver la lista anterior', 'Previous list')}</a></p></section>`;
   }
   function filtrar() {

@@ -449,3 +449,11 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .pp-mas{margin:6px 0 2px}
 .pp-mas>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:13px;color:var(--dv-acento,#00E5FF)}
 .pp-mas[open]>summary{color:var(--mo-t3)}
+/* "Empiezan pronto" / "Terminados": flecha visible (con display:flex el navegador oculta el triángulo, y en iPhone parecía un título sin nada) */
+.mo-más>summary{list-style:none;justify-content:space-between;gap:8px;border:1px solid var(--mo-b);border-radius:10px;padding:0 12px;background:var(--dv-s1,#0E1117)}
+.mo-más>summary::-webkit-details-marker{display:none}
+.mo-más>summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}
+.mo-más[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.mo-más[open]>summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.mo-más>.mo-lista{border:1px solid var(--mo-b);border-top:0;border-radius:0 0 10px 10px;padding:4px 8px}
+@media(prefers-reduced-motion:reduce){.mo-más>summary::after{transition:none}}
