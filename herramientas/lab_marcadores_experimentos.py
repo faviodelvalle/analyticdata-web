@@ -16,6 +16,9 @@ Ninguno se promueve solo: decide FAVIO.
   X6  una variable a la vez sobre B: λ·exp(b·z) con z = descanso, forma de 5 y Elo         punto 5 de la orden
   X7  X5 (w fijo en 0,2) combinado con D (Elo + Poisson), peso elegido en S1; también contra H   ES-011
   X8  X5 (w fijo en 0,2) con empates inflados (X2 encima de X5)                              ES-005 + ES-006
+  X10 B mezclado con remates al arco pasados (en lugar del xG), para ligas sin xG          punto 5
+  X11 X7 más remates al arco (¿suman algo encima del xG?)                                    punto 5
+  X12 X7 con eficacia de definición (goles − xG de los últimos 10): λ·exp(−b·z)              punto 5
   X9  ensamble H rehecho con BX en lugar de B: pesos por log loss en S2 (como H), se mide en T contra B, H y X7   ES-011
 """
 import difflib, json, math, os, re, sys, unicodedata
@@ -185,6 +188,61 @@ def main():
     r['lectura'] = 'confirma X7: los pesos salen de S2 sin mirar T y llegan casi a lo mismo' if r.get('vs_X7_T') and r['vs_X7_T']['ic95'][0] < 0 < r['vs_X7_T']['ic95'][1] and r['T'] and r['T']['ic95'][1] < 0 else None
     out['candidatos']['X9'] = r; print('X9', r, flush=True)
 
+    # X10–X12: remates al arco y eficacia de definición (variables "falta probar" del apartado Calidad de datos)
+    sa = xg_por_partido(M, 'sa'); fin_ = xg_por_partido(M, 'fin')
+    out['cobertura_remates'] = dict(T=sum(1 for p in T if p['id'] in sa), S1=sum(1 for p in s1 if p['id'] in sa))
+    vals = [v for x in sa.values() for v in x]; mus = float(np.mean(vals)) if vals else 1.0
+    f_ = lambda a, c, w: math.exp((1 - w) * math.log(max(a, .05)) + w * math.log(max(c, .05)))
+
+    def lam_sa(p):
+        x = sa.get(p['id']); V = p['V']
+        if not x or V['mh'] is None:
+            return None
+        return V['mh'] * (x[0] / mus) * (x[3] / mus), V['ma'] * (x[2] / mus) * (x[1] / mus)
+
+    def x10(p, w):
+        b = L.lam_B(p); ls = lam_sa(p)
+        if not b or not ls:
+            return None
+        return L.m_dc(f_(b[0], ls[0], w), f_(b[1], ls[1], w), rho)
+    registra('X10', 'B mezclado con remates al arco pasados', x10, [0, .1, .2, .3, .4], 'punto 5')
+
+    def lam_bx(p):
+        b = L.lam_B(p); x = xg.get(p['id']); V = p['V']
+        if not b or not x or V['mh'] is None:
+            return None
+        mu = (V['mh'] + V['ma']) / 2
+        return f_(b[0], V['mh'] * (x[0] / mu) * (x[3] / mu), w5), f_(b[1], V['ma'] * (x[2] / mu) * (x[1] / mu), w5)
+
+    def x11(p, w):
+        bx = lam_bx(p); ls = lam_sa(p); Md = lab.mat(p, 'D')
+        if not bx or not ls or Md is None:
+            return None
+        return (1 - a7) * L.m_dc(f_(bx[0], ls[0], w), f_(bx[1], ls[1], w), rho) + a7 * Md
+    registra('X11', 'X7 más remates al arco', x11, [0, .05, .1, .15, .2, .3, .4], 'punto 5')
+
+    def x12(p, bb):
+        bx = lam_bx(p); z = fin_.get(p['id']); Md = lab.mat(p, 'D')
+        if not bx or not z or Md is None:
+            return None
+        zl, zv = max(-1, min(1, z[0])), max(-1, min(1, z[2]))     # goles − xG por partido, a favor de cada equipo
+        return (1 - a7) * L.m_dc(bx[0] * math.exp(-bb * zl), bx[1] * math.exp(-bb * zv), rho) + a7 * Md
+    registra('X12', 'X7 con eficacia de definición (goles − xG)', x12, [-.3, -.2, -.1, 0, .1, .2, .3], 'punto 5')
+    for k, fam in (('X11', x11), ('X12', x12)):
+        g = out['candidatos'][k]['parametro']
+        for nom, conj in (('S2', s2), ('T', T)):
+            a, h, sem = [], [], []
+            for p in conj:
+                Mc = fam(p, g); Mr = x7(p, a7)
+                if Mc is None or Mr is None:
+                    continue
+                a.append(ls_obs(Mc, p)); h.append(ls_obs(Mr, p)); sem.append(datetime.fromtimestamp(p['t'], timezone.utc).strftime('%G-%V') + p['c'])
+            if a:
+                d = L.boot_dif(a, h, sem); out['candidatos'][k]['vs_X7_' + nom] = dict(n=len(a), dif=d['media'], ic95=d['ic95'])
+        v2, vt = out['candidatos'][k].get('vs_X7_S2'), out['candidatos'][k].get('vs_X7_T')
+        out['candidatos'][k]['lectura'] = ('suma encima de X7' if v2 and vt and v2['dif'] < 0 and vt['ic95'][1] < 0 else 'no suma encima de X7') + (' (%+.4f, IC %+.4f a %+.4f)' % (vt['dif'], *vt['ic95']) if vt else '')
+        print(k, 'vs X7', v2, vt, flush=True)
+
     # X6 una variable a la vez
     for var, z in (('descanso', lambda V: None if V['descanso_l'] is None or V['descanso_v'] is None else max(-1, min(1, (min(V['descanso_l'], 14) - min(V['descanso_v'], 14)) / 7))),
                    ('forma_5', lambda V: None if V['gf5_l'] is None or V['gf5_v'] is None else max(-1, min(1, ((V['gf5_l'] - V['gc5_l']) - (V['gf5_v'] - V['gc5_v'])) / 3))),
@@ -213,14 +271,23 @@ def nz(s):
     return s.replace('-', ' ').strip()
 
 
-def xg_por_partido(M):
+def xg_por_partido(M, key='xg'):
+    """promedio de los últimos 10 (mínimo 5) partidos terminados antes del inicio con el dato `key` de los dos lados.
+    key: 'xg' (xG), 'sa' (remates al arco) o 'fin' (goles menos xG, eficacia de definición)"""
     if not os.path.exists(L.HIST):
         return {}
     HJ = json.load(open(L.HIST, encoding='utf-8')); H = list(HJ['partidos'].values()); EQ = HJ['equipos']
     cat = json.load(open('data/catalogo.json', encoding='utf-8'))['equipos']
     xg_eq = defaultdict(list)
+
+    def dato(h, lado):
+        s = (h.get('s') or {}).get(lado) or {}
+        if key == 'fin':
+            g = h.get('gl' if lado == 'l' else 'gv')
+            return None if s.get('xg') is None or g is None else g - s['xg']
+        return s.get(key)
     for h in H:
-        s = h.get('s') or {}; xl, xv = (s.get('l') or {}).get('xg'), (s.get('v') or {}).get('xg')
+        xl, xv = dato(h, 'l'), dato(h, 'v')
         if xl is None or xv is None or h.get('st') not in ('FT', 'AET', 'PEN'):
             continue
         t = L.ts(h['f']); xg_eq[h['l']].append((t, xl, xv)); xg_eq[h['v']].append((t, xv, xl))
