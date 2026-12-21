@@ -172,6 +172,26 @@
       </div>`;
   }
 
+  /* "Elegí tu marcador": el admin escribe un resultado y ve su % (de la misma matriz, 0..6 goles por lado) */
+  const pctDe = (p, h, a) => (p && p.matrix_ppm && p.matrix_ppm[h] && p.matrix_ppm[h][a] != null ? p.matrix_ppm[h][a] / 1e6 : null);
+  const textoPct = (p, h, a) => {
+    const q = pctDe(p, h, a); if (q == null) return Lg('Sin dato para ese marcador.', 'No data for that score.');
+    const rank = p.matrix_ppm.flat().filter((v) => v > q * 1e6).length + 1, n = q > 0 ? Math.round(1 / q) : null;
+    return `<b>${h}-${a}</b> · <b>${pc(q, 1)}</b> · ${Lg('puesto', 'rank')} ${rank} ${Lg('de 49', 'of 49')}${n ? ` · ${Lg('sale alrededor de 1 vez cada', 'happens about once every')} ${nf(n)} ${Lg('partidos así', 'such matches')}` : ''}`;
+  };
+  function eligeMarcador(p) {
+    const id = esc(p.match), [h, a] = (p.top3 && p.top3[0] ? p.top3[0][0] : '1-1').split('-').map(Number);
+    const sel = (lado, v, nom) => `<label><span>${esc(nom)}</span><select data-lbxel="${id}" data-lado="${lado}">${[0, 1, 2, 3, 4, 5, 6].map((k) => `<option value="${k}" ${k === v ? 'selected' : ''}>${k}</option>`).join('')}</select></label>`;
+    return `<fieldset class="lbx-elegi"><legend>${Lg('Elegí tu marcador', 'Pick your score')}</legend><div>${sel('h', h, p.home)}<span aria-hidden="true">–</span>${sel('a', a, p.away)}</div>
+      <p class="lbx-elegi-r" aria-live="polite" data-lbxelr="${id}">${textoPct(p, h, a)}</p></fieldset>`;
+  }
+  const proxDe = (q) => {
+    const X = (P().proximos || {}).partidos || []; if (!q) return null;
+    const nz = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(fc|cf|afc|sc|cd|club|de|sl)\b/g, '').replace(/[^a-z0-9]/g, '');
+    return X.find((p) => p.match === q.match || (q.id != null && p.match === 'fd:' + q.id))
+      || (q.home && q.away ? X.find((p) => (!q.kickoff || String(p.kickoff).slice(0, 10) === String(q.kickoff).slice(0, 10)) && (nz(p.home).includes(nz(q.home)) || nz(q.home).includes(nz(p.home))) && (nz(p.away).includes(nz(q.away)) || nz(q.away).includes(nz(p.away)))) : null) || null;
+  };
+
   /* Marcador exacto de los próximos partidos (prioridad de FAVIO, 21-dic): mejor modelo validado (X7) con respaldo B */
   function vProximos() {
     const X = P().proximos, am = (X && X.acierto_medido) || {};
@@ -187,6 +207,7 @@
         <ol class="lbx-prox-top" aria-label="${Lg('Los 3 marcadores más probables', 'Top 3 scores')}">${p.top3.map(([s, q], i) => `<li><span>${i + 1}</span><b>${esc(s)}</b><small>${pc(q, 1)}</small></li>`).join('')}</ol>
         <dl class="lbx-dl"><div><dt>1 · X · 2</dt><dd>${(p.p1x2 || []).map((x) => pc(x, 0)).join(' · ')}</dd></div><div><dt>${Lg('Goles esperados', 'Expected goals')}</dt><dd>${nf(p.goles_esperados[0], 2)} – ${nf(p.goles_esperados[1], 2)}</dd></div>
           <div><dt>${Lg('Más de 2,5', 'Over 2.5')}</dt><dd>${pc(p.over25, 0)}</dd></div><div><dt>${Lg('Ambos marcan', 'Both score')}</dt><dd>${pc(p.btts, 0)}</dd></div></dl>
+        ${eligeMarcador(p)}
         <details class="lbx-prox-mas"><summary>${Lg('Ver la matriz completa', 'See full matrix')} · <span class="acx-rot ${p.modelo === 'X7' ? 'real' : 'nd'}">${p.modelo === 'X7' ? Lg('modelo X7 (con xG y Elo)', 'X7 model') : Lg('modelo B (sin xG para este partido)', 'B model')}</span></summary>${calor(p, null)}</details></article>`;
     };
     return `${cabeza(Lg('Marcador exacto por partido', 'Exact score per match'), Lg('El resultado más probable según AnalyticData y los 3 primeros, para los próximos partidos. Calculado con nuestra historia, el xG de API-Football y el Elo.', 'Most likely result per upcoming match.'))}
@@ -414,6 +435,10 @@
   });
   document.addEventListener('change', (ev) => {
     const t = ev.target;
+    if (t.dataset && t.dataset.lbxel) {
+      const p = proxDe({match: t.dataset.lbxel}), box = t.closest('.lbx-elegi'); if (!p || !box) return;
+      const v = (l) => +box.querySelector(`[data-lado="${l}"]`).value, r = box.querySelector('[data-lbxelr]'); if (r) r.innerHTML = textoPct(p, v('h'), v('a')); return;
+    }
     if (t.dataset && t.dataset.lbxf) {
       const k = t.dataset.lbxf; if (k === 'liga') U.lbxLiga = t.value; if (k === 'modelo') U.lbxMod = t.value || 'B'; if (k === 'grupo') U.lbxGrupo = t.value; if (k === 'desde') U.lbxDesde = t.value;
       A.rerender(); const n = document.querySelector(`[data-lbxf="${k}"]`); if (n) n.focus(); return;
@@ -424,6 +449,10 @@
       r.readAsText(t.files[0]);
     }
   });
-  window.ADX = Object.assign(window.ADX, {labMarcadores: {usar: (o) => { D.paq = o; D.origen = 'archivo'; D.estado = 'ok'; if (/^#admin-lab/.test(location.hash)) A.rerender(); }, estado: () => ({estado: D.estado, origen: D.origen, ejemplo: esEj()}), SECC}});
+  window.ADX = Object.assign(window.ADX, {labMarcadores: {usar: (o) => { D.paq = o; D.origen = 'archivo'; D.estado = 'ok'; if (/^#admin-lab/.test(location.hash)) A.rerender(); }, estado: () => ({estado: D.estado, origen: D.origen, ejemplo: esEj()}), SECC,
+    /* para #probabilidades y la boleta (solo admin): asegurar() trae el paquete del servidor si la sesión tiene rol;
+       partido({id | match | home, away, kickoff}) → {top3, top5, p1x2, matrix_ppm, modelo} o null; pct(partido, h, a) → 0..1 o null */
+    asegurar: async () => { if (!D.paq && sesReal() && sesReal().rol) await cargar(); return D.estado === 'ok' && !esEj(); },
+    partido: (q) => (esEj() ? null : proxDe(q)), pct: (q, h, a) => (esEj() ? null : pctDe(proxDe(q), +h, +a))}});
   if (/^#admin-lab/.test(location.hash)) setTimeout(() => A.rerender(), 0);
 })();

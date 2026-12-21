@@ -95,6 +95,10 @@ const SECC = ['resumen', 'proximos', '1x2', 'marcadores', 'comparador', 'experim
     ok('R15 calidad muestra la auditoría de datos y el Brier de producción', /Auditoría de los datos/.test(await p.locator('#app').innerText()) && /Brier del 1X2 de producción/.test(await p.locator('#app').innerText()));
     await ir('admin-lab/proximos'); const tp = await p.locator('#app').innerText();
     ok('R16 marcador por partido: cada próximo partido muestra el marcador más probable y su top 3', (await p.locator('#app .lbx-prox-top').count()) >= 10 && /marcador más probable/.test(tp) && /1 de cada 8/.test(tp) && /No es una recomendación de apuesta/.test(tp));
+    { const box = p.locator('#app .lbx-elegi').first(); await box.locator('[data-lado="h"]').selectOption('2'); await box.locator('[data-lado="a"]').selectOption('1');
+      const r = await box.locator('[data-lbxelr]').innerText(), api = await ev(() => { const x = (ADX.labMarcadores.partido({match: document.querySelector('[data-lbxel]').dataset.lbxel})); return x ? ADX.labMarcadores.pct({match: x.match}, 2, 1) : null; });
+      if (CAP) await p.locator('#app .lbx-prox').first().screenshot({path: `${CAP}/lab_elegi_marcador.png`});
+      ok('R17 "Elegí tu marcador": al elegir 2-1 muestra su % y coincide con ADX.labMarcadores.pct', /2-1/.test(r) && /%/.test(r) && api > 0 && r.includes((100 * api).toFixed(1).replace('.', ',')), r + ' · api ' + api); }
     await c.close();
   }
 
