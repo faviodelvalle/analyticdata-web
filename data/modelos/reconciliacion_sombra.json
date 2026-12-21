@@ -1,7 +1,7 @@
 {
- "generado": "2026-12-21T03:40Z",
+ "generado": "2026-12-21T03:58Z",
  "estado": "SOMBRA: diagnóstico, no promovido",
- "version": "reconciliacion-sombra v2",
+ "version": "reconciliacion-sombra v3",
  "corte_v2": "2025-07-01",
  "n_evaluados": 4458,
  "semanas": 69,
@@ -30,35 +30,45 @@
    "o25": 0.247783,
    "btts": 0.247916,
    "ll": 2.931902,
-   "crps": 0.902873
+   "crps": 0.902873,
+   "energy": 0.998137,
+   "variogram": 0.401029
   },
   "v2_r": {
    "b1x2": 0.596733,
    "o25": 0.247587,
    "btts": 0.247819,
    "ll": 2.927445,
-   "crps": 0.902497
+   "crps": 0.902497,
+   "energy": 0.996183,
+   "variogram": 0.399219
   },
   "4060_q": {
    "b1x2": 0.605593,
    "o25": 0.249575,
    "btts": 0.249578,
    "ll": 2.950616,
-   "crps": 0.911604
+   "crps": 0.911604,
+   "energy": 1.009828,
+   "variogram": 0.406042
   },
   "4060_r": {
    "b1x2": 0.602537,
    "o25": 0.248894,
    "btts": 0.249763,
    "ll": 2.947324,
-   "crps": 0.909915
+   "crps": 0.909915,
+   "energy": 1.005711,
+   "variogram": 0.401928
   },
   "v2cal_r": {
    "b1x2": 0.596733,
    "o25": 0.247093,
    "btts": 0.247132,
    "ll": 2.926285,
-   "crps": 0.901545
+   "crps": 0.901545,
+   "energy": 0.9957,
+   "variogram": 0.399266
   }
  },
  "base_liga": {
@@ -101,6 +111,20 @@
      -0.00084,
      4e-05
     ]
+   },
+   "energy": {
+    "dif": -0.00195,
+    "ic95": [
+     -0.00359,
+     -0.00028
+    ]
+   },
+   "variogram": {
+    "dif": -0.00181,
+    "ic95": [
+     -0.00291,
+     -0.00057
+    ]
    }
   },
   "4060": {
@@ -137,6 +161,20 @@
     "ic95": [
      -0.00241,
      -0.00092
+    ]
+   },
+   "energy": {
+    "dif": -0.00412,
+    "ic95": [
+     -0.00607,
+     -0.00227
+    ]
+   },
+   "variogram": {
+    "dif": -0.00411,
+    "ic95": [
+     -0.00596,
+     -0.00226
     ]
    }
   }
@@ -175,6 +213,20 @@
    "ic95": [
     -0.01262,
     -0.00161
+   ]
+  },
+  "energy": {
+   "dif": -0.00953,
+   "ic95": [
+    -0.01314,
+    -0.00585
+   ]
+  },
+  "variogram": {
+   "dif": -0.00271,
+   "ic95": [
+    -0.00518,
+    -0.00034
    ]
   }
  },
@@ -228,6 +280,20 @@
    "ic95": [
     -0.0026,
     0.00058
+   ]
+  },
+  "energy": {
+   "dif": -0.00048,
+   "ic95": [
+    -0.00145,
+    0.00043
+   ]
+  },
+  "variogram": {
+   "dif": 5e-05,
+   "ic95": [
+    -0.00024,
+    0.00032
    ]
   }
  },
@@ -452,5 +518,5 @@
    442
   ]
  },
- "nota": "menor es mejor; dif = primero menos segundo; IC por bootstrap de semanas; por liga 300 réplicas; PIT con semilla 20261221"
+ "nota": "menor es mejor; energy (euclídea, beta 1) y variogram (p 0,5) fijados antes de mirar; dif = primero menos segundo; IC por bootstrap de semanas; por liga 300 réplicas; PIT con semilla 20261221"
 }

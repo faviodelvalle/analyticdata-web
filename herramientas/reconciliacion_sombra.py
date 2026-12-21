@@ -13,6 +13,7 @@ CRPS discreto del total de goles; PIT aleatorizado del total (semilla fija). Bas
 liga en los 380 partidos anteriores (más de 2,5 y ambos marcan). IC 95 % por bootstrap de semanas (1.000, semilla fija).
 Por liga: diferencia r - q en log loss del marcador y en más de 2,5. Es un diagnóstico, no una promoción."""
 import json, math, sys, random, datetime as dt
+import numpy as np
 from collections import defaultdict
 F = sys.argv[1] if len(sys.argv) > 1 else 'data/partidos.json'
 D = json.load(open(F)); P = D['partidos']; CORTE = D.get('modelo_v2', {}).get('corte', '2025-07-01')
@@ -63,6 +64,16 @@ def matriz(lh, la, t, nombre):
     inc[nombre].append(100 * max(abs(mc[c] - t[c]) for c in range(3)))
     r = [[q[h][a] * (t[clase(h, a)] / mc[clase(h, a)] if mc[clase(h, a)] > 0 else 0) for a in range(N)] for h in range(N)]
     return q, r
+# ---------- energy y variogram score (ad-joint-score-diagnostics). Escalas y pesos FIJADOS ANTES de mirar resultados (21-dic):
+# energy: norma euclídea sobre (goles local, goles visitante), beta = 1; variogram: p = 0,5, un solo par (local, visitante), peso 1.
+_HA = np.array([(h, a) for h in range(N) for a in range(N)], dtype=float)
+_DD = np.sqrt(((_HA[:, None, :] - _HA[None, :, :]) ** 2).sum(-1))
+_VG = np.abs(_HA[:, 0] - _HA[:, 1]) ** 0.5
+def conjuntas(M, p):
+    v = np.asarray(M, dtype=float).ravel(); y = np.array([min(p['gl'], N - 1), min(p['gv'], N - 1)], dtype=float)
+    es = float(v @ np.sqrt(((_HA - y) ** 2).sum(-1)) - 0.5 * v @ _DD @ v)
+    vs = float((abs(y[0] - y[1]) ** 0.5 - v @ _VG) ** 2)
+    return es, vs
 def metricas(M, p, u):
     gl, gv = min(p['gl'], N - 1), min(p['gv'], N - 1); tot = p['gl'] + p['gv']; y3 = res(p)
     c3 = [0.0, 0.0, 0.0]; o25 = bt = 0.0; Tt = [0.0] * (2 * N)
@@ -73,8 +84,8 @@ def metricas(M, p, u):
             if h and a: bt += x
     s = crps = 0.0; Fc = []
     for k in range(2 * N): s += Tt[k]; Fc.append(s); crps += (s - (1 if tot <= k else 0)) ** 2
-    y = min(tot, 2 * N - 1)
-    return dict(b1x2=sum((c3[i] - (i == y3)) ** 2 for i in range(3)), o25=(o25 - (tot >= 3)) ** 2,
+    y = min(tot, 2 * N - 1); es, vs = conjuntas(M, p)
+    return dict(energy=es, variogram=vs, b1x2=sum((c3[i] - (i == y3)) ** 2 for i in range(3)), o25=(o25 - (tot >= 3)) ** 2,
                 btts=(bt - (p['gl'] > 0 and p['gv'] > 0)) ** 2, ll=-math.log(max(M[gl][gv], 1e-12)), crps=crps,
                 pit=(Fc[y - 1] if y > 0 else 0) + u * Tt[y])
 # ---------- calibración de conteos en línea (ad-count-calibration, candidato): factor por liga = goles reales /
@@ -114,8 +125,8 @@ def comparar(g1, g0, k, L=None, reps=1000, semilla=20261222):
         bs.append(media(X, g1, k) - media(X, g0, k))
     bs.sort()
     return dict(dif=round(d0, 5), ic95=[round(bs[int(.025 * reps)], 5), round(bs[int(.975 * reps) - 1], 5)])
-K = ('b1x2', 'o25', 'btts', 'll', 'crps')
-out = dict(generado=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), estado='SOMBRA: diagnóstico, no promovido', version='reconciliacion-sombra v2',
+K = ('b1x2', 'o25', 'btts', 'll', 'crps', 'energy', 'variogram')
+out = dict(generado=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), estado='SOMBRA: diagnóstico, no promovido', version='reconciliacion-sombra v3',
            corte_v2=CORTE, n_evaluados=len(filas), semanas=len(BL), abstenciones=dict(abst), cola_max_fuera_malla=cola_max,
            incoherencia_1x2_pp={k: dict(mediana=round(sorted(v)[len(v) // 2], 2), p90=round(sorted(v)[int(.9 * len(v))], 2), max=round(max(v), 2)) for k, v in inc.items()},
            medias={g: {k: round(media(filas, g, k), 6) for k in K} for g in ('v2_q', 'v2_r', '4060_q', '4060_r', 'v2cal_r')},
@@ -130,5 +141,5 @@ for f in filas: pl[f['c']].append(f)
 out['por_liga'] = {c: dict(n=len(L), ll_r_menos_q=comparar('v2_r', 'v2_q', 'll', L, 300), o25_r_menos_q=comparar('v2_r', 'v2_q', 'o25', L, 300))
                    for c, L in sorted(pl.items()) if len(L) >= 150}
 out['pit_total_goles_deciles'] = {g: [sum(1 for f in filas if min(9, int(f[g]['pit'] * 10)) == d) for d in range(10)] for g in ('v2_q', 'v2_r', '4060_r', 'v2cal_r')}
-out['nota'] = 'menor es mejor; dif = primero menos segundo; IC por bootstrap de semanas; por liga 300 réplicas; PIT con semilla 20261221'
+out['nota'] = 'menor es mejor; energy (euclídea, beta 1) y variogram (p 0,5) fijados antes de mirar; dif = primero menos segundo; IC por bootstrap de semanas; por liga 300 réplicas; PIT con semilla 20261221'
 json.dump(out, open(sys.argv[2], 'w') if len(sys.argv) > 2 else sys.stdout, ensure_ascii=False, indent=1)

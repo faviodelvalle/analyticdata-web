@@ -213,7 +213,7 @@
   function sDistribucion() {
     cargarRS();
     if (estRS !== 'listo') return `<p class="adi-nota">${estRS === 'error' ? Lg('No se pudieron leer los diagnósticos en sombra.', 'Could not read the shadow diagnostics.') : Lg('Cargando…', 'Loading…')}</p>`;
-    const NOM = {b1x2: 'Brier 1X2', o25: Lg('Brier más de 2,5', 'Brier over 2.5'), btts: Lg('Brier ambos marcan', 'Brier BTTS'), ll: Lg('Log loss marcador', 'Score log loss'), crps: Lg('CRPS total de goles', 'Total goals CRPS')};
+    const NOM = {b1x2: 'Brier 1X2', o25: Lg('Brier más de 2,5', 'Brier over 2.5'), btts: Lg('Brier ambos marcan', 'Brier BTTS'), ll: Lg('Log loss marcador', 'Score log loss'), crps: Lg('CRPS total de goles', 'Total goals CRPS'), energy: Lg('Energy score del marcador', 'Score energy score'), variogram: Lg('Variogram score (p 0,5)', 'Variogram score (p 0.5)')};
     let h = `<p class="adi-ej" style="overflow-wrap:anywhere">◐ ${esc(Lg('EN SOMBRA: diagnóstico, no cambia nada de lo publicado. Pasar a producción requiere la aprobación de FAVIO.', 'SHADOW: diagnostic only, nothing published changes. Production needs FAVIO\'s approval.'))}</p>`;
     if (RS) {
       const inc = RS.incoherencia_1x2_pp && RS.incoherencia_1x2_pp.v2;

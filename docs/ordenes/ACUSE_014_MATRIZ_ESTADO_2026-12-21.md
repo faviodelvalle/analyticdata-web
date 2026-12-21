@@ -39,10 +39,10 @@ Lectura: r no empeora ninguna métrica medida. Mejora con intervalo que no toca 
 | Medias reconciliadas rotuladas aparte (AD-E125) | P | la ficha muestra eh/ea como "modelo Poisson (no es xG)"; falta rótulo si se adopta r |
 | PIT discreto aleatorizado (AD-E126, ad-count-calibration) | I en sombra | deciles en el JSON, semilla 20261221 |
 | CRPS discreto | I en sombra | idem |
-| Energy / variogram score (ad-joint-score-diagnostics) | P | escalas y pesos se fijan antes de mirar test |
+| Energy / variogram score (ad-joint-score-diagnostics) | I en sombra | reconciliacion_sombra v3: energy euclídeo (beta 1) y variogram (p 0,5), fijados antes de mirar. r − q (v2): energy −0,0020 [−0,0036; −0,0003], variogram −0,0018 [−0,0029; −0,0006]. r(v2) − r(40/60): energy −0,0095, variogram −0,0027, IC sin cero |
 | Calibración marginal ≠ conjunta (AD-E127) | I | conjunto.js y motor v1.6 ya usan la conjunta de la matriz y Fréchet; no multiplican marginales |
-| Comparación con 40/60 como objetivo t | P | falta exportar la tabla Elo del modelo A al mismo script |
-| Contrato de distribución (ad-distribution-evidence-contract, 22 campos) | P parcial | ledger v2 (hash y cadena) ya guarda lo publicado; faltan q, r, soporte, seed y checksum por distribución |
+| Comparación con 40/60 como objetivo t | I en sombra | hecho el 21-dic: r(v2) gana a r(40/60) en todas las métricas (ver ampliación) |
+| Contrato de distribución (ad-distribution-evidence-contract, 22 campos) | I en sombra | herramientas/distribuciones.py: congelar (solo agrega, checksum, revisión y cadena) y verificar (código 3 si falla). external_timestamp_evidence = null: falta evidencia temporal externa. Falta sumarlo a la rutina de 3 h |
 | Panel 4 estados con N, Wilson y ventanas 5/10/20/50/100 | I en buena parte | cumplimiento.js, #prueba y #espejo; O-161 muestra "k de n" sin % con menos de 10 |
 | "Sin datos" en vez de 0 %, anulados fuera del denominador | I | motor v1.6 `resuelta`, `muestra` |
 | Monte Carlo separado de lo observado | I | motor `errorMC`, simulador aparte |
