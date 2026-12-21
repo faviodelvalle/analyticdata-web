@@ -25,7 +25,7 @@
   const LIGA = {PL: 'Premier League · ENG', ELC: 'Championship · ENG', PD: 'LaLiga · ESP', SA: 'Serie A · ITA', BL1: 'Bundesliga · ALE', FL1: 'Ligue 1 · FRA', DED: 'Eredivisie · NED',
     PPL: 'Primeira Liga · POR', BSA: 'Brasileirão · BRA', TR1: 'Süper Lig · TUR', GR1: 'Super League · GRE', SC1: 'Premiership · ESC', BE1: 'Pro League · BEL', CH1: 'Super League · SUI'};
   const SECC = () => [
-    ['resumen', Lg('Resumen general', 'Overview')], ['1x2', Lg('Laboratorio 1X2', '1X2 lab')], ['marcadores', Lg('Marcadores exactos', 'Exact scores')],
+    ['resumen', Lg('Resumen general', 'Overview')], ['proximos', Lg('Marcador por partido', 'Score per match')], ['1x2', Lg('Laboratorio 1X2', '1X2 lab')], ['marcadores', Lg('Marcadores exactos', 'Exact scores')],
     ['comparador', Lg('Comparador de modelos', 'Model comparison')], ['experimentos', Lg('Experimentos activos', 'Active experiments')], ['historial', Lg('Historial y precisión', 'History and accuracy')],
     ['errores', Lg('Análisis de errores', 'Error analysis')], ['calibracion', Lg('Calibración', 'Calibration')], ['calidad', Lg('Calidad de datos', 'Data quality')],
     ['investigacion', Lg('Investigación científica', 'Scientific research')]];
@@ -77,6 +77,8 @@
       backtest: {tabla: [fila('REF_L', 3.09, 0.11, 0.45), fila('A', 2.99, 0.11, 0.47), fila('B', 2.97, 0.12, 0.47), fila('H', 2.96, 0.12, 0.48)], vs_frecuencia_liga: {}, cobertura: {T: 1000, comunes: 1000, por_modelo: {}, sin_datos: {}},
         parametros: {}, por_mes: {}, calibracion_top1: {}, calibracion_celdas: {}, errores: {}, frecuencia_real: [], protocolo: {}},
       protocolo: {experiment: 'EXP-ES-EJEMPLO', criterios: Lg('Ejemplo: aquí se ven los criterios fijados antes de los partidos.', 'Example criteria.'), seleccion_20: eqs.map(([h, a], i) => ({match: 'ej:' + i, tipo: 'libre', home: h, away: a, comp: 'EJ', kickoff: '2026-12-26T15:00:00Z'})), cohorte: []},
+      proximos: {generado: '2026-12-21T00:00:00Z', con_x7: 0, acierto_medido: {n: 1000, top1: 0.12, top3: 0.32, top5: 0.47},
+        partidos: pred.filter((x) => x.model === 'B').map((x) => Object.assign({}, x, {modelo: 'B', top3: x.top5.slice(0, 3), goles_esperados: x.lambda_}))},
       predicciones: pred, evaluacion: null, registro: {registros: pred.length, hash_final: 'ejemplo'}};
   }
 
@@ -168,6 +170,30 @@
         ${card(Lg('Registro inalterable', 'Immutable registry'), `<p class="lbx-hash"><b>${nf((P().registro || {}).registros)}</b> ${Lg('registros encadenados con SHA-256', 'SHA-256 chained records')}</p><p class="lbx-mono">${esc(String((P().registro || {}).hash_final || '—'))}</p>
           ${nota(Lg('En el repo público solo se publican estas huellas (data/lab_marcadores/sellos.json); el contenido queda privado. El commit fecha el registro.', 'Only hashes are public.'))}`)}
       </div>`;
+  }
+
+  /* Marcador exacto de los próximos partidos (prioridad de FAVIO, 21-dic): mejor modelo validado (X7) con respaldo B */
+  function vProximos() {
+    const X = P().proximos, am = (X && X.acierto_medido) || {};
+    if (!X) return `${cabeza(Lg('Marcador por partido', 'Score per match'))}${nota(Lg('Este paquete todavía no trae los próximos partidos. Se generan con herramientas/lab_marcadores_proximos.py.', 'This package has no upcoming matches yet.'))}`;
+    const ligas = [...new Set(X.partidos.map((p) => p.comp))].sort();
+    const L = X.partidos.filter((p) => !U.lbxLiga || p.comp === U.lbxLiga);
+    const fila = (p) => {
+      if (!p.top3) return `<article class="lbx-prox"><header><p class="lbx-liga">${esc(LIGA[p.comp] || p.comp)} · ${esc(hora(p.kickoff))}</p><h3>${esc(p.home)} <span>vs</span> ${esc(p.away)}</h3></header>${nota(Lg('Sin datos suficientes para este partido.', 'Not enough data.'))}</article>`;
+      const [s1, q1] = p.top3[0], g = s1.split('-').map(Number), quien = g[0] > g[1] ? p.home : g[0] < g[1] ? p.away : null;
+      return `<article class="lbx-prox">
+        <header><p class="lbx-liga">${esc(LIGA[p.comp] || p.comp)} · ${esc(hora(p.kickoff))}</p><h3>${esc(p.home)} <span>vs</span> ${esc(p.away)}</h3></header>
+        <p class="lbx-prox-uno"><b aria-label="${Lg('Marcador más probable', 'Most likely score')} ${esc(s1)}">${esc(s1)}</b><span>${pc(q1, 1)}</span><small>${quien ? `${Lg('gana', 'wins')} ${esc(quien)}` : Lg('empate', 'draw')} · ${Lg('marcador más probable', 'most likely score')}</small></p>
+        <ol class="lbx-prox-top" aria-label="${Lg('Los 3 marcadores más probables', 'Top 3 scores')}">${p.top3.map(([s, q], i) => `<li><span>${i + 1}</span><b>${esc(s)}</b><small>${pc(q, 1)}</small></li>`).join('')}</ol>
+        <dl class="lbx-dl"><div><dt>1 · X · 2</dt><dd>${(p.p1x2 || []).map((x) => pc(x, 0)).join(' · ')}</dd></div><div><dt>${Lg('Goles esperados', 'Expected goals')}</dt><dd>${nf(p.goles_esperados[0], 2)} – ${nf(p.goles_esperados[1], 2)}</dd></div>
+          <div><dt>${Lg('Más de 2,5', 'Over 2.5')}</dt><dd>${pc(p.over25, 0)}</dd></div><div><dt>${Lg('Ambos marcan', 'Both score')}</dt><dd>${pc(p.btts, 0)}</dd></div></dl>
+        <details class="lbx-prox-mas"><summary>${Lg('Ver la matriz completa', 'See full matrix')} · <span class="acx-rot ${p.modelo === 'X7' ? 'real' : 'nd'}">${p.modelo === 'X7' ? Lg('modelo X7 (con xG y Elo)', 'X7 model') : Lg('modelo B (sin xG para este partido)', 'B model')}</span></summary>${calor(p, null)}</details></article>`;
+    };
+    return `${cabeza(Lg('Marcador exacto por partido', 'Exact score per match'), Lg('El resultado más probable según AnalyticData y los 3 primeros, para los próximos partidos. Calculado con nuestra historia, el xG de API-Football y el Elo.', 'Most likely result per upcoming match.'))}
+      <p class="alerta info lbx-acierto">${Lg('Cómo leerlo: en', 'How to read it: in')} ${nf(am.n)} ${Lg('partidos ya jugados, el marcador más probable acertó', 'past matches the most likely score hit')} <b>${pc(am.top1)}</b> (${Lg('alrededor de 1 de cada 8', 'about 1 in 8')}); ${Lg('alguno de los 3 primeros,', 'one of the top 3,')} <b>${pc(am.top3)}</b>; ${Lg('alguno de los 5,', 'one of the top 5,')} <b>${pc(am.top5)}</b>. ${Lg('No es una recomendación de apuesta.', 'Not betting advice.')}</p>
+      <div class="lbx-filtros"><label>${Lg('País y liga', 'Country and league')}<select data-lbxf="liga"><option value="">${Lg('Todas', 'All')}</option>${ligas.map((o) => `<option value="${esc(o)}" ${U.lbxLiga === o ? 'selected' : ''}>${esc(LIGA[o] || o)}</option>`).join('')}</select></label></div>
+      <p class="acx-nota">${nf(L.length)} ${Lg('partidos', 'matches')} · ${nf(X.con_x7)} ${Lg('con el modelo X7', 'with X7')} · ${Lg('generado', 'generated')} ${esc(hora(X.generado))}</p>
+      <div class="lbx-grid lbx-grid-prox">${L.map(fila).join('') || nota(Lg('Sin partidos con estos filtros.', 'No matches.'))}</div>`;
   }
 
   function v1x2() {
@@ -348,7 +374,7 @@
       ${card(Lg('Condiciones para mostrarlo a usuarios (punto 15)', 'Release conditions'), `<ul class="acx-chk"><li>${Lg('Evidencia suficiente y reproducible', 'Sufficient, reproducible evidence')}</li><li>${Lg('Probabilidades razonablemente calibradas', 'Calibrated')}</li><li>${Lg('Comparado con referencias simples', 'Compared to baselines')}</li><li>${Lg('Resultados negativos registrados', 'Negative results logged')}</li><li>${Lg('Limitaciones conocidas y una interfaz que no confunda probabilidad con certeza', 'Known limits')}</li><li>${Lg('Autorización expresa de Favio Delvalle', 'Explicit approval by the director')}</li></ul>`)}</div>`;
   }
 
-  const VISTAS = {resumen: vResumen, '1x2': v1x2, marcadores: vMarcadores, comparador: vComparador, experimentos: vExperimentos, historial: vHistorial, errores: vErrores, calibracion: vCalibracion, calidad: vCalidad, investigacion: vInvestigacion};
+  const VISTAS = {resumen: vResumen, proximos: vProximos, '1x2': v1x2, marcadores: vMarcadores, comparador: vComparador, experimentos: vExperimentos, historial: vHistorial, errores: vErrores, calibracion: vCalibracion, calidad: vCalidad, investigacion: vInvestigacion};
 
   function vista(arg) {
     cargar();

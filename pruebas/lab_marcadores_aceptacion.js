@@ -11,7 +11,7 @@ const SB = 'https://thgsxajlmpuppetlirfc.supabase.co';
 const ANCHOS = (process.env.ANCHOS || '320,375,390,480,768,1024,1280,1440,1920,2560').split(',').map(Number);
 const PAQ = process.env.LAB_PAQUETE && fs.existsSync(process.env.LAB_PAQUETE) ? JSON.parse(fs.readFileSync(process.env.LAB_PAQUETE, 'utf8')) : null;
 const CAP = process.env.CAPTURAS || '';
-const SECC = ['resumen', '1x2', 'marcadores', 'comparador', 'experimentos', 'historial', 'errores', 'calibracion', 'calidad', 'investigacion'];
+const SECC = ['resumen', 'proximos', '1x2', 'marcadores', 'comparador', 'experimentos', 'historial', 'errores', 'calibracion', 'calidad', 'investigacion'];
 (async () => {
   const b = await chromium.launch(); const R = []; const errs = [];
   const ok = (n, c, info = '') => { R.push([n, !!c]); console.log(`${c ? 'OK   ' : 'FALLA'} ${n}${info ? ' · ' + info : ''}`); };
@@ -35,10 +35,10 @@ const SECC = ['resumen', '1x2', 'marcadores', 'comparador', 'experimentos', 'his
     ok('L1 el área aparece en el menú único de AD Admin', (await p.locator('#app .acx-areas a[href="#admin-lab"]').count()) === 1);
     ok('L2 aviso permanente "LABORATORIO PRIVADO — MODELOS EXPERIMENTALES"', /LABORATORIO PRIVADO — MODELOS EXPERIMENTALES/.test(await p.locator('#app .lbx-sello').innerText()));
     ok('L3 sin servidor muestra un EJEMPLO marcado', (await p.locator('#app .acx-badge.ej').count()) >= 1 && (await ev(() => ADX.labMarcadores.estado().ejemplo)));
-    ok('L4 tiene los 10 apartados', (await p.locator('#app .lbx-sub a').count()) === 10);
+    ok('L4 tiene los 11 apartados (suma Marcador por partido)', (await p.locator('#app .lbx-sub a').count()) === SECC.length);
     let bien = 0;
     for (const s of SECC) { await ir('admin-lab/' + s); const t = await p.locator('#app .lbx').innerText(); if (/LABORATORIO PRIVADO/.test(t) && /EJEMPLO/.test(t) && (await p.locator('#app .lbx-sub a[aria-current="page"]').getAttribute('href')) === '#admin-lab/' + s) bien++; }
-    ok('L5 cada apartado abre, marca su pestaña y conserva el aviso y el EJEMPLO', bien === 10, `${bien}/10`);
+    ok('L5 cada apartado abre, marca su pestaña y conserva el aviso y el EJEMPLO', bien === SECC.length, `${bien}/${SECC.length}`);
     await ir('admin-lab/marcadores');
     ok('L6 el ejemplo muestra matrices de calor', (await p.locator('#app .lbx-calor').count()) >= 4);
     const sell = await ev(() => fetch('data/lab_marcadores/sellos.json').then((r) => r.text()).catch(() => ''));
@@ -93,6 +93,8 @@ const SECC = ['resumen', '1x2', 'marcadores', 'comparador', 'experimentos', 'his
     if (CAP) await p.locator('#app section.lbx-card').filter({hasText: 'RPS 1X2'}).screenshot({path: `${CAP}/lab_v14_metricas_1440.png`});
     await ir('admin-lab/calidad');
     ok('R15 calidad muestra la auditoría de datos y el Brier de producción', /Auditoría de los datos/.test(await p.locator('#app').innerText()) && /Brier del 1X2 de producción/.test(await p.locator('#app').innerText()));
+    await ir('admin-lab/proximos'); const tp = await p.locator('#app').innerText();
+    ok('R16 marcador por partido: cada próximo partido muestra el marcador más probable y su top 3', (await p.locator('#app .lbx-prox-top').count()) >= 10 && /marcador más probable/.test(tp) && /1 de cada 8/.test(tp) && /No es una recomendación de apuesta/.test(tp));
     await c.close();
   }
 
@@ -156,11 +158,11 @@ const SECC = ['resumen', '1x2', 'marcadores', 'comparador', 'experimentos', 'his
     for (const s of SECC) {
       await ir('admin-lab/' + s); const m = await medir(p);
       if (m.sobra > 1 || m.chicos.length || m.cortados) fallas.push(`${w}px ${s}: sobra ${m.sobra}, chicos ${m.chicos.slice(0, 3).join('|')}, cortados ${m.cortados}`);
-      if (CAP && [390, 768, 1440].includes(w) && ['resumen', 'marcadores', 'comparador', 'calibracion', 'calidad', 'experimentos'].includes(s)) await p.screenshot({path: `${CAP}/lab_${s}_${w}.png`, fullPage: false});
+      if (CAP && [390, 768, 1440].includes(w) && ['resumen', 'proximos', 'marcadores', 'comparador', 'calibracion', 'calidad', 'experimentos'].includes(s)) await p.screenshot({path: `${CAP}/lab_${s}_${w}.png`, fullPage: false});
     }
     await c.close();
   }
-  ok(`V1 sin desbordes, botones ≥ 44 px y títulos completos en ${ANCHOS.length} anchos × 10 apartados`, !fallas.length, fallas.slice(0, 6).join(' ; '));
+  ok(`V1 sin desbordes, botones ≥ 44 px y títulos completos en ${ANCHOS.length} anchos × 11 apartados`, !fallas.length, fallas.slice(0, 6).join(' ; '));
   /* horizontal en celular */
   {
     const {c, p, ev, ir} = await nueva(844, null, 390);
