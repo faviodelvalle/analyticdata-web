@@ -1,5 +1,6 @@
 """AD Distribution Evidence Contract en SOMBRA (Research Lab 014, punto 6). 21-dic-2026.
-Uso:  python3 -I herramientas/distribuciones.py congelar [data/partidos.json] [data/modelos/distribuciones_sombra.jsonl]
+Uso:  python3 -I herramientas/distribuciones.py evaluar [jsonl] [data/partidos.json] [salida.json]
+      python3 -I herramientas/distribuciones.py congelar [data/partidos.json] [data/modelos/distribuciones_sombra.jsonl]
       python3 -I herramientas/distribuciones.py verificar [data/modelos/distribuciones_sombra.jsonl] [data/partidos.json]
 congelar: para cada partido que empieza dentro de las próximas 72 h y tiene 1X2 v2, guarda UNA vez la distribución de
   marcadores (q y su reconciliación r = q*t/m) con los campos del contrato de la 014. Solo se AGREGA: si los parámetros
@@ -110,7 +111,30 @@ def verificar(ruta):
         if not (lo - 1e-9 <= d['local_y_mas_2_5'] <= hi + 1e-9): err.append(f'línea {i + 1}: Fréchet')   # criterio 5
     print(f'{len(R)} líneas, {len({k[0] for k in ult})} partidos, {len(ult)} distribuciones (actual y candidato), {len(err)} errores'); [print(' ', e) for e in err[:20]]
     return 3 if err else 0
+def evaluar(ruta, arch, sal=None):
+    """Medición HACIA ADELANTE: para cada partido ya terminado con las dos distribuciones congeladas antes del kickoff, toma la
+    última revisión anterior al kickoff de cada tipo y compara Brier de más de 2,5 y ambos marcan, emparejado. No edita nada."""
+    P = {str(p['id']): p for p in json.load(open(arch))['partidos']}; ult = {}
+    for r in leer(ruta):
+        p = P.get(r['fixture_id'])
+        if not p or r.get('abstencion') or not r.get('derivados') or r['cutoff_at'] >= p['f']: continue
+        ult[clave(r)] = r
+    filas = []
+    for fid in sorted({k[0] for k in ult}):
+        p = P[fid]; a, c = ult.get((fid, TIPO_BASE)), ult.get((fid, TIPO_CAND))
+        if not a or not c or p.get('st') != 'FINISHED' or p.get('gl') is None: continue
+        y3, yb = p['gl'] + p['gv'] >= 3, p['gl'] > 0 and p['gv'] > 0
+        b2 = lambda r, k, y: (r['derivados'][k] - y) ** 2
+        filas.append(dict(fixture_id=fid, o25=b2(c, 'mas_2_5', y3) - b2(a, 'mas_2_5', y3), btts=b2(c, 'ambos_marcan', yb) - b2(a, 'ambos_marcan', yb)))
+    n = len(filas)
+    out = dict(generado=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), n=n, estado='sombra: medición hacia adelante',
+               candidato_menos_actual=dict(o25=round(sum(x['o25'] for x in filas) / n, 5) if n else None, btts=round(sum(x['btts'] for x in filas) / n, 5) if n else None),
+               nota='solo partidos con las dos distribuciones congeladas antes del kickoff; con menos de 300 partidos no se concluye nada')
+    print(json.dumps(out, ensure_ascii=False))
+    if sal: json.dump(out, open(sal, 'w'), ensure_ascii=False, indent=1)
+    return out
 if __name__ == '__main__':
     modo = sys.argv[1] if len(sys.argv) > 1 else 'verificar'
     if modo == 'congelar': congelar(sys.argv[2] if len(sys.argv) > 2 else 'data/partidos.json', sys.argv[3] if len(sys.argv) > 3 else 'data/modelos/distribuciones_sombra.jsonl')
+    elif modo == 'evaluar': evaluar(sys.argv[2] if len(sys.argv) > 2 else 'data/modelos/distribuciones_sombra.jsonl', sys.argv[3] if len(sys.argv) > 3 else 'data/partidos.json', sys.argv[4] if len(sys.argv) > 4 else None)
     else: sys.exit(verificar(sys.argv[2] if len(sys.argv) > 2 else 'data/modelos/distribuciones_sombra.jsonl'))
