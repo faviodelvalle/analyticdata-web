@@ -8,6 +8,8 @@ verificar: recalcula el checksum de cada línea, revisa que la cadena de revisio
   de los parámetros guardados para comprobar que las cifras derivadas coinciden (reproducibilidad, criterio 8).
   También revisa los criterios 1 a 6 de la 014 sobre cada distribución: masa 1, marginales de r = t, abstención si
   m_c = 0 < t_c, condicional conservada, conjunta dentro de Fréchet, eventos incompatibles = 0.
+Desde el 21-dic también congela el CANDIDATO de goles de la Lab 014 (distribution_type candidato_encogido_liga_reconciliado_1x2,
+  ids fdc:...) para poder medirlo hacia adelante contra el actual, con los mismos partidos y la misma hora de corte.
 El hash NO es un sello de tiempo externo: external_timestamp_evidence queda en null hasta tener uno."""
 import json, math, sys, hashlib, datetime as dt
 N = 16
@@ -37,24 +39,38 @@ def checksum(rec): return hashlib.sha256(canon({k: v for k, v in rec.items() if 
 def leer(ruta):
     try: return [json.loads(x) for x in open(ruta, encoding='utf-8') if x.strip()]
     except FileNotFoundError: return []
+TIPO_BASE, TIPO_CAND = 'poisson_independiente_reconciliado_1x2', 'candidato_encogido_liga_reconciliado_1x2'
+CAND = dict(w=0.4, liga=380, min_liga=50, cal=200, peso=270)   # herramientas/goles_sombra.py v3.x (Lab 014), en sombra
+clave = lambda r: (r['fixture_id'], r.get('distribution_type', TIPO_BASE))
+def candidato(P, p, eh, ea):
+    """λ' = w·λ·k + (1−w)·promedio de la liga, con partidos de la misma liga y kickoff estrictamente anterior."""
+    L = sorted([q for q in P if q.get('c') == p.get('c') and q.get('st') == 'FINISHED' and q.get('gl') is not None and q['f'] < p['f']], key=lambda q: q['f'])
+    A = L[-CAND['liga']:]
+    if len(A) < CAND['min_liga']: return None
+    C = [q for q in L if (q.get('m') or {}).get('eh') is not None][-CAND['cal']:]
+    k = (sum(q['gl'] + q['gv'] for q in C) + CAND['peso']) / (sum(q['m']['eh'] + q['m']['ea'] for q in C) + CAND['peso']) if C else 1.0
+    mh, ma = sum(q['gl'] for q in A) / len(A), sum(q['gv'] for q in A) / len(A)
+    return dict(eh=round(CAND['w'] * eh * k + (1 - CAND['w']) * mh, 6), ea=round(CAND['w'] * ea * k + (1 - CAND['w']) * ma, 6), malla=N,
+                base=dict(eh=eh, ea=ea), k=round(k, 6), liga_media=[round(mh, 6), round(ma, 6)], n_liga=len(A), **{x: CAND[x] for x in ('w', 'liga', 'cal', 'peso')})
 def congelar(arch, ruta):
     D = json.load(open(arch)); P = D['partidos']; ahora = dt.datetime.now(dt.timezone.utc)
     previos = {}
-    for r in leer(ruta): previos[r['fixture_id']] = r
+    for r in leer(ruta): previos[clave(r)] = r
     nuevos = []
-    for p in P:
+    for p, tipo in [(p, t) for p in P for t in (TIPO_BASE, TIPO_CAND)]:
         m = p.get('m') or {}
         if p.get('st') in ('FINISHED', 'CANCELLED', 'AWARDED', 'IN_PLAY', 'PAUSED') or 'e' not in m or m.get('eh') is None: continue
         ko = dt.datetime.fromisoformat(p['f'].replace('Z', '+00:00'))
         if not (ahora < ko <= ahora + dt.timedelta(hours=72)): continue
-        params = dict(eh=m['eh'], ea=m['ea'], malla=N)
-        ant = previos.get(str(p['id']))
+        params = dict(eh=m['eh'], ea=m['ea'], malla=N) if tipo == TIPO_BASE else candidato(P, p, m['eh'], m['ea'])
+        if params is None: continue
+        ant = previos.get((str(p['id']), tipo))
         if ant and ant['parameters'] == params and ant['target_vector'] == m['e']: continue
-        z = construir(m['eh'], m['ea'], m['e'])
-        rec = dict(forecast_distribution_id=f"fd:{p['id']}:{(ant['revision'] + 1) if ant else 1}", fixture_id=str(p['id']), revision=(ant['revision'] + 1) if ant else 1,
+        z = construir(params['eh'], params['ea'], m['e'])
+        rec = dict(forecast_distribution_id=f"{'fd' if tipo == TIPO_BASE else 'fdc'}:{p['id']}:{(ant['revision'] + 1) if ant else 1}", fixture_id=str(p['id']), revision=(ant['revision'] + 1) if ant else 1,
                    previous_checksum=ant['checksum'] if ant else None, horizon=f"{round((ko - ahora).total_seconds() / 3600)}h antes", kickoff=p['f'],
                    cutoff_at=ahora.strftime('%Y-%m-%dT%H:%M:%SZ'), source_snapshot_id=f"partidos.json@{D.get('generado')}", model_version='v2 (lab_precision.py, corte ' + D.get('modelo_v2', {}).get('corte', '?') + ')',
-                   distribution_type='poisson_independiente_reconciliado_1x2', support=f'0..{N - 1} x 0..{N - 1}', elo_vector=None,
+                   distribution_type=tipo, support=f'0..{N - 1} x 0..{N - 1}', elo_vector=None,
                    target_vector=m['e'], transformation_version=VERSION_T, parameters=params, conditional_support='q(h,a | clase L/E/V) conservada',
                    seed=None, simulation_n=0, validation_cohort_id='sombra-2026-12', score_definition_id='brier-1x2/brier-binario/logloss-marcador/crps-discreto v1',
                    created_at=ahora.strftime('%Y-%m-%dT%H:%M:%SZ'), external_timestamp_evidence=None, estado='sombra: no publicado')
@@ -63,7 +79,7 @@ def congelar(arch, ruta):
         else:
             q, r, mc, cola = z
             rec.update(abstencion=None, original_vector=[round(x, 6) for x in mc], tail_mass=cola, derivados=derivados(r))
-        rec['checksum'] = checksum(rec); nuevos.append(rec); previos[rec['fixture_id']] = rec
+        rec['checksum'] = checksum(rec); nuevos.append(rec); previos[clave(rec)] = rec
     with open(ruta, 'a', encoding='utf-8') as fh:
         for rec in nuevos: fh.write(canon(rec) + '\n')
     print(f'{len(nuevos)} distribuciones nuevas o revisadas; total de líneas {len(leer(ruta))}')
@@ -71,9 +87,9 @@ def verificar(ruta):
     R = leer(ruta); err = []; ult = {}
     for i, rec in enumerate(R):
         if checksum(rec) != rec['checksum']: err.append(f'línea {i + 1}: checksum'); continue
-        a = ult.get(rec['fixture_id'])
+        a = ult.get(clave(rec))
         if (a is None and rec['revision'] != 1) or (a and (rec['revision'] != a['revision'] + 1 or rec['previous_checksum'] != a['checksum'])): err.append(f'línea {i + 1}: cadena de revisiones')
-        ult[rec['fixture_id']] = rec
+        ult[clave(rec)] = rec
         z = construir(rec['parameters']['eh'], rec['parameters']['ea'], rec['target_vector'])
         if z is None:
             if not rec.get('abstencion'): err.append(f'línea {i + 1}: debió abstenerse')
@@ -92,7 +108,7 @@ def verificar(ruta):
                 if mc[c] > 0 and r[h][a_] > 0 and abs(r[h][a_] / m3[c] - q[h][a_] / mc[c]) > 1e-9: err.append(f'línea {i + 1}: condicional'); break
         d = rec['derivados']; lo, hi = d['frechet_local_y_mas_2_5']
         if not (lo - 1e-9 <= d['local_y_mas_2_5'] <= hi + 1e-9): err.append(f'línea {i + 1}: Fréchet')   # criterio 5
-    print(f'{len(R)} líneas, {len(ult)} partidos, {len(err)} errores'); [print(' ', e) for e in err[:20]]
+    print(f'{len(R)} líneas, {len({k[0] for k in ult})} partidos, {len(ult)} distribuciones (actual y candidato), {len(err)} errores'); [print(' ', e) for e in err[:20]]
     return 3 if err else 0
 if __name__ == '__main__':
     modo = sys.argv[1] if len(sys.argv) > 1 else 'verificar'
