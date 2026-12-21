@@ -21,7 +21,7 @@
   const AC = () => A.adminCentro || {};
   const hora = (f) => { const d = new Date(f); return isNaN(d) ? '—' : d.toLocaleString(LOC(), {weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false}); };
   const NOM = {REF_L: Lg('Frecuencia de la liga', 'League frequency'), REF_P: Lg('Poisson de la liga', 'League Poisson'), A: 'AD Poisson', B: 'AD Dixon-Coles', C: Lg('AD Poisson bivariado', 'AD Bivariate Poisson'),
-    D: 'AD Elo + Poisson', E: 'AD xG Intelligence', F: 'AD Machine Learning', G: 'AD Bayesian', H: 'AD Ensemble'};
+    D: 'AD Elo + Poisson', E: 'AD xG Intelligence', F: 'AD Machine Learning', G: 'AD Bayesian', H: 'AD Ensemble', BX: Lg('AD Dixon-Coles + xG (candidato)', 'AD Dixon-Coles + xG (candidate)')};
   const LIGA = {PL: 'Premier League · ENG', ELC: 'Championship · ENG', PD: 'LaLiga · ESP', SA: 'Serie A · ITA', BL1: 'Bundesliga · ALE', FL1: 'Ligue 1 · FRA', DED: 'Eredivisie · NED',
     PPL: 'Primeira Liga · POR', BSA: 'Brasileirão · BRA', TR1: 'Süper Lig · TUR', GR1: 'Super League · GRE', SC1: 'Premiership · ESC', BE1: 'Pro League · BEL', CH1: 'Super League · SUI'};
   const SECC = () => [

@@ -819,7 +819,7 @@ def cmd_evaluar():
     resumen = {}
     for grupo, cond in (('prueba_20', lambda f: f['match'] in sel), ('cohorte', lambda f: True)):
         resumen[grupo] = {}
-        for k in MODELOS:
+        for k in MODELOS + sorted({f['model'] for f in filas} - set(MODELOS)):   # incluye candidatos registrados aparte (BX de EXP-ES-002)
             F = [f for f in filas if f['model'] == k and cond(f)]
             if not F:
                 continue
@@ -852,7 +852,10 @@ def cmd_panel():
         if r['match'] in sel and r.get('matrix_ppm'):
             x['matrix_ppm'] = [row[:7] for row in r['matrix_ppm'][:7]]; x['rest_ppm'] = r['rest_ppm']
         P.append(x)
-    paquete = dict(lab=VERSION, generado=NOW(), aviso='LABORATORIO PRIVADO — MODELOS EXPERIMENTALES', backtest=bt, protocolo=prot, predicciones=P, evaluacion=ev,
+    ex_fn = os.path.join(OUT, 'experimentos_ultimo.json')
+    ex = json.load(open(ex_fn, encoding='utf-8')) if os.path.exists(ex_fn) else None
+    protocolos = [r for r in R if r.get('schema') == 'ad.exactscore.protocol.v1']
+    paquete = dict(lab=VERSION, generado=NOW(), aviso='LABORATORIO PRIVADO — MODELOS EXPERIMENTALES', backtest=bt, protocolo=prot, protocolos=protocolos, experimentos=ex, predicciones=P, evaluacion=ev,
                    registro=dict(registros=len(R), hash_final=R[-1]['hash'] if R else None))
     dst = os.path.join(OUT, 'panel_lab.json')
     json.dump(paquete, open(dst, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

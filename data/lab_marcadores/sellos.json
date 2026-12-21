@@ -1,8 +1,8 @@
 {
- "lab": "lab-marcadores-1.0.0",
+ "lab": "lab-marcadores-1.0.1",
  "nota": "AD Exact Score Lab (privado). Solo huellas SHA-256: el contenido queda fuera del repo público. El commit fecha el registro.",
- "cadena_ultimo": "cc68ac5238add3f91b6be9f8103851ee56a8db0e8279c1cbd0adf5850065067a",
- "registros": 415,
+ "cadena_ultimo": "c2a881cfb9618421acc5c4292c3ae35b2575b464fb6a05a4dd52cbe6eb268707",
+ "registros": 462,
  "lotes": [
   {
    "generado": "2026-12-21T04:31:53Z",
@@ -10,6 +10,13 @@
    "primero": "c54522d54744b3a16f6c8b1991e7efadd61595172ca53c27439f382138ae1285",
    "ultimo": "cc68ac5238add3f91b6be9f8103851ee56a8db0e8279c1cbd0adf5850065067a",
    "raiz": "829685c974840f0da37dccc12a97d6473c11afdbf4bdc308257d6664f9292e30"
+  },
+  {
+   "generado": "2026-12-21T04:48:09Z",
+   "n": 47,
+   "primero": "a771829f40b8d8dcf4ef245faa80cdb45c166f645390852934c9478d8d27c3eb",
+   "ultimo": "c2a881cfb9618421acc5c4292c3ae35b2575b464fb6a05a4dd52cbe6eb268707",
+   "raiz": "b3c47c1b9651e07b21eb091b94e38bdaedcc30b1b13f824d4741ed97935c5814"
   }
  ]
 }
