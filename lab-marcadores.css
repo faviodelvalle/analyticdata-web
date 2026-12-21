@@ -83,3 +83,18 @@
 @media(max-width:480px){.lbx-calor td{width:30px;height:28px}.lbx-barras li{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 50px}}
 @media (prefers-reduced-motion:reduce){.lbx *{transition:none!important}}
 @media(min-width:1440px){.acx-lay>.lbx-card.acx-ancho{grid-column:1/-1}}  /* en el laboratorio las tablas anchas ocupan toda la fila también en escritorio */
+/* Marcador por partido (próximos) */
+.lbx-prox{background:var(--l1);border:1px solid var(--lb);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.lbx-prox header{display:flex;flex-direction:column;gap:2px}
+.lbx-prox h3{margin:0;font:700 15px/1.3 Inter,sans-serif;color:var(--lt);overflow-wrap:anywhere}.lbx-prox h3 span{color:var(--lt3);font-weight:500}
+.lbx-prox-uno{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0}
+.lbx-prox-uno b{font:800 30px/1 Inter,sans-serif;color:var(--lt);letter-spacing:.02em}
+.lbx-prox-uno span{font:700 15px/1 Inter,sans-serif;color:var(--lc)}
+.lbx-prox-uno small{flex-basis:100%;color:var(--lt2);font-size:12.5px}
+.lbx-prox-top{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.lbx-prox-top li{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:1px solid var(--lb);border-radius:10px;min-height:44px}
+.lbx-prox-top li span{font-size:11px;color:var(--lt3)}.lbx-prox-top li b{font:700 16px/1.1 Inter,sans-serif;color:var(--lt)}.lbx-prox-top li small{font-size:12px;color:var(--lt2)}
+.lbx-prox-mas summary{cursor:pointer;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--lt2);font-size:13px}
+.lbx-acierto{margin:0 0 10px}
+@media(min-width:1280px){.lbx-grid-prox{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1920px){.lbx-grid-prox{grid-template-columns:repeat(4,minmax(0,1fr))}}

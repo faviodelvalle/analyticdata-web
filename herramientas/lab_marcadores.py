@@ -862,7 +862,9 @@ def cmd_panel():
         if v14['auditoria'].get('api_football'):
             v14['auditoria']['api_football'] = {k: v for k, v in v14['auditoria']['api_football'].items() if k != 'por_competicion'}
     protocolos = [r for r in R if r.get('schema') == 'ad.exactscore.protocol.v1']
-    paquete = dict(lab=VERSION, generado=NOW(), aviso='LABORATORIO PRIVADO — MODELOS EXPERIMENTALES', backtest=bt, protocolo=prot, protocolos=protocolos, experimentos=ex, v14=v14, predicciones=P, evaluacion=ev,
+    px_fn = os.path.join(OUT, 'proximos.json')     # herramientas/lab_marcadores_proximos.py (marcador por partido, X7 con respaldo B)
+    proximos = json.load(open(px_fn, encoding='utf-8')) if os.path.exists(px_fn) else None
+    paquete = dict(lab=VERSION, generado=NOW(), aviso='LABORATORIO PRIVADO — MODELOS EXPERIMENTALES', backtest=bt, protocolo=prot, protocolos=protocolos, experimentos=ex, v14=v14, proximos=proximos, predicciones=P, evaluacion=ev,
                    registro=dict(registros=len(R), hash_final=R[-1]['hash'] if R else None))
     dst = os.path.join(OUT, 'panel_lab.json')
     json.dump(paquete, open(dst, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
