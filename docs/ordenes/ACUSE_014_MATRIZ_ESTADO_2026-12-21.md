@@ -1,0 +1,60 @@
+# Acuse de lectura y matriz de estado — Research Lab 014
+
+21-dic-2026. Claude (hilo de órdenes de probabilidad de AD Analytics).
+
+## Acuse
+- Leí completo el Research Lab 014 (puntos 1 a 10 y nota de cierre). Queda guardado sin cambios en `RESEARCH_LAB_014_2026-12-20.md`. Suma al conocimiento acumulado (órdenes 001–007, paquete maestro del 18-dic, 10 informes de innovación del 19-dic). No reemplaza nada.
+- Informes 008 a 013 de ChatGPT: **no los recibí en este hilo ni están en el repo**. Si existen en la carpeta de Drive de ChatGPT, hace falta que FAVIO los reenvíe para confirmar lectura. No confirmo lectura de lo que no leí.
+
+## Aclaración importante sobre el motor
+- **En producción el 1X2 NO es el 40/60.** Desde el 4-dic el 1X2 publicado es el **modelo v2**: Dixon-Coles con peso por tiempo + Elo + momento, combinados con regresión logística multinomial ajustada antes del corte 2025-07-01 (`build/lab_precision.py`, campo `p.m.e`). Brier de validación: v2 0,5971 contra 40/60 0,6025 (4.458 partidos).
+- El 40/60 sigue como **referencia declarada y comparación** (modelo A), como pide la 014.
+- **Cómo sale el empate (AD-E122):** en el 40/60 el Elo NO usa la expectativa de puntos: se convierte en 1X2 con una tabla de frecuencias reales por tramo de diferencia de Elo (empate observado por tramo). En el v2 el empate sale de la regresión multinomial. En los dos casos el empate es explícito.
+- **Normalización:** el 40/60 mezcla dos vectores que ya suman 1 y vuelve a normalizar; el v2 sale de un softmax (suma 1 exacto).
+
+## Hallazgo real: AD-E121 existe en producción
+- El 1X2 publicado viene del v2, pero **los mercados de goles (más de 2,5, ambos marcan, marcador) salen de un Poisson aparte** (goles esperados `eh`, `ea`). La matriz de goles y el 1X2 no hablan el mismo idioma.
+- Medido sobre 6.264 partidos reales con v2: la diferencia entre el 1X2 de la matriz y el 1X2 publicado tiene **mediana 3,89 pp, p90 7,57 pp, máximo 18,23 pp**.
+
+## Prueba en sombra con datos reales (no promovida)
+Herramienta: `herramientas/reconciliacion_sombra.py` (salida `data/modelos/reconciliacion_sombra.json`). Aplica r = q·t_c/m_c con t = 1X2 v2. Malla 0–15, cola máxima fuera de malla 0,00003. Abstenciones por m_c = 0: ninguna. Se evaluaron 4.635 partidos terminados posteriores al corte del v2, en 69 semanas. Los intervalos salen de un bootstrap por semanas, con 1.000 réplicas y semilla fija.
+
+| Métrica (menor es mejor) | Poisson actual q | Reconciliado r | r − q | IC 95 % |
+|---|---|---|---|---|
+| Brier más de 2,5 | 0,24791 | 0,24769 | −0,00022 | [−0,00047; +0,00001] |
+| Brier ambos marcan | 0,24792 | 0,24784 | −0,00008 | [−0,00028; +0,00011] |
+| Log loss marcador exacto | 2,93471 | 2,93001 | −0,00469 | [−0,00819; −0,00133] |
+| CRPS total de goles | 0,90457 | 0,90418 | −0,00039 | [−0,00080; +0,00001] |
+
+Lectura: r no empeora ninguna métrica medida. Mejora con intervalo que no toca el cero solo en el marcador exacto. En goles y ambos marcan la mejora es mínima y no concluyente. El PIT discreto aleatorizado del total de goles es casi igual entre q y r, con pocos casos en el decil más bajo (390 contra unos 460 esperados), lo que sugiere que el modelo subestima un poco los partidos de pocos goles. Es una pista, no un diagnóstico causal. **No se promueve.** Pasar r a producción requiere la aprobación de FAVIO en tarjeta.
+
+## Matriz de estado (P = propuesto, I = implementado, V = validado con datos reales)
+
+| Ítem 014 | Estado | Evidencia |
+|---|---|---|
+| Reconciliación r = q·t/m (ad-hybrid-distribution-reconciliation) | I en sombra, V parcial | reconciliacion_sombra.py; tabla de arriba |
+| Abstención si m_c = 0 < t_c (AD-E123) | I | contador `abstenciones` |
+| Masa de cola registrada (AD-E124) | I | `cola_max_fuera_malla` |
+| Medias reconciliadas rotuladas aparte (AD-E125) | P | la ficha muestra eh/ea como "modelo Poisson (no es xG)"; falta rótulo si se adopta r |
+| PIT discreto aleatorizado (AD-E126, ad-count-calibration) | I en sombra | deciles en el JSON, semilla 20261221 |
+| CRPS discreto | I en sombra | idem |
+| Energy / variogram score (ad-joint-score-diagnostics) | P | escalas y pesos se fijan antes de mirar test |
+| Calibración marginal ≠ conjunta (AD-E127) | I | conjunto.js y motor v1.6 ya usan la conjunta de la matriz y Fréchet; no multiplican marginales |
+| Comparación con 40/60 como objetivo t | P | falta exportar la tabla Elo del modelo A al mismo script |
+| Contrato de distribución (ad-distribution-evidence-contract, 22 campos) | P parcial | ledger v2 (hash y cadena) ya guarda lo publicado; faltan q, r, soporte, seed y checksum por distribución |
+| Panel 4 estados con N, Wilson y ventanas 5/10/20/50/100 | I en buena parte | cumplimiento.js, #prueba y #espejo; O-161 muestra "k de n" sin % con menos de 10 |
+| "Sin datos" en vez de 0 %, anulados fuera del denominador | I | motor v1.6 `resuelta`, `muestra` |
+| Monte Carlo separado de lo observado | I | motor `errorMC`, simulador aparte |
+| available_at posterior al corte rechazado (criterio 11) | I | motor v1.3 `disponibleAntes`, `corteGlobal`; auditoria_fuga.py |
+| Snapshots inmutables (criterio 12) | I | ledger.py verificar (cadena de hash) |
+| Pruebas responsive y accesibilidad (criterio 15) | I parcial | pruebas Playwright en pruebas/, solo Chromium en la nube |
+| Gratuidad, sin cobros ni recomendaciones (criterio 16) | I | todo gratis; sin botones de apuesta |
+| Básquet (P3) | P | después de fútbol |
+| Exportación real anonimizada con manifiesto | I (12-dic) | export/ad_databank_2026-12-12.zip con sha256; uso interno, los datos de API-Football no se redistribuyen |
+| Competidores (punto 7) | P | se suman al registro de investigación; sin afirmar exclusividad (AD-E130) |
+
+Los riesgos AD-E121 a E130 quedan registrados. AD-E121 está **confirmado** en el código actual. El resto queda pendiente de auditoría o cubierto como se indica arriba.
+
+## Próximo paso propuesto
+1. Sumar el 40/60 como segundo objetivo t en la misma prueba en sombra.
+2. Correr la prueba por liga. Si r sigue sin empeorar nada, se le presenta a FAVIO en una tarjeta, con la opción de usar r para los mercados de goles de la ficha.

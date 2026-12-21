@@ -1,0 +1,80 @@
+{
+ "generado": "2026-12-21T02:35Z",
+ "estado": "SOMBRA: diagnóstico, no promovido",
+ "corte_v2": "2025-07-01",
+ "n_partidos_con_v2": 6264,
+ "abstenciones": 0,
+ "cola_max_fuera_malla": 2.9097727694549214e-05,
+ "incoherencia_1x2_pp": {
+  "mediana": 3.89,
+  "p90": 7.57,
+  "max": 18.23
+ },
+ "n_evaluados": 4635,
+ "semanas": 69,
+ "metricas": {
+  "o25": {
+   "q": 0.247909,
+   "r": 0.247693,
+   "dif_r_menos_q": -0.00022,
+   "ic95": [
+    -0.00047,
+    1e-05
+   ]
+  },
+  "btts": {
+   "q": 0.247915,
+   "r": 0.247836,
+   "dif_r_menos_q": -8e-05,
+   "ic95": [
+    -0.00028,
+    0.00011
+   ]
+  },
+  "ll": {
+   "q": 2.934706,
+   "r": 2.930013,
+   "dif_r_menos_q": -0.00469,
+   "ic95": [
+    -0.00819,
+    -0.00133
+   ]
+  },
+  "crps": {
+   "q": 0.904573,
+   "r": 0.904179,
+   "dif_r_menos_q": -0.00039,
+   "ic95": [
+    -0.0008,
+    1e-05
+   ]
+  }
+ },
+ "pit_total_goles_deciles": {
+  "q": [
+   390,
+   421,
+   446,
+   474,
+   415,
+   481,
+   503,
+   511,
+   505,
+   489
+  ],
+  "r": [
+   381,
+   434,
+   444,
+   467,
+   412,
+   490,
+   506,
+   506,
+   502,
+   493
+  ]
+ },
+ "nota": "menor es mejor en todas; IC por bootstrap de semanas (1.000, semilla 20261222); PIT con semilla 20261221"
+}
