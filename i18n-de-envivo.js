@@ -9,7 +9,7 @@
   I.frases(L, {
     /* ---- En vivo: encabezado, barra y lista ---- */
     /* ---- Celular 21-dic: curva, línea de tiempo, córners vistos y modelo sellado ---- */
-    'Curva': 'Kurve', 'Modelo antes del partido': 'Modell vor dem Spiel', 'sellado': 'versiegelt',
+    'Curva': 'Kurve', 'Repetir el partido': 'Spiel nachspielen', 'Sin foto hasta este minuto.': 'Bis zu dieser Minute keine Aufnahme.', 'Modelo antes del partido': 'Modell vor dem Spiel', 'sellado': 'versiegelt',
     'Córners (vistos en las fotos)': 'Ecken (aus den Aufnahmen)', 'Minuto según la foto del proveedor': 'Minute laut Aufnahme des Anbieters',
     '⚑ Córners vistos en las fotos por minuto del proveedor; ≈ = entre dos fotos.': '⚑ Ecken aus den Minutenaufnahmen des Anbieters; ≈ = zwischen zwei Aufnahmen.',
     /* ---- V9: ficha del dato, huecos y correcciones ---- */
@@ -99,6 +99,7 @@
   });
   const n = '(\\d+(?:[.,]\\d+)?)';
   I.patrones(L, [
+    [/^Foto del (\d+)'\.$/, "Aufnahme der $1. Minute."], [/^Sin foto en el (\d+)': se muestra la del (\d+)'\.$/, "Keine Aufnahme in der $1. Minute: gezeigt wird die der $2."],
     [/^(\d+)\.º córner$/, '$1. Ecke'], [/^(\d+)\.º gol(?: · (.+))?$/, (m, k, j) => `${k}. Tor${j ? ' · ' + j : ''}`], [/^(\d+)\.ª amarilla(?: · (.+))?$/, (m, k, j) => `${k}. Gelbe Karte${j ? ' · ' + j : ''}`],
     [/^(\d+)\.ª roja(?: · (.+))?$/, (m, k, j) => `${k}. Rote Karte${j ? ' · ' + j : ''}`],
     [/^(\d+) partidos en juego en el mundo, (\d+) con estadísticas minuto a minuto\.$/, '$1 Spiele laufen weltweit, $2 mit Statistiken Minute für Minute.'],

@@ -97,6 +97,26 @@ async function abrir(b, w, h, prev) {
     chk(await o.p.evaluate(() => document.querySelectorAll('.mo-g .ev.corner').length) === 0, 'córners apagados por defecto');
     await o.ctx.close();
   }
+  /* Repetición minuto a minuto en la vista grande: marcador según eventos y estadísticas de la foto de ese minuto */
+  for (const w of [390, 1440]) {
+    const {ctx, p, D} = await abrir(b, w, 900);
+    await p.click('[data-mo-foco="9101"]'); await p.waitForTimeout(600);
+    const r0 = await p.$('.mo-c.grande [data-mo-rp="9101"]');
+    chk(!!r0, `${w}: la vista grande trae "Repetir el partido"`);
+    if (r0) {
+      const mover = async (m) => { await p.$eval('.mo-c.grande [data-mo-rp="9101"]', (el, v) => { el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); }, m); await p.waitForTimeout(150);
+        return p.evaluate(() => ({out: document.querySelector('.mo-c.grande .mo-rp output').textContent, m: document.querySelector('.mo-c.grande .mo-rp-m').textContent.replace(/\s+/g, ' ').trim(),
+          rem: [...document.querySelectorAll('.mo-c.grande .mo-rp dd')].slice(0, 2).map((x) => x.textContent), linea: (document.querySelector('.mo-c.grande .mo-g line.rp') || {getAttribute: () => null}).getAttribute('x1'),
+          vt: document.querySelector('.mo-c.grande [data-mo-rp]').getAttribute('aria-valuetext')})); };
+      const a = await mover(30), h30 = D.hist.find((x) => x.id === 9101 && x.minuto === 30).stats[1];
+      chk(a.out === "30'" && /Local Norte 1\s*–\s*0 Visita Sur/.test(a.m), `${w}: en el 30' el marcador era 1–0 (${a.m})`);
+      chk(a.rem[0] === String(h30[1]) && a.rem[1] === String(h30[2]), `${w}: remates de la foto del 30' (${a.rem.join('-')} = ${h30[1]}-${h30[2]})`);
+      chk(a.linea != null && /Minuto 30: Local Norte 1, Visita Sur 0/.test(a.vt), `${w}: línea del minuto en el gráfico y texto para lector de pantalla`);
+      const b2 = await mover(50);
+      chk(/2\s*–\s*1/.test(b2.m) && +b2.linea > +a.linea, `${w}: en el 50' 2–1 y la línea avanza (${b2.m})`);
+    }
+    await ctx.close();
+  }
   /* migración única: quien tenía "barras" guardado por defecto pasa a curva; quien eligió después de este cambio conserva lo suyo */
   for (const [prev, esp] of [[{aj: {estilo: 'barras'}}, 'curva'], [{aj: {estilo: 'barras', v21: 1}}, 'barras'], [{aj: {estilo: 'ema'}}, 'ema']]) {
     const {ctx, p} = await abrir(b, 390, 844, prev);

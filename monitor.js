@@ -360,9 +360,9 @@
       for (const c of cq.corr) capa += `<path class="corr" d="M${x(c.m).toFixed(1)},${(mid - esc2 - 1).toFixed(1)} l-4,-7 h8z"><title>${esc(T(`Corrección del proveedor en el ${c.m}'`, `Provider correction at ${c.m}'`))}: ${esc(c.bajo.map((z) => `${z[0]} ${z[2]}→${z[3]}`).join(', '))}</title></path>`;
     }
     const resumen = ix && ix.p10 ? T(`Ataque de los últimos 10 minutos: ${f.l} ${ix.p10[0]} %, ${f.v} ${ix.p10[1]} %.`, `Attack in the last 10 minutes: ${f.l} ${ix.p10[0]}%, ${f.v} ${ix.p10[1]}%.`) : T('Todavía no hay suficientes fotos por minuto.', 'Not enough per-minute snapshots yet.');
-    return `<svg class="mo-g est-${UI.aj.estilo}" viewBox="0 0 ${W} ${H2}" style="aspect-ratio:${W}/${H2}" preserveAspectRatio="none" role="img" aria-label="${esc(T('Índice AD de Ataque por minuto. ', 'AD Attack Index per minute. ') + resumen)}">
+    return `<svg class="mo-g est-${UI.aj.estilo}" data-mo-fin="${fin}" viewBox="0 0 ${W} ${H2}" style="aspect-ratio:${W}/${H2}" preserveAspectRatio="none" role="img" aria-label="${esc(T('Índice AD de Ataque por minuto. ', 'AD Attack Index per minute. ') + resumen)}">
       <line class="eje" x1="4" x2="${W - 4}" y1="${mid}" y2="${mid}"/><line class="ht" x1="${x(45)}" x2="${x(45)}" y1="2" y2="${H2 - 18}"/>
-      ${capa}${barras}${sobre}${ahora}${UI.aj.carril ? `<line class="carril" x1="4" x2="${W - 4}" y1="${H2 - 9}" y2="${H2 - 9}"/>` : ''}${marcas}${cornersG}</svg>
+      ${capa}${barras}${sobre}${ahora}${RP.has(Number(f.id)) ? `<line class="rp" data-mo-rpl="${f.id}" x1="${x(RP.get(Number(f.id)))}" x2="${x(RP.get(Number(f.id)))}" y1="2" y2="${H2 - 18}"/>` : ''}${UI.aj.carril ? `<line class="carril" x1="4" x2="${W - 4}" y1="${H2 - 9}" y2="${H2 - 9}"/>` : ''}${marcas}${cornersG}</svg>
       <div class="mo-gx">${[0, 15, 30, 45, 60, 75, 90].filter((m) => m < fin - 4).concat([fin]).map((m) => `<span style="left:${(100 * x(m) / W).toFixed(2)}%">${m}'</span>`).join('')}</div>
       <p class="mo-ley"><span><i class="a" aria-hidden="true"></i>${T('Ataque: remates, córners y xG', 'Attack: shots, corners and xG')}</span><span><i class="d" aria-hidden="true"></i>${T('Dominio: más pases en el minuto', 'Control: more passes that minute')}</span>${V9 && cq && cq.huecos.length ? `<span><i class="h" aria-hidden="true"></i>${T('Sin lectura', 'No reading')}</span>` : ''}${V9 && cq && cq.corr.length ? `<span><i class="c" aria-hidden="true"></i>${T('Corrección', 'Correction')}</span>` : ''}</p>`;
   }
@@ -406,6 +406,43 @@
     return out;
   }
   const ORD = (n) => `${n}.º`;
+  /* Repetición (pendiente de V9/V11): un control deslizante recorre las fotos por minuto ya guardadas y muestra cómo
+     estaba el partido en ese minuto: marcador según los eventos del proveedor y remates, al arco y córners de la foto.
+     Si en ese minuto no hay foto, se usa la anterior y se dice cuál. No predice ni completa nada. */
+  const RP = new Map();   // id -> minuto elegido
+  function estadoEn(f, min) {
+    const m = H.get(Number(f.id)); if (!m || m.size < 5) return null;
+    const ks = [...m.keys()].sort((a, b) => a - b); let k = null; for (const t of ks) { if (t <= min) k = t; else break; }
+    let gl = 0, gv = 0; for (const e of eventos(f)) if ((e.tipo === 'gol' || e.tipo === 'ec') && !e.anulado && e.m + (e.ex ? 0.01 * e.ex : 0) <= min) { const l = e.tipo === 'ec' ? 1 - e.lado : e.lado; if (l) gv++; else gl++; }
+    const S2 = k == null ? null : m.get(k), v = (c, i) => { const x = S2 ? val(S2, c, i) : null; return x == null ? '—' : nf(x); };
+    return {ks, foto: k, gl, gv, rem: [v('Total Shots', 0), v('Total Shots', 1)], arco: [v('Shots on Goal', 0), v('Shots on Goal', 1)], cor: [v('Corner Kicks', 0), v('Corner Kicks', 1)]};
+  }
+  function repDatos(f, min, e) {
+    const nota = e.foto == null ? T('Sin foto hasta este minuto.', 'No snapshot up to this minute.') : e.foto === min ? T(`Foto del ${min}'.`, `Snapshot at ${min}'.`) : T(`Sin foto en el ${min}': se muestra la del ${e.foto}'.`, `No snapshot at ${min}': showing ${e.foto}'.`);
+    return `<p class="mo-rp-m"><b class="l">${esc(f.l)} ${e.gl}</b><span>–</span><b class="v">${e.gv} ${esc(f.v)}</b></p>
+      <dl class="mo-k3">${[[T('Remates', 'Shots'), e.rem], [T('Al arco', 'On target'), e.arco], [T('Córners', 'Corners'), e.cor]].map(([t, z]) => `<div><dd class="l">${z[0]}</dd><dt>${t}</dt><dd class="v">${z[1]}</dd></div>`).join('')}</dl>
+      <p class="mo-rp-n">${nota}</p>`;
+  }
+  function repeticion(f) {
+    const id = Number(f.id), m = H.get(id); if (!m || m.size < 5) return '';
+    const ks = [...m.keys()].sort((a, b) => a - b), a = ks[0], z = ks[ks.length - 1];
+    const min = Math.min(z, Math.max(a, RP.has(id) ? RP.get(id) : z)), e = estadoEn(f, min);
+    return `<div class="mo-rp" data-mo-rpb="${id}"><label for="moRp${id}">${T('Repetir el partido', 'Replay the match')} <output>${min}'</output></label>
+      <input type="range" id="moRp${id}" data-mo-rp="${id}" min="${a}" max="${z}" step="1" value="${min}" aria-valuetext="${esc(T(`Minuto ${min}: ${f.l} ${e.gl}, ${f.v} ${e.gv}`, `Minute ${min}: ${f.l} ${e.gl}, ${f.v} ${e.gv}`))}">
+      <div class="mo-rp-d" aria-live="polite">${repDatos(f, min, e)}</div></div>`;
+  }
+  /* se actualiza solo el bloque y la línea del gráfico mientras se arrastra: sin volver a dibujar toda la página */
+  document.addEventListener('input', (ev) => {
+    const r = ev.target; if (!r || !r.dataset || !r.dataset.moRp) return;
+    const id = Number(r.dataset.moRp), f = R.get(id); if (!f) return;
+    const min = Number(r.value); RP.set(id, min); const e = estadoEn(f, min); if (!e) return;
+    const b = r.closest('.mo-rp'); b.querySelector('output').textContent = `${min}'`; b.querySelector('.mo-rp-d').innerHTML = repDatos(f, min, e);
+    r.setAttribute('aria-valuetext', T(`Minuto ${min}: ${f.l} ${e.gl}, ${f.v} ${e.gv}`, `Minute ${min}: ${f.l} ${e.gl}, ${f.v} ${e.gv}`));
+    const card = r.closest('.mo-c'), svg = card && card.querySelector('.mo-g');
+    if (svg) { const fin = Number(svg.dataset.moFin) || 90, X = (4 + 592 * Math.min(min, fin) / fin).toFixed(1); let l = svg.querySelector('line.rp');
+      if (!l) { l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); l.setAttribute('class', 'rp'); l.setAttribute('y1', '2'); l.setAttribute('y2', String(svg.viewBox.baseVal.height - 18)); svg.appendChild(l); }
+      l.setAttribute('x1', X); l.setAttribute('x2', X); }
+  });
   function listaEventos(f) {
     const ev = eventos(f).filter((e) => e.tipo !== 'otro'), co = A.flags.v9 ? cornersObs(f) : [];
     if (!ev.length && !co.length) return `<p class="mo-nd">${T('Sin eventos todavía.', 'No events yet.')}</p>`;
@@ -582,7 +619,7 @@
         <span class="v">${cr(ev)}<b>${esc(f.v)}</b>${rojas(f.rojas_v)}</span><span class="mo-gs">${vivo || fin ? `${f.gv ?? 0}` : '–'}</span></div>
       ${vivo || fin ? barraAtaque(f) + clave3(f) + previaModelo(f) : ''}
       ${vivo || fin ? `<div class="mo-tabs" role="tablist" aria-label="${esc(T('Detalle del partido', 'Match detail'))}">${[...(fin ? [['resumen', T('Resumen', 'Summary')]] : []), ['ataque', T('Ataque', 'Attack')], ['stats', T('Estadísticas', 'Stats')], ['eventos', T('Eventos', 'Events')], ['lectura', T('Lectura AD', 'AD reading')]].map(([k, t]) => `<button type="button" role="tab" data-mo-tab="${k}" data-mo-tid="${f.id}" aria-selected="${tab === k}">${t}</button>`).join('')}</div>
-      <div class="mo-pn" role="tabpanel">${tab === 'resumen' && fin ? resumen(f) : tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? grafico(f, grande ? (MOVIL() ? 320 : 200) : UI.vista === 'ancho' && !MOVIL() ? 150 : 250) + (A.flags.v9 ? tablaGrafico(f) : '') : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
+      <div class="mo-pn" role="tabpanel">${tab === 'resumen' && fin ? resumen(f) : tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? grafico(f, grande ? (MOVIL() ? 320 : 200) : UI.vista === 'ancho' && !MOVIL() ? 150 : 250) + (grande || FIN.has(f.estado) ? repeticion(f) : '') + (A.flags.v9 ? tablaGrafico(f) : '') : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
       ${grande || POS.has(f.id) ? fichaDato(f) : ''}
       <footer class="mo-cf">${enCentro ? `<a href="#envivo-${f.id}">${T('Centro del partido', 'Match centre')} ›</a>` : ''}${salud(f) || (enCentro ? '' : '<span></span>')}${UI.vista !== 'enfoque' && vivo ? `<button type="button" class="mo-lk" data-mo-foco="${f.id}">${T('Enfocar', 'Focus')}</button>` : ''}</footer></article>`;
   }

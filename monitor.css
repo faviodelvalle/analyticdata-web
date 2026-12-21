@@ -417,3 +417,12 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .mo-pm b i{font-style:normal;color:var(--mo-t3);font-weight:400;margin-right:4px}
 .mo-pm a{color:var(--dv-acento,#00E5FF);font-size:11.5px;min-height:24px;display:inline-flex;align-items:center}
 .mo-g .ev.corner path{fill:none;stroke-width:1.6;vector-effect:non-scaling-stroke}.mo-g .ev.corner.l path{stroke:var(--mo-l)}.mo-g .ev.corner.v path{stroke:var(--mo-v)}
+/* Repetición minuto a minuto (vista grande y terminados) */
+.mo-rp{margin:10px 0 4px;padding:10px 12px;border:1px solid var(--mo-b);border-radius:10px;background:var(--dv-s1,#0E1117)}
+.mo-rp label{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700}
+.mo-rp output{font-variant-numeric:tabular-nums;color:var(--dv-acento,#00E5FF)}
+.mo-rp input[type=range]{width:100%;min-height:44px;accent-color:var(--dv-acento,#00E5FF);margin:2px 0}
+.mo-rp-m{display:flex;justify-content:center;gap:8px;font-size:15px;margin:2px 0 6px;font-variant-numeric:tabular-nums}
+.mo-rp-m .l{color:var(--mo-l)}.mo-rp-m .v{color:var(--mo-v)}
+.mo-rp-n{font-size:11.5px;color:var(--mo-t3);margin:6px 0 0}
+.mo-g line.rp{stroke:var(--dv-acento,#00E5FF);stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
