@@ -334,6 +334,13 @@
     if (!ev.length) return `<p class="mo-nd">${T('Sin eventos todavía.', 'No events yet.')}</p>`;
     return `<ol class="mo-ev">${ev.slice().reverse().map((e) => `<li class="${e.lado ? 'v' : 'l'} ${e.tipo}${e.anulado ? ' anulado' : ''}"><b>${e.m}'${e.ex ? '+' + e.ex : ''}</b><i aria-hidden="true">${e.anulado ? '○' : ICONO[e.tipo]}</i><span>${esc(T(NOMBRE_EV[e.anulado ? 'anulado' : e.tipo][0], NOMBRE_EV[e.anulado ? 'anulado' : e.tipo][1]))}${e.jug ? ' · ' + esc(e.jug) : ''}</span></li>`).join('')}</ol>`;
   }
+  /* V11 (cambio 11, estadísticas compactas): tres indicadores principales; el resto en la pestaña Estadísticas. null = "—", nunca 0 */
+  const CLAVE3 = [['Total Shots', ['Remates', 'Shots']], ['Shots on Goal', ['Al arco', 'On target']], ['Corner Kicks', ['Córners', 'Corners']]];
+  function clave3(f) {
+    if (!tieneStats(f)) return '';
+    const v = (k, i) => { const x = val(f.stats, k, i); return x == null ? '—' : nf(x); };
+    return `<dl class="mo-k3">${CLAVE3.map(([k, t]) => `<div><dd class="l">${v(k, 0)}</dd><dt>${esc(T(t[0], t[1]))}</dt><dd class="v">${v(k, 1)}</dd></div>`).join('')}</dl>`;
+  }
   function barraAtaque(f) {
     const ix = indice(f.id);
     if (ix && ix.fin && !ix.okCob) return `<div class="mo-ab nd"><span>${T(`Datos incompletos: ${ix.q10} de ${ix.den} minutos con lectura`, `Incomplete data: ${ix.q10} of ${ix.den} minutes read`)}</span></div>`;
@@ -341,7 +348,7 @@
     if (!ix || !ix.p10) return `<div class="mo-ab nd"><span>${tieneStats(f) ? T('Índice de ataque: juntando fotos…', 'Attack index: collecting snapshots…') : recien(f) ? T('Recién empezó: estadísticas en unos minutos', 'Just started: stats in a few minutes') : sinCob(f) ? T('Sin estadísticas del proveedor', 'No provider stats') : T('Esperando estadísticas', 'Waiting for stats')}</span></div>`;
     return `<div class="mo-ab">
       <b class="l">${ix.p10[0]}%</b><span class="mo-split" aria-hidden="true"><i class="l" style="width:${ix.p10[0]}%"></i><i class="v" style="width:${ix.p10[1]}%"></i></span><b class="v">${ix.p10[1]}%</b>
-      <small>${T("Ataque 10'", "Attack 10'")} · ${nf(ix.u10[0], 1)} / ${nf(ix.u10[1], 1)} u · ${ix.q10}/${ix.den} min${ix.pTot ? ` · ${T('partido', 'match')} ${ix.pTot[0]}-${ix.pTot[1]}` : ''}</small></div>`;
+      <small title="${esc(T(`Volumen ${nf(ix.u10[0], 1)} – ${nf(ix.u10[1], 1)} u · ${ix.q10} de ${ix.den} minutos con lectura`, `Volume ${nf(ix.u10[0], 1)} – ${nf(ix.u10[1], 1)} u · ${ix.q10} of ${ix.den} minutes read`))}">${T("Ataque AD, últimos 10'", "AD attack, last 10'")}${ix.pTot ? ` · ${T('partido', 'match')} ${ix.pTot[0]} – ${ix.pTot[1]}` : ''} · ${nf(ix.u10[0], 1)} / ${nf(ix.u10[1], 1)} u · ${ix.q10}/${ix.den} min</small></div>`;
   }
   /* Estado del dato (orden V3, V3-06): fresco, demorado, parcial, pausado o sin datos. Nunca se convierte un hueco en cero. */
   /* V7 CH-047 "Calidad": resumen del estado de los datos de todos los partidos en juego, con la misma regla que cada tarjeta */
@@ -474,7 +481,7 @@
         <button type="button" class="mo-fav" data-mo-fav="${f.id}" aria-pressed="${fav}" aria-label="${esc((fav ? T('Quitar de favoritos: ', 'Remove from favourites: ') : T('Agregar a favoritos: ', 'Add to favourites: ')) + f.l + ' – ' + f.v)}">${fav ? '★' : '☆'}</button></header>
       <div class="mo-eq"><span class="l">${cr(el)}<b>${esc(f.l)}</b>${rojas(f.rojas_l)}</span><span class="mo-gs">${vivo || fin ? `${f.gl ?? 0}` : '–'}</span>
         <span class="v">${cr(ev)}<b>${esc(f.v)}</b>${rojas(f.rojas_v)}</span><span class="mo-gs">${vivo || fin ? `${f.gv ?? 0}` : '–'}</span></div>
-      ${vivo || fin ? barraAtaque(f) : ''}
+      ${vivo || fin ? barraAtaque(f) + clave3(f) : ''}
       ${vivo || fin ? `<div class="mo-tabs" role="tablist" aria-label="${esc(T('Detalle del partido', 'Match detail'))}">${[...(fin ? [['resumen', T('Resumen', 'Summary')]] : []), ['ataque', T('Ataque', 'Attack')], ['stats', T('Estadísticas', 'Stats')], ['eventos', T('Eventos', 'Events')], ['lectura', T('Lectura AD', 'AD reading')]].map(([k, t]) => `<button type="button" role="tab" data-mo-tab="${k}" data-mo-tid="${f.id}" aria-selected="${tab === k}">${t}</button>`).join('')}</div>
       <div class="mo-pn" role="tabpanel">${tab === 'resumen' && fin ? resumen(f) : tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? grafico(f, grande ? 170 : 110) : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
       ${grande || POS.has(f.id) ? fichaDato(f) : ''}
@@ -483,7 +490,7 @@
   function fila(f) {
     const lg = liga(f.liga), ix = indice(f.id), vivo = VIVO.has(f.estado), fav = FAV.has(f.id);
     return `<div class="mo-f${vivo ? ' vivo' : ''}${FIN.has(f.estado) ? ' fin' : ''}" data-mo-id="${f.id}" data-q="${esc(`${f.l} ${f.v} ${lg.n} ${nombrePais(lg.pais)}`.toLowerCase())}">
-      ${bandera(lg.pais)}<span class="mo-mi${vivo ? ' on' : ''}">${esc(reloj(f))}</span>
+      ${bandera(lg.pais)}<span class="mo-mi${vivo ? ' on' : ''}"${f.estado === 'HT' ? ` title="${esc(reloj(f))}"` : ''}>${esc(f.estado === 'HT' ? T('ET', 'HT') : reloj(f))}</span>
       <span class="mo-fe"><b>${esc(f.l)}</b>${f.rojas_l ? '<i class="mo-rj">▮</i>' : ''}</span><span class="mo-fs">${vivo || FIN.has(f.estado) ? `${f.gl ?? 0} - ${f.gv ?? 0}` : '–'}</span><span class="mo-fe v"><b>${esc(f.v)}</b>${f.rojas_v ? '<i class="mo-rj">▮</i>' : ''}</span>
       <span class="mo-fa">${ix && ix.p10 ? `<span class="mo-split" title="${esc(T("Ataque 10'", "Attack 10'"))}: ${ix.p10[0]}-${ix.p10[1]}"><i class="l" style="width:${ix.p10[0]}%"></i><i class="v" style="width:${ix.p10[1]}%"></i></span>` : `<small>${tieneStats(f) ? '…' : recien(f) ? T('empieza', 'starting') : sinCob(f) ? T('sin stats', 'no stats') : ''}</small>`}</span>
       <button type="button" class="mo-fav" data-mo-fav="${f.id}" aria-pressed="${fav}" aria-label="${esc((fav ? T('Quitar de favoritos: ', 'Remove from favourites: ') : T('Agregar a favoritos: ', 'Add to favourites: ')) + f.l + ' – ' + f.v)}">${fav ? '★' : '☆'}</button>
@@ -551,6 +558,20 @@
         <span class="mo-fr-sv"><label><span class="sr">${T('Nombre del filtro', 'Filter name')}</span><input id="moFrNombre" type="text" maxlength="40" placeholder="${esc(T('Nombre del filtro', 'Filter name'))}"></label><button type="button" class="mo-lk" data-mo-frguardar="1" ${frActivas().length ? '' : 'disabled'}>${T('Guardar', 'Save')}</button></span>
         <button type="button" class="mo-lk" data-mo-frp="0">${T('Cerrar', 'Close')}</button></div></section>`;
   }
+  /* V11 CH-1102 (barra de herramientas): en celular y tablet, vista, favoritos, estadísticas, filtros, ajustes y orden
+     quedan dentro de "Vista y filtros" (plegable, se recuerda); en computadora se ven siempre. Ninguna función se quita. */
+  /* V11 CH-1101: cero partidos en juego se explica (error, proveedor sin datos nuevos, o simplemente no hay), con la hora del último dato */
+  function vacio(k, t, d, limpiar) {
+    return `<div class="mo-vacio ${k}" role="status"><b>${esc(t)}</b><p>${esc(d)}</p>${limpiar ? `<button type="button" class="mo-lk" data-mo-frlimpiar="1" data-mo-pais="">${T('Ver todos', 'Show all')}</button>` : `<button type="button" class="mo-lk" data-mo-refrescar="1">${T('Actualizar ahora', 'Refresh now')}</button>`}</div>`;
+  }
+  function vacioSinPartidos(todos, prox) {
+    let ult = 0; for (const f of todos) if (f.actualizado) ult = Math.max(ult, Date.parse(f.actualizado) || 0);
+    const viejo = ult && Date.now() - ult > 10 * 60e3 && prox.some((f) => Date.parse(f.inicio) < Date.now());
+    if (viejo) return vacio('viejo', T('El proveedor no manda datos nuevos', 'The provider is not sending new data'), T(`Último dato recibido a las ${hora(ult)}. Hay partidos que ya deberían haber empezado; no los mostramos en juego hasta recibir datos.`, `Last data received at ${hora(ult)}. Some matches should have started; we do not show them as live until data arrives.`));
+    const sig = prox[0];
+    return vacio('vacio', T('No hay partidos en juego ahora', 'No matches in play right now'), sig ? T(`El próximo empieza a las ${hora(sig.inicio)}: ${sig.l} – ${sig.v}. Está abajo, en "Empiezan pronto".`, `Next kick-off at ${hora(sig.inicio)}: ${sig.l} – ${sig.v}. See "Starting soon" below.`) : T('Cubrimos las ligas activas del alcance. Se revisa solo cada 1 minuto.', 'We cover the active leagues in scope. Checked every minute.'));
+  }
+  const tbAbierto = () => !!(UI.tb || UI.frAbierto || UI.ajAbierto);
   function monitor() {
     if (!leido && !pend) leer();
     const todos = [...R.values()];
@@ -569,8 +590,9 @@
     const paises = [...porPais].sort((a, b) => b[1] - a[1] || nombrePais(a[0]).localeCompare(nombrePais(b[0])));
     let cuerpo;
     if (!leido && !falla) cuerpo = `<div class="vacio">${T('Conectando con el en vivo…', 'Connecting to live data…')}</div>`;
-    else if (falla && !R.size) cuerpo = `<div class="vacio">${T('No se pudo leer el en vivo. Se vuelve a intentar en 1 minuto.', 'Could not read live data. Retrying in 1 minute.')}</div>`;
-    else if (!lista.length) cuerpo = `<div class="vacio">${vivos.length ? T('No hay partidos con ese filtro.', 'No matches for that filter.') : T('No hay partidos en juego en este momento.', 'No matches in play right now.')}</div>`;
+    else if (falla && !R.size) cuerpo = vacio('error', T('No pudimos leer el en vivo', 'We could not read live data'), T('Puede ser la conexión o nuestro servidor. Se vuelve a intentar solo cada 1 minuto.', 'It may be the connection or our server. It retries by itself every minute.'));
+    else if (!lista.length && vivos.length) cuerpo = vacio('filtro', T('No hay partidos con ese filtro', 'No matches for that filter'), T(`Hay ${nf(vivos.length)} en juego. Probá con "Todos" o limpiá los filtros.`, `${nf(vivos.length)} in play. Try "All" or clear the filters.`), true);
+    else if (!lista.length) cuerpo = vacioSinPartidos(todos, prox);
     else if (UI.vista === 'compacta') cuerpo = `<div class="mo-lista">${lista.map(fila).join('')}</div>`;
     else if (UI.vista === 'enfoque') {
       const foco = lista.find((f) => f.id === UI.foco) || lista.find(tieneStats) || lista[0];
@@ -585,12 +607,15 @@
         ${leido ? `<div class="mo-act" role="status"><span class="mo-pt" aria-hidden="true"></span><b>${T('Se actualiza solo cada 1 minuto', 'Updates by itself every minute')}</b><span>${A.flags && A.flags.v9 ? provTxt() : `${T('Último dato', 'Last data')}: ${hora(leido)}`} <small>(${esc(zona())})</small></span><span id="moProx" aria-live="off">${T('Próxima actualización en', 'Next update in')} ${Math.max(0, Math.round((proxima - Date.now()) / 1000))} s</span><i class="mo-actb" aria-hidden="true"><i id="moProxB"></i></i></div>` : ''}</div>
       <div class="mo-bar">
         <label class="mo-bus"><span class="sr">${T('Buscar equipo, liga o país', 'Search team, league or country')}</span><input id="moBuscar" type="search" autocomplete="off" placeholder="${esc(T('Buscar equipo, liga o país', 'Search team, league or country'))}" value="${esc(Q)}"></label>
+        <button type="button" class="mo-tbx" data-mo-tbx="1" aria-expanded="${tbAbierto()}" aria-controls="moTbp">${T('Vista y filtros', 'View and filters')}${act.length || UI.soloFav || UI.soloStats ? ` <small>${act.length + (UI.soloFav ? 1 : 0) + (UI.soloStats ? 1 : 0)}</small>` : ''} <span aria-hidden="true">${tbAbierto() ? '▴' : '▾'}</span></button>
+        <div class="mo-tbp" id="moTbp" data-abierto="${tbAbierto()}">
         <div class="mo-seg" role="group" aria-label="${esc(T('Vista', 'View'))}">${VISTAS.map(([k, t]) => `<button type="button" data-mo-vista="${k}" aria-pressed="${UI.vista === k}">${esc(T(t[0], t[1]))}</button>`).join('')}</div>
         <div class="mo-tg"><button type="button" data-mo-tog="soloFav" aria-pressed="${UI.soloFav}">★ ${T('Favoritos', 'Favourites')} <small>${nf(vivos.filter((f) => FAV.has(f.id)).length)}</small></button>
           <button type="button" data-mo-tog="soloStats" aria-pressed="${UI.soloStats}">${T('Con estadísticas', 'With stats')} <small>${nf(conSt)}</small></button>
           <button type="button" data-mo-frp="1" aria-expanded="${!!UI.frAbierto}" aria-controls="moFr" aria-pressed="${act.length > 0}">⧩ ${T('Filtros', 'Filters')}${act.length ? ` <small>${act.length}</small>` : ''}</button>
           <button type="button" data-mo-ajp="1" aria-expanded="${!!UI.ajAbierto}" aria-controls="moAj">⚙ ${T('Ajustes', 'Settings')}${UI.al.on ? ` <small>${T('alertas', 'alerts')}</small>` : ''}</button>
           <label class="mo-ord"><span>${T('Orden', 'Sort')}</span><select data-mo-orden="">${ORDEN.map(([k, t]) => `<option value="${k}" ${UI.orden === k ? 'selected' : ''}>${esc(T(t[0], t[1]))}</option>`).join('')}</select></label></div>
+        </div>
       </div>
       ${UI.frAbierto ? panelFiltros(lista.length, base.length) : ''}
       ${act.length ? `<div class="mo-fr-chips" aria-label="${esc(T('Filtros activos', 'Active filters'))}">${act.map((k) => `<button type="button" class="mo-fr-chip" data-mo-frx="${k}" aria-label="${esc(T('Quitar: ', 'Remove: ') + chipTxt(k))}">${esc(chipTxt(k))} <span aria-hidden="true">×</span></button>`).join('')}<button type="button" class="mo-lk" data-mo-frlimpiar="1">${T('Limpiar', 'Clear')}</button><span class="mo-fr-cnt">${T(`${lista.length} de ${base.length}`, `${lista.length} of ${base.length}`)}</span></div>` : ''}
@@ -619,6 +644,10 @@
     if (t.dataset.moColc && HEX.test(t.value)) { UI.aj[t.dataset.moColc] = t.value; guardar(); t.blur(); A.rerender(); }
   });
   document.addEventListener('click', (e) => {
+    const tbx = e.target.closest && e.target.closest('[data-mo-tbx]');
+    const rf = e.target.closest && e.target.closest('[data-mo-refrescar]');
+    if (rf) { if (!pend && Date.now() - (leido || 0) > 20e3) leer(); else rf.textContent = T('Ya está actualizado', 'Already up to date'); return; }
+    if (tbx) { UI.tb = !tbAbierto(); if (!UI.tb) { UI.frAbierto = false; UI.ajAbierto = false; } guardar(); A.rerender(); return; }
     const b = e.target.closest && e.target.closest('[data-mo-vista],[data-mo-tog],[data-mo-pais],[data-mo-fav],[data-mo-tab],[data-mo-foco],[data-mo-ajp],[data-mo-col],[data-mo-estilo],[data-mo-ev],[data-mo-aj],[data-mo-al],[data-mo-reset],[data-mo-frp],[data-mo-frpre],[data-mo-frapl],[data-mo-frdel],[data-mo-frx],[data-mo-frlimpiar],[data-mo-frguardar],[data-mo-pos]'); if (!b || !b.closest('.mo')) return;
     const d = b.dataset;
     if (d.moVista) UI.vista = d.moVista;

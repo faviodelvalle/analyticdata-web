@@ -1,6 +1,7 @@
 /* En vivo: panel de Ajustes (colores, estilo, eventos, carril, línea total, vista, restablecer) y alertas en la página (19-dic-2026).
    Uso: servir la raíz en 8777 (python3 -m http.server 8777) y correr: node pruebas/envivo_ajustes_alertas_aceptacion.js */
 const {chromium} = require('playwright');
+const abrirTb = async (p) => { const t = await p.$('[data-mo-tbx][aria-expanded="false"]'); if (t && await t.isVisible()) { await t.click(); await p.waitForTimeout(300); } };   // V11: en celular y tablet las opciones están en "Vista y filtros"
 let ok = 0, mal = 0;
 const chk = (c, m) => { if (c) { ok++; console.log('OK  ', m); } else { mal++; console.log('MAL ', m); } };
 (async () => {
@@ -8,7 +9,7 @@ const chk = (c, m) => { if (c) { ok++; console.log('OK  ', m); } else { mal++; c
   for (const w of [320, 390, 768, 1440]) {
     const ctx = await b.newContext({viewport: {width: w, height: 900}});
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-    await p.goto('http://localhost:8777/#envivo'); await p.waitForTimeout(7000);
+    await p.goto('http://localhost:8777/#envivo'); await p.waitForTimeout(7000); await abrirTb(p);
     await p.click('[data-mo-ajp="1"]'); await p.waitForTimeout(400);
     chk(await p.$('#moAj'), `${w}: se abre el panel de Ajustes`);
     await p.click('[data-mo-col="ve-ro"]'); await p.waitForTimeout(300);

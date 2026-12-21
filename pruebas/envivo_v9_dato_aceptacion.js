@@ -2,6 +2,7 @@
    avisos sin repetir y corrección de un gol. Datos SINTÉTICOS: se interceptan las lecturas de vivo_af y vivo_af_hist.
    Uso: servir la raíz en 8777 (python3 -m http.server 8777) y correr: node pruebas/envivo_v9_dato_aceptacion.js */
 const {chromium} = require('playwright');
+const abrirTb = async (p) => { const t = await p.$('[data-mo-tbx][aria-expanded="false"]'); if (t && await t.isVisible()) { await t.click(); await p.waitForTimeout(300); } };   // V11: en celular y tablet las opciones están en "Vista y filtros"
 let ok = 0, mal = 0;
 const chk = (c, m) => { if (c) { ok++; console.log('OK  ', m); } else { mal++; console.log('MAL ', m); } };
 let ahora = Date.now(); const iso = (ms) => new Date(ms).toISOString();
@@ -22,7 +23,7 @@ for (let m = 45; m <= 60; m++) { if (m === 53 || m === 54) continue; tl = m === 
     const errs = []; p.on('pageerror', (e) => errs.push(e.message));
     await p.route(/\/rest\/v1\/vivo_af\?/, (r) => r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(filas)}));
     await p.route(/\/rest\/v1\/vivo_af_hist\?/, (r) => r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(hist)}));
-    await p.goto('http://localhost:8777/#envivo'); await p.waitForTimeout(5000);
+    await p.goto('http://localhost:8777/#envivo'); await p.waitForTimeout(5000); await abrirTb(p);
     const lista = await p.evaluate(() => ({viejo: [...document.querySelectorAll('[data-mo-id="9002"] .mo-sd.viejo')].map((e) => e.textContent), resumen: (document.querySelector('.mo-salud') || {}).textContent || ''}));
     chk(lista.viejo.length > 0 && /sin actualizar/.test(lista.viejo[0]), `${w}: el partido sin datos nuevos dice "Marcador sin actualizar" (${lista.viejo[0] || '-'})`);
     chk(/Marcador sin actualizar/.test(lista.resumen), `${w}: el resumen del estado de los datos lo cuenta`);
@@ -38,7 +39,7 @@ for (let m = 45; m <= 60; m++) { if (m === 53 || m === 54) continue; tl = m === 
     await p.click('.mo-c.grande .mo-fd > summary'); await p.waitForTimeout(200);
     chk(e1.ficha && e1.filas[0] === 'Al día' && e1.filas[1] === 'Al día', `${w}: ficha del dato con marcador y estadísticas por separado (${e1.filas.join(', ')})`);
     await p.click('[data-mo-foco="9002"]').catch(() => null); await p.waitForTimeout(400);
-    if (!(await p.$('.mo-c.grande[data-mo-id="9002"]'))) { await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('ad_monitor')); s.foco = 9002; localStorage.setItem('ad_monitor', JSON.stringify(s)); }); await p.reload(); await p.waitForTimeout(4500); }
+    if (!(await p.$('.mo-c.grande[data-mo-id="9002"]'))) { await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('ad_monitor')); s.foco = 9002; localStorage.setItem('ad_monitor', JSON.stringify(s)); }); await p.reload(); await p.waitForTimeout(4500); await abrirTb(p); }
     const e2 = await p.evaluate(() => ({open: (document.querySelector('.mo-c.grande .mo-fd') || {}).open, av: (document.querySelector('.mo-c.grande .mo-fd-av') || {}).textContent || '', est: document.querySelector('.mo-c.grande .mo-mi') && document.querySelector('.mo-c.grande .mo-mi').textContent}));
     chk(e2.open && /no lo damos por terminado/.test(e2.av), `${w}: sin datos nuevos la ficha se abre sola y no da el partido por terminado`);
     const desb = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
@@ -55,7 +56,7 @@ for (let m = 45; m <= 60; m++) { if (m === 53 || m === 54) continue; tl = m === 
         return {g, c: document.querySelectorAll('.mo-al-i.corr').length, txt: (document.querySelector('.mo-al-i.corr') || {}).textContent || ''}; });
       chk(n.g === 1, `el mismo gol leído 3 veces da un solo aviso (${n.g})`);
       chk(n.c === 1 && /Corrección del marcador/.test(n.txt), `un gol anulado da un aviso de corrección (${n.txt.replace('×', '')})`);
-      await p.evaluate(() => { localStorage.setItem('ad_flags', JSON.stringify({v9: false})); }); await p.reload(); await p.waitForTimeout(4500);
+      await p.evaluate(() => { localStorage.setItem('ad_flags', JSON.stringify({v9: false})); }); await p.reload(); await p.waitForTimeout(4500); await abrirTb(p);
       chk(!(await p.$('.mo-fd')) && !(await p.$('.mo-g rect.hueco')) && !(await p.$('.mo-sd.viejo')), 'con el interruptor v9 apagado vuelve la versión anterior');
       await p.evaluate(() => localStorage.removeItem('ad_flags'));
     }
