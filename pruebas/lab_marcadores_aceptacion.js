@@ -83,7 +83,7 @@ const SECC = ['resumen', '1x2', 'marcadores', 'comparador', 'experimentos', 'his
     await ir('admin-lab/calibracion');
     ok('R11 calibración con intervalos de Wilson', (await p.locator('#app .lbx-ic').count()) > 3);
     await ir('admin-lab/experimentos');
-    ok('R12 experimentos muestra los criterios fijados antes y los 20 elegidos', /ANTES de conocer los resultados/.test(await p.locator('#app .lbx-pre').innerText()));
+    ok('R12 experimentos muestra los criterios fijados antes y los 20 elegidos', /ANTES de conocer los resultados/.test(await p.locator('#app .lbx-pre').first().innerText()));
     await c.close();
   }
 
