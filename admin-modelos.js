@@ -201,9 +201,55 @@
       ${card(Lg('Eventos contextuales', 'Contextual events'), `<p class="adi-nota">s/d. ${Lg('Todavía no guardamos cambios de entrenador, lesiones, fichajes ni formaciones con fecha, así que no se atribuye el cambio a ninguna causa. Es la carga pendiente P1 (alineaciones y eventos de partidos terminados).', 'We do not store coach changes, injuries, transfers or formations with dates yet, so no cause is attributed. Pending P1 load (lineups and events of finished matches).')}</p>`)}`;
   }
 
+  /* ================= 7 · Distribución de goles (Research Lab 014, en sombra) ================= */
+  let RS = null, GS = null, estRS = 'nada';
+  function cargarRS() {
+    if (estRS !== 'nada') return; estRS = 'cargando';
+    Promise.all(['reconciliacion_sombra', 'goles_sombra'].map((n) => fetch(`data/modelos/${n}.json`, {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).catch(() => null)))
+      .then(([a, b]) => { RS = a; GS = b; estRS = a || b ? 'listo' : 'error'; if (fn(A.rerender) && /^#admin-modelos-distribucion/.test(location.hash)) A.rerender(); });
+  }
+  const dif = (x) => (x ? `<b class="${x.ic95[1] < 0 ? 'ok' : x.ic95[0] > 0 ? 'ko' : ''}">${x.dif > 0 ? '+' : ''}${nf(x.dif, 4)}</b><small>IC [${nf(x.ic95[0], 4)}; ${nf(x.ic95[1], 4)}]</small>` : 's/d');
+  const lect = (x) => (!x ? '' : x.ic95[1] < 0 ? Lg('mejora', 'improves') : x.ic95[0] > 0 ? Lg('empeora', 'worse') : Lg('no concluyente', 'inconclusive'));
+  function sDistribucion() {
+    cargarRS();
+    if (estRS !== 'listo') return `<p class="adi-nota">${estRS === 'error' ? Lg('No se pudieron leer los diagnósticos en sombra.', 'Could not read the shadow diagnostics.') : Lg('Cargando…', 'Loading…')}</p>`;
+    const NOM = {b1x2: 'Brier 1X2', o25: Lg('Brier más de 2,5', 'Brier over 2.5'), btts: Lg('Brier ambos marcan', 'Brier BTTS'), ll: Lg('Log loss marcador', 'Score log loss'), crps: Lg('CRPS total de goles', 'Total goals CRPS'), energy: Lg('Energy score del marcador', 'Score energy score'), variogram: Lg('Variogram score (p 0,5)', 'Variogram score (p 0.5)')};
+    let h = `<p class="adi-ej" style="overflow-wrap:anywhere">◐ ${esc(Lg('EN SOMBRA: diagnóstico, no cambia nada de lo publicado. Pasar a producción requiere la aprobación de FAVIO.', 'SHADOW: diagnostic only, nothing published changes. Production needs FAVIO\'s approval.'))}</p>`;
+    if (RS) {
+      const inc = RS.incoherencia_1x2_pp && RS.incoherencia_1x2_pp.v2;
+      h += `<div class="adi-kpis amd-k4">${kpi(Lg('Partidos evaluados', 'Matches evaluated'), nf(RS.n_evaluados), `${nf(RS.semanas)} ${Lg('semanas', 'weeks')} · ${Lg('después de', 'after')} ${esc(RS.corte_v2)}`)}${kpi(Lg('1X2 publicado vs matriz de goles', 'Published 1X2 vs goals matrix'), inc ? nf(inc.mediana, 2) + ' pp' : 's/d', inc ? `p90 ${nf(inc.p90, 2)} · máx ${nf(inc.max, 2)} pp (AD-E121)` : '')}${kpi(Lg('Abstenciones (m = 0 < t)', 'Abstentions (m = 0 < t)'), nf(Object.values(RS.abstenciones || {}).reduce((a, b) => a + b, 0)), Lg('sin epsilon silencioso', 'no silent epsilon'))}${kpi(Lg('Cola fuera de la malla', 'Tail outside grid'), RS.cola_max_fuera_malla != null ? RS.cola_max_fuera_malla.toExponential(1) : 's/d', '0..15 × 0..15')}</div>`;
+      const fila = (k) => `<tr><td>${NOM[k]}</td><td>${dif(RS.r_menos_q.v2[k])}</td><td>${dif(RS.r_menos_q['4060'][k])}</td><td>${dif(RS.v2r_menos_4060r[k])}</td></tr>`;
+      h += card(Lg('Reconciliación r = q·t/m (menor es mejor)', 'Reconciliation r = q·t/m (lower is better)'), tabla([Lg('Métrica', 'Metric'), Lg('r − q (objetivo v2)', 'r − q (v2 target)'), Lg('r − q (objetivo 40/60)', 'r − q (40/60 target)'), Lg('r v2 − r 40/60', 'r v2 − r 40/60')], Object.keys(NOM).map(fila)) + `<p class="adi-nota">${Lg('Verde: el intervalo queda entero debajo de cero. IC 95 % por bootstrap de semanas.', 'Green: the whole interval is below zero. 95% CI by week bootstrap.')}</p>`);
+      const pit = RS.pit_total_goles_deciles || {}, sv = pit.v2_r || [], esp = sv.reduce((a, b) => a + b, 0) / 10, mx = Math.max(1, ...sv);
+      h += card(Lg('PIT discreto aleatorizado · total de goles (r, objetivo v2)', 'Randomized discrete PIT · total goals (r, v2 target)'), `<div class="amd-hist">${sv.map((v, i) => `<div><span class="amd-hb"><i style="height:${100 * v / mx}%;background:#22D3EE" title="${v}"></i></span><small>${i / 10}</small></div>`).join('')}</div><p class="adi-nota">${Lg(`Con una distribución bien calibrada cada decil tendría unos ${nf(esp)} partidos. Deciles bajos con menos casos sugieren que el modelo se queda corto en goles; es una pista, no una causa.`, `A calibrated distribution would put about ${nf(esp)} matches in each decile. Fewer cases in low deciles suggest the model under-predicts goals; a hint, not a cause.`)}</p>`);
+    }
+    if (GS) {
+      const pr = GS.prueba, e = GS.entrenamiento, w = Array.isArray(e.w_elegido) ? e.w_elegido : [e.w_elegido, 0];
+      h += card(Lg('Candidato: goles encogidos hacia la liga', 'Candidate: goals shrunk towards league'), `<p class="adi-nota">λ' = ${nf(w[0], 1)}·λ ${Lg('del modelo', 'model')} + ${nf(1 - w[0], 1)}·${Lg('promedio de la liga', 'league mean')}${w[1] ? Lg(', con factor de calibración en línea', ', with online calibration factor') : ''}. ${Lg(`Elegido con ${nf(e.n)} partidos (${e.desde} a ${e.hasta}); probado una vez con ${nf(pr.n)} (${pr.desde} a ${pr.hasta}).`, `Chosen on ${nf(e.n)} matches (${e.desde} to ${e.hasta}); tested once on ${nf(pr.n)} (${pr.desde} to ${pr.hasta}).`)}</p>` +
+        tabla([Lg('Métrica', 'Metric'), Lg('Actual', 'Current'), Lg('Candidato', 'Candidate'), Lg('Frecuencia de la liga', 'League frequency'), Lg('Candidato − actual', 'Candidate − current'), Lg('Candidato − liga', 'Candidate − league')],
+          ['o25', 'btts', 'll'].map((k) => `<tr><td>${NOM[k]}</td><td>${nf(pr.medias.m1[k], 4)}</td><td>${nf(pr.medias.mw[k], 4)}</td><td>${pr.medias.b[k] != null ? nf(pr.medias.b[k], 4) : '—'}</td><td>${dif(pr.encogido_menos_actual[k])}<small>${lect(pr.encogido_menos_actual[k])}</small></td><td>${pr.encogido_menos_liga[k] ? dif(pr.encogido_menos_liga[k]) : '—'}</td></tr>`)) +
+        tabla([Lg('Banda de "más de 2,5"', '"Over 2.5" band'), 'n', Lg('Predicho', 'Predicted'), Lg('Observado', 'Observed')], Object.entries(pr.calibracion_mas25_encogido).map(([b, v]) => `<tr><td>${esc(b)}</td><td>${nf(v.n)}</td><td>${nf(v.predicho, 1)} %</td><td>${nf(v.observado, 1)} %</td></tr>`)) +
+        tabla([Lg('Liga', 'League'), 'n', Lg('Más de 2,5: candidato − actual', 'Over 2.5: candidate − current'), Lg('Ambos marcan: candidato − actual', 'BTTS: candidate − current')], Object.entries(pr.por_liga).map(([c, v]) => `<tr><td>${esc((S.CC && S.CC[c] && S.CC[c].n) || c)}</td><td>${nf(v.n)}</td><td>${dif(v.o25)}</td><td>${dif(v.btts)}</td></tr>`)));
+      const sn = pr.sensibilidad, n4 = (v) => `${v > 0 ? '+' : ''}${nf(v, 4)}`;
+      const om = pr.otros_mercados_menos_actual, NOMx = {o15: Lg('Brier más de 1,5', 'Brier over 1.5'), o35: Lg('Brier más de 3,5', 'Brier over 3.5'), lm: Lg('Brier marca el local', 'Brier home scores'), vm: Lg('Brier marca el visitante', 'Brier away scores')};
+      if (om) h += card(Lg('Otros mercados de goles (candidato − actual)', 'Other goal markets (candidate − current)'), tabla([Lg('Métrica', 'Metric'), Lg('Candidato − actual', 'Candidate − current')], Object.keys(NOMx).filter((k) => om[k]).map((k) => `<tr><td>${NOMx[k]}</td><td>${dif(om[k])}</td></tr>`)));
+      const wf = pr.walk_forward_mensual;
+      if (wf) h += card(Lg('Walk-forward mensual: w elegido cada mes solo con lo anterior', 'Monthly walk-forward: w chosen each month from past data only'),
+        `<p class="adi-nota">${esc(Lg(`Mejor que lo actual en ${wf.meses_mejor_que_actual.o25} de ${wf.meses_mejor_que_actual.de} meses (más de 2,5) y ${wf.meses_mejor_que_actual.btts} de ${wf.meses_mejor_que_actual.de} (ambos marcan).`, `Better than current in ${wf.meses_mejor_que_actual.o25} of ${wf.meses_mejor_que_actual.de} months (over 2.5) and ${wf.meses_mejor_que_actual.btts} of ${wf.meses_mejor_que_actual.de} (BTTS).`))}</p>` +
+        tabla([Lg('Mes', 'Month'), 'n', 'w', Lg('Más de 2,5 − actual', 'Over 2.5 − current'), Lg('Ambos − actual', 'BTTS − current'), Lg('Más de 2,5 − liga', 'Over 2.5 − league'), Lg('Ambos − liga', 'BTTS − league')],
+          wf.meses.map((x) => `<tr><td>${esc(x.mes)}</td><td>${nf(x.n)}</td><td>${nf(x.w, 1)}</td><td>${n4(x.o25)}</td><td>${n4(x.btts)}</td><td>${n4(x.o25_liga)}</td><td>${n4(x.btts_liga)}</td></tr>`)));
+      if (sn) h += card(Lg('Sensibilidad del candidato (informativa, no cambia el w elegido)', 'Candidate sensitivity (informative, w unchanged)'),
+        tabla([Lg('Prueba', 'Check'), Lg('Más de 2,5: candidato − actual', 'Over 2.5: candidate − current'), Lg('Ambos marcan: candidato − actual', 'BTTS: candidate − current')],
+          [...Object.entries(sn.vecinos_w || {}).map(([k, v]) => `<tr><td>${esc(k.replace('cal=1', Lg('con factor', 'with factor')).replace('cal=0', Lg('sin factor', 'no factor')))}</td><td>${n4(v.o25)}</td><td>${n4(v.btts)}</td></tr>`),
+           ...Object.entries(sn.ic95_por_bloque || {}).map(([k, v]) => `<tr><td>${esc(Lg('IC con bloques de ', 'CI with blocks of ') + k)}</td><td><small>[${nf(v.o25[0], 4)}; ${nf(v.o25[1], 4)}]</small></td><td><small>[${nf(v.btts[0], 4)}; ${nf(v.btts[1], 4)}]</small></td></tr>`),
+           ...Object.entries(sn.tercios || {}).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${n4(v.o25)}</td><td>${n4(v.btts)}</td></tr>`)]));
+    }
+    return h;
+  }
+
   /* ================= vista ================= */
-  const SECS = () => [['validacion', Lg('Validación global', 'Global validation')], ['registro', Lg('Registro y gobierno', 'Registry & governance')], ['consenso', Lg('Consenso de modelos', 'Model consensus')], ['matriz', Lg('Matriz histórica', 'Historical matrix')], ['estres', 'Stress Test'], ['deriva', Lg('Deriva de rendimiento', 'Performance drift')]];
-  const RENDER = {validacion: sValidacion, registro: sRegistro, consenso: sConsenso, matriz: sMatriz, estres: sEstres, deriva: sDeriva};
+  const SECS = () => [['validacion', Lg('Validación global', 'Global validation')], ['registro', Lg('Registro y gobierno', 'Registry & governance')], ['consenso', Lg('Consenso de modelos', 'Model consensus')], ['matriz', Lg('Matriz histórica', 'Historical matrix')], ['estres', 'Stress Test'], ['distribucion', Lg('Distribución de goles', 'Goals distribution')], ['deriva', Lg('Deriva de rendimiento', 'Performance drift')]];
+  const RENDER = {validacion: sValidacion, registro: sRegistro, consenso: sConsenso, matriz: sMatriz, estres: sEstres, distribucion: sDistribucion, deriva: sDeriva};
   function vista(arg) {
     const sub = String(arg || '').replace(/^modelos-?/, '') || 'validacion', sec = RENDER[sub] ? sub : 'validacion';
     cargar();
