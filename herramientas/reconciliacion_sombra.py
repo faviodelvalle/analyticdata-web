@@ -44,11 +44,15 @@ def eloA(p):
     if b not in T: return [1 / 3] * 3
     s = sum(T[b]); return [x / s for x in T[b]]
 # ---------- base: frecuencia de la liga antes del partido ----------
+# v3.1 (21-dic): solo partidos con kickoff ESTRICTAMENTE anterior (los de la misma hora no cuentan como ya jugados)
+from itertools import groupby
 liga_hist = defaultdict(list); base = {}
-for p in FN:
-    L = liga_hist[p['c']][-380:]
-    if len(L) >= 50: base[p['id']] = (sum(x[0] for x in L) / len(L), sum(x[1] for x in L) / len(L))
-    liga_hist[p['c']].append((p['gl'] + p['gv'] >= 3, p['gl'] > 0 and p['gv'] > 0))
+for _, G in groupby(FN, key=lambda p: p['f']):
+    G = list(G)
+    for p in G:
+        L = liga_hist[p['c']][-380:]
+        if len(L) >= 50: base[p['id']] = (sum(x[0] for x in L) / len(L), sum(x[1] for x in L) / len(L))
+    for p in G: liga_hist[p['c']].append((p['gl'] + p['gv'] >= 3, p['gl'] > 0 and p['gv'] > 0))
 # ---------- matrices ----------
 abst, cola_max, inc = defaultdict(int), 0.0, defaultdict(list)
 def matriz(lh, la, t, nombre):
@@ -91,13 +95,18 @@ def metricas(M, p, u):
 # ---------- calibración de conteos en línea (ad-count-calibration, candidato): factor por liga = goles reales /
 # goles esperados del v2 en los últimos W partidos YA JUGADOS de esa liga, encogido hacia 1 (S partidos de peso)
 W, S = 200, 100
-cal_hist = defaultdict(list)
+cal_hist = defaultdict(list); KCAL = {}
+for _, G in groupby(FN, key=lambda p: p['f']):
+    G = list(G)
+    for p in G:
+        Hc = cal_hist[p['c']][-W:]
+        KCAL[p['id']] = (sum(x[0] for x in Hc) + S * 2.7) / (sum(x[1] for x in Hc) + S * 2.7) if Hc else 1.0
+    for p in G:
+        m0 = p.get('m') or {}
+        if m0.get('eh') is not None: cal_hist[p['c']].append((p['gl'] + p['gv'], m0['eh'] + m0['ea']))
 rng = random.Random(20261221); filas = []
 for p in FN:
-    m0 = p.get('m') or {}
-    Hc = cal_hist[p['c']][-W:]
-    kcal = (sum(x[0] for x in Hc) + S * 2.7) / (sum(x[1] for x in Hc) + S * 2.7) if Hc else 1.0
-    if m0.get('eh') is not None: cal_hist[p['c']].append((p['gl'] + p['gv'], m0['eh'] + m0['ea']))
+    kcal = KCAL[p['id']]
     m = p.get('m') or {}
     if p['f'] < CORTE or 'e' not in m or m.get('eh') is None or m.get('lh') is None or p['id'] not in base: continue
     if pre[p['id']]['nl'] < 10 or pre[p['id']]['nv'] < 10: continue
@@ -126,7 +135,7 @@ def comparar(g1, g0, k, L=None, reps=1000, semilla=20261222):
     bs.sort()
     return dict(dif=round(d0, 5), ic95=[round(bs[int(.025 * reps)], 5), round(bs[int(.975 * reps) - 1], 5)])
 K = ('b1x2', 'o25', 'btts', 'll', 'crps', 'energy', 'variogram')
-out = dict(generado=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), estado='SOMBRA: diagnóstico, no promovido', version='reconciliacion-sombra v3',
+out = dict(generado=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), estado='SOMBRA: diagnóstico, no promovido', version='reconciliacion-sombra v3.1',
            corte_v2=CORTE, n_evaluados=len(filas), semanas=len(BL), abstenciones=dict(abst), cola_max_fuera_malla=cola_max,
            incoherencia_1x2_pp={k: dict(mediana=round(sorted(v)[len(v) // 2], 2), p90=round(sorted(v)[int(.9 * len(v))], 2), max=round(max(v), 2)) for k, v in inc.items()},
            medias={g: {k: round(media(filas, g, k), 6) for k in K} for g in ('v2_q', 'v2_r', '4060_q', '4060_r', 'v2cal_r')},

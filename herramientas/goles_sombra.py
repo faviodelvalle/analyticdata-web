@@ -21,15 +21,22 @@ def pois(l):
 cl = lambda h, a: 0 if h > a else 1 if h == a else 2
 FN = sorted([p for p in P if p.get('st') == 'FINISHED' and p.get('gl') is not None], key=lambda p: p['f'])
 lg = defaultdict(list); cal = defaultdict(list); filas = []
-for p in FN:
-    m = p.get('m') or {}; L = lg[p['c']][-380:]; Hc = cal[p['c']][-200:]
-    kcal = (sum(x[0] for x in Hc) + 270) / (sum(x[1] for x in Hc) + 270) if Hc else 1.0   # goles reales / esperados, últimos 200 ya jugados, encogido hacia 1
-    if m.get('eh') is not None: cal[p['c']].append((p['gl'] + p['gv'], m['eh'] + m['ea']))
-    if p['f'] >= CORTE and m.get('eh') is not None and 'e' in m and len(L) >= 50:
-        n = len(L)
-        filas.append(dict(p=p, mh=sum(x[0] for x in L) / n, ma=sum(x[1] for x in L) / n, bo=sum(x[2] for x in L) / n, bb=sum(x[3] for x in L) / n, k=kcal,
-                          sem=dt.date.fromisoformat(p['f'][:10]).isocalendar()[:2]))
-    lg[p['c']].append((p['gl'], p['gv'], p['gl'] + p['gv'] >= 3, p['gl'] > 0 and p['gv'] > 0))
+# v3.1 (21-dic): solo partidos con kickoff ESTRICTAMENTE anterior. Antes, los partidos de la misma hora que quedaban antes en el
+# orden entraban como "ya jugados" (fuga mínima). Ahora se calcula todo el grupo de la misma hora y recién después se suma.
+from itertools import groupby
+for _, G in groupby(FN, key=lambda p: p['f']):
+    G = list(G)
+    for p in G:
+        m = p.get('m') or {}; L = lg[p['c']][-380:]; Hc = cal[p['c']][-200:]
+        kcal = (sum(x[0] for x in Hc) + 270) / (sum(x[1] for x in Hc) + 270) if Hc else 1.0   # goles reales / esperados, últimos 200 ya jugados, encogido hacia 1
+        if p['f'] >= CORTE and m.get('eh') is not None and 'e' in m and len(L) >= 50:
+            n = len(L)
+            filas.append(dict(p=p, mh=sum(x[0] for x in L) / n, ma=sum(x[1] for x in L) / n, bo=sum(x[2] for x in L) / n, bb=sum(x[3] for x in L) / n, k=kcal,
+                              sem=dt.date.fromisoformat(p['f'][:10]).isocalendar()[:2]))
+    for p in G:
+        m = p.get('m') or {}
+        if m.get('eh') is not None: cal[p['c']].append((p['gl'] + p['gv'], m['eh'] + m['ea']))
+        lg[p['c']].append((p['gl'], p['gv'], p['gl'] + p['gv'] >= 3, p['gl'] > 0 and p['gv'] > 0))
 def puntajes(f, wv):
     w, uk = wv if isinstance(wv, tuple) else (wv, 0)
     p, m = f['p'], f['p']['m']; k = f['k'] if uk else 1.0
@@ -114,7 +121,7 @@ prueba['walk_forward_mensual'] = dict(meses=wf, ponderado=dict(n=tot, **{k: roun
                                       nota='w y factor elegidos cada mes solo con partidos anteriores; dif = candidato menos actual o menos liga')
 prueba['sensibilidad'] = dict(vecinos_w=sens_w, ic95_por_bloque=sens_b, tercios=sens_t,
                               nota='informativa: el w ya estaba elegido con la primera mitad; dif = candidato menos actual (negativo = mejor)')
-out = dict(generado=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), estado='SOMBRA: candidato, no promovido', version='goles-sombra v3',
+out = dict(generado=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), estado='SOMBRA: candidato, no promovido', version='goles-sombra v3.1',
            corte_v2=CORTE, entrenamiento=dict(n=len(A), desde=A[0]['p']['f'][:10], hasta=A[-1]['p']['f'][:10], grilla=ent, w_elegido=wb), prueba=prueba,
            nota='menor es mejor; dif = primero menos segundo; w elegido solo con la primera mitad; IC por bootstrap de semanas')
 json.dump(out, open(sys.argv[2], 'w') if len(sys.argv) > 2 else sys.stdout, ensure_ascii=False, indent=1)
