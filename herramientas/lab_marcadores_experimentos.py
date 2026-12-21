@@ -268,6 +268,14 @@ def main():
             hh = [ls_obs(lab.mat(p, 'H'), p) for p in Tc if x7(p, a7) is not None and lab.mat(p, 'H') is not None]
             e['ll_H'] = round(float(np.mean(hh)), 4) if hh else None; pl[c] = e
     out['candidatos']['X7']['por_liga_T'] = pl
+    pm = {}
+    for mes in sorted({p['f'][:7] for p in T}):
+        Tm = [p for p in T if p['f'][:7] == mes and x7(p, a7) is not None and lab.mat(p, 'H') is not None]
+        if len(Tm) >= 30:
+            c7 = [ls_obs(x7(p, a7), p) for p in Tm]; cb = [ls_obs(lab.mat(p, 'B'), p) for p in Tm]; ch = [ls_obs(lab.mat(p, 'H'), p) for p in Tm]
+            pm[mes] = dict(n=len(Tm), vs_B=round(float(np.mean(c7) - np.mean(cb)), 4), vs_H=round(float(np.mean(c7) - np.mean(ch)), 4))
+    out['candidatos']['X7']['por_mes_T'] = pm
+    print('X7 por mes', pm, flush=True)
     print('X7 por liga', {c: (v['n'], v['dif'], v['ll_cand'] - (v['ll_H'] or 0)) for c, v in pl.items()}, flush=True)
 
     # X14 sesgo del visitante (X7 se queda corto con el visitante): solo BX se escala; D queda igual
