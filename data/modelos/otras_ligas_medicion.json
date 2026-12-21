@@ -1,0 +1,10 @@
+{
+ "partidos": 1272,
+ "desde": "2026-02-28",
+ "brier_1x2_modelo": 0.6241,
+ "brier_1x2_base": 0.6468,
+ "brier_o25_modelo": 0.2439,
+ "brier_o25_base": 0.2485,
+ "nota": "solo ligas sin modelo propio, 2.a mitad del historial, reajuste cada 14 dias con partidos anteriores; base = frecuencia acumulada",
+ "medido": "2026-12-21T16:53Z"
+}
