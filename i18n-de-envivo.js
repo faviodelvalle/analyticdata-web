@@ -9,7 +9,7 @@
   I.frases(L, {
     /* ---- En vivo: encabezado, barra y lista ---- */
     /* ---- Celular 21-dic: curva, línea de tiempo, córners vistos y modelo sellado ---- */
-    'Curva': 'Kurve', 'Repetir el partido': 'Spiel nachspielen', 'Sin foto hasta este minuto.': 'Bis zu dieser Minute keine Aufnahme.', 'Modelo antes del partido': 'Modell vor dem Spiel', 'sellado': 'versiegelt',
+    'Curva': 'Kurve', 'Más datos: valla invicta, 1.er tiempo, córners, tarjetas, tramos y xG': 'Mehr: Zu-null-Spiele, 1. Halbzeit, Ecken, Karten, 15-Minuten-Abschnitte und xG', 'Comparar': 'Vergleichen', 'Comparando': 'Im Vergleich', 'Comparar en vivo': 'Live-Vergleich', 'Cerrar': 'Schließen', 'Quitar': 'Entfernen', 'Demoras del en vivo ahora': 'Verzögerungen der Live-Daten jetzt', 'Repetir el partido': 'Spiel nachspielen', 'Sin foto hasta este minuto.': 'Bis zu dieser Minute keine Aufnahme.', 'Modelo antes del partido': 'Modell vor dem Spiel', 'sellado': 'versiegelt',
     'Córners (vistos en las fotos)': 'Ecken (aus den Aufnahmen)', 'Minuto según la foto del proveedor': 'Minute laut Aufnahme des Anbieters',
     '⚑ Córners vistos en las fotos por minuto del proveedor; ≈ = entre dos fotos.': '⚑ Ecken aus den Minutenaufnahmen des Anbieters; ≈ = zwischen zwei Aufnahmen.',
     /* ---- V9: ficha del dato, huecos y correcciones ---- */
