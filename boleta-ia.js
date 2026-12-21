@@ -218,6 +218,8 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
     return `<p class="nota">${Lg(`Tu historial con cuotas de este rango (${esc(R.t)}): acertaste ${nf(100 * R.real, 0)} % en ${R.n} ${R.n === 1 ? 'boleta' : 'boletas'} (la casa esperaba ${nf(100 * R.esp, 0)} %).`, `Your history in this range (${esc(R.t)}): ${nf(100 * R.real, 0)}% over ${R.n} slips.`)}</p>`;
   }
 
+  /* marcador exacto en el selector: solo admin y analista interno (el laboratorio de marcadores es privado; FAVIO 21-dic) */
+  const esInterno = () => { try { const c = A.cuenta, x = c && c.estado && c.estado() === 'listo' && c.sesion && c.sesion(); return !!(x && ['admin', 'analista_interno'].includes(x.rol)); } catch (e) { return false; } };
   /* ---------- opciones del selector de acontecimiento ---------- */
   function opciones(pt) {
     const p = S.byId && S.byId.get(Number(pt.id)), l = p ? corto(p.l) : pt.local || Lg('Local', 'Home'), v = p ? corto(p.v) : pt.visitante || Lg('Visitante', 'Away');
@@ -228,6 +230,7 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
       [Lg('Resultado', 'Result'), [['k|0', `${Lg('Gana', 'Win')} ${L0}`], ['k|1', Lg('Empate', 'Draw')], ['k|2', `${Lg('Gana', 'Win')} ${V0}`], ['k|3', `1X (${L0} ${Lg('o empate', 'or draw')})`], ['k|4', `12 (${Lg('no hay empate', 'no draw')})`], ['k|5', `X2 (${V0} ${Lg('o empate', 'or draw')})`]]],
       [Lg('Goles', 'Goals'), [...g('g|T', Lg('Goles', 'Goals'), ln(0, 5)), ['g|btts', Lg('Ambos marcan: sí', 'BTTS: yes')], ['g|nbtts', Lg('Ambos marcan: no', 'BTTS: no')], ...g('g|H1', Lg('Goles 1.er tiempo', '1st-half goals'), ln(0, 2)), ...g('g|H2', Lg('Goles 2.º tiempo', '2nd-half goals'), ln(0, 3)), ...g('g|L', `${Lg('Goles de', 'Goals')} ${L0}`, ln(0, 3)), ...g('g|V', `${Lg('Goles de', 'Goals')} ${V0}`, ln(0, 3))]],
       [Lg('Tiempos', 'Halves'), [['g|R1:1', `1.er T: ${L0}`], ['g|R1:X', Lg('1.er T: empate', '1st H: draw')], ['g|R1:2', `1.er T: ${V0}`], ['g|R2:1', `2.º T: ${L0}`], ['g|R2:X', Lg('2.º T: empate', '2nd H: draw')], ['g|R2:2', `2.º T: ${V0}`]]],
+      ...(esInterno() ? [[Lg('Marcador exacto (solo admin)', 'Exact score (admin only)'), [0, 1, 2, 3, 4, 5, 6].flatMap((h) => [0, 1, 2, 3, 4, 5, 6].map((j) => [`g|L:e:${h}&V:e:${j}`, `${L0} ${h} - ${j} ${V0}`]))]] : []),
       [Lg('Córners y tarjetas', 'Corners and cards'), [...g('co|', Lg('Córners', 'Corners'), ln(6, 12)), ...g('c1|', Lg('Córners 1.er T', '1st-H corners'), ln(2, 5)), ...g('c2|', Lg('Córners 2.º T', '2nd-H corners'), ln(2, 6)), ...g('am|', Lg('Tarjetas', 'Cards'), ln(0, 8)), ...g('cl|', Lg('Córners de', 'Corners') + ' ' + L0, ln(1, 8)), ...g('cv|', Lg('Córners de', 'Corners') + ' ' + V0, ln(1, 8)), ...g('yl|', Lg('Tarjetas de', 'Cards') + ' ' + L0, ln(0, 4)), ...g('yv|', Lg('Tarjetas de', 'Cards') + ' ' + V0, ln(0, 4))]],
     ];
   }
