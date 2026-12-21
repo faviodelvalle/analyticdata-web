@@ -108,8 +108,23 @@
     }
     return {obs, huecos, corr, fin: ult};
   }
+  /* comparación de ventanas (observatorio, módulo 1): delta = contador(t) − contador(t − w) solo si existen las dos fotos
+     exactas y en el medio no hubo corrección; si no, null y la razón. fotos: [[minuto, stats]] ordenadas. */
+  function ventana(fotos, w, k, lado) {
+    if (!fotos.length) return {v: null, r: 'sin_dato'};
+    const [t1, s1] = fotos[fotos.length - 1], t0 = t1 - w;
+    if (t0 < 0) return {v: null, r: 'corto'};
+    const f0 = fotos.find((f) => f[0] === t0);
+    if (!f0) return {v: null, r: 'hueco'};
+    const lee = (s) => { const z = (s || []).find((q) => q[0] === k); return z ? num(z[lado + 1]) : null; };
+    const a = lee(f0[1]), b = lee(s1);
+    if (a == null || b == null) return {v: null, r: 'sin_dato'};
+    let prev = a;
+    for (const [m, s] of fotos) { if (m <= t0 || m > t1) continue; const x = lee(s); if (x == null) continue; if (x < prev) return {v: null, r: 'correccion'}; prev = x; }
+    return {v: b - a, r: 'observado', desde: t0, hasta: t1};
+  }
   /* clave estable de un aviso (CH-061): regla + versión + partido + evento + revisión */
   const claveAviso = (regla, version, partido, evento, revision) => [regla, version, partido, evento, revision].join('|');
 
-  A.obs = {muestra, ultimo, frescura, frescuraHora, deltaMinuto, intervaloMinimo, avisosEventos, calidadFotos, claveAviso, CONTADORES};
+  A.obs = {ventana, muestra, ultimo, frescura, frescuraHora, deltaMinuto, intervaloMinimo, avisosEventos, calidadFotos, claveAviso, CONTADORES};
 })();

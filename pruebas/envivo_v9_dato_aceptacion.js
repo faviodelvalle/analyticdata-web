@@ -38,6 +38,11 @@ for (let m = 45; m <= 60; m++) { if (m === 53 || m === 54) continue; tl = m === 
     chk(/Sin lectura/.test(e1.ley) && /Corrección/.test(e1.ley), `${w}: la leyenda explica hueco y corrección`);
     await p.click('.mo-c.grande .mo-fd > summary'); await p.waitForTimeout(200);
     chk(e1.ficha && e1.filas[0] === 'Al día' && e1.filas[1] === 'Al día', `${w}: ficha del dato con marcador y estadísticas por separado (${e1.filas.join(', ')})`);
+    await p.click('.mo-c.grande [data-mo-tab="stats"]'); await p.waitForTimeout(300);
+    const vt = await p.evaluate(() => [...document.querySelectorAll('.mo-c.grande .mo-vt-c')].map((c) => c.textContent.replace(/\s+/g, ' ')));
+    chk(vt.length === 3 && /\+/.test(vt[0]) && /—/.test(vt[1]), `${w}: últimos 5' con dato y últimos 10' con "—" por la corrección del 58' (${(vt[1] || '').slice(0, 60)})`);
+    await p.click('.mo-c.grande [data-mo-tab="ataque"]'); await p.waitForTimeout(300);
+    chk(await p.$$eval('.mo-c.grande .mo-tg2 tbody tr', (x) => x.length) >= 10, `${w}: el gráfico tiene su tabla alternativa`);
     await p.click('[data-mo-foco="9002"]').catch(() => null); await p.waitForTimeout(400);
     if (!(await p.$('.mo-c.grande[data-mo-id="9002"]'))) { await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('ad_monitor')); s.foco = 9002; localStorage.setItem('ad_monitor', JSON.stringify(s)); }); await p.reload(); await p.waitForTimeout(4500); await abrirTb(p); }
     const e2 = await p.evaluate(() => ({open: (document.querySelector('.mo-c.grande .mo-fd') || {}).open, av: (document.querySelector('.mo-c.grande .mo-fd-av') || {}).textContent || '', est: document.querySelector('.mo-c.grande .mo-mi') && document.querySelector('.mo-c.grande .mo-mi').textContent}));
@@ -56,6 +61,15 @@ for (let m = 45; m <= 60; m++) { if (m === 53 || m === 54) continue; tl = m === 
         return {g, c: document.querySelectorAll('.mo-al-i.corr').length, txt: (document.querySelector('.mo-al-i.corr') || {}).textContent || ''}; });
       chk(n.g === 1, `el mismo gol leído 3 veces da un solo aviso (${n.g})`);
       chk(n.c === 1 && /Corrección del marcador/.test(n.txt), `un gol anulado da un aviso de corrección (${n.txt.replace('×', '')})`);
+      chk(await p.$eval('.mo-cam b', (x) => x.textContent).catch(() => '') === '2', 'la campana cuenta 2 avisos sin leer');
+      await p.click('[data-mo-cam]'); await p.waitForTimeout(300);
+      chk(await p.$$eval('#moCam li', (x) => x.length) === 2, 'el centro de avisos lista los 2 avisos');
+      await p.click('#moCam [data-mo-mute="7"]'); await p.waitForTimeout(300);
+      await p.evaluate(() => { const M = window.ADX.monitorVivo, f0 = {id: 7, estado: '2H', gl: 1, gv: 0, rojas_l: 0, rojas_v: 0, l: 'A', v: 'B', liga: 140}; M.alertasDe(f0, Object.assign({}, f0, {gl: 2, minuto: 70})); });
+      chk(await p.$$eval('#moCam li', (x) => x.length).catch(() => 0) === 2 && (await p.evaluate(() => JSON.parse(localStorage.getItem('ad_avisos_hist')).length)) === 2, 'partido silenciado: no suma avisos');
+      await p.reload(); await p.waitForTimeout(4000); await abrirTb(p);
+      const hh = await p.evaluate(() => JSON.parse(localStorage.getItem('ad_avisos_hist') || '[]').filter((a) => a.id === 7));
+      chk(hh.length === 2 && hh.every((a) => a.leido), 'el historial queda guardado y al abrir la campana quedan leídos');
       await p.evaluate(() => { localStorage.setItem('ad_flags', JSON.stringify({v9: false})); }); await p.reload(); await p.waitForTimeout(4500); await abrirTb(p);
       chk(!(await p.$('.mo-fd')) && !(await p.$('.mo-g rect.hueco')) && !(await p.$('.mo-sd.viejo')), 'con el interruptor v9 apagado vuelve la versión anterior');
       await p.evaluate(() => localStorage.removeItem('ad_flags'));

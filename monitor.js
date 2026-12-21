@@ -136,7 +136,25 @@
       else if (p < 60) ALTO.delete(clave);
     }
   }
-  const AVISOS = [];
+  /* V11 CH-1110 / cambio 13: centro de avisos con campana, contador e historial que se guarda en este dispositivo (50 últimos),
+     y silencio por partido. Los avisos son solo deportivos e informativos, opt-in. */
+  const HK = 'ad_avisos_hist';
+  let AVISOS; try { AVISOS = JSON.parse(localStorage.getItem(HK) || '[]'); if (!Array.isArray(AVISOS)) AVISOS = []; } catch (e) { AVISOS = []; }
+  const guardarAvisos = () => { try { localStorage.setItem(HK, JSON.stringify(AVISOS.slice(-50))); } catch (e) { /* sin almacenamiento */ } };
+  const sinLeer = () => AVISOS.filter((a) => !a.leido).length;
+  const silenciado = (id) => Array.isArray(UI.mute) && UI.mute.includes(Number(id));
+  function campana() {
+    const n = sinLeer();
+    return `<button type="button" class="mo-cam" data-mo-cam="1" aria-expanded="${!!UI.camAbierta}" aria-controls="moCam" aria-label="${esc(T(`Avisos: ${n} sin leer`, `Alerts: ${n} unread`))}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>${n ? `<b>${n > 9 ? '9+' : n}</b>` : ''}</button>`;
+  }
+  function panelCampana() {
+    if (!UI.camAbierta) return '';
+    const L = [...AVISOS].reverse();
+    return `<section class="mo-cmp" id="moCam" aria-label="${esc(T('Centro de avisos', 'Alerts centre'))}"><header><h2>${T('Avisos', 'Alerts')}</h2>${UI.al.on ? `<span class="mo-sd ok"><i aria-hidden="true"></i>${T('Encendidos', 'On')}</span>` : `<button type="button" class="mo-lk" data-mo-al="on">${T('Encender avisos', 'Turn alerts on')}</button>`}</header>
+      ${L.length ? `<ol>${L.map((a) => `<li class="${a.leido && !(UI.camVisto || []).includes(a.t) ? '' : 'nuevo'} ${esc(a.tipo)}"><time>${hora(a.t)}</time><a href="#envivo" data-mo-foco="${Number(a.id)}">${esc(a.txt)}</a><button type="button" class="mo-lk" data-mo-mute="${Number(a.id)}" aria-pressed="${silenciado(a.id)}">${silenciado(a.id) ? T('Silenciado', 'Muted') : T('Silenciar partido', 'Mute match')}</button></li>`).join('')}</ol>
+        <p class="mo-cmp-a"><button type="button" class="mo-lk" data-mo-camleido="1">${T('Marcar todo como leído', 'Mark all as read')}</button><button type="button" class="mo-lk" data-mo-camborrar="1">${T('Borrar historial', 'Clear history')}</button></p>`
+        : `<p class="mo-nd">${T('Todavía no hay avisos. Se encienden en Ajustes › Alertas: goles, rojas y ataque fuerte, solo mientras esta página está abierta.', 'No alerts yet. Turn them on in Settings › Alerts: goals, red cards and strong attack, only while this page is open.')}</p>`}</section>`;
+  }
   /* V9 CH-061: cada aviso tiene una clave estable (regla, versión, partido, evento); la misma clave no se repite en la sesión,
      aunque la página vuelva a leer los mismos datos o se recargue. */
   const VISTOS_K = 'ad_avisos_vistos';
@@ -147,7 +165,9 @@
       if (VISTOS.has(k)) return;
       VISTOS.add(k); try { sessionStorage.setItem(VISTOS_K, JSON.stringify([...VISTOS].slice(-300))); } catch (e) { /* sin almacenamiento */ }
     }
-    AVISOS.push({tipo, txt, id: f.id, t: Date.now()});
+    if (silenciado(f.id)) return;
+    AVISOS.push({tipo, txt, id: f.id, t: Date.now(), leido: false}); guardarAvisos();
+    const cb = document.querySelector('.mo-cam'); if (cb) cb.outerHTML = campana();
     let box = document.getElementById('moAlertas');
     if (!box) { box = document.createElement('div'); box.id = 'moAlertas'; box.className = 'mo-al'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
     const el = document.createElement('div'); el.className = `mo-al-i ${tipo}`;
@@ -327,7 +347,25 @@
       const a = val(f.stats, k, 0), b = val(f.stats, k, 1); if (a == null && b == null) return '';
       const s = (a || 0) + (b || 0), pa = s ? 100 * (a || 0) / s : 50;
       return `<div class="mo-sr"><b>${a == null ? '–' : nf(a, d || 0) + (u || '')}</b><span>${esc(T(n[0], n[1]))}</span><b>${b == null ? '–' : nf(b, d || 0) + (u || '')}</b><i class="mo-sb" aria-hidden="true"><i style="width:${pa.toFixed(1)}%"></i></i></div>`;
-    }).join('')}</div>`;
+    }).join('')}</div>${ventanas(f)}`;
+  }
+  /* Observatorio, módulo 1: qué pasó en los últimos 5, 10 y 15 minutos (diferencia de contadores entre dos fotos exactas).
+     Sin las dos fotos, o con una corrección en el medio, se muestra "—" con el motivo; nunca un cero inventado. */
+  const VK = [['Total Shots', ['Remates', 'Shots']], ['Shots on Goal', ['Al arco', 'On target']], ['Corner Kicks', ['Córners', 'Corners']]];
+  const RAZON = {hueco: ['falta la foto de ese minuto', 'snapshot missing for that minute'], correccion: ['hubo una corrección', 'there was a correction'], sin_dato: ['sin dato', 'no data'], corto: ['todavía no pasaron esos minutos', 'not enough minutes yet']};
+  function ventanas(f) {
+    const m = H.get(Number(f.id)); if (!A.obs || !A.obs.ventana || !A.flags.v9 || !m || m.size < 2) return '';
+    const fotos = [...m].sort((a, b) => a[0] - b[0]);
+    const celda = (w, k, i) => { const r = A.obs.ventana(fotos, w, k, i); return r.v == null ? `<b class="nd" title="${esc(T(RAZON[r.r][0], RAZON[r.r][1]))}">—<span class="sr"> (${esc(T(RAZON[r.r][0], RAZON[r.r][1]))})</span></b>` : `<b>+${nf(r.v)}</b>`; };
+    return `<section class="mo-vt" aria-label="${esc(T('Últimos minutos', 'Last minutes'))}"><h4>${T('Qué pasó en los últimos minutos', 'What happened in the last minutes')}</h4><div class="mo-vt-g">${[5, 10, 15].map((w) => `<div class="mo-vt-c"><h5>${T(`Últimos ${w}'`, `Last ${w}'`)}</h5><dl>${VK.map(([k, t]) => `<div><dd class="l">${celda(w, k, 0)}</dd><dt>${esc(T(t[0], t[1]))}</dt><dd class="v">${celda(w, k, 1)}</dd></div>`).join('')}</dl></div>`).join('')}</div>
+      <p class="mo-vt-n">${T('Diferencia entre dos fotos del proveedor. "—" = no se puede calcular sin inventar.', 'Difference between two provider snapshots. "—" = cannot be computed without inventing.')}</p></section>`;
+  }
+  /* alternativa en texto del gráfico (accesibilidad): ataque AD por minuto de los últimos 15 minutos, con huecos */
+  function tablaGrafico(f) {
+    const ix = indice(f.id); if (!ix || !ix.fin) return '';
+    const desde = Math.max(1, ix.fin - 14), filas = [];
+    for (let t = ix.fin; t >= desde; t--) { const a = ix.serie[0].get(t), b = ix.serie[1].get(t); filas.push(`<tr><th scope="row">${t}'</th>${a == null && b == null ? `<td colspan="2">${T('sin lectura', 'no reading')}</td>` : `<td>${nf(a || 0, 1)}</td><td>${nf(b || 0, 1)}</td>`}</tr>`); }
+    return `<details class="mo-tg2"><summary>${T('Ver el gráfico como tabla', 'View chart as a table')}</summary><table><caption class="sr">${T('Ataque AD por minuto', 'AD attack per minute')}</caption><thead><tr><th scope="col">${T('Min.', 'Min.')}</th><th scope="col">${esc(f.l)}</th><th scope="col">${esc(f.v)}</th></tr></thead><tbody>${filas.join('')}</tbody></table></details>`;
   }
   function listaEventos(f) {
     const ev = eventos(f).filter((e) => e.tipo !== 'otro');
@@ -483,7 +521,7 @@
         <span class="v">${cr(ev)}<b>${esc(f.v)}</b>${rojas(f.rojas_v)}</span><span class="mo-gs">${vivo || fin ? `${f.gv ?? 0}` : '–'}</span></div>
       ${vivo || fin ? barraAtaque(f) + clave3(f) : ''}
       ${vivo || fin ? `<div class="mo-tabs" role="tablist" aria-label="${esc(T('Detalle del partido', 'Match detail'))}">${[...(fin ? [['resumen', T('Resumen', 'Summary')]] : []), ['ataque', T('Ataque', 'Attack')], ['stats', T('Estadísticas', 'Stats')], ['eventos', T('Eventos', 'Events')], ['lectura', T('Lectura AD', 'AD reading')]].map(([k, t]) => `<button type="button" role="tab" data-mo-tab="${k}" data-mo-tid="${f.id}" aria-selected="${tab === k}">${t}</button>`).join('')}</div>
-      <div class="mo-pn" role="tabpanel">${tab === 'resumen' && fin ? resumen(f) : tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? grafico(f, grande ? 170 : 110) : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
+      <div class="mo-pn" role="tabpanel">${tab === 'resumen' && fin ? resumen(f) : tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? grafico(f, grande ? 170 : 110) + (A.flags.v9 ? tablaGrafico(f) : '') : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
       ${grande || POS.has(f.id) ? fichaDato(f) : ''}
       <footer class="mo-cf">${enCentro ? `<a href="#envivo-${f.id}">${T('Centro del partido', 'Match centre')} ›</a>` : ''}${salud(f) || (enCentro ? '' : '<span></span>')}${UI.vista !== 'enfoque' && vivo ? `<button type="button" class="mo-lk" data-mo-foco="${f.id}">${T('Enfocar', 'Focus')}</button>` : ''}</footer></article>`;
   }
@@ -607,6 +645,7 @@
         ${leido ? `<div class="mo-act" role="status"><span class="mo-pt" aria-hidden="true"></span><b>${T('Se actualiza solo cada 1 minuto', 'Updates by itself every minute')}</b><span>${A.flags && A.flags.v9 ? provTxt() : `${T('Último dato', 'Last data')}: ${hora(leido)}`} <small>(${esc(zona())})</small></span><span id="moProx" aria-live="off">${T('Próxima actualización en', 'Next update in')} ${Math.max(0, Math.round((proxima - Date.now()) / 1000))} s</span><i class="mo-actb" aria-hidden="true"><i id="moProxB"></i></i></div>` : ''}</div>
       <div class="mo-bar">
         <label class="mo-bus"><span class="sr">${T('Buscar equipo, liga o país', 'Search team, league or country')}</span><input id="moBuscar" type="search" autocomplete="off" placeholder="${esc(T('Buscar equipo, liga o país', 'Search team, league or country'))}" value="${esc(Q)}"></label>
+        ${campana()}
         <button type="button" class="mo-tbx" data-mo-tbx="1" aria-expanded="${tbAbierto()}" aria-controls="moTbp">${T('Vista y filtros', 'View and filters')}${act.length || UI.soloFav || UI.soloStats ? ` <small>${act.length + (UI.soloFav ? 1 : 0) + (UI.soloStats ? 1 : 0)}</small>` : ''} <span aria-hidden="true">${tbAbierto() ? '▴' : '▾'}</span></button>
         <div class="mo-tbp" id="moTbp" data-abierto="${tbAbierto()}">
         <div class="mo-seg" role="group" aria-label="${esc(T('Vista', 'View'))}">${VISTAS.map(([k, t]) => `<button type="button" data-mo-vista="${k}" aria-pressed="${UI.vista === k}">${esc(T(t[0], t[1]))}</button>`).join('')}</div>
@@ -617,6 +656,7 @@
           <label class="mo-ord"><span>${T('Orden', 'Sort')}</span><select data-mo-orden="">${ORDEN.map(([k, t]) => `<option value="${k}" ${UI.orden === k ? 'selected' : ''}>${esc(T(t[0], t[1]))}</option>`).join('')}</select></label></div>
         </div>
       </div>
+      ${panelCampana()}
       ${UI.frAbierto ? panelFiltros(lista.length, base.length) : ''}
       ${act.length ? `<div class="mo-fr-chips" aria-label="${esc(T('Filtros activos', 'Active filters'))}">${act.map((k) => `<button type="button" class="mo-fr-chip" data-mo-frx="${k}" aria-label="${esc(T('Quitar: ', 'Remove: ') + chipTxt(k))}">${esc(chipTxt(k))} <span aria-hidden="true">×</span></button>`).join('')}<button type="button" class="mo-lk" data-mo-frlimpiar="1">${T('Limpiar', 'Clear')}</button><span class="mo-fr-cnt">${T(`${lista.length} de ${base.length}`, `${lista.length} of ${base.length}`)}</span></div>` : ''}
       ${UI.ajAbierto ? panelAjustes() : ''}
@@ -644,6 +684,13 @@
     if (t.dataset.moColc && HEX.test(t.value)) { UI.aj[t.dataset.moColc] = t.value; guardar(); t.blur(); A.rerender(); }
   });
   document.addEventListener('click', (e) => {
+    const cm = e.target.closest && e.target.closest('[data-mo-cam],[data-mo-camleido],[data-mo-camborrar],[data-mo-mute]');
+    if (cm) { const d = cm.dataset;
+      if (d.moCam) { UI.camAbierta = !UI.camAbierta; if (UI.camAbierta) { UI.camVisto = AVISOS.map((a) => a.t); AVISOS.forEach((a) => { a.leido = true; }); } }
+      if (d.moCamleido) AVISOS.forEach((a) => { a.leido = true; });
+      if (d.moCamborrar) AVISOS.length = 0;
+      if (d.moMute) { const id = Number(d.moMute); UI.mute = Array.isArray(UI.mute) ? UI.mute : []; UI.mute = UI.mute.includes(id) ? UI.mute.filter((x) => x !== id) : [...UI.mute, id].slice(-40); }
+      guardarAvisos(); guardar(); A.rerender(); return; }
     const tbx = e.target.closest && e.target.closest('[data-mo-tbx]');
     const rf = e.target.closest && e.target.closest('[data-mo-refrescar]');
     if (rf) { if (!pend && Date.now() - (leido || 0) > 20e3) leer(); else rf.textContent = T('Ya está actualizado', 'Already up to date'); return; }
