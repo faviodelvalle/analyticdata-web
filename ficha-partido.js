@@ -46,7 +46,7 @@
   const terminado = (p) => p.st === 'FINISHED' || p.gl != null && p.st !== 'IN_PLAY' && p.st !== 'PAUSED';
 
   /* ---------- modelo propio para córners y tarjetas (AD Combinar) ---------- */
-  function preM(p) { const m = p && p.m; if (!m) return null; const eh = m.eh ?? m.lh, ea = m.ea ?? m.la; return eh == null || ea == null ? null : {eh, ea}; }
+  function preM(p) { const m = p && p.m; if (!m) return null; const eh = m.eh ?? m.lh, ea = m.ea ?? m.la; const e = m.e || (m.p1 != null ? [m.p1, m.px, m.p2] : null); return eh == null || ea == null ? null : {eh, ea, e}; }   /* e: 1X2 publicado, para r = q·t/m (Lab 014) */
   function lineas(p, campo, max) {
     const CM = A.combinarModelo, pr = preM(p); if (!CM || !pr) return null;
     const liga = String(p.c), out = [];

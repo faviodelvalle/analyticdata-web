@@ -143,11 +143,14 @@
     const a = m.eh ?? m.lh, b = m.ea ?? m.la; if (a == null || b == null) return '';
     const po = (l, k) => { let f = 1; for (let i = 2; i <= k; i++) f *= i; return Math.exp(-l) * Math.pow(l, k) / f; };
     const L = []; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) L.push([i, j, po(a, i) * po(b, j)]);
+    /* Lab 014 (21-dic): r = q·t/m, para que local/empate/visitante de los marcadores sumen el 1X2 publicado (v2) */
+    const t = m.e || (m.p1 != null ? [m.p1, m.px, m.p2] : null), c = (i, j) => (i > j ? 0 : i === j ? 1 : 2);
+    if (t && t.every((x) => x > 0)) { const mm = [0, 0, 0]; L.forEach(([i, j, q]) => { mm[c(i, j)] += q; }); if (mm.every((x) => x > 0)) L.forEach((r) => { r[2] *= t[c(r[0], r[1])] / mm[c(r[0], r[1])]; }); }
     L.sort((x, y) => y[2] - x[2]);
     const top = L.slice(0, 5), real = fin(p) ? `${p.gl}-${p.gv}` : null;
     return `<section class="pan cp-mar"><h3>${Lg('Resultado más probable', 'Most likely score')}</h3>
       <div class="cp-marl">${top.map(([i, j, q], k) => `<div class="${k === 0 ? 'top' : ''}${real === i + '-' + j ? ' real' : ''}"><b>${i} – ${j}</b><span class="tr"><i style="width:${(100 * q / top[0][2]).toFixed(0)}%"></i></span><span>${nf(100 * q, 0)}%</span></div>`).join('')}</div>
-      <p class="nota">${Lg(`Goles esperados del modelo: ${nf(a, 2)} y ${nf(b, 2)} (Poisson). Ningún marcador exacto es muy probable: el más alto suele estar entre el 8 y el 15 %.`, `Model expected goals: ${nf(a, 2)} and ${nf(b, 2)} (Poisson). No exact score is very likely: the top one is usually between 8% and 15%.`)}${real ? ' ' + Lg(`Resultado real: ${real}.`, `Actual result: ${real}.`) : ''}</p></section>`;
+      <p class="nota">${Lg(`Goles esperados del modelo: ${nf(a, 2)} y ${nf(b, 2)} (Poisson ajustado al 1X2 del modelo). Ningún marcador exacto es muy probable: el más alto suele estar entre el 8 y el 15 %.`, `Model expected goals: ${nf(a, 2)} and ${nf(b, 2)} (Poisson matched to the model 1X2). No exact score is very likely: the top one is usually between 8% and 15%.`)}${real ? ' ' + Lg(`Resultado real: ${real}.`, `Actual result: ${real}.`) : ''}</p></section>`;
   }
 
   /* Fuerza comparada 0–100: percentil de cada equipo dentro de su liga, con partidos jugados antes de este */

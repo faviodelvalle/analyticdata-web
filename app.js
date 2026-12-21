@@ -49,7 +49,8 @@ function cuota(p, sel) {
   return {v: 1 / (1 / a[0] + 1 / a[1]), bk: o.bk, cap: o.cap, est: true};
 }
 const prob = (p, sel) => { if (!p.m) return null; const m = p.m, t = m.lh + m.la, o = 1 - Math.exp(-t) * (1 + t + t * t / 2), b = (1 - Math.exp(-m.lh)) * (1 - Math.exp(-m.la));
-  return ({'1': m.p1, 'X': m.px, '2': m.p2, '1X': m.p1 + m.px, 'X2': m.px + m.p2, '12': m.p1 + m.p2, O25: o, U25: 1 - o, BTS: b, BTN: 1 - b})[sel]; };
+  const oc = golesCoherente(m, 'T:o:2.5') ?? o, bc = golesCoherente(m, 'btts') ?? b;   /* mismo cálculo que la ficha (Lab 014) */
+  return ({'1': m.p1, 'X': m.px, '2': m.p2, '1X': m.p1 + m.px, 'X2': m.px + m.p2, '12': m.p1 + m.p2, O25: oc, U25: 1 - oc, BTS: bc, BTN: 1 - bc})[sel]; };
 
 /* ---------- cuotas de referencia (The Odds API, plan gratis · camino al 100 %, B1) ----------
    Cuota de referencia = mediana de las casas de la región EU (no se nombra ninguna casa). Solo sirve para medir el mercado
@@ -841,8 +842,24 @@ const etapa = p => (STG[p.stg] ?? '') || (p.md ? 'Fecha ' + p.md : '');
 const hhmm = f => new Date(f).toLocaleTimeString(LOC(), {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
 const cuando = f => { const d = new Date(f), k = x => x.toDateString(); return k(d) === k(new Date()) ? 'Hoy ' + hhmm(f) : k(d) === k(new Date(Date.now() + 864e5)) ? 'Mañana ' + hhmm(f) : d.toLocaleDateString(LOC(), {weekday: 'short', day: 'numeric', month: 'short'}) + ' · ' + hhmm(f); };
 const poi = (k, l) => Math.exp(-l) * l ** k / [1, 1, 2, 6][k];
-const pO25 = m => m ? 1 - [0, 1, 2].reduce((s, k) => s + poi(k, m.lh + m.la), 0) : null;
-const pBTTS = m => m ? (1 - Math.exp(-m.lh)) * (1 - Math.exp(-m.la)) : null;
+/* Coherencia de goles (Research Lab 014, AD-E121; 21-dic-2026): estas cifras salen del MISMO cálculo que la ficha y la boleta
+   (ADX.jugada.golesModelo: goles esperados del v2, ajustados para que el resultado coincida con el 1X2 publicado).
+   Antes salían de un Poisson simple aparte y podían diferir hasta 29 puntos en el mismo partido. Si jugada.js no está, queda el Poisson. */
+const _mDeP = new WeakMap();
+const partidoDeM = m => { let p = _mDeP.get(m); if (!p) { for (const q of S.P || []) if (q.m) _mDeP.set(q.m, q); p = _mDeP.get(m); } return p; };
+const golesCoherente = (m, cod) => { try { const J = window.ADX && window.ADX.jugada, p = J && J.golesModelo && partidoDeM(m); const v = p ? J.golesModelo(p, cod) : null; return v != null && isFinite(v) ? v : null; } catch (e) { return null; } };
+/* goles esperados que se MUESTRAN: los mismos que alimentan los % (eh/ea del v2; si no hay, lh/la). Antes se mostraba lh/la
+   (Poisson simple del modelo anterior) al lado de % que salen del v2 (Lab 014, 21-dic). */
+const gEsp = p => { const m = p && p.m; if (!m) return null; const g = window.ADX && window.ADX.golesEsperados ? window.ADX.golesEsperados(p) : null; return g || {eh: m.eh ?? m.lh, ea: m.ea ?? m.la}; };
+/* AD-E125 (Lab 014): medias del marcador DESPUÉS de ajustar al 1X2 (r = q·t/m). Se rotulan aparte de las del Poisson. */
+const mediasR = p => { const g = gEsp(p), m = p && p.m; if (!g || !m || !(g.eh > 0) || !(g.ea > 0)) return null; const t = m.e || [m.p1, m.px, m.p2]; if (!t || t.some(x => !(x > 0))) return null;
+  const K = 13, pv = l => { const o = [Math.exp(-l)]; for (let k = 1; k < K; k++) o.push(o[k - 1] * l / k); return o; }, A = pv(g.eh), B = pv(g.ea), c = (i, j) => i > j ? 0 : i === j ? 1 : 2, mc = [0, 0, 0];
+  for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) mc[c(i, j)] += A[i] * B[j];
+  if (mc.some(x => !(x > 0))) return null; let s = 0, h = 0, a = 0;
+  for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) { const r = A[i] * B[j] * t[c(i, j)] / mc[c(i, j)]; s += r; h += i * r; a += j * r; }
+  return {eh: h / s, ea: a / s}; };
+const pO25 = m => m ? golesCoherente(m, 'T:o:2.5') ?? 1 - [0, 1, 2].reduce((s, k) => s + poi(k, m.lh + m.la), 0) : null;
+const pBTTS = m => m ? golesCoherente(m, 'btts') ?? (1 - Math.exp(-m.lh)) * (1 - Math.exp(-m.la)) : null;
 const riesgo = m => { if (!m) return null; const x = Math.max(m.p1, m.px, m.p2); return x >= .55 ? ['Bajo', 'r-bajo'] : x >= .42 ? ['Medio', 'r-medio'] : ['Alto', 'r-alto']; };
 const ultimosDe = (tid, hasta, n = 10) => S.P.filter(q => fin(q) && (q.l === tid || q.v === tid) && q.f < hasta).sort((a, b) => b.f.localeCompare(a.f)).slice(0, n);
 const letra = (q, tid) => { const a = q.l === tid ? q.gl : q.gv, b = q.l === tid ? q.gv : q.gl; return a > b ? 'V' : a === b ? 'E' : 'D'; };
@@ -948,7 +965,7 @@ function comparativa(p) {
 }
 function kpiStrip(p) {
   const m = p.m, r = riesgo(m);
-  return `<div class="kst"><div><span class="kt">${ic('target', 16)} Goles esperados</span><div class="kv kv2"><span>${m ? nf(m.lh) : '—'}<small>${nom(p.l)}</small></span><span>${m ? nf(m.la) : '—'}<small>${nom(p.v)}</small></span></div><small>${m && m.mod === 'eloCL' ? 'estimación: promedio de la Champions repartido según el Elo' : 'modelo Poisson (no es xG)'}</small></div>
+  return `<div class="kst"><div><span class="kt">${ic('target', 16)} Goles esperados</span><div class="kv kv2"><span>${m ? nf(gEsp(p).eh) : '—'}<small>${nom(p.l)}</small></span><span>${m ? nf(gEsp(p).ea) : '—'}<small>${nom(p.v)}</small></span></div><small>${m && m.mod === 'eloCL' ? 'estimación: promedio de la Champions repartido según el Elo' : (m && m.eh != null ? 'modelo v2, Dixon-Coles (no es xG)' : 'modelo Poisson (no es xG)')}</small></div>
   <div><span class="kt">${ic('compare', 16)} Ambos marcan</span><div class="kv">${m ? nf(100 * pBTTS(m), 0) + '%' : '—'}</div><small>probabilidad del modelo</small></div>
   <div><span class="kt">${ic('ball', 16)} Más de 2,5 goles</span><div class="kv">${m ? nf(100 * pO25(m), 0) + '%' : '—'}</div><small>probabilidad del modelo</small></div>
   ${(I => `<div><span class="kt">${ic('scale', 16)} Margen del mercado</span><div class="kv${I ? '' : ' nd'}">${I ? nf(100 * I.mg, 1) + '%' : '—'}</div><small>${I ? 'cuota de referencia, The Odds API' : 'sin cuota capturada'}</small></div>`)(implicita(p.o?.pre))}
@@ -1244,7 +1261,7 @@ function resumenVista(p) {
   return `<div class="rs">
   <section class="pan rs-prob"><h3>Probabilidades <small>(modelo AnalyticData)</small></h3>${m ? `<div class="rings">${anillo(m.p1, COL.l, 'Local')}${anillo(m.px, COL.x, 'Empate')}${anillo(m.p2, COL.v, 'Visitante')}</div><div class="dob"><span>1X <b>${nf(100 * (m.p1 + m.px), 0)}%</b></span><span>X2 <b>${nf(100 * (m.px + m.p2), 0)}%</b></span><span>12 <b>${nf(100 * (m.p1 + m.p2), 0)}%</b></span></div>` : `<div class="vacio">${calidadInfo(p).nivel === 'Baja' ? 'Datos insuficientes.' : ''} ${p.c === 'CL' ? 'Partido fuera de la cobertura del modelo de la Champions.' : 'Sin modelo.'}</div>`}</section>
   <section class="pan rs-forma"><h3>Índice de forma <small>(últimos 5)</small></h3><div class="if2">${[[p.l, fa, COL.l], [p.v, fb, COL.v]].map(([id, o, c]) => `<div><span>${crest(id, 'sm')} ${nom(id)}</span><b>${o.ind ?? '—'}<small>/100</small></b>${barra2(o.ind, c)}</div>`).join('')}</div><p class="nota">% de puntos obtenidos. No es probabilidad de ganar.</p></section>
-  <section class="pan rs-xg"><h3>Goles esperados <small>(modelo)</small></h3>${m ? `<div class="if2">${[[p.l, m.lh, COL.l], [p.v, m.la, COL.v]].map(([id, v, c]) => `<div><span>${nom(id)}</span><b>${nf(v)}</b>${barra2(v / 3 * 100, c)}</div>`).join('')}</div><p class="nota">Poisson del modelo; no es xG de remates.</p>` : '<div class="vacio">Sin modelo.</div>'}</section>
+  <section class="pan rs-xg"><h3>Goles esperados <small>(modelo)</small></h3>${m ? `<div class="if2">${[[p.l, gEsp(p).eh, COL.l], [p.v, gEsp(p).ea, COL.v]].map(([id, v, c]) => `<div><span>${nom(id)}</span><b>${nf(v)}</b>${barra2(v / 3 * 100, c)}</div>`).join('')}</div><p class="nota">Poisson del modelo; no es xG de remates.${(r => r ? ` Ajustadas al 1X2 del modelo (las que usan los %): ${nf(r.eh)} y ${nf(r.ea)}.` : '')(mediasR(p))}</p>` : '<div class="vacio">Sin modelo.</div>'}</section>
   <section class="pan rs-ami"><h3>Índice de Mercado <small>(AMI)</small></h3>${(I => `<div class="ami3">${['1', 'X', '2'].map((k, i) => `<div><b>${I ? nf(100 * I.p[i], 0) + '%' : '—'}</b><small>${k}</small></div>`).join('')}</div><p class="nota">${I ? 'Probabilidad implícita del mercado, sin margen. ' + esc(cuFuente(p.o.pre)) : 'Este partido no tiene cuota de referencia capturada.'}</p>`)(implicita(p.o?.pre))}</section>
   <section class="pan rs-ctx"><h3>${ic('info', 16)} Datos clave y contexto</h3>${ctx.map(x => `<div class="ck ${EST[x.e]}"><i></i><div><b>${x.t}</b><span>${esc(x.q)}: ${x.d}</span></div></div>`).join('') || '<p class="nota">Sin novedades detectadas.</p>'}<button class="lnk" data-abrirctx="1">Ver todo el contexto ${ic('arrow', 14)}</button></section>
   <section class="pan rs-pos"><h3>Evolución de posición por fecha</h3>${esCopa(p.c) ? '<div class="vacio">No aplica en copas.</div>' : evolPos(p, {w: 460, h: 250})}</section>
@@ -1476,7 +1493,7 @@ function filaPartido(p, vista, conComp) {
   const hoy = new Date(p.f).toDateString() === new Date().toDateString();
   const t = f ? `<b>${p.gl} - ${p.gv}</b><small>Final</small>` : adj(p) ? `<b>${p.gl} - ${p.gv}</b><small>Adjudicado</small>` : vivo ? (p.gl != null ? `<b class="vv">${p.gl} - ${p.gv}</b><small>${p.st === 'PAUSED' ? 'Entretiempo' : p.min != null ? p.min + "'" : ESTADO[p.st]} · en vivo</small>` : `<b class="vv">${ESTADO[p.st]}</b><small>en vivo</small>`) : `<b>${hhmm(p.f)}</b><small>${hoy ? 'Prepartido' : new Date(p.f).toLocaleDateString(LOC(), {weekday: 'short', day: 'numeric', month: 'short'})}</small>`;
   const pr = m ? `<span class="hp" title="Probabilidad del modelo: local, empate y visitante"><i>${nf(100 * m.p1, 0)}</i><i class="x">${nf(100 * m.px, 0)}</i><i class="v">${nf(100 * m.p2, 0)}</i></span>` : '<span class="hp na">sin modelo</span>';
-  const ext = vista === 'ampliada' && m ? `<span class="hx"><span class="hbar" aria-hidden="true"><i style="width:${(100 * m.p1).toFixed(1)}%"></i><i class="x" style="width:${(100 * m.px).toFixed(1)}%"></i><i class="v" style="width:${(100 * m.p2).toFixed(1)}%"></i></span><small>+2,5 goles <b>${nf(100 * prob(p, 'O25'), 0)}%</b></small><small>Ambos marcan <b>${nf(100 * prob(p, 'BTS'), 0)}%</b></small><small>Goles esperados <b>${nf(m.lh, 1)} - ${nf(m.la, 1)}</b></small></span>` : '';
+  const ext = vista === 'ampliada' && m ? `<span class="hx"><span class="hbar" aria-hidden="true"><i style="width:${(100 * m.p1).toFixed(1)}%"></i><i class="x" style="width:${(100 * m.px).toFixed(1)}%"></i><i class="v" style="width:${(100 * m.p2).toFixed(1)}%"></i></span><small>+2,5 goles <b>${nf(100 * prob(p, 'O25'), 0)}%</b></small><small>Ambos marcan <b>${nf(100 * prob(p, 'BTS'), 0)}%</b></small><small>Goles esperados <b>${nf(gEsp(p).eh, 1)} - ${nf(gEsp(p).ea, 1)}</b></small></span>` : '';
   return `<a class="hrow v-${vista} ${conComp ? 'ck' : ''}" href="#partido-${p.id}" aria-label="${nom(p.l)} contra ${nom(p.v)}">${conComp ? `<small class="hc">${compIco(C)} ${esc(C.n)}</small>` : ''}<span class="he l ${w === 'l' ? 'gan' : ''}">${crest(p.l)}<span>${nom(p.l)}</span></span><span class="ht">${t}</span><span class="he v ${w === 'v' ? 'gan' : ''}">${crest(p.v)}<span>${nom(p.v)}</span></span>${pr}<span class="chev" aria-hidden="true">›</span>${ext}</a>`;
 }
 function grupoComp(C, ps, vista, fav, iFav, nFav) {
@@ -1847,7 +1864,7 @@ function demoAnalytic() { const p = partidoDemo(); if (!p) return '<div class="v
   return `<a class="x-match" href="#partido-${p.id}"><div class="x-mh"><span>${compIco(C)} ${esc(C.n)}</span><span class="x-tag">${ic('brain', 14)} Análisis IA</span></div>
    <div class="x-mt"><div>${crest(p.l)}<b>${nom(p.l)}</b></div><div class="x-mtime"><small>${cuando(p.f).split(' ')[0]}</small><b>${hhmm(p.f)}</b></div><div>${crest(p.v)}<b>${nom(p.v)}</b></div></div>
    <div class="x-probs"><small>Probabilidades del modelo</small><div>${[['Local', p.m.p1, '#22D3EE'], ['Empate', p.m.px, '#94A3B8'], ['Visitante', p.m.p2, '#A78BFA']].map(([t, v, c]) => `<div class="x-pb" style="--c:${c}"><small>${t}</small><b>${nf(100 * v, 1)}%</b></div>`).join('')}</div></div>
-   <div class="x-mg"><div><small>Últimos 5 (promedios reales)</small>${fila('Goles a favor', gm(p.l), gm(p.v), 1)}${fila('Goles en contra', gc(p.l), gc(p.v), 1)}${fila('Goles esperados (modelo)', p.m.lh, p.m.la, 2)}</div>
+   <div class="x-mg"><div><small>Últimos 5 (promedios reales)</small>${fila('Goles a favor', gm(p.l), gm(p.v), 1)}${fila('Goles en contra', gc(p.l), gc(p.v), 1)}${fila('Goles esperados (modelo)', gEsp(p).eh, gEsp(p).ea, 2)}</div>
    <div><small>Forma reciente</small>${[p.l, p.v].map(id => `<div class="x-form">${crest(id)}${u5(id).map(x => `<span class="f${res(x, id)}">${res(x, id)}</span>`).join('')}</div>`).join('')}</div></div></a>`; }
 const xHead = (k) => `<nav class="x-ptabs" aria-label="Productos">${Object.entries(PC).map(([kk, [c, n, , , href, i]]) => `<a href="${href}" style="--c:${c}" aria-current="${k === kk ? 'page' : 'false'}">${ic(i, 16)}<span>${n}</span></a>`).join('')}</nav>`;
 const xFila = (k, vis) => { const [c, n, s, se, href, i] = PC[k]; return `<a class="x-prow" href="${href}" style="--c:${c}"><div class="x-pri">${ic(i, 26)}<div><b>${n}</b><small>${Lg(s, se)}</small></div><span class="x-go">›</span></div><div class="x-prv">${vis}</div></a>`; };
