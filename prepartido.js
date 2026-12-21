@@ -219,6 +219,8 @@
     const hh = el && ev && typeof el === 'object' && typeof ev === 'object' ? h2h(el, ev, p.l[0], p.v[0]) : null;
     return {a, b, xa, xb, hh, cargando, sinHist: (el === 'error' || ev === 'error')};
   }
+  /* Celular (21-dic): cada partido muestra primero los 5 datos principales; el resto se despliega. En tablet y PC viene abierto. */
+  const MAS = () => !(window.matchMedia && matchMedia('(max-width: 767px)').matches);
   function tarjeta(p) {
     const lg = ligaDe(p.lg), {a, b, xa, xb, hh, cargando, sinHist} = datosPartido(p);
     const ficha = A.fichaAF && A.fichaAF(p.id);
@@ -234,11 +236,12 @@
           ${filaComp(T('Goles por partido', 'Goals per match'), a.tot, b.tot, 2, '')}
           ${filaComp(T('Más de 2,5 goles', 'Over 2.5 goals'), a.o25, b.o25, 0, '%')}
           ${filaComp(T('Ambos marcan', 'Both score'), a.am, b.am, 0, '%')}
+        </div><details class="pp-mas"${MAS() ? ' open' : ''}><summary>${T('Más datos: valla invicta, 1.er tiempo, córners, tarjetas, tramos y xG', 'More: clean sheets, first half, corners, cards, 15\' blocks and xG')}</summary><div class="mo-st">
           ${filaComp(T('Valla invicta', 'Clean sheet'), a.cero, b.cero, 0, '%')}
           ${filaComp(T('Goles en el 1.er tiempo', 'First-half goals'), a.ht, b.ht, 2, '')}
           ${filaComp(T('Córners propios', 'Own corners'), a.co, b.co, 1, '')}
           ${filaComp(T('Tarjetas propias', 'Own cards'), a.tj, b.tj, 1, '')}
-        </div>${histo(a, b)}${bloqueXG(p, xa, xb)}${bloqueH2H(p, hh)}${lineaLiga(p)}
+        </div>${histo(a, b)}${bloqueXG(p, xa, xb)}</details>${bloqueH2H(p, hh)}${lineaLiga(p)}
         <p class="pp-mu">${T('Muestra', 'Sample')}: ${a.n} ${T('y', 'and')} ${b.n} ${T('partidos', 'matches')}${UI.cond === 'lv' ? T(' (local en casa, visitante afuera)', ' (home team at home, away team away)') : ''}${a.coN < a.n || b.coN < b.n ? ` · ${T('córners y tarjetas', 'corners and cards')}: ${a.coN} ${T('y', 'and')} ${b.coN}` : ''} · ${T('hasta el', 'up to')} ${new Date(a.corte > b.corte ? a.corte : b.corte).toLocaleDateString(loc())}${a.n < 5 || b.n < 5 ? ` · <b class="pp-poca">${T('muestra chica', 'small sample')}</b>` : ''}</p>`;
     }
     return `<article class="mo-c pp-c" data-q="${q}" aria-label="${esc(`${p.l[1]} – ${p.v[1]}`)}">
