@@ -524,7 +524,9 @@
       .map(([fan_id, nivel, rol, estado, pronosticos], i) => ({fan_id, nivel, rol, estado, pronosticos, alta: new Date(Date.now() - (i * 5 + 2) * DIA).toISOString(), ultimo: new Date(Date.now() - i * DIA).toISOString()})),
     au: [{fecha: new Date().toISOString(), actor: 'FAN #004211', accion: 'rol', objetivo: 'FAN #552019 → moderador', motivo: Lg('Modera la prueba de votos', 'Moderates the vote test')}]};
   }
-  const ROLES = () => ({usuario: Lg('Usuario', 'User'), analista_interno: Lg('Analista interno', 'Internal analyst'), moderador: Lg('Moderador', 'Moderator'), admin: Lg('Administrador', 'Administrator')});
+  /* V13 (21-dic-2026): roles del equipo Admin, Editor, Analista y Soporte. 'moderador' se conserva (equivale a Soporte);
+     editor y soporte los acepta el servidor recién con el SQL 017 (017_roles_equipo.sql). */
+  const ROLES = () => ({usuario: Lg('Usuario', 'User'), editor: Lg('Editor', 'Editor'), analista_interno: Lg('Analista', 'Analyst'), soporte: Lg('Soporte', 'Support'), moderador: Lg('Moderador (Soporte)', 'Moderator (Support)'), admin: Lg('Administrador', 'Administrator')});
   function tabsAdmin() {
     const T = [['', 'AnalyticData', Lg('Central', 'Central'), '#22D3EE'], ['analytics', 'AD Analytics', Lg('Estadísticas', 'Statistics'), '#3B82F6'], ['tactical', 'AD Tactical', Lg('Táctica', 'Tactics'), '#22C55E'], ['creator', 'AD Creator Studio', Lg('Video', 'Video'), '#8B5CF6'], ['usuarios', Lg('Usuarios', 'Users'), Lg('Cuentas y roles', 'Accounts and roles'), '#00E5FF']];
     return `<nav class="adx-tabs" aria-label="${Lg('Divisiones', 'Divisions')}">${T.map(([k, t, s, c]) => `<a href="#admin${k ? '-' + k : ''}" style="--dc:${c}" ${k === 'usuarios' ? 'aria-current="page"' : ''}><b>${t}</b><span>${s}</span></a>`).join('')}</nav>`;
@@ -553,7 +555,7 @@
     const corta = (s) => { const f = new Date(s + 'T12:00:00'); return isNaN(f) ? s : f.toLocaleDateString(LOC(), {day: '2-digit', month: '2-digit'}); };
     const altas = (d.altas_dia || []).map((x) => ({t: corta(x.d), v: x.n, tt: `${corta(x.d)}: ${nf(x.n)} ${Lg('altas', 'sign-ups')}`}));
     const pron = (d.pron_dia || []).map((x) => ({t: corta(x.d), v: x.n, tt: `${corta(x.d)}: ${nf(x.n)} ${Lg('pronósticos', 'forecasts')}`}));
-    const RL = ROLES(), cR = {usuario: PAL[0], analista_interno: PAL[3], moderador: PAL[1], admin: PAL[2]};
+    const RL = ROLES(), cR = {usuario: PAL[0], analista_interno: PAL[3], moderador: PAL[1], soporte: PAL[1], editor: PAL[3], admin: PAL[2]};
     const roles = (d.roles || []).map((r) => ({t: RL[r.rol] || r.rol, v: r.n, c: cR[r.rol] || PAL[0]}));
     const uso = (d.uso || []).map((u) => ({t: '#' + u.ruta, v: u.n}));
     const q = (U.cv2Bus || '').toLowerCase(), fr = U.cv2Rol || '';
