@@ -25,7 +25,7 @@ function datos() {
   const c = JSON.stringify({fixture: 'fd:777', forecast_at: iso(now - 30 * 36e5), kickoff: iso(now - 85 * 60e3), market: '1X2_90', model: 'v2', p_ppm: [512300, 251200, 236500]});
   return {filas, hist, led: JSON.stringify({c, sha256: 'ab'.repeat(32), lote: 'x'}) + '\n'};
 }
-async function abrir(b, w, h, prev) {
+async function abrir(b, w, h, prev = {aj: {estilo: 'curva', v21: 1, v22: 1}}) {   // estas pruebas son del estilo «Curva»; el superpuesto tiene la suya (envivo_superpuesto_aceptacion.js)
   const D = datos();
   const ctx = await b.newContext({viewport: {width: w, height: h}}); const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
@@ -88,7 +88,7 @@ async function abrir(b, w, h, prev) {
   }
   /* Ajustes › Eventos en el gráfico › Córners (vistos en las fotos): antes estaba deshabilitado */
   {
-    const {ctx, p, D} = await abrir(b, 390, 844, {aj: {estilo: 'curva', v21: 1, ev: {gol: true, roja: true, corner: true}}});
+    const {ctx, p, D} = await abrir(b, 390, 844, {aj: {estilo: 'curva', v21: 1, v22: 1, ev: {gol: true, roja: true, corner: true}}});
     const n = await p.evaluate(() => document.querySelectorAll('[data-mo-id="9101"] .mo-g .ev.corner').length);
     const u = D.hist.filter((x) => x.id === 9101), cc = u[u.length - 1].stats[3][1] - u[0].stats[3][1] + u[u.length - 1].stats[3][2] - u[0].stats[3][2];
     chk(n === cc, `córners en el gráfico cuando se eligen (${n} de ${cc})`);
@@ -140,8 +140,8 @@ async function abrir(b, w, h, prev) {
     if (w === 390) { await p.click('[data-mo-id="9101"] [data-mo-cmpx="9101"]'); await p.click('[data-mo-id="9102"] [data-mo-cmpx="9102"]'); await p.waitForTimeout(700); await (await p.$('.mo-cmp2')).screenshot({path: '/tmp/cmp_390.png'}); }
     await ctx.close();
   }
-  /* migración única: quien tenía "barras" guardado por defecto pasa a curva; quien eligió después de este cambio conserva lo suyo */
-  for (const [prev, esp] of [[{aj: {estilo: 'barras'}}, 'curva'], [{aj: {estilo: 'barras', v21: 1}}, 'barras'], [{aj: {estilo: 'ema'}}, 'ema']]) {
+  /* migraciones únicas: 21-dic mañana barras → curva (v21); 21-dic tarde todos pasan una vez al superpuesto (v22); después manda lo que elija cada uno */
+  for (const [prev, esp] of [[{aj: {estilo: 'barras'}}, 'sup'], [{aj: {estilo: 'barras', v21: 1}}, 'sup'], [{aj: {estilo: 'ema'}}, 'sup'], [{aj: {estilo: 'ema', v21: 1, v22: 1}}, 'ema'], [{aj: {estilo: 'barras', v21: 1, v22: 1}}, 'barras']]) {
     const {ctx, p} = await abrir(b, 390, 844, prev);
     const e = await p.evaluate(() => { const s = document.querySelector('[data-mo-id="9101"] .mo-g'); return s ? s.getAttribute('class') : ''; });
     chk(e.includes('est-' + esp), `migración: ${JSON.stringify(prev.aj)} → ${esp} (${e})`);

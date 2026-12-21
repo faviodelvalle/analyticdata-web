@@ -11,7 +11,7 @@
   const NEGRO = true;
   if (!NEGRO || !document.documentElement.classList.contains('tema-negro')) return;
   /* escala negra del tema (monitor.css, html.tema-negro), de la más oscura a la más clara */
-  const ESCALA = [[14, [0, 0, 0]], [22, [7, 9, 12]], [32, [11, 14, 19]], [42, [18, 22, 29]], [55, [27, 33, 43]], [72, [38, 46, 58]], [95, [56, 66, 79]]];
+  const ESCALA = [[14, [7, 9, 10]], [22, [7, 9, 10]], [32, [12, 16, 19]], [42, [18, 22, 29]], [55, [27, 33, 43]], [72, [38, 46, 58]], [95, [56, 66, 79]]];
   const PROPS = /^(background|background-color|background-image|border|border-(top|right|bottom|left)(-color)?|border-color|box-shadow|outline|outline-color|--.*)$/;
   const cache = new Map();
   function aNegro(r, g, b) {
