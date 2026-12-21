@@ -77,8 +77,9 @@ const texto = (p) => p.evaluate(() => document.getElementById('app').innerText);
   // 7. iPhone (emulación): de la lista de Champions a la ficha, cambiar de pestaña y volver sin perder lo elegido
   const ip = await pagina(b, devices['iPhone 13']); await ip.goto(BASE + '#inicio'); await ip.waitForTimeout(3500);
   const fila = await ip.$('.ae-cl a[href="#partido-575415"], a[href^="#partido-575415"]');
-  if (fila) { await fila.tap(); await ip.waitForTimeout(1200); }
-  ok('7 iPhone: desde Inicio se entra a Barça - Man City tocando la fila', /^#partido-575415/.test(new URL(ip.url()).hash), new URL(ip.url()).hash);
+  // La jornada del 8-dic ya no figura en Inicio: si la fila no está, se entra por el enlace (mismo camino del router).
+  if (fila) { await fila.tap(); await ip.waitForTimeout(1200); } else { await ir(ip, '#partido-575415', 1200); }
+  ok('7 iPhone: desde Inicio se entra a Barça - Man City' + (fila ? ' tocando la fila' : ' (por enlace: el partido ya no está en Inicio)'), /^#partido-575415/.test(new URL(ip.url()).hash), new URL(ip.url()).hash);
   await ip.tap('#app .tabs [data-tab="corners"]'); await ip.waitForTimeout(600);
   const enVista = await ip.$eval('#app .tabs [aria-selected="true"]', (b) => { const r = b.getBoundingClientRect(); return r.left >= -2 && r.right <= innerWidth + 2; });
   ok('7b iPhone: la pestaña elegida queda a la vista en la barra', enVista);
