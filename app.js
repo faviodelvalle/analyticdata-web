@@ -49,7 +49,8 @@ function cuota(p, sel) {
   return {v: 1 / (1 / a[0] + 1 / a[1]), bk: o.bk, cap: o.cap, est: true};
 }
 const prob = (p, sel) => { if (!p.m) return null; const m = p.m, t = m.lh + m.la, o = 1 - Math.exp(-t) * (1 + t + t * t / 2), b = (1 - Math.exp(-m.lh)) * (1 - Math.exp(-m.la));
-  return ({'1': m.p1, 'X': m.px, '2': m.p2, '1X': m.p1 + m.px, 'X2': m.px + m.p2, '12': m.p1 + m.p2, O25: o, U25: 1 - o, BTS: b, BTN: 1 - b})[sel]; };
+  const oc = golesCoherente(m, 'T:o:2.5') ?? o, bc = golesCoherente(m, 'btts') ?? b;   /* mismo cálculo que la ficha (Lab 014) */
+  return ({'1': m.p1, 'X': m.px, '2': m.p2, '1X': m.p1 + m.px, 'X2': m.px + m.p2, '12': m.p1 + m.p2, O25: oc, U25: 1 - oc, BTS: bc, BTN: 1 - bc})[sel]; };
 
 /* ---------- cuotas de referencia (The Odds API, plan gratis · camino al 100 %, B1) ----------
    Cuota de referencia = mediana de las casas de la región EU (no se nombra ninguna casa). Solo sirve para medir el mercado
@@ -841,8 +842,14 @@ const etapa = p => (STG[p.stg] ?? '') || (p.md ? 'Fecha ' + p.md : '');
 const hhmm = f => new Date(f).toLocaleTimeString(LOC(), {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
 const cuando = f => { const d = new Date(f), k = x => x.toDateString(); return k(d) === k(new Date()) ? 'Hoy ' + hhmm(f) : k(d) === k(new Date(Date.now() + 864e5)) ? 'Mañana ' + hhmm(f) : d.toLocaleDateString(LOC(), {weekday: 'short', day: 'numeric', month: 'short'}) + ' · ' + hhmm(f); };
 const poi = (k, l) => Math.exp(-l) * l ** k / [1, 1, 2, 6][k];
-const pO25 = m => m ? 1 - [0, 1, 2].reduce((s, k) => s + poi(k, m.lh + m.la), 0) : null;
-const pBTTS = m => m ? (1 - Math.exp(-m.lh)) * (1 - Math.exp(-m.la)) : null;
+/* Coherencia de goles (Research Lab 014, AD-E121; 21-dic-2026): estas cifras salen del MISMO cálculo que la ficha y la boleta
+   (ADX.jugada.golesModelo: goles esperados del v2, ajustados para que el resultado coincida con el 1X2 publicado).
+   Antes salían de un Poisson simple aparte y podían diferir hasta 29 puntos en el mismo partido. Si jugada.js no está, queda el Poisson. */
+const _mDeP = new WeakMap();
+const partidoDeM = m => { let p = _mDeP.get(m); if (!p) { for (const q of S.P || []) if (q.m) _mDeP.set(q.m, q); p = _mDeP.get(m); } return p; };
+const golesCoherente = (m, cod) => { try { const J = window.ADX && window.ADX.jugada, p = J && J.golesModelo && partidoDeM(m); const v = p ? J.golesModelo(p, cod) : null; return v != null && isFinite(v) ? v : null; } catch (e) { return null; } };
+const pO25 = m => m ? golesCoherente(m, 'T:o:2.5') ?? 1 - [0, 1, 2].reduce((s, k) => s + poi(k, m.lh + m.la), 0) : null;
+const pBTTS = m => m ? golesCoherente(m, 'btts') ?? (1 - Math.exp(-m.lh)) * (1 - Math.exp(-m.la)) : null;
 const riesgo = m => { if (!m) return null; const x = Math.max(m.p1, m.px, m.p2); return x >= .55 ? ['Bajo', 'r-bajo'] : x >= .42 ? ['Medio', 'r-medio'] : ['Alto', 'r-alto']; };
 const ultimosDe = (tid, hasta, n = 10) => S.P.filter(q => fin(q) && (q.l === tid || q.v === tid) && q.f < hasta).sort((a, b) => b.f.localeCompare(a.f)).slice(0, n);
 const letra = (q, tid) => { const a = q.l === tid ? q.gl : q.gv, b = q.l === tid ? q.gv : q.gl; return a > b ? 'V' : a === b ? 'E' : 'D'; };
