@@ -65,6 +65,7 @@ Conjunto emparejado de 4.458 partidos posteriores al corte, con 10 o más partid
   - contra la frecuencia de la liga: más de 2,5 −0,0017 y ambos marcan −0,0013, los dos con IC que tocan apenas el cero;
   - calibración de "más de 2,5": todavía se queda corta entre 1 y 3,5 pp en las bandas del 40 % al 70 %, porque en 2026 hay más goles.
   - Por liga mejora en 7 de 9. España (PD) y Francia (FL1) quedan peor, sin significancia.
+- **Sensibilidad (goles_sombra v2, solo informativa):** la mejora no depende de un w exacto: con w entre 0,2 y 0,6 queda entre −0,0029 y −0,0033 en más de 2,5 y entre −0,0026 y −0,0028 en ambos marcan. Los IC se sostienen con bloques de 1, 2 y 4 semanas. Por tercios de la prueba mejora en los tres, pero en el último (17-oct al 20-dic) la mejora en ambos marcan casi desaparece (−0,0004), así que hay que seguir midiéndolo.
 - Estado: **candidato en sombra, no promovido.** Cambiaría los porcentajes de goles que se ven en la ficha, así que necesita la aprobación de FAVIO en una tarjeta. Herramienta: `herramientas/goles_sombra.py`, con salida en `data/modelos/goles_sombra.json`.
 
 ## Reentrenamiento del v2 (prueba de deriva, 21-dic)

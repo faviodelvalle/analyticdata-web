@@ -230,6 +230,12 @@
           ['o25', 'btts', 'll'].map((k) => `<tr><td>${NOM[k]}</td><td>${nf(pr.medias.m1[k], 4)}</td><td>${nf(pr.medias.mw[k], 4)}</td><td>${pr.medias.b[k] != null ? nf(pr.medias.b[k], 4) : '—'}</td><td>${dif(pr.encogido_menos_actual[k])}<small>${lect(pr.encogido_menos_actual[k])}</small></td><td>${pr.encogido_menos_liga[k] ? dif(pr.encogido_menos_liga[k]) : '—'}</td></tr>`)) +
         tabla([Lg('Banda de "más de 2,5"', '"Over 2.5" band'), 'n', Lg('Predicho', 'Predicted'), Lg('Observado', 'Observed')], Object.entries(pr.calibracion_mas25_encogido).map(([b, v]) => `<tr><td>${esc(b)}</td><td>${nf(v.n)}</td><td>${nf(v.predicho, 1)} %</td><td>${nf(v.observado, 1)} %</td></tr>`)) +
         tabla([Lg('Liga', 'League'), 'n', Lg('Más de 2,5: candidato − actual', 'Over 2.5: candidate − current'), Lg('Ambos marcan: candidato − actual', 'BTTS: candidate − current')], Object.entries(pr.por_liga).map(([c, v]) => `<tr><td>${esc((S.CC && S.CC[c] && S.CC[c].n) || c)}</td><td>${nf(v.n)}</td><td>${dif(v.o25)}</td><td>${dif(v.btts)}</td></tr>`)));
+      const sn = pr.sensibilidad, n4 = (v) => `${v > 0 ? '+' : ''}${nf(v, 4)}`;
+      if (sn) h += card(Lg('Sensibilidad del candidato (informativa, no cambia el w elegido)', 'Candidate sensitivity (informative, w unchanged)'),
+        tabla([Lg('Prueba', 'Check'), Lg('Más de 2,5: candidato − actual', 'Over 2.5: candidate − current'), Lg('Ambos marcan: candidato − actual', 'BTTS: candidate − current')],
+          [...Object.entries(sn.vecinos_w || {}).map(([k, v]) => `<tr><td>${esc(k.replace('cal=1', Lg('con factor', 'with factor')).replace('cal=0', Lg('sin factor', 'no factor')))}</td><td>${n4(v.o25)}</td><td>${n4(v.btts)}</td></tr>`),
+           ...Object.entries(sn.ic95_por_bloque || {}).map(([k, v]) => `<tr><td>${esc(Lg('IC con bloques de ', 'CI with blocks of ') + k)}</td><td><small>[${nf(v.o25[0], 4)}; ${nf(v.o25[1], 4)}]</small></td><td><small>[${nf(v.btts[0], 4)}; ${nf(v.btts[1], 4)}]</small></td></tr>`),
+           ...Object.entries(sn.tercios || {}).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${n4(v.o25)}</td><td>${n4(v.btts)}</td></tr>`)]));
     }
     return h;
   }

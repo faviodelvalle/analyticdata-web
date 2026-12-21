@@ -71,7 +71,27 @@ prueba['calibracion_mas25_encogido'] = {f'{10 * k}-{10 * k + 10} %': dict(n=v[0]
 pl = defaultdict(list)
 for f in B: pl[f['p']['c']].append(f)
 prueba['por_liga'] = {c: dict(n=len(L), o25=comp(L, 'mw', 'm1', 'o25', 300), btts=comp(L, 'mw', 'm1', 'btts', 300)) for c, L in sorted(pl.items()) if len(L) >= 100}
-out = dict(generado=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), estado='SOMBRA: candidato, no promovido', version='goles-sombra v1',
+# ---------- sensibilidad (014 §4: análisis de sensibilidad de bloque). SOLO INFORMATIVA: no cambia el w elegido. ----------
+# 1) vecinos de w en la prueba: si el resultado depende de un w exacto, el candidato es frágil.
+vec = [(round(wb[0] + d, 1), wb[1]) for d in (-0.2, -0.1, 0.0, 0.1, 0.2) if 0 <= wb[0] + d <= 1]
+sens_w = {}
+for wv in vec:
+    X = [(puntajes(f, wv), f['m1']) for f in B]; X = [(x, y) for x, y in X if x]
+    sens_w[f'w={wv[0]} cal={wv[1]}'] = {k: round(sum(x[k] - y[k] for x, y in X) / len(X), 5) for k in ('o25', 'btts')}
+# 2) bloques del bootstrap: 1, 2 y 4 semanas.
+def comp_bloque(L, g1, g0, k, semanas, reps=1000, sem=20261224):
+    rb = random.Random(sem); d = lambda X: sum(f[g1][k] - f[g0][k] for f in X) / len(X)
+    bl = defaultdict(list)
+    for f in L: y, w = f['sem']; bl[(y, (w - 1) // semanas)].append(f)
+    BL = list(bl.values()); bs = sorted(d([f for b in (rb.choice(BL) for _ in BL) for f in b]) for _ in range(reps))
+    return [round(bs[int(.025 * reps)], 5), round(bs[int(.975 * reps) - 1], 5)]
+sens_b = {f'{s_} sem': {k: comp_bloque(B, 'mw', 'm1', k, s_) for k in ('o25', 'btts')} for s_ in (1, 2, 4)}
+# 3) por tercios cronológicos de la prueba: ¿la mejora se sostiene en el tiempo o solo en un tramo?
+t3 = len(B) // 3
+sens_t = {f'{B[i * t3]["p"]["f"][:10]} a {B[min(len(B), (i + 1) * t3) - 1]["p"]["f"][:10]}': {k: round(sum(f['mw'][k] - f['m1'][k] for f in B[i * t3:(i + 1) * t3]) / t3, 5) for k in ('o25', 'btts')} for i in range(3)}
+prueba['sensibilidad'] = dict(vecinos_w=sens_w, ic95_por_bloque=sens_b, tercios=sens_t,
+                              nota='informativa: el w ya estaba elegido con la primera mitad; dif = candidato menos actual (negativo = mejor)')
+out = dict(generado=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), estado='SOMBRA: candidato, no promovido', version='goles-sombra v2',
            corte_v2=CORTE, entrenamiento=dict(n=len(A), desde=A[0]['p']['f'][:10], hasta=A[-1]['p']['f'][:10], grilla=ent, w_elegido=wb), prueba=prueba,
            nota='menor es mejor; dif = primero menos segundo; w elegido solo con la primera mitad; IC por bootstrap de semanas')
 json.dump(out, open(sys.argv[2], 'w') if len(sys.argv) > 2 else sys.stdout, ensure_ascii=False, indent=1)
