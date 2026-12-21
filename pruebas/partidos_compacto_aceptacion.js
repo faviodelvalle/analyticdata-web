@@ -83,7 +83,7 @@ const NAVY = `(c) => { const m = c.match(/rgba?\\((\\d+), (\\d+), (\\d+)(?:, ([\
   }
   chk(azules.length === 0, `todo negro: ${rutas.length} pantallas sin fondos azul noche ${azules.join(', ')}`);
   const v = await p.evaluate(() => [window.ADNegro.valor('#131D33'), window.ADNegro.valor('#262E3A'), window.ADNegro.valor('#00E5FF'), window.ADNegro.valor('linear-gradient(#0E1628, #22C55E)')]);
-  chk(v[0] === '#0b0e13' && v[1] === '#262E3A' && v[2] === '#00E5FF' && v[3] === 'linear-gradient(#07090c, #22C55E)', `negro.js: azul noche → negro; escala negra y acentos intactos (${v.join(' · ')})`);
+  chk(v[0] === '#0c1013' && v[1] === '#262E3A' && v[2] === '#00E5FF' && v[3] === 'linear-gradient(#07090a, #22C55E)', `negro.js: azul noche → negro; escala negra y acentos intactos (${v.join(' · ')})`);
   await b.close();
   console.log(`\n${ok}/${ok + mal} verificaciones`); process.exit(mal ? 1 : 0);
 })();

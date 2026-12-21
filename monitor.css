@@ -119,10 +119,10 @@
 
 /* ---------- Tema negro (FAVIO 19-dic: "nuestra plataforma quiero que se vea con el color negro también") ----------
    Opcional, se elige con el botón del encabezado y se guarda en el dispositivo (localStorage 'ad_tema'). Mismos acentos. */
-html.tema-negro{--dv-fondo:#000;--dv-elevado:#07090C;--dv-s1:#0B0E13;--dv-s2:#12161D;--dv-s3:#1B212B;--dv-borde-suave:#1C222C;--dv-borde:#262E3A;--dv-borde-fuerte:#38424F;--dv-tx:#F2F5FA;--dv-tx2:#B9C2D0;--dv-tx3:#8E99AA;--dv-cian-suave:#062A33;
- --bg:#000;--card:#0B0E13;--card2:#12161D;--ink:#F2F5FA;--mute:#8E99AA;--line:#262E3A;--soft:#12161D;--bg2:#07090C;--surf:#12161D;--brd:#262E3A}
-html.tema-negro body,html.tema-negro body.corp{background:#000!important}
-html.tema-negro header.top,html.tema-negro .tabbar,html.tema-negro .side{background:#050608!important;border-color:#1C222C!important}
+html.tema-negro{--dv-fondo:#07090A;--dv-elevado:#0A0D0F;--dv-s1:#0C1013;--dv-s2:#12161D;--dv-s3:#1B212B;--dv-borde-suave:#1C222C;--dv-borde:#262E3A;--dv-borde-fuerte:#38424F;--dv-tx:#F2F5FA;--dv-tx2:#B9C2D0;--dv-tx3:#8E99AA;--dv-cian-suave:#062A33;
+ --bg:#07090A;--card:#0C1013;--card2:#12161D;--ink:#F2F5FA;--mute:#8E99AA;--line:#262E3A;--soft:#12161D;--bg2:#0A0D0F;--surf:#12161D;--brd:#262E3A}
+html.tema-negro,html.tema-negro body,html.tema-negro body.corp{background:#07090A!important}
+html.tema-negro header.top,html.tema-negro .tabbar,html.tema-negro .side{background:#07090A!important;border-color:#1C222C!important}
 .ad-tema{min-width:44px;min-height:44px;border:1px solid var(--dv-borde,#2A3A5A);border-radius:12px;background:transparent;color:var(--dv-tx2,#B6C3DE);display:inline-grid;place-items:center;cursor:pointer;margin-left:4px}
 .ad-tema svg{width:20px;height:20px}
 @media (max-width:359px){.ad-tema{min-width:36px;width:36px;margin-left:0;border-color:transparent}header.top .marca .modo,header.top .marca .cv2-capbtn,header.top .marca .nav-volver{min-width:36px!important;width:36px!important;padding-inline:0!important}header.top .marca{gap:2px;padding-inline:4px}}
@@ -449,3 +449,38 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .pp-mas{margin:6px 0 2px}
 .pp-mas>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:13px;color:var(--dv-acento,#00E5FF)}
 .pp-mas[open]>summary{color:var(--mo-t3)}
+/* "Empiezan pronto" / "Terminados": flecha visible (con display:flex el navegador oculta el triángulo, y en iPhone parecía un título sin nada) */
+.mo-más>summary{list-style:none;justify-content:space-between;gap:8px;border:1px solid var(--mo-b);border-radius:10px;padding:0 12px;background:var(--dv-s1,#0E1117)}
+.mo-más>summary::-webkit-details-marker{display:none}
+.mo-más>summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .15s}
+.mo-más[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.mo-más[open]>summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.mo-más>.mo-lista{border:1px solid var(--mo-b);border-top:0;border-radius:0 0 10px 10px;padding:4px 8px}
+@media(prefers-reduced-motion:reduce){.mo-más>summary::after{transition:none}}
+
+/* ---------- 21-dic tarde (capturas de PC de FAVIO, referencia L1 como piso; diseño propio) ----------
+   Negro: fondo #07090A y tarjetas #0C1013 (medidos en la captura). Banderas en círculo. Gráfico «Superpuesto»:
+   los dos equipos salen de la misma base, línea con brillo y área que se desvanece, goles como pelota encima de la línea. */
+.mo-fl{width:22px;height:22px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1.5px #ffffff26;font-size:8px;letter-spacing:-.02em;overflow:hidden}
+.mo-fl.mo-gl{font-size:15px;line-height:1;color:var(--dv-acento,#00E5FF);background:transparent;box-shadow:0 0 0 1.5px #ffffff26}
+.mo-paises{gap:4px;padding:2px 0 8px}
+.mo-paises button{flex-direction:column;justify-content:center;gap:4px;min-width:70px;max-width:96px;min-height:74px;padding:6px 6px 4px;border-color:transparent;background:transparent;border-radius:14px;font-size:12px;line-height:1.15;white-space:normal;text-align:center;color:var(--mo-t2)}
+.mo-paises button .mo-fl{width:36px;height:36px;font-size:10px}
+.mo-paises button .mo-fl.mo-gl{font-size:26px}
+.mo-paises button small{font-size:11px}
+.mo-paises button:hover{background:var(--mo-c)}
+.mo-paises button[aria-pressed=true]{color:var(--dv-tx,#F2F5FA);border-color:var(--dv-acento,#00E5FF);background:var(--mo-c)}
+.mo-paises button[aria-pressed=true] .mo-fl{box-shadow:0 0 0 2px var(--dv-acento,#00E5FF)}
+@media (min-width:1024px){.mo-paises{justify-content:center;flex-wrap:wrap;overflow:visible}.mo-paises button .mo-fl{width:40px;height:40px}}
+.mo-g.est-sup .eje{stroke:#2A323C}
+.mo-g .sg{stroke:#ffffff10;stroke-width:1;stroke-dasharray:3 5;vector-effect:non-scaling-stroke}
+.mo-g .sg0.l{stop-color:var(--mo-l);stop-opacity:.5}.mo-g .sg1.l{stop-color:var(--mo-l);stop-opacity:.02}
+.mo-g .sg0.v{stop-color:var(--mo-v);stop-opacity:.5}.mo-g .sg1.v{stop-color:var(--mo-v);stop-opacity:.02}
+.mo-g path.sa{stroke:none}
+.mo-g path.sl{fill:none;stroke-width:1.8;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.mo-g path.sl.l{stroke:var(--mo-l);filter:drop-shadow(0 0 2.5px var(--mo-l))}.mo-g path.sl.v{stroke:var(--mo-v);filter:drop-shadow(0 0 2.5px var(--mo-v))}
+.mo-g .gs .bal{fill:#F4F6F8;stroke:#07090A;stroke-width:1.4}
+.mo-g .gs .balp{fill:#07090A}
+.mo-g.est-sup .ht{opacity:.45}
+@media (prefers-reduced-motion:reduce){.mo-g path.sl.l,.mo-g path.sl.v{filter:none}}
+.mo-ley span{white-space:normal}.mo-ley i{flex:none}
