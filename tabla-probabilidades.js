@@ -83,7 +83,7 @@
   }
 
   function tabla(L) {
-    const cab = `<thead><tr><th scope="col" class="tp-pt">${Lg('Partido', 'Match')}</th><th scope="col" class="tp-mpc">${Lg('Lo más probable', 'Most likely')}</th><th scope="col">${Lg('Local', 'Home')}</th><th scope="col">${Lg('Empate', 'Draw')}</th><th scope="col">${Lg('Visitante', 'Away')}</th><th scope="col">${Lg('Más de 1,5', 'Over 1.5')}</th><th scope="col">${Lg('Más de 2,5', 'Over 2.5')}</th><th scope="col">${Lg('Más de 3,5', 'Over 3.5')}</th><th scope="col">${Lg('Ambos marcan', 'Both score')}</th>${verMarcador() ? `<th scope="col" class="tp-mxh">${Lg('Marcador más probable', 'Most likely score')}<small>${Lg('solo admin', 'admin only')}</small></th>` : ''}</tr></thead>`;
+    const cab = tabla.cab();
     let html = '', dia = null, liga = null; const NC = verMarcador() ? 10 : 9;
     for (const p of L) {
       const d = new Date(p.f), k = diaKey(d);
@@ -92,6 +92,42 @@
       html += filaHtml(p);
     }
     return `<div class="scroll tp-scroll"><table class="tp-t">${cab}<tbody>${html}</tbody></table></div>`;
+  }
+  tabla.cab = () => {
+    return `<thead><tr><th scope="col" class="tp-pt">${Lg('Partido', 'Match')}</th><th scope="col" class="tp-mpc">${Lg('Lo más probable', 'Most likely')}</th><th scope="col">${Lg('Local', 'Home')}</th><th scope="col">${Lg('Empate', 'Draw')}</th><th scope="col">${Lg('Visitante', 'Away')}</th><th scope="col">${Lg('Más de 1,5', 'Over 1.5')}</th><th scope="col">${Lg('Más de 2,5', 'Over 2.5')}</th><th scope="col">${Lg('Más de 3,5', 'Over 3.5')}</th><th scope="col">${Lg('Ambos marcan', 'Both score')}</th>${verMarcador() ? `<th scope="col" class="tp-mxh">${Lg('Marcador más probable', 'Most likely score')}<small>${Lg('solo admin', 'admin only')}</small></th>` : ''}</tr></thead>`;
+  };
+
+  /* ---------- OTRAS LIGAS en prueba (FAVIO 21-dic): ?otras=prueba ----------
+     Partidos de ligas SIN modelo propio (API-Football, data/ligas_hoy.json) con un modelo simple de confianza baja
+     (herramientas/otras_ligas.py → data/modelos/otras_ligas.json, medido con partidos ya jugados). Nunca se mezcla con el modelo AD. */
+  const otrasOn = (() => { try { if (/[?&]otras=prueba\b/.test(location.search)) localStorage.setItem('ad_otras', 'prueba'); if (/[?&]otras=no\b/.test(location.search)) localStorage.removeItem('ad_otras'); return localStorage.getItem('ad_otras') === 'prueba' || /[?&]otras=prueba\b/.test(location.search); } catch (e) { return /[?&]otras=prueba\b/.test(location.search); } })();
+  const CON_MODELO = new Set([39, 40, 140, 135, 78, 61, 88, 94, 71, 2]);   /* ids de API-Football de las 10 ligas con modelo propio */
+  const OT = {hoy: null, mod: null};
+  if (otrasOn) Promise.all(['data/ligas_hoy.json', 'data/modelos/otras_ligas.json'].map((u) => fetch(u, {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).catch(() => null)))
+    .then(([h, m]) => { OT.hoy = h; OT.mod = m; if (/^#probabilidades/.test(location.hash)) A.rerender(); });
+  function otras(modo) {
+    if (!OT.hoy || !OT.mod) return [];
+    const ahora = Date.now(), hoy = diaKey(new Date()), Q = OT.mod.partidos || {};
+    return (OT.hoy.partidos || []).filter((x) => !CON_MODELO.has(x.lg) && Q[x.id] && (x.st === 'NS' || x.st === 'TBD')).filter((x) => { const t = Date.parse(x.f); return modo === 'hoy' ? diaKey(new Date(x.f)) === hoy : t >= ahora - 3 * 36e5 && t <= ahora + 7 * 864e5; })
+      .sort((a, b) => a.f.localeCompare(b.f) || a.lg - b.lg);
+  }
+  function tablaOtras(L) {
+    const ligaN = (id) => { const l = (OT.hoy.ligas || []).find((z) => z.id === id); return l ? (l.n || l.nombre || id) : id; };
+    const H = [Lg('Local', 'Home'), Lg('Empate', 'Draw'), Lg('Visitante', 'Away'), Lg('Más de 1,5', 'Over 1.5'), Lg('Más de 2,5', 'Over 2.5'), Lg('Más de 3,5', 'Over 3.5'), Lg('Ambos marcan', 'Both score')];
+    const eq = (e) => `<span class="tp-eq">${e[2] ? `<img class="tp-cr" src="${esc(e[2])}" alt="" loading="lazy" width="18" height="18">` : ''}<span>${esc(e[1])}</span></span>`;
+    const NC = verMarcador() ? 10 : 9; let html = '', dia = null, liga = null;
+    for (const x of L) {
+      const q = OT.mod.partidos[x.id], d = new Date(x.f), k = diaKey(d), mx = Math.max(q.p1, q.px, q.p2);
+      if (k !== dia) { dia = k; liga = null; const t = d.toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'}); html += `<tr class="tp-dia"><th colspan="${NC}" scope="rowgroup">${esc(t.charAt(0).toUpperCase() + t.slice(1))}</th></tr>`; }
+      if (x.lg !== liga) { liga = x.lg; html += `<tr class="tp-liga"><th colspan="${NC}" scope="rowgroup">${esc(ligaN(x.lg))} <span class="tp-baja">${Lg('modelo simple · confianza baja', 'simple model · low confidence')}</span></th></tr>`; }
+      const T = [[q.p1, Lg('Gana ', 'Win: ') + esc(x.l[1])], [q.px, Lg('Empate', 'Draw')], [q.p2, Lg('Gana ', 'Win: ') + esc(x.v[1])]].reduce((a, b) => (b[0] > a[0] ? b : a)), mp = {x: T[0], t: T[1]};
+      html += `<tr class="tp-ot"><th scope="row" class="tp-pt"><a href="#ficha-${x.id}"><span class="tp-h">${hhmm(d)}</span>${eq(x.l)}${eq(x.v)}<span class="tp-mpm">${Lg('Lo más probable', 'Most likely')}: <b>${mp.t} ${pc(mp.x)}</b></span></a></th>
+        ${mpCelda(mp)}${celda(q.p1, q.p1 === mx, H[0])}${celda(q.px, q.px === mx, H[1])}${celda(q.p2, q.p2 === mx, H[2])}${celda(q.o15, false, H[3])}${celda(q.o25, false, H[4])}${celda(q.o35, false, H[5])}${celda(q.bt, false, H[6])}${verMarcador() ? `<td class="tp-mx"><b>${q.top[0][0]}</b> <span>${pc(q.top[0][1])}</span><small>${q.top.slice(1).map((z) => `${z[0]} ${pc(z[1])}`).join(' · ')}</small></td>` : ''}</tr>`;
+    }
+    const M = OT.mod.medicion || {};
+    return `<h2 class="tp-h2">${Lg('Otras ligas', 'Other leagues')} <span class="tag">${Lg('en prueba', 'testing')}</span></h2>
+      <p class="nota tp-otn">${Lg(`Estas ligas no tienen todavía nuestro modelo completo. Los % salen de un modelo simple (goles a favor y en contra de cada equipo, ajustados por la fuerza de sus rivales) y son de confianza baja. Medido con ${(M.partidos || 0).toLocaleString(LOC())} partidos ya jugados: acierta el resultado mejor que el promedio (Brier ${String(M.brier_1x2_modelo).replace('.', ',')} contra ${String(M.brier_1x2_base).replace('.', ',')}; más bajo es mejor), pero menos que el modelo principal.`, `These leagues do not have our full model yet. Percentages come from a simple model (each team's goals for and against, adjusted for opponent strength) and are low confidence. Measured on ${M.partidos || 0} played matches: better than the average (Brier ${M.brier_1x2_modelo} vs ${M.brier_1x2_base}; lower is better), but weaker than the main model.`)} <a href="?otras=no#probabilidades">${Lg('ocultar', 'hide')}</a></p>
+      <div class="scroll tp-scroll"><table class="tp-t">${tabla.cab()}<tbody>${html}</tbody></table></div>`;
   }
 
   V.probabilidades = (arg) => {
@@ -103,7 +139,7 @@
       <p class="sub">${Lg('Todos los porcentajes del modelo AD en una fila: resultado y goles del mismo cálculo que la ficha del partido. Son estimaciones, nunca certezas. Tocá un partido para ver el análisis completo.', 'Every AD model percentage in one row: result and goals from the same calculation as the match page. Estimates, never certainties. Tap a match for the full analysis.')}</p>
       ${colPrueba() ? `<p class="nota">${Lg('Colores de prueba', 'Test colours')} · <a href="?colores=normal#probabilidades">${Lg('volver a los colores de siempre', 'back to usual colours')}</a></p>` : ''}<p class="nota">${Lg('Hora de tu dispositivo', 'Your device time')}${tz ? ' (' + esc(tz) + ')' : ''} · ${Lg('cuanto más intenso el color, más probable', 'the stronger the colour, the more likely')} · ${Lg('"s/d" = sin datos suficientes', '"n/a" = not enough data')}</p>
       ${verMarcador() && L.length ? `<p class="nota tp-mxn">${Lg('Solo admin · Marcador exacto con la misma grilla del modelo, ajustada al 1X2. Es difícil de acertar: el más probable acierta alrededor de 1 de cada 8 partidos (11,9 % en 2.303 partidos fuera de muestra) y alguno de los 3 más probables, 31,9 %.', 'Admin only · Exact score from the same model grid, matched to the 1X2. Hard to hit: the top score is right about 1 in 8 matches (11.9% over 2,303 out-of-sample matches); one of the top 3, 31.9%.')}</p>` : ''}
-      ${L.length ? tabla(L) : vacio}</div>`;
+      ${L.length ? tabla(L) : vacio}${otrasOn ? (() => { const O = otras(modo); return O.length ? tablaOtras(O) : OT.mod ? '' : `<p class="nota">${Lg('Cargando otras ligas…', 'Loading other leagues…')}</p>`; })() : ''}</div>`;
   };
 
   /* acceso desde Partidos */
@@ -142,6 +178,7 @@
 .tp-c2 .tp-mp b{color:#FF5AD9}.tp-c2 .tp-mpm b{color:#FF5AD9}
 .tp-c2 .tp-mx b{color:#E9FF3B}.tp-c2 .tp-mxh small{color:#E9FF3B}.tp-c2 .tp-mxn{border-left-color:#E9FF3B}
 .tp-c2 .tp-tab[aria-current="page"]{background:#A3158F}
+.tp-baja{font-size:11px;font-weight:600;color:#F5A524;border:1px solid #F5A52466;border-radius:6px;padding:0 6px;margin-left:6px}.tp-h2{margin:22px 0 4px}.tp-otn{border-left:3px solid #F5A524;padding-left:8px}
 .tp-acc span{font-size:13px;color:var(--mute,#8796B5)}
 @media (max-width:600px){.tp-t{font-size:13px;min-width:600px}.tp-t .tp-mp,.tp-t th.tp-mpc{display:none}.tp-mpm{display:block}.tp-t th,.tp-t td{padding:7px 7px}.tp-t .tp-pt{min-width:138px;max-width:150px}.tp-v{min-width:60px}.tp-mp{min-width:104px}.tp-mp b{max-width:110px}}`;
   document.head.appendChild(st);
