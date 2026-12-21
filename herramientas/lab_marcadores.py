@@ -38,7 +38,7 @@ from datetime import datetime, timezone
 
 import numpy as np
 
-VERSION = 'lab-marcadores-1.0.0'
+VERSION = 'lab-marcadores-1.0.1'   # 1.0.1: solo cambia el informe de ligas de API-Football; los modelos son los de 1.0.0 (registro EXP-ES-001)
 G = 11                                   # 0..10 goles
 PART = 'data/partidos.json'
 AFDIR = os.environ.get('AD_AF_DIR', '/mnt/project-files/analyticdata-web/crudo/apifootball')
@@ -552,9 +552,10 @@ def cmd_backtest():
     k1 = sum(1 for p in comunes if (min(p['gl'], 10), min(p['gv'], 10)) == mf)
     out['siempre_el_mas_frecuente'] = dict(marcador='%d-%d' % mf, n=len(comunes), top1=round(k1 / len(comunes), 4), top1_ic=wilson(k1, len(comunes)))
     # ligas que solo cubre API-Football (una temporada de historia, Dixon-Coles propio): se miden aparte
-    af = [p for p in T if p['src'] == 'af' and all(lab.mat(p, k) is not None for k in ('REF_P', 'A', 'B', 'G'))]
-    out['ligas_api_football'] = dict(n=len(af), ligas=dict(Counter(p['c'] for p in af)), nota='historia corta: solo la temporada actual; el Elo y el modelo F no aplican',
-                                     tabla={k: agrega([fila_eval(p, lab.mat(p, k)) for p in af]) for k in ('REF_P', 'A', 'B', 'G')})
+    af = [p for p in T if p['src'] == 'af' and all(lab.mat(p, k) is not None for k in ('REF_P', 'B'))]
+    out['ligas_api_football'] = dict(n=len(af), ligas=dict(Counter(p['c'] for p in af)),
+                                     nota='historia corta y parcial (solo la temporada actual y los equipos que ya baja la rutina): A, D, F y G casi nunca tienen datos suficientes',
+                                     tabla={k: agrega([fila_eval(p, lab.mat(p, k)) for p in af]) for k in ('REF_P', 'B')})
     out['por_liga'] = {}
     for c in sorted({p['c'] for p in comunes}):
         ix = [i for i, p in enumerate(comunes) if p['c'] == c]
