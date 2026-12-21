@@ -13,6 +13,7 @@
 - **Normalización:** el 40/60 mezcla dos vectores que ya suman 1 y vuelve a normalizar; el v2 sale de un softmax (suma 1 exacto).
 
 ## Hallazgo real: AD-E121 existe en producción
+- **Corrección del 21-dic, madrugada (suma, no quita):** la ficha y la boleta YA reconciliaban los goles con el 1X2 v2 (`ADX.jugada.golesModelo`, r = q·t/m). La incoherencia real estaba en otras pantallas que seguían con el Poisson sin ajustar: el análisis del partido (`app.js` pO25, pBTTS, prob), la tabla contra el mercado (`mercado-vs.js`), el "Resultado más probable" (`centro.js`) y los goles dentro de las combinadas (`combinar.js`). En 400 partidos próximos, la diferencia entre pantallas llegaba a 28,8 pp en más de 2,5 (mediana 6,6) y 19,0 pp en ambos marcan (mediana 4,5). Se unifica en la rama `pruebas/goles-coherencia` (PR 38). Lo de abajo describe la matriz de goles antes de reconciliar.
 - El 1X2 publicado viene del v2, pero **los mercados de goles (más de 2,5, ambos marcan, marcador) salen de un Poisson aparte** (goles esperados `eh`, `ea`). La matriz de goles y el 1X2 no hablan el mismo idioma.
 - Medido sobre 6.264 partidos reales con v2: la diferencia entre el 1X2 de la matriz y el 1X2 publicado tiene **mediana 3,89 pp, p90 7,57 pp, máximo 18,23 pp**.
 
@@ -53,7 +54,7 @@ Lectura: r no empeora ninguna métrica medida. Mejora con intervalo que no toca 
 | Exportación real anonimizada con manifiesto | I (12-dic) | export/ad_databank_2026-12-12.zip con sha256; uso interno, los datos de API-Football no se redistribuyen |
 | Competidores (punto 7) | P | se suman al registro de investigación; sin afirmar exclusividad (AD-E130) |
 
-Los riesgos AD-E121 a E130 quedan registrados. AD-E121 está **confirmado** en el código actual. El resto queda pendiente de auditoría o cubierto como se indica arriba.
+Los riesgos AD-E121 a E130 quedan registrados. AD-E121 está **confirmado** en el código actual, en las pantallas que no usaban golesModelo (ver la corrección de arriba y el PR 38). El resto queda pendiente de auditoría o cubierto como se indica arriba.
 
 ## Ampliación 21-dic, madrugada (reconciliacion_sombra v2 y goles_sombra v1)
 Conjunto emparejado de 4.458 partidos posteriores al corte, con 10 o más partidos previos por equipo.
@@ -65,6 +66,9 @@ Conjunto emparejado de 4.458 partidos posteriores al corte, con 10 o más partid
   - calibración de "más de 2,5": todavía se queda corta entre 1 y 3,5 pp en las bandas del 40 % al 70 %, porque en 2026 hay más goles.
   - Por liga mejora en 7 de 9. España (PD) y Francia (FL1) quedan peor, sin significancia.
 - Estado: **candidato en sombra, no promovido.** Cambiaría los porcentajes de goles que se ven en la ficha, así que necesita la aprobación de FAVIO en una tarjeta. Herramienta: `herramientas/goles_sombra.py`, con salida en `data/modelos/goles_sombra.json`.
+
+## Reentrenamiento del v2 (prueba de deriva, 21-dic)
+Se reentrenó el v2 con corte 2026-03-07 (en vez de 2025-07-01) y se comparó contra el v2 congelado en los mismos 2.250 partidos posteriores: Brier 1X2 0,5997 contra 0,6004 (−0,0007). La diferencia es despreciable, así que **no hay deriva** y reentrenar no justifica cambiar producción. Fue una corrida de laboratorio fuera del repo; no se tocó `build/lab_precision.py` ni lo publicado.
 
 ## Próximo paso propuesto
 1. Sumar el 40/60 como segundo objetivo t en la misma prueba en sombra.
