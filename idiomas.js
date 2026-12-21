@@ -123,6 +123,8 @@
     '.idi-sel:focus-visible{outline:2px solid #00E5FF;outline-offset:2px}',
     '@media(max-width:600px){html:not(.idi-uno) .plang:not(.adi-side){display:none!important}html:not(.idi-uno) .idi-sel{display:inline-block}}',
     '.plang button{min-width:40px}',
+    /* 21-dic: a 320 px el selector (solo visible con ?idiomas=prueba) empujaba el encabezado 7 px fuera de la pantalla */
+    '@media(max-width:359px){html:not(.idi-uno) header.top .idi-sel{min-width:46px!important;width:46px!important;padding:0 14px 0 5px!important;background-position:right 2px center!important}}',
     '#idi-aviso{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:calc(100vw - 32px);padding:12px 16px;border-radius:12px;background:#0F172A;border:1px solid #00E5FF;color:#F1F5F9;font:600 14px/1.4 Inter,system-ui,sans-serif;box-shadow:0 8px 30px #0008;text-align:center}'
   ].join('');
   (document.head || document.documentElement).appendChild(st);
