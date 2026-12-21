@@ -44,7 +44,12 @@
     return q.map(([h, j, v]) => ({s: `${h}-${j}`, p: v * t[cl(h, j)] / mc[cl(h, j)]})).sort((x, y) => y.p - x.p).slice(0, n);
   }
   const verMarcador = () => { try { const c = A.cuenta, s = c && c.estado && c.estado() === 'listo' && c.sesion && c.sesion(); return !!(s && ['admin', 'analista_interno'].includes(s.rol)); } catch (e) { return false; } };
-  A.tablaProb = {fila, marcadores, verMarcador};
+  /* paleta de prueba (FAVIO 21-dic: "fucsia con turquesa o amarillo flúor"): ?colores=prueba o localStorage ad_colores=prueba.
+     La escala de intensidad sigue en turquesa (marca); fucsia para el valor más alto del 1X2 y "Lo más probable"; amarillo flúor solo
+     para el marcador exacto. Contraste WCAG AA medido: blanco sobre #A3158F 6,9:1, #FF5AD9 sobre #111A2E 6,4:1, #E9FF3B sobre #111A2E 15,6:1. */
+  const colPrueba = () => { try { return /[?&]colores=prueba\b/.test(location.search) || localStorage.getItem('ad_colores') === 'prueba'; } catch (e) { return false; } };
+  try { if (/[?&]colores=prueba\b/.test(location.search)) localStorage.setItem('ad_colores', 'prueba'); if (/[?&]colores=normal\b/.test(location.search)) localStorage.removeItem('ad_colores'); } catch (e) { /* sin almacenamiento */ }
+  A.tablaProb = {fila, marcadores, verMarcador, colPrueba};
 
   function lista(modo) {
     const ahora = new Date(), hoy = diaKey(ahora), hasta = ahora.getTime() + 7 * 864e5;
@@ -94,9 +99,9 @@
     const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
     const tab = (k, t, n) => `<a class="tp-tab" href="#probabilidades${k === '7d' ? '-7d' : ''}" ${k === modo ? 'aria-current="page"' : ''}>${t} <span>(${n})</span></a>`;
     const vacio = `<div class="adx-vacio">${modo === 'hoy' ? Lg('Hoy no hay partidos de las ligas con modelo. Mirá los próximos 7 días.', 'No matches from modelled leagues today. See the next 7 days.') + ` <a href="#probabilidades-7d">${Lg('Próximos 7 días', 'Next 7 days')}</a>` : Lg('No hay partidos con modelo en los próximos 7 días.', 'No modelled matches in the next 7 days.')}</div>`;
-    return `<div class="tprob"><div class="tp-cab"><h1>${Lg('Probabilidades por partido', 'Probabilities by match')}</h1><nav class="tp-tabs" aria-label="${Lg('Período', 'Period')}">${tab('hoy', Lg('Hoy', 'Today'), LH.length)}${tab('7d', Lg('Próximos 7 días', 'Next 7 days'), L7.length)}</nav></div>
+    return `<div class="tprob${colPrueba() ? ' tp-c2' : ''}"><div class="tp-cab"><h1>${Lg('Probabilidades por partido', 'Probabilities by match')}</h1><nav class="tp-tabs" aria-label="${Lg('Período', 'Period')}">${tab('hoy', Lg('Hoy', 'Today'), LH.length)}${tab('7d', Lg('Próximos 7 días', 'Next 7 days'), L7.length)}</nav></div>
       <p class="sub">${Lg('Todos los porcentajes del modelo AD en una fila: resultado y goles del mismo cálculo que la ficha del partido. Son estimaciones, nunca certezas. Tocá un partido para ver el análisis completo.', 'Every AD model percentage in one row: result and goals from the same calculation as the match page. Estimates, never certainties. Tap a match for the full analysis.')}</p>
-      <p class="nota">${Lg('Hora de tu dispositivo', 'Your device time')}${tz ? ' (' + esc(tz) + ')' : ''} · ${Lg('cuanto más intenso el color, más probable', 'the stronger the colour, the more likely')} · ${Lg('"s/d" = sin datos suficientes', '"n/a" = not enough data')}</p>
+      ${colPrueba() ? `<p class="nota">${Lg('Colores de prueba', 'Test colours')} · <a href="?colores=normal#probabilidades">${Lg('volver a los colores de siempre', 'back to usual colours')}</a></p>` : ''}<p class="nota">${Lg('Hora de tu dispositivo', 'Your device time')}${tz ? ' (' + esc(tz) + ')' : ''} · ${Lg('cuanto más intenso el color, más probable', 'the stronger the colour, the more likely')} · ${Lg('"s/d" = sin datos suficientes', '"n/a" = not enough data')}</p>
       ${verMarcador() && L.length ? `<p class="nota tp-mxn">${Lg('Solo admin · Marcador exacto con la misma grilla del modelo, ajustada al 1X2. Es difícil de acertar: el más probable acierta alrededor de 1 de cada 8 partidos (11,9 % en 2.303 partidos fuera de muestra) y alguno de los 3 más probables, 31,9 %.', 'Admin only · Exact score from the same model grid, matched to the 1X2. Hard to hit: the top score is right about 1 in 8 matches (11.9% over 2,303 out-of-sample matches); one of the top 3, 31.9%.')}</p>` : ''}
       ${L.length ? tabla(L) : vacio}</div>`;
   };
@@ -132,6 +137,11 @@
 .tp-mpm{display:none;font-size:11.5px;color:var(--mute,#8796B5);white-space:normal}.tp-mpm b{color:var(--ink,#EEF3FF);font-weight:600}
 .tp-mx{text-align:left!important;min-width:128px;border-left:1px dashed var(--line,#2A3A5A)}.tp-mx b{font-size:15px}.tp-mx span{color:var(--mute,#8796B5)}.tp-mx small{display:block;font-size:11.5px;color:var(--mute,#8796B5)}
 .tp-mxh small{display:block;font-weight:500;font-size:10.5px;color:#F5A524}.tp-mxn{border-left:3px solid #F5A524;padding-left:8px}
+.tp-c2 .tp-v{background:color-mix(in srgb,#2EE6E6 var(--a),transparent)}
+.tp-c2 .tp-max{background:#A3158F;color:#fff;box-shadow:inset 0 0 0 2px #FF5AD9}
+.tp-c2 .tp-mp b{color:#FF5AD9}.tp-c2 .tp-mpm b{color:#FF5AD9}
+.tp-c2 .tp-mx b{color:#E9FF3B}.tp-c2 .tp-mxh small{color:#E9FF3B}.tp-c2 .tp-mxn{border-left-color:#E9FF3B}
+.tp-c2 .tp-tab[aria-current="page"]{background:#A3158F}
 .tp-acc span{font-size:13px;color:var(--mute,#8796B5)}
 @media (max-width:600px){.tp-t{font-size:13px;min-width:600px}.tp-t .tp-mp,.tp-t th.tp-mpc{display:none}.tp-mpm{display:block}.tp-t th,.tp-t td{padding:7px 7px}.tp-t .tp-pt{min-width:138px;max-width:150px}.tp-v{min-width:60px}.tp-mp{min-width:104px}.tp-mp b{max-width:110px}}`;
   document.head.appendChild(st);
