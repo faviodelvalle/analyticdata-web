@@ -1,7 +1,7 @@
 {
- "generado": "2026-12-21T04:10Z",
+ "generado": "2026-12-21T04:15Z",
  "estado": "SOMBRA: candidato, no promovido",
- "version": "goles-sombra v3.1",
+ "version": "goles-sombra v3.2",
  "corte_v2": "2025-07-01",
  "entrenamiento": {
   "n": 2317,
@@ -164,6 +164,36 @@
     "ic95": [
      -0.01228,
      0.00332
+    ]
+   }
+  },
+  "otros_mercados_menos_actual": {
+   "o15": {
+    "dif": -0.00268,
+    "ic95": [
+     -0.00369,
+     -0.0016
+    ]
+   },
+   "o35": {
+    "dif": -0.00248,
+    "ic95": [
+     -0.0042,
+     -0.00081
+    ]
+   },
+   "lm": {
+    "dif": -0.00146,
+    "ic95": [
+     -0.00229,
+     -0.00069
+    ]
+   },
+   "vm": {
+    "dif": -0.00086,
+    "ic95": [
+     -0.00199,
+     0.00038
     ]
    }
   },

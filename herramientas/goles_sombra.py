@@ -49,7 +49,11 @@ def puntajes(f, wv):
     r = [[q[h][a] * m['e'][cl(h, a)] / mc[cl(h, a)] for a in range(N)] for h in range(N)]
     po = sum(r[h][a] for h in range(N) for a in range(N) if h + a >= 3); pb = sum(r[h][a] for h in range(1, N) for a in range(1, N))
     y3, yb = p['gl'] + p['gv'] >= 3, p['gl'] > 0 and p['gv'] > 0
-    return dict(o25=(po - y3) ** 2, btts=(pb - yb) ** 2, ll=-math.log(max(r[min(p['gl'], N - 1)][min(p['gv'], N - 1)], 1e-12)), po=po, pb=pb)
+    tg = p['gl'] + p['gv']
+    o15 = sum(r[h][a] for h in range(N) for a in range(N) if h + a >= 2); o35 = sum(r[h][a] for h in range(N) for a in range(N) if h + a >= 4)
+    lm = 1 - sum(r[0][a] for a in range(N)); vm = 1 - sum(r[h][0] for h in range(N))
+    return dict(o25=(po - y3) ** 2, btts=(pb - yb) ** 2, ll=-math.log(max(r[min(p['gl'], N - 1)][min(p['gv'], N - 1)], 1e-12)), po=po, pb=pb,
+                o15=(o15 - (tg >= 2)) ** 2, o35=(o35 - (tg >= 4)) ** 2, lm=(lm - (p['gl'] > 0)) ** 2, vm=(vm - (p['gv'] > 0)) ** 2)
 def base(f):
     p = f['p']; return dict(o25=(f['bo'] - (p['gl'] + p['gv'] >= 3)) ** 2, btts=(f['bb'] - (p['gl'] > 0 and p['gv'] > 0)) ** 2)
 h = len(filas) // 2; A, B = filas[:h], filas[h:]
@@ -68,6 +72,7 @@ def comp(L, g1, g0, k, reps=1000, sem=20261223):
 prueba = dict(n=len(B), desde=B[0]['p']['f'][:10], hasta=B[-1]['p']['f'][:10],
               medias={g: {k: round(sum(f[g][k] for f in B) / len(B), 6) for k in (('o25', 'btts', 'll') if g != 'b' else ('o25', 'btts'))} for g in ('m1', 'mw', 'b')},
               encogido_menos_actual={k: comp(B, 'mw', 'm1', k) for k in ('o25', 'btts', 'll')},
+              otros_mercados_menos_actual={k: comp(B, 'mw', 'm1', k) for k in ('o15', 'o35', 'lm', 'vm')},   # 014: si empeora alguno, se documenta
               encogido_menos_liga={k: comp(B, 'mw', 'b', k) for k in ('o25', 'btts')},
               actual_menos_liga={k: comp(B, 'm1', 'b', k) for k in ('o25', 'btts')})
 # calibración por bandas de "más de 2,5" en la prueba (encogido)
@@ -121,7 +126,7 @@ prueba['walk_forward_mensual'] = dict(meses=wf, ponderado=dict(n=tot, **{k: roun
                                       nota='w y factor elegidos cada mes solo con partidos anteriores; dif = candidato menos actual o menos liga')
 prueba['sensibilidad'] = dict(vecinos_w=sens_w, ic95_por_bloque=sens_b, tercios=sens_t,
                               nota='informativa: el w ya estaba elegido con la primera mitad; dif = candidato menos actual (negativo = mejor)')
-out = dict(generado=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), estado='SOMBRA: candidato, no promovido', version='goles-sombra v3.1',
+out = dict(generado=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), estado='SOMBRA: candidato, no promovido', version='goles-sombra v3.2',
            corte_v2=CORTE, entrenamiento=dict(n=len(A), desde=A[0]['p']['f'][:10], hasta=A[-1]['p']['f'][:10], grilla=ent, w_elegido=wb), prueba=prueba,
            nota='menor es mejor; dif = primero menos segundo; w elegido solo con la primera mitad; IC por bootstrap de semanas')
 json.dump(out, open(sys.argv[2], 'w') if len(sys.argv) > 2 else sys.stdout, ensure_ascii=False, indent=1)
