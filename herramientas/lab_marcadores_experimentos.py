@@ -14,6 +14,8 @@ Ninguno se promueve solo: decide FAVIO.
   X4  rho de Dixon-Coles propio de cada liga (encogido hacia el general)                    ES-007
   X5  B mezclado con xG pasado (API-Football, emparejado por liga, día y nombre)            ES-006
   X6  una variable a la vez sobre B: λ·exp(b·z) con z = descanso, forma de 5 y Elo         punto 5 de la orden
+  X7  X5 (w fijo en 0,2) combinado con D (Elo + Poisson), peso elegido en S1; también contra H   ES-011
+  X8  X5 (w fijo en 0,2) con empates inflados (X2 encima de X5)                              ES-005 + ES-006
 """
 import difflib, json, math, os, re, sys, unicodedata
 from collections import defaultdict
@@ -123,6 +125,36 @@ def main():
     registra('X5', 'B mezclado con xG pasado (últimos 10 con dato)', x5, [0, .1, .2, .3, .4, .5], 'ES-006')
     out['candidatos']['X5']['nota'] = 'Solo partidos con xG de los dos equipos (≥ 5 de los últimos 10, terminados antes del inicio). Faltante = sin dato, no cero.'
 
+    # X7 y X8: se apilan sobre X5 con su w ya elegido (0,2 en S1); se comparan contra B y, X7, también contra H
+    w5 = out['candidatos']['X5']['parametro'] or 0.2
+
+    def x7(p, a):
+        Mx = x5(p, w5); Md = lab.mat(p, 'D')
+        if Mx is None or Md is None:
+            return None
+        return (1 - a) * Mx + a * Md
+    registra('X7', 'B con xG combinado con D (Elo + Poisson)', x7, [0, .2, .3, .4, .5, .6], 'ES-011')
+    a7 = out['candidatos']['X7']['parametro']
+    for nom, conj in (('S2', s2), ('T', T)):
+        a, h, sem = [], [], []
+        for p in conj:
+            Mc = x7(p, a7); Mh = lab.mat(p, 'H')
+            if Mc is None or Mh is None:
+                continue
+            a.append(ls_obs(Mc, p)); h.append(ls_obs(Mh, p)); sem.append(datetime.fromtimestamp(p['t'], timezone.utc).strftime('%G-%V') + p['c'])
+        if a:
+            d = L.boot_dif(a, h, sem)
+            out['candidatos']['X7']['vs_H_' + nom] = dict(n=len(a), ll_cand=round(float(np.mean(a)), 4), ll_H=round(float(np.mean(h)), 4), dif=d['media'], ic95=d['ic95'])
+    print('X7 vs H', out['candidatos']['X7'].get('vs_H_S2'), out['candidatos']['X7'].get('vs_H_T'), flush=True)
+
+    def x8(p, q):
+        Mx = x5(p, w5)
+        if Mx is None:
+            return None
+        D = np.diag(np.diag(Mx)); sd = D.sum()
+        return (1 - q) * Mx + q * D / sd if sd > 0 else Mx
+    registra('X8', 'B con xG y empates inflados', x8, [0, .01, .02, .03, .05], 'ES-005')
+
     # X6 una variable a la vez
     for var, z in (('descanso', lambda V: None if V['descanso_l'] is None or V['descanso_v'] is None else max(-1, min(1, (min(V['descanso_l'], 14) - min(V['descanso_v'], 14)) / 7))),
                    ('forma_5', lambda V: None if V['gf5_l'] is None or V['gf5_v'] is None else max(-1, min(1, ((V['gf5_l'] - V['gc5_l']) - (V['gf5_v'] - V['gc5_v'])) / 3))),
@@ -133,6 +165,9 @@ def main():
                 return None
             return L.m_dc(b[0] * math.exp(bb * zz), b[1] * math.exp(-bb * zz), rho)
         registra('X6_' + var, 'B + %s (una variable)' % var, x6, [-.15, -.1, -.05, 0, .05, .1, .15], 'punto 5')
+    for k, e in (('X5', 'EXP-ES-002'), ('X7', 'EXP-ES-003')):
+        out['candidatos'][k]['prospectivo'] = e
+    out['candidatos']['X8']['nota'] = 'Casi lo mismo que X5 (diferencia entre los dos ≈ 0,0007): no se registra aparte.'
     os.makedirs(L.OUT, exist_ok=True)
     json.dump(out, open(os.path.join(L.OUT, 'experimentos_ultimo.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('escrito', os.path.join(L.OUT, 'experimentos_ultimo.json'))
@@ -295,5 +330,57 @@ def registrar_exp2():
     print('EXP-ES-002 registrados', len(nuevos) - 1, 'de', len(cands), 'partidos')
 
 
+# ---------- EXP-ES-003: registro prospectivo del candidato X7 (B + xG combinado con D) ----------
+PROT3 = """EXP-ES-003 (agregado el 21-dic, después de EXP-ES-001 y EXP-ES-002; no reemplaza a ninguno):
+1. Candidato BXD = 0,6 · BX + 0,4 · D, donde BX es el candidato de EXP-ES-002 (w de xG = 0,2) y D es AD Elo + Poisson. El peso 0,4 se eligió en S1.
+2. Motivo: en el histórico (T desde 2026-03-01, 1.610 partidos con xG) bajó el log loss del marcador 0,0170 contra B (IC 95 % −0,0236 a −0,0099)
+   y 0,0046 contra H, el mejor ensamble registrado (IC 95 % −0,0078 a −0,0014). La idea surgió después de ver X5 en T: el histórico NO es prueba independiente.
+3. Mismos partidos de la cohorte de EXP-ES-001 que todavía no empezaron y tienen xG de los dos equipos. Se compara contra B, BX y H en los mismos partidos.
+4. Se mide la primera versión registrada. El modelo principal de EXP-ES-001 sigue siendo B."""
+
+
+def registrar_exp3():
+    import hashlib
+    M, fuentes, lab, fin = L.preparar()
+    fn, R = L.leer_registro()
+    prot1 = next(r for r in R if r.get('schema') == 'ad.exactscore.protocol.v1' and r['experiment'] == 'EXP-ES-001')
+    if any(r.get('experiment') == 'EXP-ES-003' for r in R):
+        print('EXP-ES-003 ya registrado'); return
+    ahora = datetime.now(timezone.utc).timestamp(); gen = L.NOW(); rho = lab.par['rho']; A = 0.4
+    coh = set(prot1['cohorte']); cands = [p for p in M if p['id'] in coh and not p['fin'] and p['t'] > ahora + 1800]
+    xg = xg_proximos(M, cands); prev = R[-1]['hash']; nuevos = []
+
+    def sella(o):
+        nonlocal prev
+        o['prev_hash'] = prev; o['hash'] = hashlib.sha256(L.canon(o).encode()).hexdigest(); prev = o['hash']; nuevos.append(o)
+    filas = []
+    for p in cands:
+        x = xg.get(p['id']); b = L.lam_B(p); V = p['V']; Md = lab.mat(p, 'D')
+        if not x or not b or V['mh'] is None or Md is None:
+            continue
+        mu = (V['mh'] + V['ma']) / 2
+        lxh = V['mh'] * (x[0] / mu) * (x[3] / mu); lxa = V['ma'] * (x[2] / mu) * (x[1] / mu)
+        f = lambda a, c: math.exp(0.8 * math.log(max(a, .05)) + 0.2 * math.log(max(c, .05)))
+        filas.append((p, x, (1 - A) * L.m_dc(f(b[0], lxh), f(b[1], lxa), rho) + A * Md))
+    sella(dict(schema='ad.exactscore.protocol.v1', experiment='EXP-ES-003', generated_at=gen, lab_version=L.VERSION, criterios=PROT3, modelo_candidato='BXD', compara_contra=['B', 'BX', 'H'],
+               w=0.2, peso_D=A, cohorte=[p['id'] for p, _, _ in filas], sin_dato=[p['id'] for p in cands if p['id'] not in {q['id'] for q, _, _ in filas}]))
+    for p, x, Mx in filas:
+        V = p['V']; mat, resto = L.ppm_mat(Mx); r = L.resumen_matriz(Mx)
+        sella(dict(schema='ad.exactscore.v1', match=p['id'], model='BXD', model_name='AD Dixon-Coles + xG con Elo (candidato)', lab_version=L.VERSION, generated_at=gen, kickoff=p['f'], comp=p['c'],
+                   home=p['nl'], away=p['nv'], primary=False, experiments=['EXP-ES-003'],
+                   data=dict(source='football-data.org + xG de API-Football (privado)' if p['src'] == 'fd' else 'API-Football (historial privado)', file_generated=fuentes['af_actualizado'],
+                             file_sha256=fuentes['af_sha256'], last_match_used=V['ultimo_dato']),
+                   features={'xgf_l': round(x[0], 3), 'xga_l': round(x[1], 3), 'xgf_v': round(x[2], 3), 'xga_v': round(x[3], 3), 'elo_d': V.get('elo_d')},
+                   params={'rho': rho, 'w_xg': 0.2, 'peso_D': A},
+                   lambda_=[round(r['lh'], 4), round(r['la'], 4)], grid=L.G, matrix_ppm=mat, rest_ppm=resto, top5=[['%d-%d' % (a, c), round(q, 5)] for a, c, q in r['top']],
+                   p1x2=[round(v, 5) for v in r['p1x2']], over25=round(r['o25'], 5), btts=round(r['btts'], 5)))
+    with open(fn, 'a', encoding='utf-8') as fh:
+        for o in nuevos:
+            fh.write(L.canon(o) + '\n')
+    L.sellos(fn)
+    print('EXP-ES-003 registrados', len(nuevos) - 1, 'de', len(cands), 'partidos')
+
+
 if __name__ == '__main__':
-    registrar_exp2() if len(sys.argv) > 1 and sys.argv[1] == 'registrar_exp2' else main()
+    arg = sys.argv[1] if len(sys.argv) > 1 else ''
+    registrar_exp2() if arg == 'registrar_exp2' else registrar_exp3() if arg == 'registrar_exp3' else main()

@@ -819,7 +819,7 @@ def cmd_evaluar():
     resumen = {}
     for grupo, cond in (('prueba_20', lambda f: f['match'] in sel), ('cohorte', lambda f: True)):
         resumen[grupo] = {}
-        for k in MODELOS + sorted({f['model'] for f in filas} - set(MODELOS)):   # incluye candidatos registrados aparte (BX de EXP-ES-002)
+        for k in MODELOS + sorted({f['model'] for f in filas} - set(MODELOS)):   # incluye candidatos registrados aparte (BX de EXP-ES-002, BXD de EXP-ES-003)
             F = [f for f in filas if f['model'] == k and cond(f)]
             if not F:
                 continue
