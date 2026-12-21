@@ -16,6 +16,7 @@ Ninguno se promueve solo: decide FAVIO.
   X6  una variable a la vez sobre B: λ·exp(b·z) con z = descanso, forma de 5 y Elo         punto 5 de la orden
   X7  X5 (w fijo en 0,2) combinado con D (Elo + Poisson), peso elegido en S1; también contra H   ES-011
   X8  X5 (w fijo en 0,2) con empates inflados (X2 encima de X5)                              ES-005 + ES-006
+  X9  ensamble H rehecho con BX en lugar de B: pesos por log loss en S2 (como H), se mide en T contra B, H y X7   ES-011
 """
 import difflib, json, math, os, re, sys, unicodedata
 from collections import defaultdict
@@ -154,6 +155,35 @@ def main():
         D = np.diag(np.diag(Mx)); sd = D.sum()
         return (1 - q) * Mx + q * D / sd if sd > 0 else Mx
     registra('X8', 'B con xG y empates inflados', x8, [0, .01, .02, .03, .05], 'ES-005')
+
+    # X9 ensamble con xG: mismos componentes que H pero BX en lugar de B, pesos ajustados en S2 (no en T)
+    from scipy.optimize import minimize
+    K9 = ['REF_L', 'BX', 'C', 'D', 'F', 'G']
+    m9 = lambda p, j: x5(p, w5) if j == 'BX' else lab.mat(p, j)
+    L9 = [p for p in s2 if all(m9(p, j) is not None for j in K9)]
+    P9 = np.array([[m9(p, j)[min(p['gl'], 10), min(p['gv'], 10)] for j in K9] for p in L9])
+    r9 = minimize(lambda z: -np.mean(np.log(np.maximum(1e-12, P9 @ (np.exp(z) / np.exp(z).sum())))), np.zeros(len(K9)), method='Nelder-Mead', options=dict(maxiter=4000, xatol=1e-4, fatol=1e-7))
+    w9 = np.exp(r9.x) / np.exp(r9.x).sum(); w9 = np.where(w9 > 0.001, w9, 0); w9 = w9 / w9.sum()
+
+    def x9(p, _=None):
+        Ms = [m9(p, j) for j, w in zip(K9, w9) if w > 0]
+        if any(M_ is None for M_ in Ms):
+            return None
+        return sum(w * M_ for w, M_ in zip([w for w in w9 if w > 0], Ms))
+    r = dict(nombre='Ensamble con xG (BX en lugar de B, pesos en S2)', linea='ES-011', parametro={j: round(float(w), 3) for j, w in zip(K9, w9) if w > 0}, n_S2=len(L9),
+             S2=eval_cand(lab, s2, x9), T=eval_cand(lab, T, x9))
+    for nom, ref in (('H', lambda p: lab.mat(p, 'H')), ('X7', lambda p: x7(p, a7))):
+        a, h, sem = [], [], []
+        for p in T:
+            Mc = x9(p); Mr = ref(p)
+            if Mc is None or Mr is None:
+                continue
+            a.append(ls_obs(Mc, p)); h.append(ls_obs(Mr, p)); sem.append(datetime.fromtimestamp(p['t'], timezone.utc).strftime('%G-%V') + p['c'])
+        if a:
+            d = L.boot_dif(a, h, sem); r['vs_%s_T' % nom] = dict(n=len(a), dif=d['media'], ic95=d['ic95'])
+    r['recomendado'] = bool(r['T'] and r['T']['ic95'][1] < 0 and r.get('vs_X7_T') and r['vs_X7_T']['ic95'][1] < 0)
+    r['lectura'] = 'confirma X7: los pesos salen de S2 sin mirar T y llegan casi a lo mismo' if r.get('vs_X7_T') and r['vs_X7_T']['ic95'][0] < 0 < r['vs_X7_T']['ic95'][1] and r['T'] and r['T']['ic95'][1] < 0 else None
+    out['candidatos']['X9'] = r; print('X9', r, flush=True)
 
     # X6 una variable a la vez
     for var, z in (('descanso', lambda V: None if V['descanso_l'] is None or V['descanso_v'] is None else max(-1, min(1, (min(V['descanso_l'], 14) - min(V['descanso_v'], 14)) / 7))),
