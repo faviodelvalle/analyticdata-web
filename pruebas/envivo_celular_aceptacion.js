@@ -48,7 +48,7 @@ async function abrir(b, w, h, prev) {
         ticks: [...document.querySelectorAll(c + ' .mo-gx span')].map((x) => x.textContent)}; }, c);
     chk(g && g.cu === 2 && g.barras === 0, `${w}: estilo de entrada = curva suave, local arriba y visitante abajo, sin barras (${JSON.stringify(g && {cu: g.cu, barras: g.barras})})`);
     chk(g && g.goles === 4, `${w}: los 4 goles van sobre la curva (${g && g.goles})`);
-    chk(g && (w < 768 ? g.alto >= 0.4 * g.ancho : g.alto <= 0.2 * g.ancho + 2), `${w}: alto del gráfico según el dispositivo (${g && Math.round(g.alto)} px de ${g && Math.round(g.ancho)})`);
+    chk(g && g.alto >= 0.38 * g.ancho && g.alto >= 110 && g.alto <= 220, `${w}: gráfico protagonista y legible en todo dispositivo, 110–220 px (${g && Math.round(g.alto)} px de ${g && Math.round(g.ancho)})`);
     chk(g && g.ticks.join(',') === "0',15',30',45',60',75',90'", `${w}: eje cada 15' (${g && g.ticks.join(' ')})`);
     const cortes = await p.evaluate(() => document.querySelectorAll('[data-mo-id="9102"] .mo-g path.cu').length);
     chk(cortes >= 4, `${w}: el hueco de 20' a 22' corta la curva en dos tramos por lado (${cortes} trazos)`);
