@@ -117,6 +117,29 @@ async function abrir(b, w, h, prev) {
     }
     await ctx.close();
   }
+  /* Comparar dos partidos en vivo, lado a lado */
+  for (const w of [320, 390, 768, 1440]) {
+    const {ctx, p, D} = await abrir(b, w, 900);
+    await p.click('[data-mo-id="9101"] [data-mo-cmpx="9101"]'); await p.waitForTimeout(400);
+    chk(/Tocá "Comparar" en otro partido/.test(await p.$eval('.mo-cmp1', (e) => e.textContent).catch(() => '')), `${w}: con uno elegido pide el segundo`);
+    await p.click('[data-mo-id="9102"] [data-mo-cmpx="9102"]'); await p.waitForTimeout(600);
+    const c = await p.evaluate(() => { const t = document.querySelector('.mo-cmp2 table'); if (!t) return null;
+      const fila = (n) => [...t.querySelectorAll('tbody tr')].find((r) => r.querySelector('th').textContent === n);
+      return {cols: t.querySelectorAll('thead th').length, marc: [...fila('Marcador').querySelectorAll('td')].map((x) => x.textContent), rem: [...fila('Remates').querySelectorAll('td')].map((x) => x.textContent),
+        graf: document.querySelectorAll('.mo-cmp2 .mo-g').length, desb: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+        pres: [...document.querySelectorAll('[data-mo-cmpx="9101"],[data-mo-cmpx="9102"]')].filter((x) => x.closest('.mo-c')).map((x) => x.getAttribute('aria-pressed'))}; });
+    const s1 = D.filas[0].stats.find((x) => x[0] === 'Total Shots'), s2 = D.filas[1].stats.find((x) => x[0] === 'Total Shots');
+    chk(c && c.cols === 3 && c.marc.join('|') === '3 – 1|0 – 0', `${w}: tabla con los dos partidos y su marcador (${c && c.marc.join(' / ')})`);
+    chk(c && c.rem.join('|') === `${s1[1]} – ${s1[2]}|${s2[1]} – ${s2[2]}`, `${w}: remates de cada partido, sin mezclar (${c && c.rem.join(' / ')})`);
+    chk(c && c.graf === 2 && c.pres.every((x) => x === 'true'), `${w}: un gráfico por partido y botones marcados`);
+    chk(c && !c.desb, `${w}: la comparación no desborda la página`);
+    await p.reload(); await p.waitForTimeout(5500);
+    chk(!!(await p.$('.mo-cmp2')), `${w}: la comparación sigue al recargar en la misma sesión`);
+    await p.click('.mo-cmp2 [data-mo-cmpx="limpiar"]'); await p.waitForTimeout(400);
+    chk(!(await p.$('.mo-cmp2')) && !(await p.$('.mo-cmp1')), `${w}: "Cerrar" la quita`);
+    if (w === 390) { await p.click('[data-mo-id="9101"] [data-mo-cmpx="9101"]'); await p.click('[data-mo-id="9102"] [data-mo-cmpx="9102"]'); await p.waitForTimeout(700); await (await p.$('.mo-cmp2')).screenshot({path: '/tmp/cmp_390.png'}); }
+    await ctx.close();
+  }
   /* migración única: quien tenía "barras" guardado por defecto pasa a curva; quien eligió después de este cambio conserva lo suyo */
   for (const [prev, esp] of [[{aj: {estilo: 'barras'}}, 'curva'], [{aj: {estilo: 'barras', v21: 1}}, 'barras'], [{aj: {estilo: 'ema'}}, 'ema']]) {
     const {ctx, p} = await abrir(b, 390, 844, prev);

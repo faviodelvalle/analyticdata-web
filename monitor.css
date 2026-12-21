@@ -426,3 +426,18 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .mo-rp-m .l{color:var(--mo-l)}.mo-rp-m .v{color:var(--mo-v)}
 .mo-rp-n{font-size:11.5px;color:var(--mo-t3);margin:6px 0 0}
 .mo-g line.rp{stroke:var(--dv-acento,#00E5FF);stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+/* Comparar dos partidos en vivo */
+.mo-cfb{display:flex;gap:6px;margin-left:auto}
+.mo-lk[data-mo-cmpx][aria-pressed=true]{border-color:var(--dv-acento,#00E5FF);color:var(--dv-acento,#00E5FF)}
+.mo-cmp1{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--dv-tx2,#C9D1DE);margin:8px 0}
+.mo-cmp2{border:1px solid var(--dv-acento,#00E5FF);border-radius:12px;padding:12px;margin:10px 0 14px;background:var(--dv-s1,#0E1117)}
+.mo-cmp2>header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.mo-cmp2 h2{font-size:16px;margin:0}
+.mo-cmp2 .mo-sc{overflow-x:auto}
+.mo-cmp2 table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.mo-cmp2 th,.mo-cmp2 td{padding:6px 6px;border-top:1px solid var(--mo-b);text-align:center;vertical-align:middle}
+.mo-cmp2 tbody th{text-align:left;color:var(--mo-t3);font-weight:400;white-space:nowrap}
+.mo-cmp2 thead th{border-top:0;font-size:12.5px}.mo-cmp2 thead small{display:block;color:var(--mo-t3);font-weight:400}
+.mo-cmp2 thead .l{color:var(--mo-l)}.mo-cmp2 thead .v{color:var(--mo-v)}
+.mo-cmp2-g{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+@media(min-width:768px){.mo-cmp2-g{grid-template-columns:1fr 1fr}}
+.mo-cmp2-g figure{margin:0}.mo-cmp2-g figcaption{font-size:12.5px;color:var(--mo-t3);margin-bottom:2px}

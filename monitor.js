@@ -443,6 +443,37 @@
       if (!l) { l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); l.setAttribute('class', 'rp'); l.setAttribute('y1', '2'); l.setAttribute('y2', String(svg.viewBox.baseVal.height - 18)); svg.appendChild(l); }
       l.setAttribute('x1', X); l.setAttribute('x2', X); }
   });
+  /* Comparar dos partidos en vivo (pendiente de V11): lado a lado, con los mismos datos de cada tarjeta.
+     Solo en la sesión. Ninguna fila suma ni resta partidos: cada uno con su dato o "—". */
+  let CMP = (SS('ad_mo_cmp') || []).filter((x) => typeof x === 'number');
+  function comparador() {
+    if (!CMP.length || !leido || !R.size) return '';   // antes de la primera lectura no se descarta nada
+    const fs = CMP.map((id) => R.get(id)).filter((f) => f && VIVO.has(f.estado));
+    if (fs.length !== CMP.length) { CMP = fs.map((f) => f.id); SS('ad_mo_cmp', CMP); }
+    if (!fs.length) return '';
+    if (fs.length === 1) return `<p class="mo-cmp1" role="status">${T(`Elegiste ${fs[0].l} – ${fs[0].v}. Tocá "Comparar" en otro partido para verlos lado a lado.`, `You picked ${fs[0].l} – ${fs[0].v}. Tap "Compare" on another match to see them side by side.`)} <button type="button" class="mo-lk" data-mo-cmpx="${fs[0].id}">${T('Quitar', 'Remove')}</button></p>`;
+    const v = (f, k, i, d) => { const x = val(f.stats, k, i); return x == null ? '—' : nf(x, d || 0); };
+    const ata = (f) => { const ix = indice(f.id); return ix && ix.p10 && ix.okCob ? `${ix.p10[0]} – ${ix.p10[1]} %` : '—'; };
+    const filas = [[T('Minuto', 'Minute'), (f) => esc(reloj(f))], [T('Marcador', 'Score'), (f) => `${f.gl ?? 0} – ${f.gv ?? 0}`], [T("Ataque AD, últimos 10'", "AD attack, last 10'"), ata],
+      [T('Remates', 'Shots'), (f) => `${v(f, 'Total Shots', 0)} – ${v(f, 'Total Shots', 1)}`], [T('Al arco', 'On target'), (f) => `${v(f, 'Shots on Goal', 0)} – ${v(f, 'Shots on Goal', 1)}`],
+      [T('Córners', 'Corners'), (f) => `${v(f, 'Corner Kicks', 0)} – ${v(f, 'Corner Kicks', 1)}`], ['xG', (f) => `${v(f, 'expected_goals', 0, 2)} – ${v(f, 'expected_goals', 1, 2)}`],
+      [T('Posesión', 'Possession'), (f) => `${v(f, 'Ball Possession', 0)} – ${v(f, 'Ball Possession', 1)} %`.replace('— – — %', '—')], [T('Estado del dato', 'Data status'), (f) => salud(f) || '—']];
+    return `<section class="mo-cmp2" aria-label="${esc(T('Comparación de dos partidos en vivo', 'Two live matches compared'))}">
+      <header><h2>${T('Comparar en vivo', 'Live comparison')}</h2><button type="button" class="mo-lk" data-mo-cmpx="limpiar">${T('Cerrar', 'Close')}</button></header>
+      <div class="mo-sc"><table><caption class="sr">${T('Cada celda: local – visitante de ese partido', 'Each cell: home – away for that match')}</caption>
+        <thead><tr><th scope="col"><span class="sr">${T('Dato', 'Data')}</span></th>${fs.map((f) => `<th scope="col"><b class="l">${esc(f.l)}</b><span> – </span><b class="v">${esc(f.v)}</b><small>${esc(liga(f.liga).n)}</small></th>`).join('')}</tr></thead>
+        <tbody>${filas.map(([t, fn]) => `<tr><th scope="row">${t}</th>${fs.map((f) => `<td>${fn(f)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="mo-cmp2-g">${fs.map((f) => `<figure><figcaption>${esc(f.l)} – ${esc(f.v)}</figcaption>${tieneStats(f) ? grafico(f, 200) : `<p class="mo-nd">${T('Sin estadísticas todavía.', 'No stats yet.')}</p>`}</figure>`).join('')}</div>
+      <p class="mo-rp-n">${T('Cada partido con su propio dato del proveedor. "—" = no hay dato; nunca se completa.', 'Each match with its own provider data. "—" = no data; never filled in.')}</p></section>`;
+  }
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest && ev.target.closest('[data-mo-cmpx]'); if (!b || !b.closest('.mo')) return;
+    const k = b.dataset.moCmpx;
+    if (k === 'limpiar') CMP = [];
+    else { const id = Number(k); CMP = CMP.includes(id) ? CMP.filter((x) => x !== id) : CMP.concat(id).slice(-2); }
+    SS('ad_mo_cmp', CMP); A.rerender();
+    if (CMP.length === 2) { const sct = document.querySelector('.mo-cmp2'); if (sct && sct.scrollIntoView) sct.scrollIntoView({block: 'start', behavior: 'smooth'}); }
+  });
   function listaEventos(f) {
     const ev = eventos(f).filter((e) => e.tipo !== 'otro'), co = A.flags.v9 ? cornersObs(f) : [];
     if (!ev.length && !co.length) return `<p class="mo-nd">${T('Sin eventos todavía.', 'No events yet.')}</p>`;
@@ -621,7 +652,7 @@
       ${vivo || fin ? `<div class="mo-tabs" role="tablist" aria-label="${esc(T('Detalle del partido', 'Match detail'))}">${[...(fin ? [['resumen', T('Resumen', 'Summary')]] : []), ['ataque', T('Ataque', 'Attack')], ['stats', T('Estadísticas', 'Stats')], ['eventos', T('Eventos', 'Events')], ['lectura', T('Lectura AD', 'AD reading')]].map(([k, t]) => `<button type="button" role="tab" data-mo-tab="${k}" data-mo-tid="${f.id}" aria-selected="${tab === k}">${t}</button>`).join('')}</div>
       <div class="mo-pn" role="tabpanel">${tab === 'resumen' && fin ? resumen(f) : tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? grafico(f, grande ? (MOVIL() ? 320 : 200) : UI.vista === 'ancho' && !MOVIL() ? 150 : 250) + (grande || FIN.has(f.estado) ? repeticion(f) : '') + (A.flags.v9 ? tablaGrafico(f) : '') : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
       ${grande || POS.has(f.id) ? fichaDato(f) : ''}
-      <footer class="mo-cf">${enCentro ? `<a href="#envivo-${f.id}">${T('Centro del partido', 'Match centre')} ›</a>` : ''}${salud(f) || (enCentro ? '' : '<span></span>')}${UI.vista !== 'enfoque' && vivo ? `<button type="button" class="mo-lk" data-mo-foco="${f.id}">${T('Enfocar', 'Focus')}</button>` : ''}</footer></article>`;
+      <footer class="mo-cf">${enCentro ? `<a href="#envivo-${f.id}">${T('Centro del partido', 'Match centre')} ›</a>` : ''}${salud(f) || (enCentro ? '' : '<span></span>')}<span class="mo-cfb">${vivo ? `<button type="button" class="mo-lk" data-mo-cmpx="${f.id}" aria-pressed="${CMP.includes(f.id)}">${CMP.includes(f.id) ? T('Comparando', 'Comparing') : T('Comparar', 'Compare')}</button>` : ''}${UI.vista !== 'enfoque' && vivo ? `<button type="button" class="mo-lk" data-mo-foco="${f.id}">${T('Enfocar', 'Focus')}</button>` : ''}</span></footer></article>`;
   }
   function fila(f) {
     const lg = liga(f.liga), ix = indice(f.id), vivo = VIVO.has(f.estado), fav = FAV.has(f.id);
@@ -760,6 +791,7 @@
       ${UI.ajAbierto ? panelAjustes() : ''}
       <nav class="mo-paises" aria-label="${esc(T('Filtrar por país', 'Filter by country'))}"><button type="button" data-mo-pais="" aria-pressed="${!UI.pais}"><span class="mo-fl mo-gl" aria-hidden="true">◍</span>${T('Todos', 'All')} <small>${nf(vivos.length)}</small></button>${paises.map(([p, n]) => `<button type="button" data-mo-pais="${esc(p)}" aria-pressed="${UI.pais === p}">${bandera(p)}${esc(nombrePais(p))} <small>${nf(n)}</small></button>`).join('')}</nav>
       <p class="nota" id="moBuscarN" role="status" aria-live="polite"></p>
+      ${comparador()}
       ${cuerpo}
       ${prox.length ? `<details class="mo-más"><summary>${T('Empiezan pronto', 'Starting soon')} (${nf(prox.length)})</summary><div class="mo-lista">${prox.map(fila).join('')}</div></details>` : ''}
       ${term.length ? `<details class="mo-más"${POS.size ? ' open' : ''}><summary>${T('Terminados hace poco', 'Recently finished')} (${nf(term.length)})</summary><div class="mo-lista">${term.map((f) => fila(f) + (POS.has(f.id) ? `<div class="mo-pos-c">${tarjeta(f)}</div>` : '')).join('')}</div></details>` : ''}
