@@ -79,7 +79,7 @@
     const est = FIN.has(p.st) ? `<span class="tp-est">${Lg('Terminado', 'Full time')}</span>` : JUEGO.has(p.st) ? `<span class="tp-est tp-vivo">${Lg('En juego', 'Live')}</span>` : '';
     const H = [Lg('Local', 'Home'), Lg('Empate', 'Draw'), Lg('Visitante', 'Away'), Lg('Más de 1,5', 'Over 1.5'), Lg('Más de 2,5', 'Over 2.5'), Lg('Más de 3,5', 'Over 3.5'), Lg('Ambos marcan', 'Both score')];
     return `<tr><th scope="row" class="tp-pt"><a href="#partido-${p.id}"><span class="tp-h">${hhmm(d)}${est}</span><span class="tp-eq">${crest(p.l)}<span>${nom(p.l)}</span></span><span class="tp-eq">${crest(p.v)}<span>${nom(p.v)}</span></span>${mp ? `<span class="tp-mpm">${Lg('Lo más probable', 'Most likely')}: <b>${mp.t} ${pc(mp.x)}</b></span>` : ''}</a></th>
-      ${mpCelda(mp)}${celda(r.p1, r.p1 === mx, H[0])}${celda(r.px, r.px === mx, H[1])}${celda(r.p2, r.p2 === mx, H[2])}${celda(r.o15, false, H[3])}${celda(r.o25, false, H[4])}${celda(r.o35, false, H[5])}${celda(r.bt, false, H[6])}${verMarcador() ? (() => { const M = marcadores(p); return M ? `<td class="tp-mx"><b>${M[0].s}</b> <span>${pc(M[0].p)}</span><small>${M.slice(1).map((x) => `${x.s} ${pc(x.p)}`).join(' · ')}</small></td>` : '<td class="tp-mx tp-sd">s/d</td>'; })() : ''}</tr>`;
+      ${mpCelda(mp)}${celda(r.p1, r.p1 === mx, H[0])}${celda(r.px, r.px === mx, H[1])}${celda(r.p2, r.p2 === mx, H[2])}${celda(r.o15, false, H[3])}${celda(r.o25, false, H[4])}${celda(r.o35, false, H[5])}${celda(r.bt, false, H[6])}${verMarcador() ? (() => { const T = topDe(p); if (!T) return '<td class="tp-mx tp-sd">s/d</td>'; const M = T.M; return `<td class="tp-mx"><b>${M[0].s}</b> <span>${pc(M[0].p)}</span><small>${M.slice(1).map((x) => `${x.s} ${pc(x.p)}`).join(' · ')}</small><small class="tp-mod">${etiq(T.modelo)}</small></td>`; })() : ''}</tr>`;
   }
 
   function tabla(L) {
@@ -138,19 +138,37 @@
     const C = M.filter((z) => { const [x, y] = z.s.split('-').map(Number); return x <= 6 && y <= 6; }), i = C.findIndex((z) => z.s === `${h}-${a}`);
     return i < 0 ? null : {p: C[i].p, puesto: i + 1, de: C.length};
   }
+  /* Si el laboratorio tiene el paquete cargado (ADX.labMarcadores, PR 51), el marcador elegido y el top 3 usan su modelo (X7 o B),
+     igual que #admin-lab. El 1X2 de la fila sigue siendo el de producción. Si no hay paquete: construir() y "modelo base". */
+  const LM = () => (A.labMarcadores && A.labMarcadores.partido ? A.labMarcadores : null);
+  let labPedido = false;
+  const labAsegurar = () => { if (labPedido || !LM() || !LM().asegurar) return; labPedido = true; Promise.resolve(LM().asegurar()).then((ok) => { if (ok && /^#probabilidades/.test(location.hash)) A.rerender(); }).catch(() => {}); };
+  function labDe(p) { try { const L = LM() && LM().partido({id: p.id}); return L && L.matrix_ppm && Array.isArray(L.top3) ? L : null; } catch (e) { return null; } }
+  function topDe(p) {
+    const L = labDe(p); if (L) return {M: L.top3.slice(0, 3).map(([s0, v]) => ({s: s0, p: v})), modelo: L.modelo || 'X7'};
+    const M = marcadores(p); return M ? {M, modelo: null} : null;
+  }
+  function elegidoDe(p, h, a) {
+    const L = labDe(p);
+    if (L) { const C = []; L.matrix_ppm.forEach((fila, x) => (fila || []).forEach((v, y) => { if (x <= 6 && y <= 6 && v != null) C.push({s: `${x}-${y}`, p: v / 1e6}); }));
+      C.sort((u, w) => w.p - u.p); const i = C.findIndex((z) => z.s === `${h}-${a}`); if (i >= 0) return {p: C[i].p, puesto: i + 1, de: C.length, modelo: L.modelo || 'X7'}; }
+    const r = elegido(p, h, a); return r ? Object.assign(r, {modelo: null}) : null;
+  }
+  const etiq = (m) => (m ? Lg('modelo ', 'model ') + m : Lg('modelo base', 'base model'));
   A.tablaProb.elegido = elegido;
   function selectorMx(L) {
     const st = U.tpMx || {}, p = L.find((q) => String(q.id) === String(st.id)) || L[0]; if (!p) return '';
-    const h = st.h ?? 1, a = st.a ?? 1, r = elegido(p, h, a), n = (v, k) => `<select data-tpmx="${k}" aria-label="${k === 'h' ? Lg('Goles del local', 'Home goals') : Lg('Goles del visitante', 'Away goals')}">${[0, 1, 2, 3, 4, 5, 6].map((x) => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
+    const h = st.h ?? 1, a = st.a ?? 1, r = elegidoDe(p, h, a), n = (v, k) => `<select data-tpmx="${k}" aria-label="${k === 'h' ? Lg('Goles del local', 'Home goals') : Lg('Goles del visitante', 'Away goals')}">${[0, 1, 2, 3, 4, 5, 6].map((x) => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
     const pf = (x) => (x == null ? 's/d' : (100 * x).toLocaleString(LOC(), {maximumFractionDigits: 1, minimumFractionDigits: 1}) + ' %');
     return `<div class="tp-sel"><b>${Lg('Elegí un marcador', 'Pick a score')}</b> <span class="tp-baja">${Lg('solo admin', 'admin only')}</span>
       <div class="tp-sel-f"><select data-tpmx="id" aria-label="${Lg('Partido', 'Match')}">${L.map((q) => `<option value="${q.id}" ${q === p ? 'selected' : ''}>${hhmm(new Date(q.f))} · ${nom(q.l)} - ${nom(q.v)}</option>`).join('')}</select>
       <span class="tp-sel-m">${nom(p.l)} ${n(h, 'h')} - ${n(a, 'a')} ${nom(p.v)}</span></div>
-      <p class="tp-sel-r" role="status">${r ? `<b>${h}-${a}</b> · ${pf(r.p)} · ${Lg(`puesto ${r.puesto} de ${r.de}`, `rank ${r.puesto} of ${r.de}`)}${r.p > 0 ? ` · ${Lg(`sale alrededor de 1 vez cada ${Math.max(1, Math.round(1 / r.p))} partidos así`, `happens about once every ${Math.max(1, Math.round(1 / r.p))} matches like this`)}` : ''}` : 's/d'}</p></div>`;
+      <p class="tp-sel-r" role="status">${r ? `<b>${h}-${a}</b> · ${pf(r.p)} · ${Lg(`puesto ${r.puesto} de ${r.de}`, `rank ${r.puesto} of ${r.de}`)}${r.p > 0 ? ` · ${Lg(`sale alrededor de 1 vez cada ${Math.max(1, Math.round(1 / r.p))} partidos así`, `happens about once every ${Math.max(1, Math.round(1 / r.p))} matches like this`)}` : ''} · <small>${etiq(r.modelo)}</small>` : 's/d'}</p></div>`;
   }
   document.addEventListener('change', (e) => { const t = e.target; if (!t || !t.dataset || !t.dataset.tpmx) return; const st = U.tpMx || (U.tpMx = {}); st[t.dataset.tpmx] = t.dataset.tpmx === 'id' ? t.value : Number(t.value); A.rerender(); });
 
   V.probabilidades = (arg) => {
+    if (verMarcador()) labAsegurar();
     const modo = arg === '7d' ? '7d' : 'hoy', LH = lista('hoy'), L7 = lista('7d'), L = modo === 'hoy' ? LH : L7;
     const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
     const tab = (k, t, n) => `<a class="tp-tab" href="#probabilidades${k === '7d' ? '-7d' : ''}" ${k === modo ? 'aria-current="page"' : ''}>${t} <span>(${n})</span></a>`;
@@ -201,6 +219,7 @@
 .tp-baja{font-size:11px;font-weight:600;color:#F5A524;border:1px solid #F5A52466;border-radius:6px;padding:0 6px;margin-left:6px}.tp-h2{margin:22px 0 4px}.tp-otn{border-left:3px solid #F5A524;padding-left:8px}
 .tp-sel{border:1px solid var(--line,#2A3A5A);border-radius:12px;padding:10px 12px;margin:10px 0;background:var(--card,#111A2E)}.tp-sel-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
 .tp-sel select{min-height:40px;max-width:100%}.tp-sel-m{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.tp-sel-r{margin:8px 0 0}.tp-sel-r b{color:var(--cy,#00E5FF)}.tp-c2 .tp-sel-r b{color:#E9FF3B}
+.tp-mod{opacity:.75;font-size:10.5px!important}
 .tp-acc span{font-size:13px;color:var(--mute,#8796B5)}
 @media (max-width:600px){.tp-t{font-size:13px;min-width:600px}.tp-t .tp-mp,.tp-t th.tp-mpc{display:none}.tp-mpm{display:block}.tp-t th,.tp-t td{padding:7px 7px}.tp-t .tp-pt{min-width:138px;max-width:150px}.tp-v{min-width:60px}.tp-mp{min-width:104px}.tp-mp b{max-width:110px}}`;
   document.head.appendChild(st);
