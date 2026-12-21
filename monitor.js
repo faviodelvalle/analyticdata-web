@@ -639,7 +639,7 @@
     setTimeout(filtrar, 0);
     const [cL, cV] = colores();
     return `<section class="mo" style="--mo-l:${cL};--mo-v:${cV}"><nav class="migas"><a href="#partidos">${T('Partidos', 'Matches')}</a><span>›</span><span>${T('En vivo', 'Live')}</span></nav>
-      <div class="mo-hd"><h1>${T('En vivo', 'Live')} <span class="mo-n">${nf(vivos.length)}</span></h1>
+      <div class="mo-hd"><h1>${T('En vivo', 'Live')} <span class="mo-n${vivos.length ? '' : ' mo-n0'}">${nf(vivos.length)}</span></h1>
         <p class="sub">${T(`${nf(vivos.length)} partidos en juego en el mundo, ${nf(conSt)} con estadísticas minuto a minuto.`, `${nf(vivos.length)} matches in play worldwide, ${nf(conSt)} with minute-by-minute stats.`)} </p>
         ${leido && vivos.length ? resumenSalud(vivos) : ''}
         ${leido ? `<div class="mo-act" role="status"><span class="mo-pt" aria-hidden="true"></span><b>${T('Se actualiza solo cada 1 minuto', 'Updates by itself every minute')}</b><span>${A.flags && A.flags.v9 ? provTxt() : `${T('Último dato', 'Last data')}: ${hora(leido)}`} <small>(${esc(zona())})</small></span><span id="moProx" aria-live="off">${T('Próxima actualización en', 'Next update in')} ${Math.max(0, Math.round((proxima - Date.now()) / 1000))} s</span><i class="mo-actb" aria-hidden="true"><i id="moProxB"></i></i></div>` : ''}</div>

@@ -42,6 +42,8 @@ const NAVY = `(c) => { const m = c.match(/rgba?\\((\\d+), (\\d+), (\\d+)(?:, ([\
     chk(r.guia, `${w}: una línea de orientación arriba de la lista`);
     const sumas = await p.$$eval('.ag-card .ag-1x2', (G) => G.map((g) => [...g.querySelectorAll('.ag-op b')].reduce((s2, b) => s2 + parseInt(b.textContent, 10), 0)));
     chk(sumas.length > 0 && sumas.every((x) => x === 100), `${w}: 1 + X + 2 suman 100 en todas las filas (${[...new Set(sumas)].join(', ')})`);
+    { const sub = await p.$eval('.ag-sub', (e) => e.textContent).catch(() => ''), m = sub.match(/Los (\d+) partidos/), n = await p.$$eval('.ag-lst > *', (r) => r.length).catch(() => 0);
+      chk(!m || +m[1] === n, `${w}: el subtítulo dice ${m ? m[1] : '—'} y se ven ${n}`); }
     chk(/competici/.test(await p.$eval('.ag-uni', (e) => e.textContent).catch(() => '')), `${w}: se ve el universo de la lista`);
     chk(r.fondo === 0, `${w}: Partidos sin fondos azul noche (fila ${r.card}, pestañas ${r.tabs})`);
     if (w === 390) {
