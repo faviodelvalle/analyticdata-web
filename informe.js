@@ -141,6 +141,27 @@
       ${fila(T('Revisión', 'Revision'), `<code>${B.revision}</code>`)}
     </dl><p class="nota">${T('Sin garantías ni certezas.', 'No guarantees or certainties.')}</p></aside>`;
   }
+  /* Preguntas rápidas (ZIP V10, CH-064), solo con ?explica=prueba. Responden con los mismos hechos del informe: no hay
+     texto libre ni chatbot. Cada respuesta dice fuente, corte y muestra. Frecuencia histórica no es probabilidad futura. */
+  const EXPLICA = (() => { try { return /[?&#]explica=prueba\b/.test(location.href) || localStorage.getItem('ad_explica') === 'prueba'; } catch (e) { return false; } })();
+  function preguntas(I) {
+    if (!EXPLICA) return '';
+    const H = (re) => I.hechos.filter((h) => re.test(h.key));
+    const lista = (hs, vacio) => hs.length ? `<ul>${hs.map((h) => `<li>${esc(h.texto)} <a class="inf-ref" href="#inf-${h.id}">${h.id}</a><small>${T('Fuente', 'Source')}: ${esc(h.fuente)} · ${T('corte', 'cut-off')}: ${esc(/^\d{4}-/.test(h.corte) ? fechaC(h.corte) : String(h.corte))}</small></li>`).join('')}</ul>` : `<p>${vacio}</p>`;
+    const sinDato = T('Sin datos guardados para responder esto.', 'No stored data to answer this.');
+    const Q = [
+      [T('¿Qué forma reciente tiene cada equipo?', 'What is each team\'s recent form?'), lista(H(/^form_last_/), sinDato) + `<p class="nota">${T('Es lo que pasó en esa muestra; no es la probabilidad del próximo partido.', 'This is what happened in that sample; it is not the probability for the next match.')}</p>`],
+      [T('¿Cómo les va de local y de visitante?', 'How do they do at home and away?'), lista(H(/^(home|away)_record_10$/), sinDato)],
+      [T('¿Qué pasó entre ellos antes?', 'What happened between them before?'), lista(H(/^head_to_head_6$/), T('No hay cruces guardados entre estos equipos.', 'No stored meetings between these teams.'))],
+      [T('¿Qué datos faltan?', 'What data is missing?'), `<ul>${I.falta.map((x) => `<li>${esc(x)}</li>`).join('')}${I.atraso.length ? `<li>${T('Posible atraso de datos en uno de los equipos.', 'Possible data delay for one of the teams.')}</li>` : ''}</ul>`],
+      [T('¿De dónde salen los datos?', 'Where does the data come from?'), `<ul>${[...new Set(I.hechos.map((h) => h.fuente))].map((f) => `<li>${esc(f)}</li>`).join('')}</ul><p class="nota">${T('Calidad del dato no es confianza del pronóstico.', 'Data quality is not forecast confidence.')}</p>`]
+    ];
+    if (fin(I.p)) {
+      const m = I.hechos.find((h) => h.key === 'model_1x2'), r = I.p.gl > I.p.gv ? 0 : I.p.gl === I.p.gv ? 1 : 2, nomR = [T('local', 'home'), T('empate', 'draw'), T('visitante', 'away')][r];
+      Q.push([T('¿Qué pasó con el pronóstico?', 'How did the forecast do?'), m ? `<p>${T(`Terminó ${I.p.gl}-${I.p.gv} (${nomR}). El modelo le daba ${m.valores[r]} % a ese resultado.`, `It ended ${I.p.gl}-${I.p.gv} (${nomR}). The model gave that result ${m.valores[r]}%.`)} <a class="inf-ref" href="#inf-${m.id}">${m.id}</a></p><p class="nota">${T('Un partido solo no dice si el modelo es bueno o malo. Lo publicado y sellado antes de cada partido está en ', 'One match alone does not say whether the model is good. What was published and sealed before each match is in ')}<a href="#prueba">${T('Así nos fue', 'Track record')}</a>.</p>` : `<p>${sinDato}</p>`]);
+    }
+    return `<section class="inf-q" aria-label="${T('Preguntas rápidas', 'Quick questions')}"><h2 class="inf-h2">${T('Preguntas rápidas (prueba)', 'Quick questions (test)')}</h2>${Q.map(([q, a]) => `<details><summary>${q}</summary><div>${a}</div></details>`).join('')}</section>`;
+  }
   V.informe = (arg) => {
     const I = A.informeAD(String(arg).split('/')[0]);
     const migas = `<nav class="migas"><a href="#partidos">${T('Partidos', 'Matches')}</a><span>›</span>${I ? `<a href="#partido-${I.p.id}">${T('Análisis del partido', 'Match analysis')}</a><span>›</span>` : ''}<span>${T('Informe AD', 'AD report')}</span></nav>`;
@@ -153,6 +174,7 @@
       <h1>${esc(nom(I.p.l))} vs ${esc(nom(I.p.v))}</h1>
       <p class="sub">${esc(compN(I.p.c))} · ${esc(fechaC(I.p.f))}. ${T('Escrito con plantillas fijas a partir de los hechos de abajo: sin inteligencia artificial generativa. Cada número lleva su referencia.', 'Written with fixed templates from the facts below: no generative AI. Every number carries its reference.')}</p>
       <div class="inf-g"><div class="inf-c">${cuerpo}</div>${control(I)}</div>
+      ${preguntas(I)}
       <h2 class="inf-h2">${T('Hechos usados', 'Facts used')}</h2>
       <ol class="inf-f">${I.hechos.map((h) => `<li id="inf-${h.id}"><b>${h.id} · ${esc(h.tipo)}</b><span>${esc(h.texto)}</span>${h.lista ? `<small>${h.lista.map(esc).join(' · ')}</small>` : ''}<small>${T('Fuente', 'Source')}: ${esc(h.fuente)} · ${T('corte', 'cut-off')}: ${esc(/^\d{4}-/.test(h.corte) ? new Date(h.corte).toLocaleString(loc(), {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}) : h.corte)}${h.limite ? ' · ' + esc(h.limite) : ''}</small></li>`).join('')}</ol>
       <p class="nota">${T('Validación', 'Validation')}: ${I.validacion.ok ? T('cada número del texto está en un hecho citado, las probabilidades suman 100 % y no hay lenguaje de certeza ni de apuesta.', 'every number in the text is in a cited fact, probabilities sum to 100% and there is no certainty or betting language.') : T('falló', 'failed')} · ${esc(I.plantilla)}. ${T('No es una recomendación de apuesta.', 'Not a betting recommendation.')}</p>
@@ -172,6 +194,7 @@
 .inf-c p{margin:0 0 10px}.inf-ref{color:var(--dv-cian,#00E5FF);text-decoration:none;font-size:11px;margin-left:2px}.inf-h2{font-size:17px;margin:18px 0 6px}
 .inf-f{list-style:none;margin:0;padding:0;display:grid;gap:8px}.inf-f li{display:grid;gap:2px;border-left:3px solid var(--dv-borde-fuerte,#3B4F77);padding:6px 10px;background:var(--dv-elevado,#0E1628);border-radius:0 8px 8px 0}
 .inf-f li:target{border-left-color:var(--dv-cian,#00E5FF)}.inf-f b{font-size:13px}.inf-f span{font-size:14px;overflow-wrap:anywhere}.inf-f small{font-size:12px;color:var(--dv-tx3,#8796B5);overflow-wrap:anywhere}
+.inf-q{max-width:820px}.inf-q details{border:1px solid var(--dv-borde,#2A3A5A);border-radius:10px;margin:6px 0;background:var(--dv-s1,#111A2E)}.inf-q summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 12px;font-size:15px}.inf-q summary:focus-visible{outline:2px solid var(--dv-cian,#00E5FF);outline-offset:2px}.inf-q details>div{padding:0 12px 10px;font-size:14px}.inf-q ul{margin:4px 0;padding-left:18px}.inf-q li small{display:block;font-size:12px;color:var(--dv-tx3,#8796B5)}
 .inf .btn,.inf-link .btn{min-height:44px;display:inline-flex;align-items:center;text-decoration:none;margin:4px 6px 4px 0}.inf-link{margin:8px 0}
 `;
   document.head.appendChild(st);

@@ -1,0 +1,28 @@
+{
+ "partidos": 9413,
+ "fidelidad": {
+  "aprobados": 9413,
+  "total": 9413,
+  "pct": 100
+ },
+ "motivos_no_aprobados": {},
+ "aislamiento": {
+  "casos_con_dato_posterior": 0
+ },
+ "cobertura_critica": {
+  "con_faltantes": 9413,
+  "declarados": 9413
+ },
+ "robustez": {
+  "invalidas": 13,
+  "a_respaldo": 13
+ },
+ "latencia_ms": {
+  "p50": 1.5,
+  "p95": 1.8,
+  "max": 24.1
+ },
+ "utilidad": "pendiente: requiere evaluación humana",
+ "generado": "2026-12-21T03:46:38.005Z",
+ "version": "puerta-v10 v1"
+}
