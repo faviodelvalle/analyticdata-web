@@ -231,17 +231,37 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
       [Lg('Córners y tarjetas', 'Corners and cards'), [...g('co|', Lg('Córners', 'Corners'), ln(6, 12)), ...g('c1|', Lg('Córners 1.er T', '1st-H corners'), ln(2, 5)), ...g('c2|', Lg('Córners 2.º T', '2nd-H corners'), ln(2, 6)), ...g('am|', Lg('Tarjetas', 'Cards'), ln(0, 8)), ...g('cl|', Lg('Córners de', 'Corners') + ' ' + L0, ln(1, 8)), ...g('cv|', Lg('Córners de', 'Corners') + ' ' + V0, ln(1, 8)), ...g('yl|', Lg('Tarjetas de', 'Cards') + ' ' + L0, ln(0, 4)), ...g('yv|', Lg('Tarjetas de', 'Cards') + ' ' + V0, ln(0, 4))]],
     ];
   }
+  /* ---------- armar la boleta acá, sin captura (FAVIO 21-dic): partidos de nuestra base con modelo y cuotas disponibles ----------
+     Cuotas: las pre-partido que ya guarda API-Football en data/fichas_af.json (la misma fuente que Mi análisis). Si no hay, se escribe a mano. */
+  const casaAF = (id) => { try { const ia = A.idApiDeBase && A.idApiDeBase(id), f = ia && A.fichaAF && A.fichaAF(ia); return f && f.cuotas && f.cuotas.m ? f.cuotas : null; } catch (e) { return null; } };
+  const claveAF = (cod) => { const [campo, c] = String(cod).split('|'); if (campo !== 'g') return cod; const m = /^(T|H1|L|V):([ou]:\d+\.5)$/.exec(c); if (m) return {T: 'g', H1: 'h1', L: 'gl', V: 'gv'}[m[1]] + '|' + m[2]; return c === 'btts' || c === 'nbtts' ? cod : null; };
+  const cuotaDisp = (pt, cod) => { if (!pt.id || pt.inv) return null; const ca = casaAF(pt.id), k = ca && claveAF(cod), c = k && ca.m[k]; return c > 1 ? {c, casa: ca.casa || 'API-Football'} : null; };
+  const empezado = (p) => Date.parse(p.f) <= Date.now() || /IN_PLAY|PAUSED|LIVE|FINISHED|AWARDED/.test(p.st || '');
+  function disponibles(d) {
+    const ya = new Set(d.partidos.map((pt) => String(pt.id))), hasta = Date.now() + 7 * DIA;
+    return (S.P || []).filter((p) => p.m && p.m.p1 != null && !empezado(p) && Date.parse(p.f) <= hasta && !ya.has(String(p.id))).sort((a, b) => a.f.localeCompare(b.f));
+  }
+  function selAgregar(d) {
+    const L = disponibles(d); if (!L.length) return `<p class="cv2-sub">${Lg('No hay más partidos con modelo en los próximos 7 días.', 'No more modelled matches in the next 7 days.')}</p>`;
+    const dia = (f) => new Date(f).toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'}), hh = (f) => new Date(f).toLocaleTimeString(LOC(), {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+    const G = new Map(); for (const p of L) { const k = dia(p.f); if (!G.has(k)) G.set(k, []); G.get(k).push(p); }
+    const compN = (c) => (A.CP && A.CP.comp ? (A.CP.comp(c) || {}).n : c) || c;
+    return `<label class="bol-add"><span>${d.partidos.length ? Lg('Sumar otro partido', 'Add another match') : Lg('Elegí un partido', 'Pick a match')}</span><select data-boladd="1"><option value="">${Lg('Partidos de hoy y los próximos 7 días…', 'Today and next 7 days…')}</option>${[...G].map(([k, ps]) => `<optgroup label="${esc(k)}">${ps.map((p) => `<option value="${p.id}">${hh(p.f)} · ${esc(nomE(p.l))} - ${esc(nomE(p.v))} · ${esc(compN(p.c))}${casaAF(p.id) ? ' · ' + Lg('con cuotas', 'with odds') : ''}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
+  }
+  const textoDe = (pt, cod) => { for (const [, o] of opciones(pt)) for (const [c, w] of o) if (c === cod) return w; return cod; };
+
   function selectCod(pi, si, s, pt) {
     const OP = opciones(pt), cur = s.cods.join(' + '), todos = OP.flatMap(([, o]) => o.map(([c]) => c));
     const extra = cur && !todos.includes(cur) ? `<option value="${esc(cur)}" selected>${esc(s.cods.length > 1 ? Lg('Combinación leída', 'Read combo') + ': ' + cur : cur)}</option>` : '';
-    return `<select data-bolcod="${pi}.${si}" aria-label="${Lg('Acontecimiento de AD', 'AD event')}"><option value="">${Lg('Otro (sin % AD)', 'Other (no AD %)')}</option>${extra}${OP.map(([t, o]) => `<optgroup label="${esc(t)}">${o.map(([c, w]) => `<option value="${c}" ${cur === c ? 'selected' : ''}>${esc(w)}</option>`).join('')}</optgroup>`).join('')}</select>`;
+    return `<select data-bolcod="${pi}.${si}" aria-label="${Lg('Acontecimiento de AD', 'AD event')}"><option value="">${s.cods.length || s.texto ? Lg('Otro (sin % AD)', 'Other (no AD %)') : Lg('Elegí el mercado…', 'Pick the market…')}</option>${extra}${OP.map(([t, o]) => `<optgroup label="${esc(t)}">${o.map(([c, w]) => { const q = cuotaDisp(pt, c); return `<option value="${c}" ${cur === c ? 'selected' : ''}>${esc(w)}${q ? ' · ' + Lg('cuota', 'odds') + ' ' + nf(q.c, 2) : ''}</option>`; }).join('')}</optgroup>`).join('')}</select>`;
   }
 
   /* ---------- bloque visible ---------- */
   function bloque() {
     const B = U.bol || {};
     const subir = `<label class="btn pri bol-subir">${'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="2"/></svg>'}<span>${B.est === 'rev' ? Lg('Leer otra captura', 'Read another screenshot') : Lg('Subir captura de la boleta', 'Upload slip screenshot')}</span><input type="file" accept="image/*" multiple data-bolfile="1" aria-label="${Lg('Elegir captura de la boleta', 'Choose slip screenshot')}"></label>`;
-    const intro = `<div class="bol-intro">${subir}<p class="cv2-sub">${Lg('Sacá una captura de tu boleta (Betano, bet365 u otra) y subila. AD lee en tu celular partidos, selecciones, cuotas e importe (si se ven), te los muestra para corregir y calcula la probabilidad con nuestra base. La imagen no se guarda.', 'Upload a screenshot of your slip. AD reads matches, picks, odds and stake, lets you fix them and computes the probability with our database. The image is not stored.')}${hayLector() ? '' : ' ' + Lg('Para leer capturas, ingresá con tu cuenta.', 'Log in to read screenshots.')}</p></div>`;
+    const armar = B.est === 'rev' && B.d && B.d.manual ? '' : `<button type="button" class="btn bol-armar" data-bolarmar="1"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>${Lg('Elegir partidos y cuotas acá', 'Pick matches and odds here')}</span></button>`;
+    const intro = `<div class="bol-intro">${subir}${armar}<p class="cv2-sub">${Lg('Sacá una captura de tu boleta (Betano, bet365 u otra) y subila. AD lee en tu celular partidos, selecciones, cuotas e importe (si se ven), te los muestra para corregir y calcula la probabilidad con nuestra base. La imagen no se guarda. O elegí vos los partidos y los mercados, con las cuotas que ya tenemos.', 'Upload a screenshot of your slip. AD reads matches, picks, odds and stake, lets you fix them and computes the probability with our database. The image is not stored.')}${hayLector() ? '' : ' ' + Lg('Para leer capturas, ingresá con tu cuenta.', 'Log in to read screenshots.')}</p></div>`;
     if (B.est === 'lee') return `<section class="bol" aria-live="polite">${intro}<p class="bol-est" role="status"><span class="bol-spin" aria-hidden="true"></span>${Lg(`Leyendo ${B.n > 1 ? B.n + ' capturas' : 'la captura'}… puede tardar hasta un minuto.`, 'Reading… up to a minute.')} <button type="button" class="btn" data-bolcancel="1">${Lg('Cancelar', 'Cancel')}</button></p></section>`;
     if (B.est === 'err') return `<section class="bol">${intro}<p class="alerta warn" role="status">${esc(B.msg)}</p></section>`;
     if (B.est !== 'rev' || !B.d) return `<section class="bol">${intro}</section>`;
@@ -252,12 +272,12 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
       const selP = `<select data-bolpart="${pi}" aria-label="${Lg('Partido en la base de AD', 'Match in AD database')}">${opts}<option value="" ${pt.id ? '' : 'selected'}>${Lg('No está en la base (sin % AD)', 'Not in database (no AD %)')}</option></select>`;
       const ss = pt.sels.map((s, si) => { const q = R ? R.sel[si] : {}; const casa = s.cuota > 1 ? 1 / s.cuota : null, dif = q.p != null && casa != null ? 100 * (q.p - casa) : null;
         return `<li class="${s.on === false ? 'off' : ''}"><label class="bol-chk"><input type="checkbox" data-bolon="${pi}.${si}" ${s.on === false ? '' : 'checked'} aria-label="${Lg('Incluir', 'Include')} ${esc(s.texto)}"></label>
-          <div class="bol-s"><b>${esc(s.texto || '—')}</b>${selectCod(pi, si, s, pt)}</div>
-          <label class="bol-c"><small>${Lg('Cuota', 'Odds')}</small><input type="number" min="1.01" step="0.01" inputmode="decimal" value="${s.cuota || ''}" data-bolcuota="${pi}.${si}"></label>
+          <div class="bol-s">${pt.manual ? '' : `<b>${esc(s.texto || '—')}</b>`}${selectCod(pi, si, s, pt)}</div>
+          <label class="bol-c"><small>${Lg('Cuota', 'Odds')}</small><input type="number" min="1.01" step="0.01" inputmode="decimal" value="${s.cuota || ''}" data-bolcuota="${pi}.${si}">${s.cAuto ? `<small class="bol-cs">${esc(s.cAuto)}</small>` : ''}</label>
           <div class="bol-p"><small>% AD</small><b>${P1(q.p)}</b><em>${Lg('casa', 'book')} ${P1(casa)}${dif != null ? ` · <span class="${dif >= 0 ? 'pos' : 'neg'}">${dif >= 0 ? '+' : ''}${nf(dif, 1)} pts</span>` : ''}</em></div></li>`; }).join('');
       const conj = R && R.conj != null ? `<p class="bol-pc">${Lg('Conjunta del partido', 'Match joint')}: <b>${P1(R.conj)}</b>${pt.sels.filter((s) => s.on !== false).length > 1 && R.ind ? ` <small>(${Lg('si fueran independientes', 'if independent')} ${P1(R.ind)}; ${Lg('la diferencia es la relación real entre las selecciones', 'difference = real dependence')})</small>` : ''}</p>`
         : `<p class="bol-pc sd">${!pt.id ? Lg('Elegí el partido de nuestra base para calcular.', 'Pick the match from our database.') : R && !R.conM ? Lg('Este partido está en la base pero sin % del modelo.', 'In database but without model %.') : Lg('Hay selecciones sin acontecimiento de AD: elegilo en cada una para calcular la conjunta.', 'Pick an AD event for every selection.')}</p>`;
-      return `<article class="bol-pt"><header><span class="bol-n">${pi + 1}</span><div><b>${esc(pt.local)} - ${esc(pt.visitante)}</b><small>${Lg('leído en la captura', 'read from screenshot')}</small></div></header>${selP}<ul class="bol-sels">${ss}</ul>${conj}</article>`;
+      return `<article class="bol-pt"><header><span class="bol-n">${pi + 1}</span><div><b>${esc(pt.local)} - ${esc(pt.visitante)}</b><small>${pt.manual ? esc(pt.sub || '') : Lg('leído en la captura', 'read from screenshot')}</small></div><button type="button" class="bol-qp" data-bolqp="${pi}" aria-label="${Lg('Quitar partido', 'Remove match')}" title="${Lg('Quitar partido', 'Remove match')}">×</button></header>${pt.manual ? '' : selP}<ul class="bol-sels">${ss}</ul><button type="button" class="btn bol-mas" data-bolsel="${pi}">+ ${Lg('Sumar otra selección de este partido', 'Add another pick for this match')}</button>${conj}</article>`;
     }).join('');
     const T = C || {}, dif = T.total != null && T.casa != null ? 100 * (T.total - T.casa) : null;
     const tot = `<div class="bol-tot"><div class="bol-kp"><small>${Lg('Acierto estimado por AD', 'AD estimated hit')}</small><b>${P1(T.total)}</b><em>${T.total != null ? Lg(`cuota teórica ${cuo(1 / T.total)}`, `fair odds ${cuo(1 / T.total)}`) : Lg('falta elegir partido o acontecimiento', 'missing match or event')}${T.total != null && !T.completo ? ' · ' + Lg('parcial: hay selecciones sin % AD', 'partial') : ''}</em></div>
@@ -268,7 +288,10 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
       <label>${Lg('Estado', 'Status')}<select data-bolest="1">${[['pendiente', Lg('Pendiente', 'Pending')], ['ganada', Lg('Ganada', 'Won')], ['perdida', Lg('Perdida', 'Lost')]].map(([k, w]) => `<option value="${k}" ${d.estado === k ? 'selected' : ''}>${w}</option>`).join('')}</select></label>
       <label>${Lg('Fecha', 'Date')}<input type="date" value="${esc(d.fecha)}" data-bolfecha="1"></label>
       <button type="button" class="btn pri" data-bolok="1">${Lg('Agregar boleta a mi banca', 'Add slip to my bankroll')}</button><button type="button" class="btn" data-bolno="1">${Lg('Descartar', 'Discard')}</button></div>`;
-    return `<section class="bol" id="bol-rev">${intro}<h3 class="cv2-cap-t">${Lg('Revisá lo que leí', 'Check what I read')}</h3><p class="cv2-sub">${Lg('Corregí lo que esté mal antes de agregarla: partido de nuestra base, acontecimiento y cuota de cada selección.', 'Fix anything wrong before adding it.')}</p>${filas}${tot}${conf}</section>`;
+    const tit = d.manual ? `<h3 class="cv2-cap-t">${Lg('Armá tu boleta', 'Build your slip')}</h3><p class="cv2-sub">${Lg('Elegí los partidos y el mercado de cada selección. Si ya tenemos la cuota la completamos; si no, escribila. El % AD y la cuota teórica se calculan al instante, simple o combinada.', 'Pick the matches and the market of each pick. Known odds are filled in; otherwise type them. AD % and fair odds update instantly.')}</p>`
+      : `<h3 class="cv2-cap-t">${Lg('Revisá lo que leí', 'Check what I read')}</h3><p class="cv2-sub">${Lg('Corregí lo que esté mal antes de agregarla: partido de nuestra base, acontecimiento y cuota de cada selección.', 'Fix anything wrong before adding it.')}</p>`;
+    const vacio = !d.partidos.length;
+    return `<section class="bol" id="bol-rev">${intro}${tit}${filas}${selAgregar(d)}${vacio ? `<div class="fila-btn"><button type="button" class="btn" data-bolno="1">${Lg('Cancelar', 'Cancel')}</button></div>` : tot + conf}</section>`;
   }
 
   /* ---------- agregar a la banca con el formulario de banca.js ---------- */
@@ -284,7 +307,7 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
     const comp = PT.map((pt) => { const p = pt.id && S.byId.get(Number(pt.id)); return p && A.CP && A.CP.comp ? (A.CP.comp(p.c) || {}).n : pt.comp; }).filter(Boolean)[0] || '';
     U.bkPre = {partido: nombre, piernas: piernas.filter((x) => x.p != null)};
     const f = document.createElement('form'); f.dataset.bkform = 'reg'; f.hidden = true;
-    const campos = {fecha: d.fecha || hoyL(), partido: nombre, competicion: comp, categoria: PT.length > 1 ? Lg('Combinada', 'Multiple') : Lg('Otro', 'Other'), acontecimiento: acont, cuota: String(Math.round(C.cuotaT * 100) / 100), importe: String(imp), prob: C.total != null ? String(Math.round(1000 * C.total) / 10) : '', estado: {ganada: 'ganado', perdida: 'perdido'}[d.estado] || 'pendiente', modoImp: 'fijo', nota: Lg('Cargada desde captura', 'Added from screenshot')};
+    const campos = {fecha: d.fecha || hoyL(), partido: nombre, competicion: comp, categoria: PT.length > 1 ? Lg('Combinada', 'Multiple') : Lg('Otro', 'Other'), acontecimiento: acont, cuota: String(Math.round(C.cuotaT * 100) / 100), importe: String(imp), prob: C.total != null ? String(Math.round(1000 * C.total) / 10) : '', estado: {ganada: 'ganado', perdida: 'perdido'}[d.estado] || 'pendiente', modoImp: 'fijo', nota: d.manual ? Lg('Armada en AnalyticData', 'Built in AnalyticData') : Lg('Cargada desde captura', 'Added from screenshot')};
     for (const [k, v] of Object.entries(campos)) { const i = document.createElement('input'); i.name = k; i.value = v; f.appendChild(i); }
     if (PT.reduce((a, pt) => a + pt.sels.filter((s) => s.on !== false).length, 0) > 1) { const i = document.createElement('input'); i.type = 'checkbox'; i.name = 'conjunto'; i.checked = true; f.appendChild(i); }
     const btn = document.createElement('button'); btn.type = 'submit'; f.appendChild(btn);
@@ -304,20 +327,29 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
     if (t.dataset.bolfile) { if (t.files && t.files.length) leer(t.files); t.value = ''; return; }
     if (!d) return;
     if (t.dataset.bolpart != null) { const pt = d.partidos[Number(t.dataset.bolpart)]; const [id, inv] = t.value.split('|'); pt.id = id || ''; pt.inv = inv === '1'; A.rerender(); }
-    else if (t.dataset.bolcod) { const [i, j] = ij(t.dataset.bolcod); d.partidos[i].sels[j].cods = partes(t.value).filter((c) => VALIDO.test(c)); A.rerender(); }
+    else if (t.dataset.bolcod) { const [i, j] = ij(t.dataset.bolcod), pt = d.partidos[i], s = pt.sels[j]; s.cods = partes(t.value).filter((c) => VALIDO.test(c));
+      if (pt.manual) { s.texto = s.cods.length ? textoDe(pt, s.cods[0]) : ''; if (!s.cuota || s.cAuto) { const q = s.cods.length === 1 ? cuotaDisp(pt, s.cods[0]) : null; s.cuota = q ? q.c : null; s.cAuto = q ? Lg('cuota de ', 'odds from ') + q.casa : ''; d.cuota_total = null; } }
+      A.rerender(); }
+    else if (t.dataset.boladd) { const p = S.byId && S.byId.get(Number(t.value)); if (!p) return; const cn = (A.CP && A.CP.comp ? (A.CP.comp(p.c) || {}).n : p.c) || p.c;
+      d.partidos.push({local: nomE(p.l), visitante: nomE(p.v), comp: cn, cand: [{id: p.id, inv: false}], id: p.id, inv: false, manual: true, sub: `${cn} · ${A.fecha ? A.fecha(p.f) : p.f.slice(0, 10)} ${new Date(p.f).toLocaleTimeString(LOC(), {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'})}`, sels: [{texto: '', cods: [], cuota: null}]});
+      d.cuota_total = null; A.rerender(); }
     else if (t.dataset.bolon) { const [i, j] = ij(t.dataset.bolon); d.partidos[i].sels[j].on = t.checked; A.rerender(); }
-    else if (t.dataset.bolcuota) { const [i, j] = ij(t.dataset.bolcuota); const v = Number(String(t.value).replace(',', '.')); d.partidos[i].sels[j].cuota = v > 1 ? v : null; d.cuota_total = null; A.rerender(); }
+    else if (t.dataset.bolcuota) { const [i, j] = ij(t.dataset.bolcuota); const v = Number(String(t.value).replace(',', '.')); d.partidos[i].sels[j].cuota = v > 1 ? v : null; d.partidos[i].sels[j].cAuto = ''; d.cuota_total = null; A.rerender(); }
     else if (t.dataset.bolimp) d.importe = t.value;
     else if (t.dataset.bolest) d.estado = t.value;
     else if (t.dataset.bolfecha) d.fecha = t.value;
   });
   document.addEventListener('click', (e) => {
-    const t = e.target.closest && e.target.closest('[data-bolok],[data-bolno],[data-bolcancel]'); if (!t) return;
+    const t = e.target.closest && e.target.closest('[data-bolok],[data-bolno],[data-bolcancel],[data-bolarmar],[data-bolsel],[data-bolqp]'); if (!t) return;
+    const d = U.bol && U.bol.d;
+    if (t.dataset.bolarmar) { U.bol = {est: 'rev', d: {partidos: [], manual: true, cuota_total: null, importe: null, estado: 'pendiente', fecha: hoyL()}}; A.rerender(); setTimeout(() => { const x = document.querySelector('[data-boladd]'); if (x) x.focus(); }, 0); return; }
+    if (t.dataset.bolsel != null && d) { d.partidos[Number(t.dataset.bolsel)].sels.push({texto: '', cods: [], cuota: null}); d.cuota_total = null; A.rerender(); return; }
+    if (t.dataset.bolqp != null && d) { d.partidos.splice(Number(t.dataset.bolqp), 1); d.cuota_total = null; if (!d.partidos.length && !d.manual) U.bol = null; A.rerender(); return; }
     if (t.dataset.bolok) agregar();
     else if (t.dataset.bolno) { U.bol = null; A.rerender(); }
     else if (t.dataset.bolcancel && ctl) ctl.abort();
   });
 
   /* ejemplo para pruebas automáticas (no se muestra en la interfaz) */
-  A.boleta = {textoABoleta, bloque, preparar, calcular, invertir, candidatos, hayLector, _cargar: (r) => { U.bol = {est: 'rev', d: preparar(r)}; A.rerender(); }, VERSION: 'AD Boleta desde captura v1 (2026-12-08)'};
+  A.boleta = {textoABoleta, bloque, preparar, calcular, invertir, candidatos, hayLector, _cargar: (r) => { U.bol = {est: 'rev', d: preparar(r)}; A.rerender(); }, claveAF, cuotaDisp, disponibles, VERSION: 'AD Boleta desde captura v2 (2026-12-21): también se arma sin captura'};
 })();
