@@ -55,6 +55,17 @@ Lectura: r no empeora ninguna métrica medida. Mejora con intervalo que no toca 
 
 Los riesgos AD-E121 a E130 quedan registrados. AD-E121 está **confirmado** en el código actual. El resto queda pendiente de auditoría o cubierto como se indica arriba.
 
+## Ampliación 21-dic, madrugada (reconciliacion_sombra v2 y goles_sombra v1)
+Conjunto emparejado de 4.458 partidos posteriores al corte, con 10 o más partidos previos por equipo.
+- **Con el 40/60 como objetivo** (q = Poisson simple, t = 0,4 Poisson + 0,6 Elo por tramos): r también mejora a q. En el 1X2 matricial (−0,0031) y en el CRPS (−0,0017) los IC no tocan el cero. Pero **r con el v2 le gana a r con el 40/60** en todo: 1X2 −0,0058, marcador −0,0199 y CRPS −0,0074, también con IC que no tocan el cero. El 40/60 queda como referencia, como pide la 014.
+- **Hallazgo incómodo:** en "más de 2,5" y "ambos marcan", los goles del v2 (con o sin reconciliar) **no le ganan a la frecuencia de la liga**: +0,0011 y +0,0018 de Brier, peor, con IC que tocan el cero. Coincide con lo que ya había mostrado ventanas.py.
+- **Candidato que sí le gana:** encoger los goles esperados hacia el promedio de la liga, usando λ' = 0,4·λ del modelo + 0,6·promedio de la liga, con un factor de calibración en línea por liga, y después reconciliar con el 1X2 v2. Lo eligió la primera mitad cronológica (2.317 partidos) y se evaluó una sola vez en la segunda (2.318 partidos, del 7-mar al 20-dic-2026):
+  - contra los goles actuales: más de 2,5 −0,0033 [−0,0052; −0,0013], ambos marcan −0,0028 [−0,0047; −0,0011], marcador −0,0045 (con IC que toca el cero);
+  - contra la frecuencia de la liga: más de 2,5 −0,0017 y ambos marcan −0,0013, los dos con IC que tocan apenas el cero;
+  - calibración de "más de 2,5": todavía se queda corta entre 1 y 3,5 pp en las bandas del 40 % al 70 %, porque en 2026 hay más goles.
+  - Por liga mejora en 7 de 9. España (PD) y Francia (FL1) quedan peor, sin significancia.
+- Estado: **candidato en sombra, no promovido.** Cambiaría los porcentajes de goles que se ven en la ficha, así que necesita la aprobación de FAVIO en una tarjeta. Herramienta: `herramientas/goles_sombra.py`, con salida en `data/modelos/goles_sombra.json`.
+
 ## Próximo paso propuesto
 1. Sumar el 40/60 como segundo objetivo t en la misma prueba en sombra.
 2. Correr la prueba por liga. Si r sigue sin empeorar nada, se le presenta a FAVIO en una tarjeta, con la opción de usar r para los mercados de goles de la ficha.
