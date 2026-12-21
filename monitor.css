@@ -441,3 +441,4 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .mo-cmp2-g{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
 @media(min-width:768px){.mo-cmp2-g{grid-template-columns:1fr 1fr}}
 .mo-cmp2-g figure{margin:0}.mo-cmp2-g figcaption{font-size:12.5px;color:var(--mo-t3);margin-bottom:2px}
+.sd-dem td small{display:block}

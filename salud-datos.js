@@ -89,9 +89,30 @@
       <p class="nota">${T('Si las fuentes no coinciden, la web muestra el dato de API-Football en el en vivo y el de football-data.org en el modelo, y lo deja anotado acá. No se corrige ningún dato a mano sin revisarlo.', 'If sources disagree, the site shows API-Football in live views and football-data.org in the model, and logs it here. No data is edited by hand without review.')}</p></section>`;
   }
 
+  /* Demoras del en vivo ahora: lee lo mismo que la pantalla En vivo (nuestra tabla pública, 0 consultas al proveedor) */
+  let pidioVivo = 0;
+  const dur = (x) => (x == null ? '—' : x < 90 ? T(`${x} s`, `${x} s`) : x < 5400 ? T(`${Math.round(x / 60)} min`, `${Math.round(x / 60)} min`) : T(`${nf(x / 3600, 1)} h`, `${nf(x / 3600, 1)} h`));
+  function bloqueDemoras() {
+    const M = A.monitorVivo; if (!M || !M.demoras) return '';
+    const d = M.demoras();
+    if (!d.leido && Date.now() - pidioVivo > 20e3) { pidioVivo = Date.now(); M.leer(); setTimeout(() => { if (/^#fuentes/.test(location.hash) && A.rerender) A.rerender(); }, 3500); }
+    const r = d.resumen, cls = (x, lim) => (x == null ? '' : x <= lim ? 'ok' : x <= 3 * lim ? 'atr' : 'mal');
+    const cuerpo = !d.leido ? `<p class="sub">${d.falla ? T('No se pudo leer el en vivo.', 'Could not read live data.') : T('Leyendo el en vivo…', 'Reading live data…')}</p>`
+      : !r.n ? `<p class="sub">${T('No hay partidos en juego ahora. Cuando haya, acá se ve hace cuánto llegó cada dato.', 'No matches in play now. When there are, this shows how long ago each data point arrived.')}</p>`
+      : `<ul class="sd-k"><li><span>${T('Partidos en juego', 'Matches in play')}</span><b>${nf(r.n)}</b></li><li><span>${T('Marcador: mediana / peor 10 %', 'Score: median / worst 10%')}</span><b>${dur(r.marcadorMed)}</b><small>${dur(r.marcadorP90)}</small></li>
+          <li><span>${T('Estadísticas: mediana / peor 10 %', 'Stats: median / worst 10%')}</span><b>${dur(r.statsMed)}</b><small>${dur(r.statsP90)}</small></li><li><span>${T('Marcador sin actualizar', 'Score not updating')}</span><b>${nf(r.viejos)}</b><small>${T(`${nf(r.sinStats)} sin estadísticas`, `${nf(r.sinStats)} without stats`)}</small></li></ul>
+        <div class="scroll"><table class="t sd-t sd-dem"><thead><tr><th>${T('Partido', 'Match')}</th><th>${T('Min.', 'Min.')}</th><th>${T('Marcador', 'Score')}</th><th>${T('Estadísticas', 'Stats')}</th><th>${T('Fotos', 'Snapshots')}</th><th>${T('Huecos', 'Gaps')}</th><th>${T('Correcciones', 'Corrections')}</th><th>${T('Entre fotos', 'Between snapshots')}</th></tr></thead>
+        <tbody>${d.partidos.slice().sort((a, b) => (b.marcador ?? -1) - (a.marcador ?? -1)).map((x) => `<tr><td><b>${esc(x.l)} – ${esc(x.v)}</b><small>${esc(x.liga)}</small></td><td data-l="${esc(T('Min.', 'Min.'))}">${esc(x.minuto)}</td>
+          <td data-l="${esc(T('Marcador', 'Score'))}"><span class="sd-e ${cls(x.marcador, 90)}">${T('hace', '')} ${dur(x.marcador)}${lang() === 'en' && x.marcador != null ? ' ago' : ''}</span></td>
+          <td data-l="${esc(T('Estadísticas', 'Stats'))}">${x.conStats ? `<span class="sd-e ${cls(x.stats, 180)}">${T('hace', '')} ${dur(x.stats)}${lang() === 'en' && x.stats != null ? ' ago' : ''}</span>` : T('sin datos del proveedor', 'no provider data')}</td>
+          <td data-l="${esc(T('Fotos', 'Snapshots'))}">${nf(x.fotos)}</td><td data-l="${esc(T('Huecos', 'Gaps'))}">${x.huecos == null ? '—' : T(`${nf(x.huecos)} min`, `${nf(x.huecos)} min`)}</td><td data-l="${esc(T('Correcciones', 'Corrections'))}">${x.corr == null ? '—' : nf(x.corr)}</td><td data-l="${esc(T('Entre fotos', 'Between snapshots'))}">${dur(x.intervalo == null ? null : Math.round(x.intervalo))}</td></tr>`).join('')}</tbody></table></div>`;
+    return `<section class="sd" aria-labelledby="sdDem"><h2 id="sdDem">${T('Demoras del en vivo ahora', 'Live data delays now')}</h2>
+      <p class="sub">${T('Hace cuánto llegó a nuestro servidor el último marcador y las últimas estadísticas de cada partido en juego, y cómo vienen las fotos por minuto. Se lee lo mismo que la pantalla En vivo, sin consultas extra al proveedor. Verde: hasta 1,5 min el marcador y 3 min las estadísticas.', 'How long ago our server received the latest score and stats for each match in play, and how the per-minute snapshots are coming in. Same data as the Live screen, no extra provider calls. Green: score within 1.5 min, stats within 3 min.')}</p>
+      ${cuerpo}<p class="nota">${T('"Huecos" = minutos sin foto de 1 minuto; "Correcciones" = una cuenta del proveedor que bajó. Son horas de recepción, no la hora del evento en la cancha.', '"Gaps" = minutes without a 1-minute snapshot; "Corrections" = a provider count that went down. These are reception times, not the time of the event on the pitch.')}</p></section>`;
+  }
   const vF = V.fuentes;
   if (typeof vF === 'function') V.fuentes = (...a) => {
-    const h = vF(...a), extra = tablaSalud() + bloqueComparador();
+    const h = vF(...a), extra = tablaSalud() + bloqueDemoras() + bloqueComparador();
     const i = h.indexOf('<h2>Casos especiales</h2>');
     return i > 0 ? h.slice(0, i) + extra + h.slice(i) : h + extra;
   };

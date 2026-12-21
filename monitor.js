@@ -861,5 +861,22 @@
     if (yPend && leido && R.size) { const y = yPend; yPend = 0; setTimeout(() => scrollTo(0, Math.min(y, document.documentElement.scrollHeight)), 0); }   // una sola vez, cuando ya hay partidos
     return html;
   };
-  A.monitorVivo = {hechos, selloDe, resumen, indice, leer, UI, alertasDe, AVISOS, colores, eventos, cumple};
+  /* Demoras del en vivo (pendiente V9/V11, panel de demoras): por partido en juego, hace cuánto llegó el marcador y las
+     estadísticas, cuántas fotos por minuto hay, huecos, correcciones y el intervalo mediano entre fotos (hora del servidor).
+     Lo usa #fuentes (salud-datos.js). Solo describe lo recibido. */
+  function demoras() {
+    const ahora = Date.now(), med = (a) => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y), k = Math.floor(b.length / 2); return b.length % 2 ? b[k] : (b[k - 1] + b[k]) / 2; };
+    const seg = (t) => { const x = t ? (ahora - Date.parse(t)) / 1000 : NaN; return Number.isFinite(x) && x >= 0 ? Math.round(x) : null; };
+    const ps = [...R.values()].filter((f) => VIVO.has(f.estado)).map((f) => {
+      const ht = HT.get(Number(f.id)), ts = ht ? [...ht.values()].map((t) => Date.parse(t)).filter(Number.isFinite).sort((a, b) => a - b) : [], iv = [];
+      for (let j = 1; j < ts.length; j++) iv.push((ts[j] - ts[j - 1]) / 1000);
+      const cq = calidad(f.id);
+      return {id: f.id, l: f.l, v: f.v, liga: liga(f.liga).n, minuto: reloj(f), marcador: seg(f.actualizado), stats: tieneStats(f) ? seg(f.stats_hora) : null, conStats: tieneStats(f),
+        fotos: ht ? ht.size : 0, huecos: cq ? cq.huecos.reduce((n, [a, b]) => n + b - a + 1, 0) : null, corr: cq ? cq.corr.length : null, intervalo: med(iv), viejo: marcadorViejo(f)};
+    });
+    const mm = ps.map((x) => x.marcador).filter((x) => x != null), ss = ps.map((x) => x.stats).filter((x) => x != null);
+    const p90 = (a) => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.ceil(0.9 * b.length) - 1)]; };
+    return {leido, falla, partidos: ps, resumen: {n: ps.length, marcadorMed: med(mm), marcadorP90: p90(mm), statsMed: med(ss), statsP90: p90(ss), viejos: ps.filter((x) => x.viejo).length, sinStats: ps.filter((x) => !x.conStats).length}};
+  }
+  A.monitorVivo = {hechos, selloDe, resumen, indice, leer, UI, alertasDe, AVISOS, colores, eventos, cumple, demoras};
 })();
