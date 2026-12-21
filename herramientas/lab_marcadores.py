@@ -40,7 +40,7 @@ import numpy as np
 
 VERSION = 'lab-marcadores-1.0.1'   # 1.0.1: solo cambia el informe de ligas de API-Football; los modelos son los de 1.0.0 (registro EXP-ES-001)
 G = 11                                   # 0..10 goles
-PART = 'data/partidos.json'
+PART = os.environ.get('AD_PART', 'data/partidos.json')   # para evaluar con los datos frescos de main sin tocar la rama
 AFDIR = os.environ.get('AD_AF_DIR', '/mnt/project-files/analyticdata-web/crudo/apifootball')
 HIST = os.path.join(AFDIR, 'historia', 'partidos.json')
 OUT = os.environ.get('AD_LAB_DIR', '/mnt/project-files/analyticdata-web/lab_marcadores')
