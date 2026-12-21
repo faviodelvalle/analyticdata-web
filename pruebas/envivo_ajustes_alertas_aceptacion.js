@@ -24,7 +24,7 @@ const chk = (c, m) => { if (c) { ok++; console.log('OK  ', m); } else { mal++; c
     chk(!(await p.$('.mo-g .carril')), `${w}: carril de eventos apagado`);
     const pref = await p.evaluate(() => JSON.parse(localStorage.getItem('ad_monitor')));
     chk(pref.aj.col === 've-ro' && pref.aj.estilo === 'linea' && pref.aj.total && pref.aj.ev.amarilla && !pref.aj.carril, `${w}: ajustes guardados`);
-    chk(await p.$eval('#moAj button.mo-aj-c[disabled]', (x) => /Córners/.test(x.textContent)), `${w}: córners deshabilitado (sin minuto exacto)`);
+    chk(await p.$eval('#moAj button[data-mo-ev="corner"]', (x) => /Córners \(vistos en las fotos\)/.test(x.textContent) && !x.disabled), `${w}: córners elegible, aclarando que salen de las fotos por minuto`);
     const desb = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth); chk(!desb, `${w}: sin desborde con el panel abierto`);
     if (w === 390 || w === 1440) await p.screenshot({path: `/tmp/aj${w}.png`, fullPage: false});
     await p.click('[data-mo-al="on"]'); await p.waitForTimeout(300);

@@ -86,6 +86,17 @@ async function abrir(b, w, h, prev) {
     chk(Math.abs(r.y - y0) <= 60, `recarga: vuelve a la misma altura de la lista (${Math.round(y0)} → ${Math.round(r.y)})`);
     await ctx.close();
   }
+  /* Ajustes › Eventos en el gráfico › Córners (vistos en las fotos): antes estaba deshabilitado */
+  {
+    const {ctx, p, D} = await abrir(b, 390, 844, {aj: {estilo: 'curva', v21: 1, ev: {gol: true, roja: true, corner: true}}});
+    const n = await p.evaluate(() => document.querySelectorAll('[data-mo-id="9101"] .mo-g .ev.corner').length);
+    const u = D.hist.filter((x) => x.id === 9101), cc = u[u.length - 1].stats[3][1] - u[0].stats[3][1] + u[u.length - 1].stats[3][2] - u[0].stats[3][2];
+    chk(n === cc, `córners en el gráfico cuando se eligen (${n} de ${cc})`);
+    await ctx.close();
+    const o = await abrir(b, 390, 844);
+    chk(await o.p.evaluate(() => document.querySelectorAll('.mo-g .ev.corner').length) === 0, 'córners apagados por defecto');
+    await o.ctx.close();
+  }
   /* migración única: quien tenía "barras" guardado por defecto pasa a curva; quien eligió después de este cambio conserva lo suyo */
   for (const [prev, esp] of [[{aj: {estilo: 'barras'}}, 'curva'], [{aj: {estilo: 'barras', v21: 1}}, 'barras'], [{aj: {estilo: 'ema'}}, 'ema']]) {
     const {ctx, p} = await abrir(b, 390, 844, prev);
