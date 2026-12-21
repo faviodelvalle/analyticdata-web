@@ -54,7 +54,7 @@
     try { await pedir('/auth/v1/settings', {ms: 7000}); C.estado = 'listo'; }
     catch (e) { C.estado = 'sin_servidor'; }
     if (C.estado === 'listo' && C.ses) await cargarCuenta();
-    if (/^#(cuenta|panel|perfil|logros|portada)/.test(location.hash || '#portada')) A.rerender();
+    if (/^#(cuenta|panel|perfil|logros|portada|admin)/.test(location.hash || '#portada')) A.rerender();   // admin: el centro y el laboratorio esperan el rol
   }
   async function cargarCuenta() {
     try {

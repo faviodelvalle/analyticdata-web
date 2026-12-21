@@ -133,6 +133,17 @@ const SECC = ['resumen', '1x2', 'marcadores', 'comparador', 'experimentos', 'his
     const {c, p, ir, llamadas} = await entrar(rol);
     await ir('admin-lab'); await p.waitForTimeout(1200);
     ok(`S4 ${rol} recibe el laboratorio del servidor (función con rol verificado)`, llamadas.some((u) => /rpc\/lab_ultimo/.test(u)) && /servidor, con permiso verificado/.test(await p.locator('#app').innerText()));
+    if (rol === 'admin') {
+      // S5: con la sesión ya guardada, entrar DIRECTO a #admin-lab con un servidor de cuentas lento (2,5 s): tiene que terminar en datos reales
+      const p2 = await c.newPage(), base = simular(rol, []);
+      await p2.route(SB + '/**', async (r) => { if (r.request().url().includes('/auth/v1/settings')) await new Promise((res) => setTimeout(res, 2500)); return base(r); });
+      await p2.goto(BASE + '#admin-lab'); await p2.waitForTimeout(800);
+      const antes = await p2.locator('#app').innerText();
+      await p2.waitForTimeout(5000);
+      const despues = await p2.locator('#app').innerText();
+      ok('S5 entrando directo con la cuenta lenta: primero "Conectando", después datos reales del servidor', /Conectando con el servidor de cuentas/.test(antes) && /servidor, con permiso verificado/.test(despues) && !/demostración/.test(despues));
+      await p2.close();
+    }
     await c.close();
   }
 

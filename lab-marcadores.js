@@ -46,7 +46,11 @@
         D.err = /42501|sin_permiso/.test(m) ? 'sin_permiso' : /PGRST202|42883|404|function/i.test(m) ? 'sin_sql' : 'error'; D.estado = 'error';
       }
       if (/^#admin-lab/.test(location.hash)) A.rerender();
-    } else if (D.estado === 'nada') { D.estado = 'demo'; }
+    } else {
+      if (D.estado === 'nada') D.estado = 'demo';
+      // la cuenta se conecta en segundo plano: si todavía está probando, volver a mirar (hasta 20 veces, cada 1,5 s)
+      if (CU() && CU().estado && CU().estado() === 'probando' && (D.reint = (D.reint || 0) + 1) <= 20) setTimeout(() => { if (/^#admin-lab/.test(location.hash)) A.rerender(); }, 1500);
+    }
   }
   const ejemplo = () => (D._ej || (D._ej = generarEjemplo()));
   const paquete = () => (D.paq || (D.estado !== 'ok' ? ejemplo() : null));
@@ -88,6 +92,9 @@
     const motivo = D.estado === 'error' && D.err === 'sin_sql' ? Lg('Falta correr el SQL 018 en Supabase para leer el laboratorio desde el servidor.', 'SQL 018 not run yet.')
       : D.estado === 'error' && D.err === 'sin_permiso' ? Lg('Tu cuenta no tiene rol de admin o analista: el servidor no entrega el laboratorio.', 'Your account lacks the role.')
       : D.estado === 'vacio' ? Lg('El servidor todavía no tiene un paquete cargado (falta correr carga_panel.sql).', 'No package loaded on the server yet.')
+      : CU() && CU().estado && CU().estado() === 'probando' ? Lg('Conectando con el servidor de cuentas… mientras tanto ves un EJEMPLO con números simulados.', 'Connecting to the account server…')
+      : real() && !CU().sesion() ? Lg('Ingresá con tu cuenta de admin o analista para ver los datos reales. Mientras tanto ves un EJEMPLO con números simulados.', 'Sign in with an admin or analyst account to see real data.')
+      : real() && !(CU().sesion() || {}).rol ? Lg('Tu cuenta no tiene rol de admin o analista: el servidor no entrega el laboratorio.', 'Your account lacks the role.')
       : Lg('Sin servidor de cuentas en esta vista: lo que ves es un EJEMPLO con números simulados.', 'No accounts server here: this is a simulated EXAMPLE.');
     return `<div class="alerta info lbx-ej"><span class="acx-badge ej">${Lg('EJEMPLO', 'EXAMPLE')}</span> ${motivo}
       <label class="btn lbx-abrir">${Lg('Abrir paquete del laboratorio', 'Open lab package')}<input type="file" accept=".json,application/json" data-lbxarchivo="1" class="vh"></label></div>`;
