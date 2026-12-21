@@ -8,6 +8,11 @@
   const L = 'de';
   I.frases(L, {
     /* ---- En vivo: encabezado, barra y lista ---- */
+    /* ---- V9: ficha del dato, huecos y correcciones ---- */
+    'Ficha del dato': 'Datenblatt', 'Marcador y eventos': 'Spielstand und Ereignisse', 'Fotos por minuto': 'Minutenaufnahmen', 'Fuente': 'Quelle',
+    'Demorado': 'Verzögert', 'Sin actualizar': 'Nicht aktualisiert', 'Sin dato': 'Keine Daten', 'Hora inválida': 'Ungültige Zeit', 'Marcador sin actualizar': 'Spielstand nicht aktualisiert',
+    'Sin lectura': 'Keine Messung', 'Corrección': 'Korrektur', '· el marcador no se actualiza': '· Spielstand wird nicht aktualisiert',
+    'horas de recepción en nuestro servidor, no la hora del evento': 'Empfangszeiten auf unserem Server, nicht die Ereigniszeit', 'el proveedor no las da para este partido': 'vom Anbieter für dieses Spiel nicht geliefert',
     'Estado de los datos': 'Datenstatus', 'Estado de los datos:': 'Datenstatus:', 'Al día': 'Aktuell', 'Atrasado': 'Verzögert', 'Frenado': 'Gestoppt',
     'Solo marcador y eventos': 'Nur Spielstand und Ereignisse', 'Sin datos todavía': 'Noch keine Daten', 'Se actualiza solo cada 1 minuto': 'Aktualisiert sich jede Minute von selbst',
     'Buscar equipo, liga o país': 'Team, Liga oder Land suchen', 'Liga': 'Liga', 'Más ataque ahora': 'Meiste Angriffe jetzt', 'Filtrar por país': 'Nach Land filtern',

@@ -89,6 +89,7 @@
   /* ---------- datos en vivo ---------- */
   const R = new Map();          // id -> fila de vivo_af
   const H = new Map();          // id -> Map(minuto -> stats)
+  const HT = new Map();         // id -> Map(minuto -> hora en que se guardó la foto) · V9: hora del dato, no del dibujo
   let leido = 0, histT = '', pend = false, falla = false, sinEq = false;
   function leer() {
     const cfg = window.AD_CUENTAS_CONFIG; if (!cfg || !cfg.url || pend) return;
@@ -107,7 +108,7 @@
         const desdeT = histT || new Date(Date.now() - 4 * 3600e3).toISOString();
         return fetch(`${cfg.url}/rest/v1/vivo_af_hist?select=id,minuto,stats,t&id=in.(${ids.join(',')})&t=gt.${encodeURIComponent(desdeT)}&order=t&limit=5000`, {headers: {apikey: cfg.clave}})
           .then((r) => (r.ok ? r.json() : []))
-          .then((hs) => { for (const h of hs) { if (!H.has(h.id)) H.set(h.id, new Map()); H.get(h.id).set(h.minuto, h.stats); if (h.t > histT) histT = h.t; } });
+          .then((hs) => { for (const h of hs) { if (!H.has(h.id)) H.set(h.id, new Map()); H.get(h.id).set(h.minuto, h.stats); if (!HT.has(h.id)) HT.set(h.id, new Map()); HT.get(h.id).set(h.minuto, h.t); if (h.t > histT) histT = h.t; } });
       })
       .catch(() => { falla = true; })
       .finally(() => { pend = false; alertasAtaque(); repintar(); });
@@ -119,9 +120,12 @@
   function alertasDe(prev, f) {
     if (!prev || !alertaVale(f)) return;
     const g0 = (prev.gl || 0) + (prev.gv || 0), g1 = (f.gl || 0) + (f.gv || 0);
-    if (UI.al.gol && g1 > g0) avisar('gol', T(`Gol: ${f.l} ${f.gl ?? 0}-${f.gv ?? 0} ${f.v}`, `Goal: ${f.l} ${f.gl ?? 0}-${f.gv ?? 0} ${f.v}`), f);
+    const marc = `${f.gl ?? 0}-${f.gv ?? 0}`;
+    if (UI.al.gol && g1 > g0) avisar('gol', T(`Gol: ${f.l} ${f.gl ?? 0}-${f.gv ?? 0} ${f.v}`, `Goal: ${f.l} ${f.gl ?? 0}-${f.gv ?? 0} ${f.v}`), f, ['gol', f.id, marc]);
+    // V9 CH-060/061: un gol que el proveedor saca es una corrección visible, con su propio aviso (no se borra en silencio)
+    if (UI.al.gol && g1 < g0) avisar('corr', T(`Corrección del marcador: ${f.l} ${marc} ${f.v}`, `Score corrected: ${f.l} ${marc} ${f.v}`), f, ['corr', f.id, marc]);
     const r0 = (prev.rojas_l || 0) + (prev.rojas_v || 0), r1 = (f.rojas_l || 0) + (f.rojas_v || 0);
-    if (UI.al.roja && r1 > r0) avisar('roja', T(`Roja en ${f.l} – ${f.v}`, `Red card in ${f.l} – ${f.v}`), f);
+    if (UI.al.roja && r1 > r0) avisar('roja', T(`Roja en ${f.l} – ${f.v}`, `Red card in ${f.l} – ${f.v}`), f, ['roja', f.id, `${f.rojas_l || 0}-${f.rojas_v || 0}`]);
   }
   function alertasAtaque() {
     if (!UI.al.on || !UI.al.ataque) return;
@@ -133,7 +137,16 @@
     }
   }
   const AVISOS = [];
-  function avisar(tipo, txt, f) {
+  /* V9 CH-061: cada aviso tiene una clave estable (regla, versión, partido, evento); la misma clave no se repite en la sesión,
+     aunque la página vuelva a leer los mismos datos o se recargue. */
+  const VISTOS_K = 'ad_avisos_vistos';
+  let VISTOS; try { VISTOS = new Set(JSON.parse(sessionStorage.getItem(VISTOS_K) || '[]')); } catch (e) { VISTOS = new Set(); }
+  function avisar(tipo, txt, f, ev) {
+    if (ev && A.obs && A.flags && A.flags.v9) {
+      const k = A.obs.claveAviso(ev[0], 'v1', ev[1], ev[2], 0);
+      if (VISTOS.has(k)) return;
+      VISTOS.add(k); try { sessionStorage.setItem(VISTOS_K, JSON.stringify([...VISTOS].slice(-300))); } catch (e) { /* sin almacenamiento */ }
+    }
     AVISOS.push({tipo, txt, id: f.id, t: Date.now()});
     let box = document.getElementById('moAlertas');
     if (!box) { box = document.createElement('div'); box.id = 'moAlertas'; box.className = 'mo-al'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
@@ -218,6 +231,41 @@
   const NOMBRE_EV = {anulado: ['Gol anulado (VAR)', 'Disallowed goal (VAR)'], gol: ['Gol', 'Goal'], ec: ['Gol en contra', 'Own goal'], roja: ['Roja', 'Red card'], amarilla: ['Amarilla', 'Yellow card'], cambio: ['Cambio', 'Substitution'], var: ['VAR', 'VAR'], pfall: ['Penal errado', 'Missed penalty'], otro: ['Evento', 'Event']};
 
   /* gráfico propio: barras divergentes por minuto (local arriba, visitante abajo) + carril de eventos aparte */
+  /* V9: calidad de las fotos (huecos y correcciones), con caché por cantidad de fotos */
+  const CQ = new Map();
+  function calidad(id) {
+    const m = H.get(Number(id)); if (!A.obs || !m || m.size < 2) return null;
+    const c = CQ.get(Number(id)); if (c && c.n === m.size) return c.v;
+    const v = A.obs.calidadFotos([...m].sort((a, b) => a[0] - b[0])); CQ.set(Number(id), {n: m.size, v}); return v;
+  }
+  /* V9 CH-058: ficha del dato. Estado del partido y frescura de cada campo por separado, con hora exacta y fuente.
+     Marcador y eventos: cadencia de 1 minuto. Estadísticas: cadencia de 1 minuto con lotes (se espacian si el día viene cargado). */
+  const FRES = {al_dia: ['Al día', 'Up to date'], demorado: ['Demorado', 'Delayed'], desactualizado: ['Sin actualizar', 'Not updated'], sin_dato: ['Sin dato', 'No data'], reloj_invalido: ['Hora inválida', 'Invalid time']};
+  const haceTxt = (s) => (s == null ? '' : s < 60 ? T(`hace ${s} s`, `${s} s ago`) : s < 5400 ? T(`hace ${Math.round(s / 60)} min`, `${Math.round(s / 60)} min ago`) : T(`hace ${nf(s / 3600, 1)} h`, `${nf(s / 3600, 1)} h ago`));
+  function campoFresco(iso) { return A.obs ? A.obs.frescuraHora(iso, Date.now(), 60) : {k: 'sin_dato', edad: null}; }
+  function marcadorViejo(f) { return !!(A.flags && A.flags.v9) && VIVO.has(f.estado) && campoFresco(f.actualizado).k === 'desactualizado'; }
+  function fichaDato(f) {
+    if (!A.obs || !(A.flags && A.flags.v9) || !(VIVO.has(f.estado) || FIN.has(f.estado))) return '';
+    const mk = campoFresco(f.actualizado), sk = sinCob(f) ? {k: 'sin_dato', edad: null} : campoFresco(f.stats_hora), cq = calidad(f.id);
+    const fila = (n, r, extra) => `<li><span>${esc(n)}</span><b class="mo-fd-${r.k}">${esc(T(FRES[r.k][0], FRES[r.k][1]))}</b><small>${esc(extra)}</small></li>`;
+    const hx = (iso) => (iso ? `${hora(iso)} · ${haceTxt(Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000)))}` : '—');
+    const n = (H.get(Number(f.id)) || new Map()).size, viejo = marcadorViejo(f);
+    return `<details class="mo-fd"${viejo ? ' open' : ''}><summary>${T('Ficha del dato', 'Data sheet')}${viejo ? ` <span class="mo-fd-desactualizado">· ${T('el marcador no se actualiza', 'score not updating')}</span>` : ''}</summary><ul>
+      ${fila(T('Marcador y eventos', 'Score and events'), mk, hx(f.actualizado))}
+      ${fila(T('Estadísticas', 'Stats'), sk, sinCob(f) ? T('el proveedor no las da para este partido', 'not provided for this match') : hx(f.stats_hora))}
+      <li><span>${T('Fotos por minuto', 'Per-minute snapshots')}</span><b>${nf(n)}</b><small>${cq ? T(`${cq.huecos.length} huecos · ${cq.corr.length} correcciones`, `${cq.huecos.length} gaps · ${cq.corr.length} corrections`) : '—'}</small></li>
+      <li><span>${T('Fuente', 'Source')}</span><b>API-Football</b><small>${T('horas de recepción en nuestro servidor, no la hora del evento', 'times received by our server, not the event time')}</small></li></ul>
+      ${viejo ? `<p class="mo-fd-av">${T('No recibimos datos nuevos de este partido desde las ' + hora(f.actualizado) + '. El marcador y el minuto pueden no ser los reales; no lo damos por terminado.', 'No new data for this match since ' + hora(f.actualizado) + '. Score and minute may be outdated; we do not assume it ended.')}</p>` : ''}</details>`;
+  }
+  /* V9: la hora que se muestra es la del último dato que mandó el proveedor, no la de nuestra lectura ni la del dibujo */
+  function provTxt() {
+    let ult = 0; for (const f of R.values()) if (VIVO.has(f.estado) && f.actualizado) ult = Math.max(ult, Date.parse(f.actualizado) || 0);
+    if (!ult) return `${T('Última lectura', 'Last read')}: ${hora(leido)}`;
+    const k = A.obs ? A.obs.frescuraHora(new Date(ult).toISOString(), Date.now(), 60).k : 'al_dia';
+    return k === 'desactualizado' ? `<b class="mo-fd-desactualizado">${T('El proveedor no manda datos nuevos desde las', 'No new provider data since')} ${hora(ult)}</b>` : `${T('Último dato del proveedor', 'Last provider data')}: ${hora(ult)} · ${T('leído', 'read')} ${hora(leido)}`;
+  }
+  A.monitorDato = {fichaDato, calidad, campoFresco, marcadorViejo, provTxt};
+
   function grafico(f, alto) {
     const ix = indice(f.id), ev = eventos(f), H2 = alto || 120, W = 600, fin = Math.max(90, (f.minuto || 0) + (f.extra || 0), ix ? ix.fin : 0);
     const x = (m) => 4 + (W - 8) * Math.min(m, fin) / fin, mid = H2 / 2 - 8, esc2 = mid - 6;
@@ -258,12 +306,19 @@
     const yM = UI.aj.carril ? H2 - 9 : 7;
     const marcas = ev.filter(EVK).map((e) => `<g class="ev ${e.tipo} ${e.lado ? 'v' : 'l'}"><line x1="${x(e.m + (e.ex || 0))}" x2="${x(e.m + (e.ex || 0))}" y1="${mid - esc2}" y2="${mid + esc2}"/>${e.tipo === 'roja' || e.tipo === 'amarilla' ? `<rect x="${x(e.m + (e.ex || 0)) - 3}" y="${yM - 5}" width="6" height="9" rx="1"/>` : `<circle cx="${x(e.m + (e.ex || 0))}" cy="${yM}" r="4.5"/>`}<title>${esc(T(NOMBRE_EV[e.tipo][0], NOMBRE_EV[e.tipo][1]))} ${e.m}'${e.ex ? '+' + e.ex : ''}${e.jug ? ' · ' + esc(e.jug) : ''}</title></g>`).join('');
     const ahora = VIVO.has(f.estado) && f.minuto ? `<line class="now" x1="${x(f.minuto)}" x2="${x(f.minuto)}" y1="2" y2="${H2 - 18}"/>` : '';
+    /* V9 CH-060: los minutos sin lectura de 1 minuto se marcan como hueco (rayado) y no se unen; una cuenta que baja es una corrección */
+    const cq = calidad(f.id), V9 = !!(A.flags && A.flags.v9);
+    let capa = '';
+    if (V9 && cq) {
+      for (const [a, b] of cq.huecos) capa += `<rect class="hueco" x="${(x(a) - bw).toFixed(1)}" y="${(mid - esc2).toFixed(1)}" width="${Math.max(bw, x(b) - x(a) + bw).toFixed(1)}" height="${(2 * esc2).toFixed(1)}"><title>${esc(T(`Sin lectura minuto a minuto: ${a}'${b > a ? '–' + b + "'" : ''}`, `No minute-by-minute reading: ${a}'${b > a ? '–' + b + "'" : ''}`))}</title></rect>`;
+      for (const c of cq.corr) capa += `<path class="corr" d="M${x(c.m).toFixed(1)},${(mid - esc2 - 1).toFixed(1)} l-4,-7 h8z"><title>${esc(T(`Corrección del proveedor en el ${c.m}'`, `Provider correction at ${c.m}'`))}: ${esc(c.bajo.map((z) => `${z[0]} ${z[2]}→${z[3]}`).join(', '))}</title></path>`;
+    }
     const resumen = ix && ix.p10 ? T(`Ataque de los últimos 10 minutos: ${f.l} ${ix.p10[0]} %, ${f.v} ${ix.p10[1]} %.`, `Attack in the last 10 minutes: ${f.l} ${ix.p10[0]}%, ${f.v} ${ix.p10[1]}%.`) : T('Todavía no hay suficientes fotos por minuto.', 'Not enough per-minute snapshots yet.');
     return `<svg class="mo-g" viewBox="0 0 ${W} ${H2}" preserveAspectRatio="none" role="img" aria-label="${esc(T('Índice AD de Ataque por minuto. ', 'AD Attack Index per minute. ') + resumen)}">
       <line class="eje" x1="4" x2="${W - 4}" y1="${mid}" y2="${mid}"/><line class="ht" x1="${x(45)}" x2="${x(45)}" y1="2" y2="${H2 - 18}"/>
-      ${barras}${ahora}${UI.aj.carril ? `<line class="carril" x1="4" x2="${W - 4}" y1="${H2 - 9}" y2="${H2 - 9}"/>` : ''}${marcas}</svg>
+      ${capa}${barras}${ahora}${UI.aj.carril ? `<line class="carril" x1="4" x2="${W - 4}" y1="${H2 - 9}" y2="${H2 - 9}"/>` : ''}${marcas}</svg>
       <div class="mo-gx"><span>0'</span><span>45'</span><span>${fin}'</span></div>
-      <p class="mo-ley"><span><i class="a" aria-hidden="true"></i>${T('Ataque: remates, córners y xG', 'Attack: shots, corners and xG')}</span><span><i class="d" aria-hidden="true"></i>${T('Dominio: más pases en el minuto', 'Control: more passes that minute')}</span></p>`;
+      <p class="mo-ley"><span><i class="a" aria-hidden="true"></i>${T('Ataque: remates, córners y xG', 'Attack: shots, corners and xG')}</span><span><i class="d" aria-hidden="true"></i>${T('Dominio: más pases en el minuto', 'Control: more passes that minute')}</span>${V9 && cq && cq.huecos.length ? `<span><i class="h" aria-hidden="true"></i>${T('Sin lectura', 'No reading')}</span>` : ''}${V9 && cq && cq.corr.length ? `<span><i class="c" aria-hidden="true"></i>${T('Corrección', 'Correction')}</span>` : ''}</p>`;
   }
   const STATS = [['Ball Possession', ['Posesión', 'Possession'], '%'], ['Total Shots', ['Remates', 'Shots']], ['Shots on Goal', ['Al arco', 'On target']], ['Shots insidebox', ['En el área', 'Inside box']], ['Corner Kicks', ['Córners', 'Corners']], ['expected_goals', ['xG', 'xG'], '', 2], ['Fouls', ['Faltas', 'Fouls']], ['Yellow Cards', ['Amarillas', 'Yellow cards']], ['Red Cards', ['Rojas', 'Red cards']], ['Offsides', ['Fuera de juego', 'Offsides']]];
   function tablaStats(f) {
@@ -292,18 +347,20 @@
   /* V7 CH-047 "Calidad": resumen del estado de los datos de todos los partidos en juego, con la misma regla que cada tarjeta */
   function saludK(f) {
     if (!VIVO.has(f.estado)) return null;
+    if (marcadorViejo(f)) return 'viejo';
     const ms = f.stats_hora ? Date.now() - new Date(f.stats_hora).getTime() : null, min = ms == null || !isFinite(ms) ? null : Math.round(ms / 60000);
     return f.estado === 'HT' ? 'pausa' : recien(f) ? 'nd' : sinCob(f) ? 'parcial' : !tieneStats(f) ? 'nd' : min != null && min > 8 ? 'demora' : 'ok';
   }
   function resumenSalud(vivos) {
-    const c = {ok: 0, demora: 0, parcial: 0, pausa: 0, nd: 0}; for (const f of vivos) { const k = saludK(f); if (k) c[k]++; }
-    const N = {ok: ['Al día', 'Up to date'], demora: ['Demorados', 'Delayed'], parcial: ['Solo marcador y eventos', 'Score and events only'], pausa: ['Entretiempo', 'Half-time'], nd: ['Sin datos todavía', 'No data yet']};
+    const c = {ok: 0, demora: 0, parcial: 0, pausa: 0, nd: 0, viejo: 0}; for (const f of vivos) { const k = saludK(f); if (k) c[k]++; }
+    const N = {ok: ['Al día', 'Up to date'], demora: ['Demorados', 'Delayed'], parcial: ['Solo marcador y eventos', 'Score and events only'], pausa: ['Entretiempo', 'Half-time'], nd: ['Sin datos todavía', 'No data yet'], viejo: ['Marcador sin actualizar', 'Score not updating']};
     return `<p class="mo-salud" aria-label="${esc(T('Estado de los datos', 'Data status'))}"><span class="mo-salud-t">${T('Estado de los datos', 'Data status')}:</span>${Object.keys(N).filter((k) => c[k]).map((k) => `<span class="mo-sd ${k}"><i aria-hidden="true"></i>${esc(T(N[k][0], N[k][1]))} <b>${nf(c[k])}</b></span>`).join('')}</p>`;
   }
   function salud(f) {
     if (!VIVO.has(f.estado)) return '';
     const ms = f.stats_hora ? Date.now() - new Date(f.stats_hora).getTime() : null, min = ms == null || !isFinite(ms) ? null : Math.max(0, Math.round(ms / 60000));
     const hace = min == null ? '' : min < 1 ? T(' · hace menos de 1 min', ' · under 1 min ago') : T(` · hace ${min} min`, ` · ${min} min ago`);
+    if (marcadorViejo(f)) { const e = campoFresco(f.actualizado).edad; return `<span class="mo-sd viejo" title="${esc(T('Última recepción del marcador', 'Last score received'))}: ${esc(hora(f.actualizado))}"><i aria-hidden="true"></i>${T('Marcador sin actualizar', 'Score not updating')} · ${esc(haceTxt(e))}</span>`; }
     const [k, t] = f.estado === 'HT' ? ['pausa', T('Pausado (entretiempo)', 'Paused (half-time)')]
       : recien(f) ? ['nd', T('Recién empezó', 'Just started')]
       : sinCob(f) ? ['parcial', T('Parcial: marcador y eventos', 'Partial: score and events')]
@@ -420,6 +477,7 @@
       ${vivo || fin ? barraAtaque(f) : ''}
       ${vivo || fin ? `<div class="mo-tabs" role="tablist" aria-label="${esc(T('Detalle del partido', 'Match detail'))}">${[...(fin ? [['resumen', T('Resumen', 'Summary')]] : []), ['ataque', T('Ataque', 'Attack')], ['stats', T('Estadísticas', 'Stats')], ['eventos', T('Eventos', 'Events')], ['lectura', T('Lectura AD', 'AD reading')]].map(([k, t]) => `<button type="button" role="tab" data-mo-tab="${k}" data-mo-tid="${f.id}" aria-selected="${tab === k}">${t}</button>`).join('')}</div>
       <div class="mo-pn" role="tabpanel">${tab === 'resumen' && fin ? resumen(f) : tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? grafico(f, grande ? 170 : 110) : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
+      ${grande || POS.has(f.id) ? fichaDato(f) : ''}
       <footer class="mo-cf">${enCentro ? `<a href="#envivo-${f.id}">${T('Centro del partido', 'Match centre')} ›</a>` : ''}${salud(f) || (enCentro ? '' : '<span></span>')}${UI.vista !== 'enfoque' && vivo ? `<button type="button" class="mo-lk" data-mo-foco="${f.id}">${T('Enfocar', 'Focus')}</button>` : ''}</footer></article>`;
   }
   function fila(f) {
@@ -524,7 +582,7 @@
       <div class="mo-hd"><h1>${T('En vivo', 'Live')} <span class="mo-n">${nf(vivos.length)}</span></h1>
         <p class="sub">${T(`${nf(vivos.length)} partidos en juego en el mundo, ${nf(conSt)} con estadísticas minuto a minuto.`, `${nf(vivos.length)} matches in play worldwide, ${nf(conSt)} with minute-by-minute stats.`)} </p>
         ${leido && vivos.length ? resumenSalud(vivos) : ''}
-        ${leido ? `<div class="mo-act" role="status"><span class="mo-pt" aria-hidden="true"></span><b>${T('Se actualiza solo cada 1 minuto', 'Updates by itself every minute')}</b><span>${T('Último dato', 'Last data')}: ${hora(leido)} <small>(${esc(zona())})</small></span><span id="moProx" aria-live="off">${T('Próxima actualización en', 'Next update in')} ${Math.max(0, Math.round((proxima - Date.now()) / 1000))} s</span><i class="mo-actb" aria-hidden="true"><i id="moProxB"></i></i></div>` : ''}</div>
+        ${leido ? `<div class="mo-act" role="status"><span class="mo-pt" aria-hidden="true"></span><b>${T('Se actualiza solo cada 1 minuto', 'Updates by itself every minute')}</b><span>${A.flags && A.flags.v9 ? provTxt() : `${T('Último dato', 'Last data')}: ${hora(leido)}`} <small>(${esc(zona())})</small></span><span id="moProx" aria-live="off">${T('Próxima actualización en', 'Next update in')} ${Math.max(0, Math.round((proxima - Date.now()) / 1000))} s</span><i class="mo-actb" aria-hidden="true"><i id="moProxB"></i></i></div>` : ''}</div>
       <div class="mo-bar">
         <label class="mo-bus"><span class="sr">${T('Buscar equipo, liga o país', 'Search team, league or country')}</span><input id="moBuscar" type="search" autocomplete="off" placeholder="${esc(T('Buscar equipo, liga o país', 'Search team, league or country'))}" value="${esc(Q)}"></label>
         <div class="mo-seg" role="group" aria-label="${esc(T('Vista', 'View'))}">${VISTAS.map(([k, t]) => `<button type="button" data-mo-vista="${k}" aria-pressed="${UI.vista === k}">${esc(T(t[0], t[1]))}</button>`).join('')}</div>

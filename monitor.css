@@ -318,3 +318,16 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .pl .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .pl .pl-mer{flex:0 0 auto}.pl .pl-mer span{white-space:nowrap;flex:none}.pl .pl-mer select{flex:none;width:auto;min-width:170px}
 .pl .pl-p b{font-size:24px;color:#EEF3FF;font-weight:800}
+/* ---------- V9 CH-058/060: ficha del dato, huecos y correcciones (monitor.js + observaciones.js) ---------- */
+.mo-g .hueco{fill:rgba(142,153,170,.13);stroke:rgba(142,153,170,.35);stroke-width:.6;stroke-dasharray:2 2}
+.mo-g .corr{fill:#F5C451}
+.mo-ley i.h{background:rgba(142,153,170,.3);border:1px dashed rgba(142,153,170,.7)}.mo-ley i.c{background:#F5C451;clip-path:polygon(0 0,100% 0,50% 100%)}
+.mo-sd.viejo{color:#FF8A8A;font-weight:700}
+.mo-fd{margin:8px 0 0;border-top:1px solid var(--dv-borde-suave,#1C222C);padding-top:4px;font-size:12.5px}
+.mo-fd>summary{min-height:44px;display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--mo-t2);font-weight:600;flex-wrap:wrap}
+.mo-fd ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.mo-fd li{display:grid;grid-template-columns:minmax(0,1.2fr) auto;gap:2px 8px;padding:5px 0;border-bottom:1px solid var(--dv-borde-suave,#1C222C)}
+.mo-fd li span{color:var(--mo-t2)}.mo-fd li b{text-align:right}.mo-fd li small{grid-column:1/-1;color:var(--mo-t3);font-size:11.5px}
+@media(min-width:768px){.mo-fd li{grid-template-columns:minmax(0,1fr) auto minmax(0,1.6fr)}.mo-fd li small{grid-column:auto;text-align:right}}
+.mo-fd-al_dia{color:#2EE6A6}.mo-fd-demorado{color:#F5C451}.mo-fd-desactualizado,.mo-fd-reloj_invalido{color:#FF8A8A}.mo-fd-sin_dato{color:var(--mo-t3)}
+.mo-fd-av{margin:6px 0 0;padding:8px 10px;border-radius:8px;background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.3);color:#FFC2C2}
