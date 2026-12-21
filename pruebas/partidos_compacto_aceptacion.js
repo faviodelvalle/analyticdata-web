@@ -40,6 +40,9 @@ const NAVY = `(c) => { const m = c.match(/rgba?\\((\\d+), (\\d+), (\\d+)(?:, ([\
     chk(r.link > 0, `${w}: la fila lleva al análisis (#partido-…) en ${r.link} de ${r.n}`);
     chk(r.conProb > 0, `${w}: probabilidades 1 X 2 del modelo presentes (${r.conProb})`);
     chk(r.guia, `${w}: una línea de orientación arriba de la lista`);
+    const sumas = await p.$$eval('.ag-card .ag-1x2', (G) => G.map((g) => [...g.querySelectorAll('.ag-op b')].reduce((s2, b) => s2 + parseInt(b.textContent, 10), 0)));
+    chk(sumas.length > 0 && sumas.every((x) => x === 100), `${w}: 1 + X + 2 suman 100 en todas las filas (${[...new Set(sumas)].join(', ')})`);
+    chk(/competici/.test(await p.$eval('.ag-uni', (e) => e.textContent).catch(() => '')), `${w}: se ve el universo de la lista`);
     chk(r.fondo === 0, `${w}: Partidos sin fondos azul noche (fila ${r.card}, pestañas ${r.tabs})`);
     if (w === 390) {
       /* funciones de antes: favorito, plegar, orden por hora (lista sin grupos con la liga en cada fila) */

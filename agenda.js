@@ -70,6 +70,14 @@
      Una fila por partido, como una lista deportiva: hora a la izquierda, los dos equipos uno debajo del otro con su escudo
      (y el marcador si empezó), las tres casillas 1 X 2 del modelo y la estrella. Toda la fila lleva al análisis. ---------- */
   const pct = (x) => (x == null ? '—' : nf(100 * x) + '%');
+  /* V11 CH-1106: las tres casillas 1 X 2 redondeadas suman siempre 100 (método del mayor resto); el valor exacto queda en el título */
+  function cien(ps) {
+    const b = ps.map((p) => Math.floor(100 * p)), r = ps.map((p, i) => 100 * p - b[i]);
+    let falta = 100 - b.reduce((s2, x) => s2 + x, 0);
+    const orden = r.map((x, i) => [x, i]).sort((a, c) => c[0] - a[0]);
+    for (const [, i] of orden) { if (falta <= 0) break; b[i]++; falta--; }
+    return b;
+  }
   const nomT = (id, n) => (S.E && S.E[id] && (S.E[id].s || S.E[id].n)) || n || '?';
   function minVivo(x) {
     const m = x.min != null ? x.min : ((S.P || []).find((q) => q.id === x.id) || {}).min;
@@ -91,9 +99,10 @@
       const mx = Math.max(m.p1, m.px, m.p2), r = fin(x) ? (x.gl > x.gv ? 0 : x.gl === x.gv ? 1 : 2) : -1;
       /* jugada de varios partidos (jugada.js): solo partidos que no empezaron */
       const pick = !fin(x) && !empezado(x) && A.jugada ? {sel: A.jugada.eleccion(x.id), t: titulo} : null;
+      const R3 = cien([m.p1, m.px, m.p2]), pr = (i) => R3[i] + '%', tit = (v) => ` title="${nf(100 * v, 1)} %"`;
       fila = `<div class="ag-1x2" role="group" aria-label="Estimación del modelo antes del partido">${[['1', m.p1], ['X', m.px], ['2', m.p2]].map(([k, v], i) =>
-        (pick ? `<button type="button" class="ag-op ag-pick${v === mx ? ' max' : ''}${pick.sel === i ? ' sel' : ''}" data-agpick="${esc(String(x.id))}" data-agk="${i}" data-agp="${v}" data-agt="${esc(pick.t)}" data-agl="${x.l}" data-agv="${x.v}" data-agc="${esc(String(x.c))}" aria-pressed="${pick.sel === i}" aria-label="${k} ${pct(v)}"><i>${k}</i><b>${pct(v)}</b><em style="width:${Math.round(100 * v)}%"></em></button>`
-          : `<span class="ag-op${v === mx ? ' max' : ''}${i === r ? ' ok' : ''}"><i>${k}</i><b>${pct(v)}</b><em style="width:${Math.round(100 * v)}%"></em></span>`)).join('')}</div>`;
+        (pick ? `<button type="button" class="ag-op ag-pick${v === mx ? ' max' : ''}${pick.sel === i ? ' sel' : ''}" data-agpick="${esc(String(x.id))}" data-agk="${i}" data-agp="${v}" data-agt="${esc(pick.t)}" data-agl="${x.l}" data-agv="${x.v}" data-agc="${esc(String(x.c))}" aria-pressed="${pick.sel === i}" aria-label="${k} ${pr(i)}"${tit(v)}><i>${k}</i><b>${pr(i)}</b><em style="width:${Math.round(100 * v)}%"></em></button>`
+          : `<span class="ag-op${v === mx ? ' max' : ''}${i === r ? ' ok' : ''}"${tit(v)}><i>${k}</i><b>${pr(i)}</b><em style="width:${Math.round(100 * v)}%"></em></span>`)).join('')}</div>`;
     } else fila = '<div class="ag-sin" title="Sin estimación: falta historia de alguno de los equipos en nuestra base.">Sin estimación</div>';
     const estrella = `<button class="ag-fav" data-agfav="${esc(String(x.id))}" aria-pressed="${fav}" aria-label="${fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}" title="${fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${fav ? '★' : '☆'}</button>`;
     return `<article class="ag-card${vivo ? ' vivo' : ''}${fin(x) ? ' fin' : ''}">${ir}${fila}${estrella}</article>`;
@@ -121,6 +130,8 @@
   }
   const ORD = [['ligas', 'Principales ligas'], ['hora', 'Hora de inicio'], ['pais', 'País'], ['comp', 'Competición'], ['alfa', 'Orden alfabético'], ['fav', 'Favoritos primero'], ['relev', 'Relevancia deportiva'], ['datos', 'Con estadísticas primero']];
   const selOrden = () => `<span class="ag-ctl"><label class="ag-ordl"><span>Ordenar por</span> <select data-agord aria-label="Ordenar por">${ORD.map(([k, t]) => `<option value="${k}" ${ui().orden === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${AGRUPA.includes(ui().orden) ? `<button class="btn sm" data-agpleg="1">${ui().plegar ? 'Expandir todas' : 'Contraer todas'}</button>` : ''}</span>`;
+  /* V11: universo de la lista (cuántas competiciones y cuántos con estimación del modelo) */
+  const universo = (L) => { const c = new Set(L.map((x) => x.c)).size, m = L.filter((x) => x.m && x.m.p1 != null).length; return `· ${nf(c)} ${c === 1 ? 'competición' : 'competiciones'} · ${nf(m)} con estimación`; };
   /* una sola línea de orientación arriba de la lista (FAVIO: "poco orientativo") */
   const GUIA = '<p class="ag-guia">Tocá un partido para ver su análisis. <span>1 · X · 2 = probabilidad del modelo, no son cuotas.</span></p>';
   function motivo(L, txt) {
@@ -172,7 +183,7 @@
     const porque = u.vent === 'fecha' && !u.fecha ? 'Elegí una fecha en el calendario.' : 'No hay partidos en este período. Puede ser fecha FIFA o fin de temporada.';
     return `<div class="chips ag-chips" role="group" aria-label="Cuándo">${VENT.map(([k, t]) => `<button class="chip" data-agvent="${k}" aria-pressed="${u.vent === k}">${esc(t)}${cnt(k) !== '' ? ` <small>${cnt(k)}</small>` : ''}</button>`).join('')}</div>
       ${u.vent === 'fecha' ? `<label class="ag-ordl">Fecha <input type="date" data-agfecha min="${hoyL}" max="${max}" value="${esc(u.fecha || '')}"></label>` : ''}
-      <div class="ag-bar"><span class="sub">${nf(sel.length)} partidos</span>${selOrden()}</div>${sel.length ? GUIA + lista(sel) : motivo(L, porque)}`;
+      <div class="ag-bar"><span class="sub">${nf(sel.length)} partidos <small class="ag-uni">${universo(sel)}</small></span>${selOrden()}</div>${sel.length ? GUIA + lista(sel) : motivo(L, porque)}`;
   }
   function resultados(L) {
     const u = ui(), sel = L.filter((x) => enRes(x, u.res)).reverse(), cnt = (k) => L.filter((x) => enRes(x, k)).length;
@@ -249,7 +260,7 @@
       'Los partidos que marcaste con ☆. Se guardan en este navegador.': 'Matches you starred ☆. Saved in this browser.', 'Todavía no marcaste partidos. Tocá la estrella ☆ de cualquier partido para guardarlo acá.': 'You have not starred any match yet. Tap the ☆ on any match to save it here.',
       'No hay partidos próximos en la base.': 'No upcoming matches in the database.', 'Jugar a ciegas': 'Blind game', 'Elegí 5, 10, 20, 50 o 100 partidos al azar y compará tu intuición con el modelo →': 'Pick 5, 10, 20, 50 or 100 random matches and compare your intuition with the model →',
       'Modelo v2: Dixon-Coles + Elo + momento, calibrado · modelo actual': 'Model v2: Dixon-Coles + Elo + momentum, calibrated · current model'});
-    if (I.patrones) I.patrones('en', [T('{n} partidos de esta temporada', '{n} matches this season'), T('Tabla y estadísticas de {t} →', '{t} table and stats →'), T('{n} partidos', '{n} matches'), T('Análisis completo: {t}', 'Full analysis: {t}'),
+    if (I.patrones) I.patrones('en', [T('{n} partidos de esta temporada', '{n} matches this season'), T('Tabla y estadísticas de {t} →', '{t} table and stats →'), T('{n} partidos', '{n} matches'), T('· {n} competiciones · {n} con estimación', '· {n} competitions · {n} with estimate'), T('· {n} competición · {n} con estimación', '· {n} competition · {n} with estimate'), T('Análisis completo: {t}', 'Full analysis: {t}'),
       T('Combinado ({n}% Poisson + {n}% Elo) · modelo anterior', 'Combined ({n}% Poisson + {n}% Elo) · previous model'),
       T('Resultados de football-data.org. El resultado más probable según el modelo antes del partido se dio en {n} de {n} partidos ({t}). El recuadro verde marca lo que pasó.', 'Results from football-data.org. The most likely result according to the pre-match model happened in {n} of {n} matches ({t}). The green box marks what happened.')]);
   }
@@ -263,6 +274,7 @@
 .ag-ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.ag-ordl span{white-space:nowrap;flex:none}.ag-ordl select{max-width:200px}@media(max-width:520px){.ag-ordl>span{display:none}.ag-ordl select{max-width:170px}}.ag-ordl{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--dv-tx2,#B9C2D0)}.ag-ordl select,.ag-ordl input{background:var(--dv-s1,#0B0E13);color:#fff;border:1px solid var(--dv-borde,#262E3A);border-radius:8px;padding:6px 8px;font-size:13px;min-height:44px}
 .ag-tools{display:flex;justify-content:flex-end;margin:0 0 4px}.btn.sm{padding:5px 10px;min-height:44px;font-size:12.5px}
 .ag-sub{margin:0 0 6px}.ag-cri{display:inline}.ag-cri>summary{display:inline-flex;align-items:center;min-height:32px;cursor:pointer;color:var(--cy,#00E5FF);font-size:12.5px}.ag-cri[open]{display:block;font-size:12.5px;color:var(--dv-tx2,#B9C2D0)}
+.ag-uni{font-size:11.5px;color:var(--dv-tx3,#8E99AA)}
 .ag-guia{margin:0 0 8px;font-size:12.5px;color:var(--dv-tx2,#B9C2D0);line-height:1.35}.ag-guia span{color:var(--dv-tx3,#8E99AA)}
 /* lista: filas compactas dentro de un bloque negro por liga */
 .ag-lst{display:grid;grid-template-columns:1fr;gap:0;background:var(--dv-s1,#0B0E13);border:1px solid var(--dv-borde-suave,#1C222C);border-radius:12px;overflow:hidden}
