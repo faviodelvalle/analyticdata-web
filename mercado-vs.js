@@ -20,12 +20,17 @@
   const poi = (k, l) => { let f = 1; for (let i = 2; i <= k; i++) f *= i; return Math.exp(-l) * Math.pow(l, k) / f; };
   function propias(p) {
     const m = p && p.m; if (!m) return null;
-    const eh = m.eh ?? m.lh, ea = m.ea ?? m.la, e = m.e || [m.p1, m.px, m.p2];
+    const gE = window.ADX && window.ADX.golesEsperados ? window.ADX.golesEsperados(p) : null;   /* candidato en sombra solo con ?goles=prueba */
+    const eh = gE ? gE.eh : m.eh ?? m.lh, ea = gE ? gE.ea : m.ea ?? m.la, e = m.e || [m.p1, m.px, m.p2];
     if (eh == null || ea == null || !e || e[0] == null) return null;
     const pt = (n) => { let s = 0; for (let k = 0; k <= n; k++) s += poi(k, eh + ea); return s; };   // P(total ≤ n)
-    const ambos = (1 - Math.exp(-eh)) * (1 - Math.exp(-ea));
+    /* Lab 014 (21-dic): goles con el mismo cálculo que la ficha y la boleta (ADX.jugada.golesModelo: goles del v2
+       ajustados para que el resultado coincida con el 1X2 publicado). Si no está, queda el Poisson de siempre. */
+    const J = window.ADX && window.ADX.jugada;
+    const gm = (cod) => { try { const v = J && J.golesModelo ? J.golesModelo(p, cod) : null; return v != null && isFinite(v) ? v : null; } catch (x) { return null; } };
+    const ambos = gm('btts') ?? (1 - Math.exp(-eh)) * (1 - Math.exp(-ea));
     const o = {'1x2': e, dob: [e[0] + e[1], e[1] + e[2], e[0] + e[2]], ambos: [ambos, 1 - ambos]};
-    for (const l of [1.5, 2.5, 3.5, 4.5]) o['g' + l] = [1 - pt(Math.floor(l)), pt(Math.floor(l))];
+    for (const l of [1.5, 2.5, 3.5, 4.5]) { const v = gm('T:o:' + l) ?? 1 - pt(Math.floor(l)); o['g' + l] = [v, 1 - v]; }
     return {o, eh, ea};
   }
 

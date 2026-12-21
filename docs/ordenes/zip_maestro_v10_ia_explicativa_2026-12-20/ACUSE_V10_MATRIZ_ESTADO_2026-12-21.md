@@ -16,10 +16,10 @@
 | CH-066: adversarios (ids inventados, campos extra, duplicados, JSON roto, más de 1.024 caracteres, sacar el aviso) | I | `pruebas/explica_v10.js` |
 | Las 26 pruebas de la referencia | V (sintético) | 31/31: las 26 portadas a JS, más 1 de sha256 y 4 del adaptador En vivo |
 | CH-064: "Ver evidencia" con fuente, definición, valores, hora y hechos | I solo con `?explica=prueba` | captura a 390 px sin desborde horizontal |
-| CH-064: preguntas rápidas por contexto (prepartido, en vivo, pospartido, calidad) | P | después de validar la fase de frases |
+| CH-064: preguntas rápidas por contexto | I (en prueba, fase 2) | 6 preguntas en el Informe AD, solo con `?explica=prueba`: forma, local y visitante, cruces, qué falta, fuentes y, si el partido terminó, qué pasó con el pronóstico. Responden con los mismos hechos F1, F2…, sin texto libre. Probado a 390 y 1440 px, sin desborde |
 | CH-064: PT y chino | P (motor sí, web no) | el motor tiene ES/PT/EN/zh; la web hoy solo ES/EN; el chino necesita revisión nativa |
 | CH-065: modelo local (llama.cpp / Ollama / Qwen) | P | sin descargar ni probar, como pide la orden |
-| CH-067: puerta de publicación (fidelidad 100 %, aislamiento 0, avisos críticos 100 %) | P | falta el banco de 100 partidos reales autorizados |
+| CH-067: puerta de publicación medida | I parcial | `pruebas/v10_puerta.js` sobre 9.413 informes reales: fidelidad 100 %, aislamiento 0, faltantes declarados 100 %, robustez 13/13 salidas inválidas al respaldo, latencia p95 1,8 ms. La utilidad (≥ 85 %) sigue pendiente: necesita evaluadores humanos |
 | Derechos por territorio, uso y vencimiento | P | hoy `rights` vale 'approved' para lo que ya se muestra; falta conectar el registro de derechos de la V7 |
 | Rollback sin borrar | I | la bandera está apagada por defecto; sacarla deja la web igual que antes |
 

@@ -40,7 +40,7 @@
   /* Poisson por recurrencia: con λ = 0 da P(0) = 1 en lugar de NaN (error E5 del diagnóstico del 19-dic) */
   const pois = (l, K) => { const o = []; let t = Math.exp(-l); for (let k = 0; k < K; k++) { o.push(t); t *= l / (k + 1); } return o; };
 
-  function pre(p) { const m = p && p.m; if (!m) return null; const eh = m.eh ?? m.lh, ea = m.ea ?? m.la; return eh == null || ea == null ? null : {eh, ea}; }
+  function pre(p) { const m = p && p.m; if (!m) return null; const gE = AD.golesEsperados ? AD.golesEsperados(p) : null; const eh = gE ? gE.eh : m.eh ?? m.lh, ea = gE ? gE.ea : m.ea ?? m.la; const e = m.e || (m.p1 != null ? [m.p1, m.px, m.p2] : null); return eh == null || ea == null ? null : {eh, ea, e}; }
 
   /* cond: {goles:[tipo,n]?, corners:[tipo,n]?, amarillas:[tipo,n]?}; tipo: 'min' (al menos), 'eq' (exactamente), 'max' (como máximo) */
   const ok = (c, v) => (!c ? true : c[0] === 'min' ? v >= c[1] : c[0] === 'max' ? v <= c[1] : v === c[1]);
@@ -48,10 +48,14 @@
     const K = 11, ph = pois(pr.eh, K), pa = pois(pr.ea, K);
     const co = nb(P.co[liga] ?? P.coG, P.coR, 41), amb = P.am[liga] ?? P.amG, AM = P.amM.map((f) => nb(amb * f, P.amR, 21));
     let tot = 0; for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) tot += ph[i] * pa[j];
+    /* Lab 014 (21-dic): r = q·t/m. Si viene el 1X2 publicado (pr.e), cada marcador se ajusta para que local/empate/visitante
+       sumen ese 1X2, igual que la ficha y la boleta. Sin pr.e queda el Poisson de siempre. */
+    const cl = (i, j) => (i > j ? 0 : i === j ? 1 : 2), w = [1, 1, 1];
+    if (pr.e && pr.e.every((x) => x > 0)) { const mm = [0, 0, 0]; for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) mm[cl(i, j)] += ph[i] * pa[j] / tot; if (mm.every((x) => x > 0)) for (let c = 0; c < 3; c++) w[c] = pr.e[c] / mm[c]; }
     const pc = co.reduce((s, x, k) => s + (ok(cond.corners, k) ? x : 0), 0);
     let pg = 0, pam = 0, pj = 0;
     for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) {
-      const q = ph[i] * pa[j] / tot, M = AM[Math.min(3, Math.abs(i - j))], qa = M.reduce((s, x, k) => s + (ok(cond.amarillas, k) ? x : 0), 0);
+      const q = ph[i] * pa[j] / tot * w[cl(i, j)], M = AM[Math.min(3, Math.abs(i - j))], qa = M.reduce((s, x, k) => s + (ok(cond.amarillas, k) ? x : 0), 0);
       if (ok(cond.goles, i + j)) { pg += q; pj += q * qa; }
       pam += q * qa;
     }
