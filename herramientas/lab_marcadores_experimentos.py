@@ -19,6 +19,7 @@ Ninguno se promueve solo: decide FAVIO.
   X10 B mezclado con remates al arco pasados (en lugar del xG), para ligas sin xG          punto 5
   X11 X7 más remates al arco (¿suman algo encima del xG?)                                    punto 5
   X12 X7 con eficacia de definición (goles − xG de los últimos 10): λ·exp(−b·z)              punto 5
+  X13 largo de la ventana de xG de X7 (5, 10, 15 o 20 partidos), elegido en S1             ES-006
   X9  ensamble H rehecho con BX en lugar de B: pesos por log loss en S2 (como H), se mide en T contra B, H y X7   ES-011
 """
 import difflib, json, math, os, re, sys, unicodedata
@@ -243,6 +244,46 @@ def main():
         out['candidatos'][k]['lectura'] = ('suma encima de X7' if v2 and vt and v2['dif'] < 0 and vt['ic95'][1] < 0 else 'no suma encima de X7') + (' (%+.4f, IC %+.4f a %+.4f)' % (vt['dif'], *vt['ic95']) if vt else '')
         print(k, 'vs X7', v2, vt, flush=True)
 
+    # X13 ventana del xG (X7 usa 10). Solo partidos con dato en TODAS las ventanas, para comparar lo mismo
+    XV = {n: xg_por_partido(M, 'xg', n) for n in (5, 10, 15, 20)}
+    comun = set.intersection(*[set(v) for v in XV.values()])
+
+    def x13(p, n):
+        x = XV[n].get(p['id']) if p['id'] in comun else None; b = L.lam_B(p); V = p['V']; Md = lab.mat(p, 'D')
+        if not x or not b or V['mh'] is None or Md is None:
+            return None
+        mu = (V['mh'] + V['ma']) / 2
+        return (1 - a7) * L.m_dc(f_(b[0], V['mh'] * (x[0] / mu) * (x[3] / mu), w5), f_(b[1], V['ma'] * (x[2] / mu) * (x[1] / mu), w5), rho) + a7 * Md
+    registra('X13', 'X7 con otra ventana de xG (partidos)', x13, [5, 10, 15, 20], 'ES-006')
+    out['candidatos']['X13']['T_por_ventana'] = {str(n): eval_cand(lab, T, lambda p, n=n: x13(p, n)) for n in (5, 10, 15, 20)}
+    print('X13 por ventana', {k: v and v['dif'] for k, v in out['candidatos']['X13']['T_por_ventana'].items()}, flush=True)
+
+    # X7 por liga (robustez): contra B y contra H en T
+    pl = {}
+    for c in sorted({p['c'] for p in T}):
+        Tc = [p for p in T if p['c'] == c]
+        e = eval_cand(lab, Tc, lambda p: x7(p, a7))
+        if e:
+            hh = [ls_obs(lab.mat(p, 'H'), p) for p in Tc if x7(p, a7) is not None and lab.mat(p, 'H') is not None]
+            e['ll_H'] = round(float(np.mean(hh)), 4) if hh else None; pl[c] = e
+    out['candidatos']['X7']['por_liga_T'] = pl
+    print('X7 por liga', {c: (v['n'], v['dif'], v['ll_cand'] - (v['ll_H'] or 0)) for c, v in pl.items()}, flush=True)
+
+    # calibración de X7 en T (antes de pensar en mostrarlo): celdas, top 1, goles y derivados, contra B en los mismos partidos
+    T7 = [p for p in T if x7(p, a7) is not None]
+    cal = dict(n=len(T7), celdas_X7=L.calib_celdas(T7, lambda p: x7(p, a7)), celdas_B=L.calib_celdas(T7, lambda p: lab.mat(p, 'B')))
+    for nom, fn in (('X7', lambda p: x7(p, a7)), ('B', lambda p: lab.mat(p, 'B'))):
+        rs = [(L.resumen_matriz(fn(p)), p) for p in T7]
+        cal['goles_' + nom] = dict(dicho_local=round(float(np.mean([r['lh'] for r, _ in rs])), 3), dicho_visit=round(float(np.mean([r['la'] for r, _ in rs])), 3),
+                                   real_local=round(float(np.mean([p['gl'] for _, p in rs])), 3), real_visit=round(float(np.mean([p['gv'] for _, p in rs])), 3),
+                                   brier_o25=round(float(np.mean([(r['o25'] - (p['gl'] + p['gv'] >= 3)) ** 2 for r, p in rs])), 4),
+                                   brier_btts=round(float(np.mean([(r['btts'] - (p['gl'] > 0 and p['gv'] > 0)) ** 2 for r, p in rs])), 4),
+                                   brier_1x2=round(float(np.mean([sum((q - o) ** 2 for q, o in zip(r['p1x2'], (p['gl'] > p['gv'], p['gl'] == p['gv'], p['gl'] < p['gv']))) for r, p in rs])), 4),
+                                   top1=round(float(np.mean([(r['top'][0][0], r['top'][0][1]) == (min(p['gl'], 10), min(p['gv'], 10)) for r, p in rs])), 4),
+                                   top5=round(float(np.mean([(min(p['gl'], 10), min(p['gv'], 10)) in [(a, b) for a, b, _ in r['top']] for r, p in rs])), 4))
+    out['candidatos']['X7']['calibracion_T'] = cal
+    print('X7 calib', cal['goles_X7'], cal['goles_B'], flush=True)
+
     # X6 una variable a la vez
     for var, z in (('descanso', lambda V: None if V['descanso_l'] is None or V['descanso_v'] is None else max(-1, min(1, (min(V['descanso_l'], 14) - min(V['descanso_v'], 14)) / 7))),
                    ('forma_5', lambda V: None if V['gf5_l'] is None or V['gf5_v'] is None else max(-1, min(1, ((V['gf5_l'] - V['gc5_l']) - (V['gf5_v'] - V['gc5_v'])) / 3))),
@@ -271,7 +312,7 @@ def nz(s):
     return s.replace('-', ' ').strip()
 
 
-def xg_por_partido(M, key='xg'):
+def xg_por_partido(M, key='xg', ventana=10):
     """promedio de los últimos 10 (mínimo 5) partidos terminados antes del inicio con el dato `key` de los dos lados.
     key: 'xg' (xG), 'sa' (remates al arco) o 'fin' (goles menos xG, eficacia de definición)"""
     if not os.path.exists(L.HIST):
@@ -303,8 +344,8 @@ def xg_por_partido(M, key='xg'):
     naf = lambda i: nz((EQ.get(str(i)) or [''])[0])
 
     def rec(af, t0):
-        Lx = [x for x in xg_eq.get(af, []) if x[0] < t0 - 3 * 3600][-10:]
-        if len(Lx) < 5:
+        Lx = [x for x in xg_eq.get(af, []) if x[0] < t0 - 3 * 3600][-ventana:]
+        if len(Lx) < min(5, ventana):
             return None
         return sum(x[1] for x in Lx) / len(Lx), sum(x[2] for x in Lx) / len(Lx)
     out = {}
