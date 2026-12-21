@@ -38,6 +38,14 @@ const R = []; const ok = (n, c, i = '') => { R.push(!!c); console.log((c ? 'OK  
     ok(`${w}px: cada fila lleva a su ficha`, r.sinLink === 0);
     ok(`${w}px: la pestaña de 7 días cuenta lo que muestra`, r.tabs[1] === r.n, JSON.stringify(r.tabs));
     ok(`${w}px: sin desborde de la página ni palabras de apuesta`, !r.desborde && !r.apuesta);
+    ok(`${w}px: el público no ve el marcador exacto`, await p.locator('.tp-mx, .tp-mxh').count() === 0);
+    /* admin simulado: aparece la columna con los 3 marcadores de la grilla reconciliada (igual a construir() de distribuciones.py) */
+    const mx = await p.evaluate(() => { ADX.cuenta = Object.assign({}, ADX.cuenta || {}, {estado: () => 'listo', sesion: () => ({rol: 'admin'})}); ADX.rerender();
+      const f = document.querySelector('.tp-t tbody tr:not(.tp-dia):not(.tp-liga)'), id = Number(f.querySelector('a').getAttribute('href').slice(9)), q = ADX.S.byId.get(id), M = ADX.tablaProb.marcadores(q, 16 * 16);
+      const s = M.reduce((x, y) => x + y.p, 0), c = [0, 0, 0]; for (const z of M) { const [h, a] = z.s.split('-').map(Number); c[h > a ? 0 : h === a ? 1 : 2] += z.p; }
+      return {col: document.querySelectorAll('.tp-mx').length, filas: document.querySelectorAll('.tp-t tbody tr:not(.tp-dia):not(.tp-liga)').length, top: f.querySelector('.tp-mx b').textContent, esp: M[0].s, suma: s, d1x2: Math.max(Math.abs(c[0] - q.m.p1), Math.abs(c[1] - q.m.px), Math.abs(c[2] - q.m.p2)), nota: !!document.querySelector('.tp-mxn'), ov: document.documentElement.scrollWidth > innerWidth + 1}; });
+    ok(`${w}px: con sesión de admin se ve el marcador más probable y el top 3`, mx.col === mx.filas && mx.top === mx.esp && mx.nota, `${mx.top}`);
+    ok(`${w}px: la grilla suma 1 y respeta el 1X2 publicado`, Math.abs(mx.suma - 1) < 1e-6 && mx.d1x2 < 1e-6 && !mx.ov, `desvío ${mx.d1x2.toExponential(1)}`);
     ok(`${w}px: sin errores de JavaScript`, p.errs.length === 0, p.errs.slice(0, 2).join(' | '));
     await p.close();
   }

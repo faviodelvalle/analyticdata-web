@@ -28,7 +28,23 @@
     const m = p.m || {}, J = A.jugada, g = (cod) => { try { return J && J.golesModelo ? ok(J.golesModelo(p, cod)) : null; } catch (e) { return null; } };
     return {p1: ok(m.p1), px: ok(m.px), p2: ok(m.p2), o15: g('T:o:1.5'), o25: g('T:o:2.5'), o35: g('T:o:3.5'), bt: g('btts')};
   }
-  A.tablaProb = {fila};
+  /* MARCADOR EXACTO (solo admin y analista interno, FAVIO 21-dic: el laboratorio de marcadores es privado).
+     La misma grilla que construir(eh, ea, t) de herramientas/distribuciones.py: Poisson independiente con los goles esperados
+     que usa la ficha, normalizado y reconciliado con el 1X2 publicado (r = q·t/m). Así el marcador nunca contradice al 1X2. */
+  const N = 16;
+  const pois = (l) => { const o = [Math.exp(-l)]; for (let k = 1; k < N; k++) o.push(o[k - 1] * l / k); return o; };
+  const cl = (h, a) => (h > a ? 0 : h === a ? 1 : 2);
+  function marcadores(p, n = 3) {
+    const m = p.m || {}, g = (A.golesEsperados && A.golesEsperados(p)) || {eh: m.eh, ea: m.ea}, t = [m.p1, m.px, m.p2];
+    if (!(g && g.eh > 0 && g.ea > 0) || t.some((x) => !(x > 0))) return null;
+    const a = pois(g.eh), b = pois(g.ea), q = []; let masa = 0;
+    for (let h = 0; h < N; h++) for (let j = 0; j < N; j++) { const v = a[h] * b[j]; q.push([h, j, v]); masa += v; }
+    const mc = [0, 0, 0]; for (const c of q) { c[2] /= masa; mc[cl(c[0], c[1])] += c[2]; }
+    if (mc.some((x) => !(x > 0))) return null;
+    return q.map(([h, j, v]) => ({s: `${h}-${j}`, p: v * t[cl(h, j)] / mc[cl(h, j)]})).sort((x, y) => y.p - x.p).slice(0, n);
+  }
+  const verMarcador = () => { try { const c = A.cuenta, s = c && c.estado && c.estado() === 'listo' && c.sesion && c.sesion(); return !!(s && ['admin', 'analista_interno'].includes(s.rol)); } catch (e) { return false; } };
+  A.tablaProb = {fila, marcadores, verMarcador};
 
   function lista(modo) {
     const ahora = new Date(), hoy = diaKey(ahora), hasta = ahora.getTime() + 7 * 864e5;
@@ -58,16 +74,16 @@
     const est = FIN.has(p.st) ? `<span class="tp-est">${Lg('Terminado', 'Full time')}</span>` : JUEGO.has(p.st) ? `<span class="tp-est tp-vivo">${Lg('En juego', 'Live')}</span>` : '';
     const H = [Lg('Local', 'Home'), Lg('Empate', 'Draw'), Lg('Visitante', 'Away'), Lg('Más de 1,5', 'Over 1.5'), Lg('Más de 2,5', 'Over 2.5'), Lg('Más de 3,5', 'Over 3.5'), Lg('Ambos marcan', 'Both score')];
     return `<tr><th scope="row" class="tp-pt"><a href="#partido-${p.id}"><span class="tp-h">${hhmm(d)}${est}</span><span class="tp-eq">${crest(p.l)}<span>${nom(p.l)}</span></span><span class="tp-eq">${crest(p.v)}<span>${nom(p.v)}</span></span>${mp ? `<span class="tp-mpm">${Lg('Lo más probable', 'Most likely')}: <b>${mp.t} ${pc(mp.x)}</b></span>` : ''}</a></th>
-      ${mpCelda(mp)}${celda(r.p1, r.p1 === mx, H[0])}${celda(r.px, r.px === mx, H[1])}${celda(r.p2, r.p2 === mx, H[2])}${celda(r.o15, false, H[3])}${celda(r.o25, false, H[4])}${celda(r.o35, false, H[5])}${celda(r.bt, false, H[6])}</tr>`;
+      ${mpCelda(mp)}${celda(r.p1, r.p1 === mx, H[0])}${celda(r.px, r.px === mx, H[1])}${celda(r.p2, r.p2 === mx, H[2])}${celda(r.o15, false, H[3])}${celda(r.o25, false, H[4])}${celda(r.o35, false, H[5])}${celda(r.bt, false, H[6])}${verMarcador() ? (() => { const M = marcadores(p); return M ? `<td class="tp-mx"><b>${M[0].s}</b> <span>${pc(M[0].p)}</span><small>${M.slice(1).map((x) => `${x.s} ${pc(x.p)}`).join(' · ')}</small></td>` : '<td class="tp-mx tp-sd">s/d</td>'; })() : ''}</tr>`;
   }
 
   function tabla(L) {
-    const cab = `<thead><tr><th scope="col" class="tp-pt">${Lg('Partido', 'Match')}</th><th scope="col" class="tp-mpc">${Lg('Lo más probable', 'Most likely')}</th><th scope="col">${Lg('Local', 'Home')}</th><th scope="col">${Lg('Empate', 'Draw')}</th><th scope="col">${Lg('Visitante', 'Away')}</th><th scope="col">${Lg('Más de 1,5', 'Over 1.5')}</th><th scope="col">${Lg('Más de 2,5', 'Over 2.5')}</th><th scope="col">${Lg('Más de 3,5', 'Over 3.5')}</th><th scope="col">${Lg('Ambos marcan', 'Both score')}</th></tr></thead>`;
-    let html = '', dia = null, liga = null;
+    const cab = `<thead><tr><th scope="col" class="tp-pt">${Lg('Partido', 'Match')}</th><th scope="col" class="tp-mpc">${Lg('Lo más probable', 'Most likely')}</th><th scope="col">${Lg('Local', 'Home')}</th><th scope="col">${Lg('Empate', 'Draw')}</th><th scope="col">${Lg('Visitante', 'Away')}</th><th scope="col">${Lg('Más de 1,5', 'Over 1.5')}</th><th scope="col">${Lg('Más de 2,5', 'Over 2.5')}</th><th scope="col">${Lg('Más de 3,5', 'Over 3.5')}</th><th scope="col">${Lg('Ambos marcan', 'Both score')}</th>${verMarcador() ? `<th scope="col" class="tp-mxh">${Lg('Marcador más probable', 'Most likely score')}<small>${Lg('solo admin', 'admin only')}</small></th>` : ''}</tr></thead>`;
+    let html = '', dia = null, liga = null; const NC = verMarcador() ? 10 : 9;
     for (const p of L) {
       const d = new Date(p.f), k = diaKey(d);
-      if (k !== dia) { dia = k; liga = null; const t = d.toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'}); html += `<tr class="tp-dia"><th colspan="9" scope="rowgroup">${esc(t.charAt(0).toUpperCase() + t.slice(1))}</th></tr>`; }
-      if (p.c !== liga) { liga = p.c; const C = comp(p.c); html += `<tr class="tp-liga"><th colspan="9" scope="rowgroup">${C.e ? `<img class="tp-cr" src="${esc(C.e)}" alt="" width="16" height="16">` : ''}${esc(C.n || p.c)}</th></tr>`; }
+      if (k !== dia) { dia = k; liga = null; const t = d.toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'}); html += `<tr class="tp-dia"><th colspan="${NC}" scope="rowgroup">${esc(t.charAt(0).toUpperCase() + t.slice(1))}</th></tr>`; }
+      if (p.c !== liga) { liga = p.c; const C = comp(p.c); html += `<tr class="tp-liga"><th colspan="${NC}" scope="rowgroup">${C.e ? `<img class="tp-cr" src="${esc(C.e)}" alt="" width="16" height="16">` : ''}${esc(C.n || p.c)}</th></tr>`; }
       html += filaHtml(p);
     }
     return `<div class="scroll tp-scroll"><table class="tp-t">${cab}<tbody>${html}</tbody></table></div>`;
@@ -81,6 +97,7 @@
     return `<div class="tprob"><div class="tp-cab"><h1>${Lg('Probabilidades por partido', 'Probabilities by match')}</h1><nav class="tp-tabs" aria-label="${Lg('Período', 'Period')}">${tab('hoy', Lg('Hoy', 'Today'), LH.length)}${tab('7d', Lg('Próximos 7 días', 'Next 7 days'), L7.length)}</nav></div>
       <p class="sub">${Lg('Todos los porcentajes del modelo AD en una fila: resultado y goles del mismo cálculo que la ficha del partido. Son estimaciones, nunca certezas. Tocá un partido para ver el análisis completo.', 'Every AD model percentage in one row: result and goals from the same calculation as the match page. Estimates, never certainties. Tap a match for the full analysis.')}</p>
       <p class="nota">${Lg('Hora de tu dispositivo', 'Your device time')}${tz ? ' (' + esc(tz) + ')' : ''} · ${Lg('cuanto más intenso el color, más probable', 'the stronger the colour, the more likely')} · ${Lg('"s/d" = sin datos suficientes', '"n/a" = not enough data')}</p>
+      ${verMarcador() && L.length ? `<p class="nota tp-mxn">${Lg('Solo admin · Marcador exacto con la misma grilla del modelo, ajustada al 1X2. Es difícil de acertar: el más probable acierta alrededor de 1 de cada 8 partidos (11,9 % en 2.303 partidos fuera de muestra) y alguno de los 3 más probables, 31,9 %.', 'Admin only · Exact score from the same model grid, matched to the 1X2. Hard to hit: the top score is right about 1 in 8 matches (11.9% over 2,303 out-of-sample matches); one of the top 3, 31.9%.')}</p>` : ''}
       ${L.length ? tabla(L) : vacio}</div>`;
   };
 
@@ -113,6 +130,8 @@
 .tp-mp{text-align:left!important;min-width:120px}.tp-mp b{display:block;font-size:13px;max-width:150px;overflow:hidden;text-overflow:ellipsis}.tp-mp small{color:var(--mute,#8796B5)}
 .tp-acc{display:flex;flex-direction:column;gap:2px;margin:0 0 12px;padding:12px 14px;border:1px solid var(--line,#2A3A5A);border-left:3px solid var(--cy,#00E5FF);border-radius:12px;background:var(--card,#111A2E);color:var(--ink,#EEF3FF);text-decoration:none}
 .tp-mpm{display:none;font-size:11.5px;color:var(--mute,#8796B5);white-space:normal}.tp-mpm b{color:var(--ink,#EEF3FF);font-weight:600}
+.tp-mx{text-align:left!important;min-width:128px;border-left:1px dashed var(--line,#2A3A5A)}.tp-mx b{font-size:15px}.tp-mx span{color:var(--mute,#8796B5)}.tp-mx small{display:block;font-size:11.5px;color:var(--mute,#8796B5)}
+.tp-mxh small{display:block;font-weight:500;font-size:10.5px;color:#F5A524}.tp-mxn{border-left:3px solid #F5A524;padding-left:8px}
 .tp-acc span{font-size:13px;color:var(--mute,#8796B5)}
 @media (max-width:600px){.tp-t{font-size:13px;min-width:600px}.tp-t .tp-mp,.tp-t th.tp-mpc{display:none}.tp-mpm{display:block}.tp-t th,.tp-t td{padding:7px 7px}.tp-t .tp-pt{min-width:138px;max-width:150px}.tp-v{min-width:60px}.tp-mp{min-width:104px}.tp-mp b{max-width:110px}}`;
   document.head.appendChild(st);
