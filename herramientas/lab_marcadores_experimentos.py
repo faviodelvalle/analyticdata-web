@@ -20,6 +20,7 @@ Ninguno se promueve solo: decide FAVIO.
   X11 X7 más remates al arco (¿suman algo encima del xG?)                                    punto 5
   X12 X7 con eficacia de definición (goles − xG de los últimos 10): λ·exp(−b·z)              punto 5
   X13 largo de la ventana de xG de X7 (5, 10, 15 o 20 partidos), elegido en S1             ES-006
+  X14 X7 con el nivel de goles del visitante corregido (λ_v · c, c elegido en S1)            punto 12 (sesgo)
   X9  ensamble H rehecho con BX en lugar de B: pesos por log loss en S2 (como H), se mide en T contra B, H y X7   ES-011
 """
 import difflib, json, math, os, re, sys, unicodedata
@@ -268,6 +269,24 @@ def main():
             e['ll_H'] = round(float(np.mean(hh)), 4) if hh else None; pl[c] = e
     out['candidatos']['X7']['por_liga_T'] = pl
     print('X7 por liga', {c: (v['n'], v['dif'], v['ll_cand'] - (v['ll_H'] or 0)) for c, v in pl.items()}, flush=True)
+
+    # X14 sesgo del visitante (X7 se queda corto con el visitante): solo BX se escala; D queda igual
+    def x14(p, c):
+        bx = lam_bx(p); Md = lab.mat(p, 'D')
+        if not bx or Md is None:
+            return None
+        return (1 - a7) * L.m_dc(bx[0], bx[1] * c, rho) + a7 * Md
+    registra('X14', 'X7 con más goles para el visitante', x14, [.96, 1.0, 1.03, 1.06, 1.09, 1.12], 'punto 12')
+    g = out['candidatos']['X14']['parametro']; e = eval_cand(lab, T, lambda p: x14(p, g))
+    a, h, sem = [], [], []
+    for p in T:
+        Mc = x14(p, g); Mr = x7(p, a7)
+        if Mc is None or Mr is None:
+            continue
+        a.append(ls_obs(Mc, p)); h.append(ls_obs(Mr, p)); sem.append(datetime.fromtimestamp(p['t'], timezone.utc).strftime('%G-%V') + p['c'])
+    d = L.boot_dif(a, h, sem); out['candidatos']['X14']['vs_X7_T'] = dict(n=len(a), dif=d['media'], ic95=d['ic95'])
+    out['candidatos']['X14']['lectura'] = ('suma encima de X7' if d['ic95'][1] < 0 else 'no suma encima de X7') + ' (%+.4f, IC %+.4f a %+.4f)' % (d['media'], *d['ic95'])
+    print('X14 vs X7', g, d, flush=True)
 
     # calibración de X7 en T (antes de pensar en mostrarlo): celdas, top 1, goles y derivados, contra B en los mismos partidos
     T7 = [p for p in T if x7(p, a7) is not None]
