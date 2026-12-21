@@ -1,0 +1,119 @@
+/* TABLA DE PROBABILIDADES POR PARTIDO · AD Analytics (pedido de FAVIO, 21-dic-2026)
+   Una fila por partido con los % del modelo de producción, juntos y comparables de un vistazo:
+   Local / Empate / Visitante (1X2 v2) y Más de 1,5 / 2,5 / 3,5 y Ambos marcan (goles reconciliados con el 1X2,
+   ADX.jugada.golesModelo: el MISMO cálculo que la ficha y la boleta, Lab 014).
+   - Pestañas "Hoy" y "Próximos 7 días" (#probabilidades y #probabilidades-7d), agrupado por fecha y liga, hora local del equipo.
+   - "Lo más probable" = el resultado 1X2 con más probabilidad. Sin lenguaje de apuesta, sin cuotas ni importes.
+   - El color de cada celda sube con la probabilidad. Sin dato: "s/d" (nunca se inventa).
+   - Mobile First: tabla con desplazamiento horizontal y la columna del partido fija.
+   - Solo lee. No cambia el modelo, ni el registro, ni el ledger. */
+(function () {
+  'use strict';
+  const A = window.ADX;
+  if (!A || !A.V || !A.S) return;
+  const {S, V, esc} = A;
+  const en = () => (window.ADI18N && window.ADI18N.lang ? window.ADI18N.lang() === 'en' : S.cfg && S.cfg.lang === 'en');
+  const Lg = (es, eng) => (en() ? eng : es);
+  const LOC = () => (en() ? 'en-GB' : 'es-AR');
+  const nom = (id) => esc((S.E[id] && (S.E[id].s || S.E[id].n)) || Lg('Equipo ', 'Team ') + id);
+  const crest = (id) => { const e = S.E[id]; return e && e.e ? `<img class="tp-cr" src="${esc(e.e)}" alt="" loading="lazy" width="18" height="18">` : `<span class="tp-cr tp-ph" aria-hidden="true">${esc(((e && e.tla) || '?').slice(0, 3))}</span>`; };
+  const comp = (c) => (S.C || []).find((x) => x.c === c) || {c, n: c};
+  const diaKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const hhmm = (d) => d.toLocaleTimeString(LOC(), {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+  const FIN = new Set(['FINISHED', 'AWARDED']), JUEGO = new Set(['IN_PLAY', 'PAUSED', 'LIVE']), FUERA = new Set(['POSTPONED', 'CANCELLED', 'SUSPENDED']);
+
+  /* probabilidades de una fila: todas del modelo de producción; null si falta el dato */
+  const ok = (x) => (x != null && isFinite(x) && x >= 0 && x <= 1 ? x : null);
+  function fila(p) {
+    const m = p.m || {}, J = A.jugada, g = (cod) => { try { return J && J.golesModelo ? ok(J.golesModelo(p, cod)) : null; } catch (e) { return null; } };
+    return {p1: ok(m.p1), px: ok(m.px), p2: ok(m.p2), o15: g('T:o:1.5'), o25: g('T:o:2.5'), o35: g('T:o:3.5'), bt: g('btts')};
+  }
+  A.tablaProb = {fila};
+
+  function lista(modo) {
+    const ahora = new Date(), hoy = diaKey(ahora), hasta = ahora.getTime() + 7 * 864e5;
+    return (S.P || []).filter((p) => {
+      if (!p.m || FUERA.has(p.st)) return false;
+      const d = new Date(p.f); if (isNaN(d)) return false;
+      if (modo === 'hoy') return diaKey(d) === hoy;
+      return !FIN.has(p.st) && d.getTime() >= ahora.getTime() - 3 * 36e5 && d.getTime() <= hasta;
+    }).sort((a, b) => a.f.localeCompare(b.f) || String(a.c).localeCompare(String(b.c)));
+  }
+
+  const pc = (x) => (x == null ? 's/d' : Math.round(100 * x) + ' %');
+  /* intensidad: 0 % casi sin color, 100 % color lleno. Usa las variables del tema (claro u oscuro). */
+  const celda = (x, fuerte, lbl) => x == null ? `<td class="tp-v tp-sd" data-l="${lbl}">s/d</td>`
+    : `<td class="tp-v${fuerte ? ' tp-max' : ''}" data-l="${lbl}" style="--a:${Math.round(8 + 62 * x)}%">${pc(x)}</td>`;
+
+  function masProbable(r, p) {
+    const T = [[r.p1, nom(p.l)], [r.px, Lg('Empate', 'Draw')], [r.p2, nom(p.v)]].filter((t) => t[0] != null);
+    if (!T.length) return null;
+    const [x, t] = T.reduce((a, b) => (b[0] > a[0] ? b : a));
+    return {x, t: x === r.px ? t : Lg('Gana ', 'Win: ') + t};
+  }
+  const mpCelda = (mp) => (mp ? `<td class="tp-mp"><b>${mp.t}</b><small>${pc(mp.x)}</small></td>` : '<td class="tp-mp">s/d</td>');
+
+  function filaHtml(p) {
+    const r = fila(p), mp = masProbable(r, p), d = new Date(p.f), mx = Math.max(r.p1 ?? -1, r.px ?? -1, r.p2 ?? -1);
+    const est = FIN.has(p.st) ? `<span class="tp-est">${Lg('Terminado', 'Full time')}</span>` : JUEGO.has(p.st) ? `<span class="tp-est tp-vivo">${Lg('En juego', 'Live')}</span>` : '';
+    const H = [Lg('Local', 'Home'), Lg('Empate', 'Draw'), Lg('Visitante', 'Away'), Lg('Más de 1,5', 'Over 1.5'), Lg('Más de 2,5', 'Over 2.5'), Lg('Más de 3,5', 'Over 3.5'), Lg('Ambos marcan', 'Both score')];
+    return `<tr><th scope="row" class="tp-pt"><a href="#partido-${p.id}"><span class="tp-h">${hhmm(d)}${est}</span><span class="tp-eq">${crest(p.l)}<span>${nom(p.l)}</span></span><span class="tp-eq">${crest(p.v)}<span>${nom(p.v)}</span></span>${mp ? `<span class="tp-mpm">${Lg('Lo más probable', 'Most likely')}: <b>${mp.t} ${pc(mp.x)}</b></span>` : ''}</a></th>
+      ${mpCelda(mp)}${celda(r.p1, r.p1 === mx, H[0])}${celda(r.px, r.px === mx, H[1])}${celda(r.p2, r.p2 === mx, H[2])}${celda(r.o15, false, H[3])}${celda(r.o25, false, H[4])}${celda(r.o35, false, H[5])}${celda(r.bt, false, H[6])}</tr>`;
+  }
+
+  function tabla(L) {
+    const cab = `<thead><tr><th scope="col" class="tp-pt">${Lg('Partido', 'Match')}</th><th scope="col" class="tp-mpc">${Lg('Lo más probable', 'Most likely')}</th><th scope="col">${Lg('Local', 'Home')}</th><th scope="col">${Lg('Empate', 'Draw')}</th><th scope="col">${Lg('Visitante', 'Away')}</th><th scope="col">${Lg('Más de 1,5', 'Over 1.5')}</th><th scope="col">${Lg('Más de 2,5', 'Over 2.5')}</th><th scope="col">${Lg('Más de 3,5', 'Over 3.5')}</th><th scope="col">${Lg('Ambos marcan', 'Both score')}</th></tr></thead>`;
+    let html = '', dia = null, liga = null;
+    for (const p of L) {
+      const d = new Date(p.f), k = diaKey(d);
+      if (k !== dia) { dia = k; liga = null; const t = d.toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'}); html += `<tr class="tp-dia"><th colspan="9" scope="rowgroup">${esc(t.charAt(0).toUpperCase() + t.slice(1))}</th></tr>`; }
+      if (p.c !== liga) { liga = p.c; const C = comp(p.c); html += `<tr class="tp-liga"><th colspan="9" scope="rowgroup">${C.e ? `<img class="tp-cr" src="${esc(C.e)}" alt="" width="16" height="16">` : ''}${esc(C.n || p.c)}</th></tr>`; }
+      html += filaHtml(p);
+    }
+    return `<div class="scroll tp-scroll"><table class="tp-t">${cab}<tbody>${html}</tbody></table></div>`;
+  }
+
+  V.probabilidades = (arg) => {
+    const modo = arg === '7d' ? '7d' : 'hoy', LH = lista('hoy'), L7 = lista('7d'), L = modo === 'hoy' ? LH : L7;
+    const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
+    const tab = (k, t, n) => `<a class="tp-tab" href="#probabilidades${k === '7d' ? '-7d' : ''}" ${k === modo ? 'aria-current="page"' : ''}>${t} <span>(${n})</span></a>`;
+    const vacio = `<div class="adx-vacio">${modo === 'hoy' ? Lg('Hoy no hay partidos de las ligas con modelo. Mirá los próximos 7 días.', 'No matches from modelled leagues today. See the next 7 days.') + ` <a href="#probabilidades-7d">${Lg('Próximos 7 días', 'Next 7 days')}</a>` : Lg('No hay partidos con modelo en los próximos 7 días.', 'No modelled matches in the next 7 days.')}</div>`;
+    return `<div class="tprob"><div class="tp-cab"><h1>${Lg('Probabilidades por partido', 'Probabilities by match')}</h1><nav class="tp-tabs" aria-label="${Lg('Período', 'Period')}">${tab('hoy', Lg('Hoy', 'Today'), LH.length)}${tab('7d', Lg('Próximos 7 días', 'Next 7 days'), L7.length)}</nav></div>
+      <p class="sub">${Lg('Todos los porcentajes del modelo AD en una fila: resultado y goles del mismo cálculo que la ficha del partido. Son estimaciones, nunca certezas. Tocá un partido para ver el análisis completo.', 'Every AD model percentage in one row: result and goals from the same calculation as the match page. Estimates, never certainties. Tap a match for the full analysis.')}</p>
+      <p class="nota">${Lg('Hora de tu dispositivo', 'Your device time')}${tz ? ' (' + esc(tz) + ')' : ''} · ${Lg('cuanto más intenso el color, más probable', 'the stronger the colour, the more likely')} · ${Lg('"s/d" = sin datos suficientes', '"n/a" = not enough data')}</p>
+      ${L.length ? tabla(L) : vacio}</div>`;
+  };
+
+  /* acceso desde Partidos */
+  if (V.partidos) { const prev = V.partidos; V.partidos = (...a) => `<a class="tp-acc" href="#probabilidades"><b>${Lg('Probabilidades por partido', 'Probabilities by match')}</b><span>${Lg('Local, empate, visitante, goles y ambos marcan de cada partido, en una sola tabla', 'Home, draw, away, goals and both score for every match, in one table')} ›</span></a>` + prev(...a); }
+
+  const st = document.createElement('style');
+  st.textContent = `.tp-cab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}.tp-cab h1{margin:0}
+.tp-tabs{display:inline-flex;border:1px solid var(--line,#2A3A5A);border-radius:10px;overflow:hidden}
+.tp-tab{padding:8px 14px;min-height:40px;display:inline-flex;align-items:center;gap:4px;color:var(--ink,#EEF3FF);text-decoration:none;font-weight:600;font-size:14px}
+.tp-tab span{color:var(--mute,#8796B5);font-weight:500}.tp-tab[aria-current="page"]{background:var(--acc,#2E9BFF);color:#fff}.tp-tab[aria-current="page"] span{color:#ffffffcc}
+.tp-scroll{margin-top:10px;border:1px solid var(--line,#2A3A5A);border-radius:12px;overflow-x:auto;background:var(--card,#111A2E)}
+.tp-t{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;font-size:14px}
+.tp-t th,.tp-t td{padding:8px 10px;border-bottom:1px solid var(--line,#2A3A5A);text-align:center;white-space:nowrap}
+.tp-t thead th{font-size:12.5px;color:var(--mute,#8796B5);font-weight:600;background:var(--card2,#18233B);position:sticky;top:0}
+.tp-t .tp-pt{text-align:left;position:sticky;left:0;z-index:1;background:var(--card,#111A2E);min-width:170px;max-width:230px;box-shadow:1px 0 0 var(--line,#2A3A5A)}
+.tp-t thead .tp-pt{background:var(--card2,#18233B);z-index:2}
+.tp-pt a{display:flex;flex-direction:column;gap:2px;color:var(--ink,#EEF3FF);text-decoration:none;font-weight:500}
+.tp-pt a:hover .tp-eq span,.tp-pt a:focus-visible .tp-eq span{text-decoration:underline}
+.tp-h{font-size:12px;color:var(--mute,#8796B5);display:flex;gap:6px;align-items:center}
+.tp-est{font-size:11px;padding:0 6px;border-radius:6px;border:1px solid var(--line,#2A3A5A)}.tp-vivo{color:#2EE6A6;border-color:#2EE6A680}
+.tp-eq{display:flex;align-items:center;gap:6px;min-width:0}.tp-eq span{overflow:hidden;text-overflow:ellipsis}
+.tp-cr{width:18px;height:18px;object-fit:contain;flex:none;vertical-align:middle}
+.tp-ph{display:inline-flex;align-items:center;justify-content:center;font-size:8px;border-radius:50%;background:var(--card2,#18233B);color:var(--mute,#8796B5)}
+.tp-dia th{background:var(--card2,#18233B);text-align:left;font-size:14px;font-weight:700;color:var(--ink,#EEF3FF);position:sticky;left:0}
+.tp-liga th{text-align:left;font-size:12.5px;font-weight:600;color:var(--mute,#8796B5);display:table-cell}.tp-liga .tp-cr{width:16px;height:16px;margin-right:6px}
+.tp-v{background:color-mix(in srgb,var(--cy,#00E5FF) var(--a),transparent);color:var(--ink,#EEF3FF);font-variant-numeric:tabular-nums;min-width:74px}
+.tp-max{font-weight:700;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--cy,#00E5FF) 75%,transparent)}
+.tp-sd{color:var(--mute,#8796B5);background:none}
+.tp-mp{text-align:left!important;min-width:120px}.tp-mp b{display:block;font-size:13px;max-width:150px;overflow:hidden;text-overflow:ellipsis}.tp-mp small{color:var(--mute,#8796B5)}
+.tp-acc{display:flex;flex-direction:column;gap:2px;margin:0 0 12px;padding:12px 14px;border:1px solid var(--line,#2A3A5A);border-left:3px solid var(--cy,#00E5FF);border-radius:12px;background:var(--card,#111A2E);color:var(--ink,#EEF3FF);text-decoration:none}
+.tp-mpm{display:none;font-size:11.5px;color:var(--mute,#8796B5);white-space:normal}.tp-mpm b{color:var(--ink,#EEF3FF);font-weight:600}
+.tp-acc span{font-size:13px;color:var(--mute,#8796B5)}
+@media (max-width:600px){.tp-t{font-size:13px;min-width:600px}.tp-t .tp-mp,.tp-t th.tp-mpc{display:none}.tp-mpm{display:block}.tp-t th,.tp-t td{padding:7px 7px}.tp-t .tp-pt{min-width:138px;max-width:150px}.tp-v{min-width:60px}.tp-mp{min-width:104px}.tp-mp b{max-width:110px}}`;
+  document.head.appendChild(st);
+})();
