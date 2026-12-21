@@ -20,7 +20,8 @@
   const poi = (k, l) => { let f = 1; for (let i = 2; i <= k; i++) f *= i; return Math.exp(-l) * Math.pow(l, k) / f; };
   function propias(p) {
     const m = p && p.m; if (!m) return null;
-    const eh = m.eh ?? m.lh, ea = m.ea ?? m.la, e = m.e || [m.p1, m.px, m.p2];
+    const gE = window.ADX && window.ADX.golesEsperados ? window.ADX.golesEsperados(p) : null;   /* candidato en sombra solo con ?goles=prueba */
+    const eh = gE ? gE.eh : m.eh ?? m.lh, ea = gE ? gE.ea : m.ea ?? m.la, e = m.e || [m.p1, m.px, m.p2];
     if (eh == null || ea == null || !e || e[0] == null) return null;
     const pt = (n) => { let s = 0; for (let k = 0; k <= n; k++) s += poi(k, eh + ea); return s; };   // P(total ≤ n)
     /* Lab 014 (21-dic): goles con el mismo cálculo que la ficha y la boleta (ADX.jugada.golesModelo: goles del v2

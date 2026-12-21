@@ -19,7 +19,7 @@ async function pagina(b, opc) {
 const R = []; const ok = (n, c, i = '') => { R.push(!!c); console.log((c ? 'OK    ' : 'FALLA ') + n + (i ? '  · ' + i : '')); };
 (async () => {
   const b = await chromium.launch();
-  const p = await pagina(b, {viewport: {width: 390, height: 844}}); await p.goto(BASE + '#partidos');
+  const p = await pagina(b, {viewport: {width: 390, height: 844}}); await p.goto(BASE + (process.env.GOLES ? '?goles=prueba' : '') + '#partidos');   // GOLES=1: con el candidato en sombra prendido
   await p.waitForFunction(() => window.ADX && ADX.S && ADX.S.P && ADX.S.P.length > 100 && ADX.jugada && ADX.combinarModelo && ADX.analytics && ADX.analytics.contraMercado, null, {timeout: 30000});
   const r = await p.evaluate(() => {
     const J = ADX.jugada, L = ADX.S.P.filter((q) => q.m && q.m.e && q.m.eh != null).slice(-300), X = {n: L.length, ou: 0, mono: 0, bt: 0, res: 0, mvs: 0, comb: 0, nulos: 0};
@@ -30,7 +30,7 @@ const R = []; const ok = (n, c, i = '') => { R.push(!!c); console.log((c ? 'OK  
       for (let i = 1; i < o.length; i++) if (o[i] > o[i - 1] + 1e-9) X.mono++;
       const bs = J.golesModelo(q, 'btts'), bn = J.golesModelo(q, 'nbtts'); X.bt = Math.max(X.bt, Math.abs(bs + bn - 1));
       const cm = ADX.analytics.contraMercado(q.id); if (cm && cm.disponible) X.mvs = Math.max(X.mvs, Math.abs(cm.nuestro['g2.5'][0] - o[2]), Math.abs(cm.nuestro.ambos[0] - bs));
-      const c = ADX.combinarModelo.calcular({eh: q.m.eh, ea: q.m.ea, e: q.m.e}, q.c, {goles: ['min', 3]}); X.comb = Math.max(X.comb, Math.abs(c.goles - o[2]));
+      const gE = ADX.golesEsperados ? ADX.golesEsperados(q) : {eh: q.m.eh, ea: q.m.ea}; const c = ADX.combinarModelo.calcular({eh: gE.eh, ea: gE.ea, e: q.m.e}, q.c, {goles: ['min', 3]}); X.comb = Math.max(X.comb, Math.abs(c.goles - o[2]));
     }
     return X;
   });
