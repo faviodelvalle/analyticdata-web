@@ -74,6 +74,18 @@ async function abrir(b, w, h, prev) {
     chk(!errs.length, `${w}: sin errores de página ${errs.join(' | ')}`);
     await ctx.close();
   }
+  /* P1: al recargar en la misma sesión se conservan la pestaña elegida de cada partido y la posición de la lista */
+  {
+    const {ctx, p} = await abrir(b, 390, 500);
+    await p.click('[data-mo-id="9102"] [data-mo-tab="stats"]'); await p.waitForTimeout(300);
+    await p.evaluate(() => scrollTo(0, 700)); await p.waitForTimeout(600);
+    const y0 = await p.evaluate(() => scrollY);
+    await p.reload(); await p.waitForTimeout(5500);
+    const r = await p.evaluate(() => ({tab: (document.querySelector('[data-mo-id="9102"] [data-mo-tab][aria-selected="true"]') || {}).dataset, y: scrollY}));
+    chk(r.tab && r.tab.moTab === 'stats', `recarga: la pestaña Estadísticas del partido sigue elegida (${r.tab && r.tab.moTab})`);
+    chk(Math.abs(r.y - y0) <= 60, `recarga: vuelve a la misma altura de la lista (${Math.round(y0)} → ${Math.round(r.y)})`);
+    await ctx.close();
+  }
   /* migración única: quien tenía "barras" guardado por defecto pasa a curva; quien eligió después de este cambio conserva lo suyo */
   for (const [prev, esp] of [[{aj: {estilo: 'barras'}}, 'curva'], [{aj: {estilo: 'barras', v21: 1}}, 'barras'], [{aj: {estilo: 'ema'}}, 'ema']]) {
     const {ctx, p} = await abrir(b, 390, 844, prev);

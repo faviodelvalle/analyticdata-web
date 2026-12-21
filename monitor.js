@@ -52,6 +52,11 @@
   const FAV = new Set(UI.fav || []);
   const POS = new Set();   // terminados abiertos (por sesión)
   const TAB = new Map();   // id -> 'ataque' | 'stats' | 'eventos' (por sesión)
+  /* P1 de la auditoría: la pestaña de cada partido y la posición de la lista sobreviven a recargar la página en la misma sesión */
+  const SS = (k, v) => { try { if (v === undefined) return JSON.parse(sessionStorage.getItem(k) || 'null'); sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } };
+  for (const [k, v] of Object.entries(SS('ad_mo_tab') || {})) TAB.set(Number(k), v);
+  let yPend = (() => { const o = SS('ad_mo_y'); return o && o.h === location.hash && o.y > 0 ? o.y : 0; })();
+  let tY = 0; addEventListener('scroll', () => { if (tY) return; tY = setTimeout(() => { tY = 0; if (enMonitor() && !yPend) SS('ad_mo_y', {h: location.hash, y: Math.round(scrollY)}); }, 300); }, {passive: true});
   let Q = '';
   const guardar = () => { UI.fav = [...FAV]; try { localStorage.setItem(LS, JSON.stringify(UI)); } catch (e) { /* privado o lleno */ } };
 
@@ -755,7 +760,7 @@
     else if (d.moTog) UI[d.moTog] = !UI[d.moTog];
     else if (d.moPais != null) UI.pais = d.moPais;
     else if (d.moFav) { const id = Number(d.moFav); if (FAV.has(id)) FAV.delete(id); else FAV.add(id); }
-    else if (d.moTab) TAB.set(Number(d.moTid), d.moTab);
+    else if (d.moTab) { TAB.set(Number(d.moTid), d.moTab); SS('ad_mo_tab', Object.fromEntries([...TAB].slice(-60))); }
     else if (d.moPos) { const k = Number(d.moPos); POS.has(k) ? POS.delete(k) : POS.add(k); }
     else if (d.moFoco) { UI.foco = Number(d.moFoco); UI.vista = 'enfoque'; }
     else if (d.moAjp) UI.ajAbierto = d.moAjp === '1' ? !UI.ajAbierto : false;
@@ -781,7 +786,9 @@
   A.V.envivo = (arg) => {
     if (arg && /^\d+$/.test(arg)) return prev ? prev(arg) : '';
     if (arg === 'clasica') return prev ? prev('') : '';
-    return monitor();
+    const html = monitor();
+    if (yPend && leido && R.size) { const y = yPend; yPend = 0; setTimeout(() => scrollTo(0, Math.min(y, document.documentElement.scrollHeight)), 0); }   // una sola vez, cuando ya hay partidos
+    return html;
   };
   A.monitorVivo = {hechos, selloDe, resumen, indice, leer, UI, alertasDe, AVISOS, colores, eventos, cumple};
 })();
