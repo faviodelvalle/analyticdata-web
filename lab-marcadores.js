@@ -21,7 +21,7 @@
   const AC = () => A.adminCentro || {};
   const hora = (f) => { const d = new Date(f); return isNaN(d) ? '—' : d.toLocaleString(LOC(), {weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false}); };
   const NOM = {REF_L: Lg('Frecuencia de la liga', 'League frequency'), REF_P: Lg('Poisson de la liga', 'League Poisson'), A: 'AD Poisson', B: 'AD Dixon-Coles', C: Lg('AD Poisson bivariado', 'AD Bivariate Poisson'),
-    D: 'AD Elo + Poisson', E: 'AD xG Intelligence', F: 'AD Machine Learning', G: 'AD Bayesian', H: 'AD Ensemble', BX: Lg('AD Dixon-Coles + xG (candidato)', 'AD Dixon-Coles + xG (candidate)'), BXD: Lg('AD Dixon-Coles + xG con Elo (candidato)', 'AD Dixon-Coles + xG with Elo (candidate)')};
+    D: 'AD Elo + Poisson', E: 'AD xG Intelligence', F: 'AD Machine Learning', G: 'AD Bayesian', H: 'AD Ensemble', BX: Lg('AD Dixon-Coles + xG (candidato)', 'AD Dixon-Coles + xG (candidate)'), BXD: Lg('AD Dixon-Coles + xG con Elo (candidato)', 'AD Dixon-Coles + xG with Elo (candidate)'), X7: Lg('X7 · Dixon-Coles + xG con Elo', 'X7 · DC + xG with Elo'), B2: Lg('B2 · Maher con decaimiento', 'B2 · Maher with decay'), X16: Lg('X16 · X7 con Maher', 'X16 · X7 with Maher')};
   const LIGA = {PL: 'Premier League · ENG', ELC: 'Championship · ENG', PD: 'LaLiga · ESP', SA: 'Serie A · ITA', BL1: 'Bundesliga · ALE', FL1: 'Ligue 1 · FRA', DED: 'Eredivisie · NED',
     PPL: 'Primeira Liga · POR', BSA: 'Brasileirão · BRA', TR1: 'Süper Lig · TUR', GR1: 'Super League · GRE', SC1: 'Premiership · ESC', BE1: 'Pro League · BEL', CH1: 'Super League · SUI'};
   const SECC = () => [
@@ -46,7 +46,11 @@
         D.err = /42501|sin_permiso/.test(m) ? 'sin_permiso' : /PGRST202|42883|404|function/i.test(m) ? 'sin_sql' : 'error'; D.estado = 'error';
       }
       if (/^#admin-lab/.test(location.hash)) A.rerender();
-    } else if (D.estado === 'nada') { D.estado = 'demo'; }
+    } else {
+      if (D.estado === 'nada') D.estado = 'demo';
+      // la cuenta se conecta en segundo plano: si todavía está probando, volver a mirar (hasta 20 veces, cada 1,5 s)
+      if (CU() && CU().estado && CU().estado() === 'probando' && (D.reint = (D.reint || 0) + 1) <= 20) setTimeout(() => { if (/^#admin-lab/.test(location.hash)) A.rerender(); }, 1500);
+    }
   }
   const ejemplo = () => (D._ej || (D._ej = generarEjemplo()));
   const paquete = () => (D.paq || (D.estado !== 'ok' ? ejemplo() : null));
@@ -88,6 +92,9 @@
     const motivo = D.estado === 'error' && D.err === 'sin_sql' ? Lg('Falta correr el SQL 018 en Supabase para leer el laboratorio desde el servidor.', 'SQL 018 not run yet.')
       : D.estado === 'error' && D.err === 'sin_permiso' ? Lg('Tu cuenta no tiene rol de admin o analista: el servidor no entrega el laboratorio.', 'Your account lacks the role.')
       : D.estado === 'vacio' ? Lg('El servidor todavía no tiene un paquete cargado (falta correr carga_panel.sql).', 'No package loaded on the server yet.')
+      : CU() && CU().estado && CU().estado() === 'probando' ? Lg('Conectando con el servidor de cuentas… mientras tanto ves un EJEMPLO con números simulados.', 'Connecting to the account server…')
+      : real() && !CU().sesion() ? Lg('Ingresá con tu cuenta de admin o analista para ver los datos reales. Mientras tanto ves un EJEMPLO con números simulados.', 'Sign in with an admin or analyst account to see real data.')
+      : real() && !(CU().sesion() || {}).rol ? Lg('Tu cuenta no tiene rol de admin o analista: el servidor no entrega el laboratorio.', 'Your account lacks the role.')
       : Lg('Sin servidor de cuentas en esta vista: lo que ves es un EJEMPLO con números simulados.', 'No accounts server here: this is a simulated EXAMPLE.');
     return `<div class="alerta info lbx-ej"><span class="acx-badge ej">${Lg('EJEMPLO', 'EXAMPLE')}</span> ${motivo}
       <label class="btn lbx-abrir">${Lg('Abrir paquete del laboratorio', 'Open lab package')}<input type="file" accept=".json,application/json" data-lbxarchivo="1" class="vh"></label></div>`;
@@ -221,7 +228,8 @@
           x.lectura ? `<span class="acx-rot real">${esc(x.lectura)}</span>` : x.recomendado ? (x.prospectivo ? `<span class="acx-rot real">${Lg('mejora: prueba prospectiva', 'improves: prospective test')} ${esc(x.prospectivo)}</span>` : `<span class="acx-rot est">${Lg('mejora, sin prueba aparte', 'improves, no separate test')}</span>`) : (x.T && x.T.ic95[0] > 0) ? `<span class="acx-rot err">${Lg('empeora: descartado', 'worse: discarded')}</span>` : `<span class="acx-rot nd">${Lg('sin mejora clara: se conserva', 'no clear gain: kept')}</span>`]))
         + (X.X7 && X.X7.vs_H_T ? nota(`${Lg('X7 contra H, el mejor ensamble registrado, en la prueba final', 'X7 vs H on the final test')}: ${nf(X.X7.vs_H_T.dif, 4)} (IC ${nf(X.X7.vs_H_T.ic95[0], 4)} a ${nf(X.X7.vs_H_T.ic95[1], 4)}, n ${nf(X.X7.vs_H_T.n)})`) : '') + nota(Lg('Diferencia de log loss del marcador contra B (negativo = mejor). Bootstrap por bloques de semana y liga. Ninguno se promueve solo: decide el director.', 'Score log-loss difference vs B.')), 'acx-ancho'); })()}
       ${(P().protocolos || []).filter((x) => x.experiment !== (prot.experiment || 'EXP-ES-001')).map((x) => card(esc(x.experiment), `<pre class="lbx-pre">${esc(x.criterios || '')}</pre>${nota(`${Lg('Registrado', 'Registered')}: ${esc(hora(x.generated_at))} · ${nf((x.cohorte || []).length)} ${Lg('partidos', 'matches')}`)}`, 'acx-ancho')).join('')}
-      ${E ? card('E · AD xG Intelligence', `<p>${Lg('Mismo Poisson, cambia solo la variable: goles pasados contra xG pasado (prueba desde 2026-03-01).', 'Same Poisson, only the input changes.')}</p>${tabla([Lg('Variable', 'Input'), Lg('Log loss marcador', 'Score log loss')], Object.entries(E.logloss_marcador_prueba || {}).map(([k, v]) => [esc(k), nf(v, 4)]))}${nota(`n = ${nf(E.n_prueba)} · w xG = ${esc(String(E.w_xg_elegido))}. ${esc(E.nota || '')}`)}`) : ''}</div>`;
+      ${E ? card('E · AD xG Intelligence', `<p>${Lg('Mismo Poisson, cambia solo la variable: goles pasados contra xG pasado (prueba desde 2026-03-01).', 'Same Poisson, only the input changes.')}</p>${tabla([Lg('Variable', 'Input'), Lg('Log loss marcador', 'Score log loss')], Object.entries(E.logloss_marcador_prueba || {}).map(([k, v]) => [esc(k), nf(v, 4)]))}${nota(`n = ${nf(E.n_prueba)} · w xG = ${esc(String(E.w_xg_elegido))}. ${esc(E.nota || '')}`)}`) : ''}
+      ${v14Exp()}</div>`;
   }
 
   function vHistorial() {
@@ -256,7 +264,24 @@
     return `${cabeza(Lg('Calibración', 'Calibration'), Lg('¿Cuando decimos 12 %, pasa el 12 % de las veces? Con intervalos de confianza de Wilson.', 'Does 12 % happen 12 % of the time?'))}
       <div class="acx-lay">${card(Lg('Probabilidad del marcador más probable', 'Top-score probability'), tabla([Lg('Tramo', 'Band'), 'n', Lg('Dicho', 'Said'), Lg('Real', 'Actual'), 'IC 95 %'], (C.B || []).map((b) => [esc(b.tramo), nf(b.n), pc(b.dicho), pc(b.real), ic(b.ic)])) + nota(NOM.B))}
       ${card(Lg('Todas las celdas de la matriz', 'All matrix cells'), tabla([Lg('Tramo', 'Band'), Lg('Celdas', 'Cells'), Lg('Dicho', 'Said'), Lg('Real', 'Actual'), 'IC 95 %'], CC.map((b) => [esc(b.tramo), nf(b.celdas), pc(b.dicho, 2), pc(b.real, 2), ic(b.ic)])) + nota(NOM.H))}
-      ${card(Lg('Matriz promedio: prevista contra real', 'Average matrix: predicted vs actual'), `<div class="lbx-par">${mini(hm, Lg('Prevista', 'Predicted'))}${mini(hr, Lg('Real', 'Actual'))}</div>`, 'acx-ancho')}</div>`;
+      ${card(Lg('Matriz promedio: prevista contra real', 'Average matrix: predicted vs actual'), `<div class="lbx-par">${mini(hm, Lg('Prevista', 'Predicted'))}${mini(hr, Lg('Real', 'Actual'))}</div>`, 'acx-ancho')}
+      ${v14Calib()}</div>`;
+  }
+
+  const V14 = () => P().v14 || null;
+  const V14M = ['REF_L', 'REF_P', 'A', 'B', 'B2', 'C', 'D', 'F', 'G', 'H', 'X7', 'X16'];
+  function v14Calib() {
+    const v = V14(); if (!v || !v.metricas_v14) return '';
+    const m = v.metricas_v14.modelos || {}, ks = V14M.filter((k) => m[k]);
+    const tk = (x, k) => `${pc(x.topk[k].esperado)} / ${pc(x.topk[k].observado)}`;
+    return card(Lg('Métricas de la investigación V14 (mismo universo)', 'V14 metrics (same universe)'), tabla([Lg('Modelo', 'Model'), 'Log loss', Lg('Brier conjunto', 'Joint Brier'), 'RPS 1X2', 'Brier 1X2'],
+      ks.map((k) => [esc(NOM[k] || k), nf(m[k].logloss, 3), nf(m[k].brier_conjunto, 4), nf(m[k].rps_1x2, 4), nf(m[k].brier_1x2, 4)]))
+      + nota(`${Lg('Prueba final, partidos donde todos los modelos tienen dato', 'Final test, common matches')}: ${nf(v.metricas_v14.n)}. ${Lg('Menos es mejor en las cuatro.', 'Lower is better.')}`), 'acx-ancho')
+      + card(Lg('Top 1, 3 y 5: lo que dice el modelo contra lo que pasó', 'Top-k: said vs actual'), tabla([Lg('Modelo', 'Model'), 'Top 1', 'Top 3', 'Top 5'], ks.map((k) => [esc(NOM[k] || k), tk(m[k], '1'), tk(m[k], '3'), tk(m[k], '5')]))
+      + nota(Lg('Primero lo dicho (masa promedio de los k marcadores más probables), después lo real (cuántas veces el resultado cayó entre esos k). Si están cerca, el modelo está bien calibrado.', 'Said vs actual.')))
+      + card(Lg('PIT discreto: ¿los goles salen como dice el modelo?', 'Discrete PIT'), tabla([Lg('Modelo', 'Model'), Lg('Goles local', 'Home goals'), Lg('Goles visitante', 'Away goals'), Lg('Total', 'Total')],
+        ks.map((k) => [esc(NOM[k] || k), ...['local', 'visitante', 'total'].map((t) => { const p = m[k].pit[t]; return `<span class="acx-rot ${p.chi2 > v.metricas_v14.modelos[k].pit_chi2_critico_9gl_95 ? 'err' : 'real'}">χ² ${nf(p.chi2, 1)}</span>`; })]))
+        + nota(Lg('Diez tramos; si el modelo está calibrado, cada tramo tiene cerca del 10 % de los partidos. Con χ² mayor a 16,9 el desvío ya no se explica por azar (95 %). Semilla fija.', 'Ten bins; χ² above 16.9 is a significant miss.')));
   }
 
   function vCalidad() {
@@ -265,6 +290,7 @@
       <div class="acx-lay">${card(Lg('Cobertura por modelo (prueba final)', 'Coverage'), tabla([Lg('Modelo', 'Model'), Lg('Con predicción', 'With forecast'), Lg('Sin datos', 'No data')], Object.keys(c.por_modelo || {}).map((k) => [esc(NOM[k] || k), nf(c.por_modelo[k]), nf((c.sin_datos || {})[k])])) + nota(`${Lg('Partidos de la prueba', 'Test matches')}: ${nf(c.T)} · ${Lg('comunes a todos los modelos', 'common to all')}: ${nf(c.comunes)}`))}
       ${card(Lg('Fuentes y versiones', 'Sources and versions'), tabla([Lg('Fuente', 'Source'), Lg('Actualizado', 'Updated'), 'SHA-256'], [['football-data.org (data/partidos.json)', esc(f.fd_generado || '—'), `<span class="lbx-mono">${esc(String(f.fd_sha256 || '').slice(0, 16))}…</span>`],
         [Lg('API-Football (historial privado)', 'API-Football (private history)'), esc(f.af_actualizado || '—'), `<span class="lbx-mono">${esc(String(f.af_sha256 || '').slice(0, 16))}…</span>`]]) + nota(`${Lg('Versión del laboratorio', 'Lab version')}: ${esc(String(BT().lab || P().lab || '—'))} · ${Lg('generado', 'generated')} ${esc(hora(BT().generado))}`))}
+      ${v14Calidad()}
       ${card(Lg('Variables: disponibles y faltantes', 'Variables'), tabla([Lg('Variable', 'Variable'), Lg('Estado', 'Status')], VARS().map(([v, s, cls]) => [esc(v), `<span class="acx-rot ${cls}">${esc(s)}</span>`])), 'acx-ancho')}</div>`;
   }
   const VARS = () => [
@@ -276,6 +302,34 @@
     [Lg('Distribución temporal de los goles', 'Goal timing'), Lg('disponible (eventos), falta probar', 'available, untested'), 'est'], [Lg('Descanso entre partidos', 'Rest days'), Lg('en uso (F)', 'in use (F)'), 'real'],
     [Lg('Alineaciones confirmadas', 'Confirmed line-ups'), Lg('faltante en el histórico (solo 1 h antes)', 'missing in history'), 'nd'], [Lg('Lesiones y suspensiones verificadas', 'Injuries/suspensions'), Lg('faltante (revisión legal pendiente)', 'missing'), 'nd'],
     [Lg('Cambios de entrenador', 'Coach changes'), Lg('faltante', 'missing'), 'nd'], [Lg('Viajes', 'Travel'), Lg('faltante', 'missing'), 'nd'], [Lg('Rendimiento por campeonato y por temporada', 'By competition/season'), Lg('en uso (por liga)', 'in use (by league)'), 'real']];
+
+  function v14Calidad() {
+    const v = V14(); if (!v || !v.auditoria) return '';
+    const a = v.auditoria.api_football || {}, fd = v.auditoria.football_data || {}, fu = v.auditoria.fugas || {}, b = v.brier_produccion || {};
+    return card(Lg('Auditoría de los datos (V14, ES-01)', 'Data audit'), tabla([Lg('Control', 'Check'), Lg('Resultado', 'Result')], [
+      [Lg('Partidos terminados (historial API-Football)', 'Finished matches'), nf(a.terminados)], [Lg('Con estadísticas', 'With stats'), nf(a.con_estadisticas)], [Lg('Con xG de los dos equipos', 'With xG for both'), nf(a.con_xg_ambos)],
+      [Lg('Competiciones', 'Competitions'), nf(a.competiciones)], [Lg('Ids duplicados', 'Duplicate ids'), nf(a.ids_duplicados)], [Lg('Sin goles', 'Missing goals'), nf(a.sin_goles)], [Lg('xG fuera de rango', 'xG out of range'), nf(a.xg_fuera_de_rango)],
+      [Lg('Con prórroga o penales (copas, fuera del laboratorio)', 'Extra time or penalties'), nf(a.con_prorroga_o_penales)], [Lg('Partidos football-data.org', 'football-data.org matches'), nf(fd.total)],
+      [Lg('Variables con un dato posterior al inicio (fuga)', 'Leakage'), nf(fu.partidos_con_dato_posterior)]]) + nota(esc(a.nota_90_min || '')))
+      + card(Lg('Brier del 1X2 de producción (se revisa la cifra de ~0,63)', 'Production 1X2 Brier'), tabla([Lg('Tramo', 'Period'), 'n', Lg('Producción', 'Production'), Lg('Frecuencia pasada', 'Past frequency'), Lg('Uniforme', 'Uniform')],
+        ['todo', 'desde_2026-03-01'].filter((k) => b[k]).map((k) => [k === 'todo' ? Lg('Todo', 'All') : Lg('Desde marzo de 2026', 'Since March 2026'), nf(b[k].n), nf(b[k].brier_suma, 4), nf(b[k].frecuencia_pasada, 4), nf(b[k].uniforme, 4)]))
+        + nota(Lg('Suma de las tres clases (uniforme = 0,667, menos es mejor). Es un cálculo de solo lectura: producción no se toca.', 'Sum over 3 classes; read-only.')));
+  }
+
+  function v14Exp() {
+    const v = V14(); if (!v || !v.maher_decaimiento) return '';
+    const md = v.maher_decaimiento, po = v.potencia || {}, z = v.zip || {}, x = v.x16 || {};
+    const dif = (d) => d ? `${nf(d.dif, 4)} <small class="lbx-ic">(${nf(d.ic95[0], 4)} a ${nf(d.ic95[1], 4)})</small>` : '—';
+    return card(Lg('Maher con decaimiento temporal (V14, ES-04 y ES-012)', 'Maher with time decay'), tabla([Lg('Mitad de vida', 'Half-life'), Lg('Log loss en S2', 'S2 log loss'), Lg('Prueba final contra B', 'Final test vs B')],
+      Object.entries(md.por_mitad_de_vida || {}).map(([k, r]) => [k === 'None' ? Lg('sin decaimiento', 'none') : `${k} ${Lg('días', 'days')}${String(md.elegida_en_S2) === k ? ' ✓' : ''}`, nf(r.S2_logloss, 4), dif(r.T_vs_B)]))
+      + nota(`${Lg('Elegida en S2', 'Chosen on S2')}: ${esc(String(md.elegida_en_S2))} ${Lg('días', 'days')}. ${Lg('Con rho de Dixon-Coles', 'With DC rho')}: ${dif(md.DC_con_esa_mitad_T_vs_B)}. ${esc(md.nota || '')}`), 'acx-ancho')
+      + card(Lg('Otras pruebas V14', 'Other V14 tests'), tabla([Lg('Prueba', 'Test'), Lg('Resultado', 'Result'), Lg('Lectura', 'Reading')], [
+        [Lg('Poisson inflado en ceros (ES-14)', 'Zero-inflated Poisson'), `π = ${nf(z.pi_elegido_S1, 2)} · ${Lg('con π = 0,04', 'π = 0.04')}: ${dif(z.T_pi_004)}`, `<span class="acx-rot err">${Lg('no mejora: descartado', 'no gain')}</span>`],
+        [esc(x.nombre || 'X16'), `${Lg('contra X7', 'vs X7')}: ${dif(x.T_vs_X7)}`, `<span class="acx-rot nd">${Lg('igual a X7: no suma', 'same as X7')}</span>`]]))
+      + card(Lg('Potencia: cuántos partidos hacen falta', 'Statistical power'), tabla([Lg('Diferencia a detectar', 'Difference'), Lg('Partidos', 'Matches')],
+        [...Object.entries(po.partidos_para_ver_dif_logloss || {}).map(([k, n]) => [`Log loss ${esc(k)}`, nf(n)]), ...Object.entries(po.partidos_para_ver_dif_top1 || {}).map(([k, n]) => [`Top 1 ${esc(k)}`, nf(n)])])
+        + nota(`${Lg('Calculado con X7 contra B en la prueba final', 'X7 vs B')} (n ${nf(po.n)}; ${Lg('pares que difieren en el top 1', 'discordant top-1 pairs')} ${pc(po.top1_pares_discordantes)}). ${esc(po.nota || '')}`));
+  }
 
   function vInvestigacion() {
     const ES = [['ES-001', Lg('Distribución de Poisson y estimación de goles', 'Poisson and goal estimation'), 'P0', Lg('implementado (A, REF_P)', 'implemented')], ['ES-002', 'Dixon-Coles', 'P0', Lg('implementado (B, principal)', 'implemented')],

@@ -84,6 +84,15 @@ const SECC = ['resumen', '1x2', 'marcadores', 'comparador', 'experimentos', 'his
     ok('R11 calibración con intervalos de Wilson', (await p.locator('#app .lbx-ic').count()) > 3);
     await ir('admin-lab/experimentos');
     ok('R12 experimentos muestra los criterios fijados antes y los 20 elegidos', /ANTES de conocer los resultados/.test(await p.locator('#app .lbx-pre').first().innerText()));
+    const tx = await p.locator('#app').innerText();
+    ok('R13 experimentos muestra Maher con decaimiento, otras pruebas y potencia (V14)', /Maher con decaimiento/.test(tx) && /Potencia/.test(tx));
+    if (CAP) await p.locator('#app section.lbx-card').filter({hasText: 'Maher con decaimiento'}).screenshot({path: `${CAP}/lab_v14_maher_1440.png`});
+    await ir('admin-lab/calibracion');
+    const tc = await p.locator('#app').innerText();
+    ok('R14 calibración muestra métricas V14 (RPS, Brier conjunto) y PIT', /RPS 1X2/.test(tc) && /PIT discreto/.test(tc));
+    if (CAP) await p.locator('#app section.lbx-card').filter({hasText: 'RPS 1X2'}).screenshot({path: `${CAP}/lab_v14_metricas_1440.png`});
+    await ir('admin-lab/calidad');
+    ok('R15 calidad muestra la auditoría de datos y el Brier de producción', /Auditoría de los datos/.test(await p.locator('#app').innerText()) && /Brier del 1X2 de producción/.test(await p.locator('#app').innerText()));
     await c.close();
   }
 
@@ -124,6 +133,17 @@ const SECC = ['resumen', '1x2', 'marcadores', 'comparador', 'experimentos', 'his
     const {c, p, ir, llamadas} = await entrar(rol);
     await ir('admin-lab'); await p.waitForTimeout(1200);
     ok(`S4 ${rol} recibe el laboratorio del servidor (función con rol verificado)`, llamadas.some((u) => /rpc\/lab_ultimo/.test(u)) && /servidor, con permiso verificado/.test(await p.locator('#app').innerText()));
+    if (rol === 'admin') {
+      // S5: con la sesión ya guardada, entrar DIRECTO a #admin-lab con un servidor de cuentas lento (2,5 s): tiene que terminar en datos reales
+      const p2 = await c.newPage(), base = simular(rol, []);
+      await p2.route(SB + '/**', async (r) => { if (r.request().url().includes('/auth/v1/settings')) await new Promise((res) => setTimeout(res, 2500)); return base(r); });
+      await p2.goto(BASE + '#admin-lab'); await p2.waitForTimeout(800);
+      const antes = await p2.locator('#app').innerText();
+      await p2.waitForTimeout(5000);
+      const despues = await p2.locator('#app').innerText();
+      ok('S5 entrando directo con la cuenta lenta: primero "Conectando", después datos reales del servidor', /Conectando con el servidor de cuentas/.test(antes) && /servidor, con permiso verificado/.test(despues) && !/demostración/.test(despues));
+      await p2.close();
+    }
     await c.close();
   }
 
@@ -136,7 +156,7 @@ const SECC = ['resumen', '1x2', 'marcadores', 'comparador', 'experimentos', 'his
     for (const s of SECC) {
       await ir('admin-lab/' + s); const m = await medir(p);
       if (m.sobra > 1 || m.chicos.length || m.cortados) fallas.push(`${w}px ${s}: sobra ${m.sobra}, chicos ${m.chicos.slice(0, 3).join('|')}, cortados ${m.cortados}`);
-      if (CAP && [390, 768, 1440].includes(w) && ['resumen', 'marcadores', 'comparador'].includes(s)) await p.screenshot({path: `${CAP}/lab_${s}_${w}.png`, fullPage: false});
+      if (CAP && [390, 768, 1440].includes(w) && ['resumen', 'marcadores', 'comparador', 'calibracion', 'calidad', 'experimentos'].includes(s)) await p.screenshot({path: `${CAP}/lab_${s}_${w}.png`, fullPage: false});
     }
     await c.close();
   }
