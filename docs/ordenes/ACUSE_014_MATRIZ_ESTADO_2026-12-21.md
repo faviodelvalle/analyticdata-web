@@ -36,7 +36,7 @@ Lectura: r no empeora ninguna métrica medida. Mejora con intervalo que no toca 
 | Reconciliación r = q·t/m (ad-hybrid-distribution-reconciliation) | I en sombra, V parcial | reconciliacion_sombra.py; tabla de arriba |
 | Abstención si m_c = 0 < t_c (AD-E123) | I | contador `abstenciones` |
 | Masa de cola registrada (AD-E124) | I | `cola_max_fuera_malla` |
-| Medias reconciliadas rotuladas aparte (AD-E125) | P | la ficha muestra eh/ea como "modelo Poisson (no es xG)"; falta rótulo si se adopta r |
+| Medias reconciliadas rotuladas aparte (AD-E125) | I en prueba | PR 38: el panel de goles esperados muestra las del Poisson y, aparte, "Ajustadas al 1X2 del modelo (las que usan los %)". Ej. 567387: 0,84 y 1,41 contra 0,74 y 1,56 |
 | PIT discreto aleatorizado (AD-E126, ad-count-calibration) | I en sombra | deciles en el JSON, semilla 20261221 |
 | CRPS discreto | I en sombra | idem |
 | Energy / variogram score (ad-joint-score-diagnostics) | I en sombra | reconciliacion_sombra v3: energy euclídeo (beta 1) y variogram (p 0,5), fijados antes de mirar. r − q (v2): energy −0,0020 [−0,0036; −0,0003], variogram −0,0018 [−0,0029; −0,0006]. r(v2) − r(40/60): energy −0,0095, variogram −0,0027, IC sin cero |
