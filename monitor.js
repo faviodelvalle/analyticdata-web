@@ -535,6 +535,18 @@
   }
   /* Lectura AD (ZIP V4, HUB-11, fase cero): texto armado con plantillas a partir de los datos recibidos, sin IA de pago.
      Solo dice lo que está en los datos, declara lo que falta y nunca anticipa un gol ni recomienda nada. */
+  /* AD Explica (ZIP V10, CH-064): frases con "Ver evidencia" debajo de la Lectura AD, solo con ?explica=prueba.
+     Sin modelo de lenguaje: modo determinista siempre. Si el módulo no cargó o falla, no se muestra nada extra. */
+  const EXPLICA = (() => { try { return /[?&#]explica=prueba\b/.test(location.href) || localStorage.getItem('ad_explica') === 'prueba'; } catch (e) { return false; } })();
+  A.explicaVivoHTML = (f) => explicaPrueba(f);   /* para las pruebas */
+  function explicaPrueba(f) {
+    const X = A.explica; if (!EXPLICA || !X) return '';
+    try {
+      const lang = T('es', 'en'), I = X.informe(X.desdeVivo(f), +f.id, Math.floor(Date.now() / 1000), lang, null, ['shots_on_target', 'total_shots', 'corners']);
+      const li = I.paragraphs.map((c) => `<li>${esc(c.text)}${c.evidence.length ? `<details><summary>${T('Ver evidencia', 'See evidence')}</summary><small>${T('Fuente', 'Source')}: ${esc(c.source)} · ${T('definición', 'definition')}: ${esc(c.definition)} · ${T('valores', 'values')}: ${c.values.join(' / ')} · ${T('recibido', 'received')}: ${esc(hora(new Date(1000 * c.received[0]).toISOString()))} · ${T('hechos', 'facts')}: ${c.evidence.map(esc).join(', ')}</small></details>` : ''}</li>`).join('');
+      return `<div class="mo-xp"><b>${T('Lectura verificable (prueba)', 'Verifiable reading (test)')}</b><ul>${li}</ul><small>${esc(X.VERSION)} · ${T('modo', 'mode')} ${esc({deterministic: T('determinista', 'deterministic'), selected: T('seleccionado', 'selected'), fallback: T('respaldo determinista', 'deterministic fallback')}[I.mode] || I.mode)} · ${T('huella', 'hash')} <code>${I.sha256.slice(0, 12)}</code></small></div>`;
+    } catch (e) { return `<div class="mo-xp"><small>${T('La lectura verificable no se armó: hay un conflicto de revisión en los datos.', 'The verifiable reading was not built: data revision conflict.')}</small></div>`; }
+  }
   function lectura(f) {
     const fr = [], L = esc(f.l), V = esc(f.v), vivo = VIVO.has(f.estado);
     const gl = f.gl ?? 0, gv = f.gv ?? 0;
@@ -556,7 +568,7 @@
       } else fr.push(T('Todavía no hay fotos suficientes para el ataque de los últimos 10 minutos.', 'Not enough snapshots yet for the last-10-minute attack.'));
     }
     const ult = f.stats_hora ? T(`Último dato del proveedor: ${hora(f.stats_hora)}.`, `Last provider data: ${hora(f.stats_hora)}.`) : '';
-    return `<div class="mo-lec"><p>${fr.map((x) => `<span>${x}</span>`).join(' ')}</p><p class="mo-lec-n">${ult ? `<span>${ult}</span>` : ''} <span>${T('Texto automático armado solo con datos recibidos (API-Football). Describe lo que pasó; no anticipa goles ni es una recomendación.', 'Automatic text built only from received data (API-Football). Describes what happened; it does not anticipate goals and is not advice.')}</span></p></div>`;
+    return `<div class="mo-lec"><p>${fr.map((x) => `<span>${x}</span>`).join(' ')}</p>${explicaPrueba(f)}<p class="mo-lec-n">${ult ? `<span>${ult}</span>` : ''} <span>${T('Texto automático armado solo con datos recibidos (API-Football). Describe lo que pasó; no anticipa goles ni es una recomendación.', 'Automatic text built only from received data (API-Football). Describes what happened; it does not anticipate goals and is not advice.')}</span></p></div>`;
   }
 
   /* ---------- pospartido (V7 CH-047): 1 a 3 hechos, pronóstico sellado ANTES del partido y su resultado ----------
