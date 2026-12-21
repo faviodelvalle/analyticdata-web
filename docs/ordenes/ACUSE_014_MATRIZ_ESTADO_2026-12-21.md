@@ -73,6 +73,9 @@ Conjunto emparejado de 4.458 partidos posteriores al corte, con 10 o más partid
 ## Reentrenamiento del v2 (prueba de deriva, 21-dic)
 Se reentrenó el v2 con corte 2026-03-07 (en vez de 2025-07-01) y se comparó contra el v2 congelado en los mismos 2.250 partidos posteriores: Brier 1X2 0,5997 contra 0,6004 (−0,0007). La diferencia es despreciable, así que **no hay deriva** y reentrenar no justifica cambiar producción. Fue una corrida de laboratorio fuera del repo; no se tocó `build/lab_precision.py` ni lo publicado.
 
+## Calibración en línea del 1X2 por liga (21-dic, descartada)
+Herramienta: `herramientas/calibracion_liga_sombra.py` (salida `data/modelos/calibracion_liga_sombra.json`). Corrige el 1X2 v2 por liga con lo ocurrido contra lo esperado en los últimos W partidos ya jugados, encogido con peso S. W y S se eligieron en la primera mitad (2.092 partidos, W = 100, S = 400) y se probó una vez en la segunda (2.093 partidos): Brier 0,59862 contra 0,59860 del actual, diferencia +0,00002 [−0,00063; +0,00062]. En el walk-forward mensual mejora solo 2 de 7 meses. **No mejora: se descarta.** El 1X2 v2 no tiene un sesgo por liga que se pueda corregir así; el empate está calibrado dentro de 1 a 4 pp por banda.
+
 ## Próximo paso propuesto
 1. Sumar el 40/60 como segundo objetivo t en la misma prueba en sombra.
 2. Correr la prueba por liga. Si r sigue sin empeorar nada, se le presenta a FAVIO en una tarjeta, con la opción de usar r para los mercados de goles de la ficha.
