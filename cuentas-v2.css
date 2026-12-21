@@ -395,3 +395,12 @@ header.top .cv2-capbtn+.modo{margin-left:8px}
 #app .cv2-pf .cv2-pf-n{margin:0}
 #app .cv2-pf .btn{grid-column:auto}
 @media(min-width:768px){#app .cv2-pf{grid-template-columns:1fr 1fr}#app .cv2-pf .cv2-pf-foto,#app .cv2-pf .cv2-pf-n,#app .cv2-pf .alerta{grid-column:1/-1}}
+/* armar la boleta sin captura (21-dic-2026) */
+#app .bol-armar{min-height:48px;width:100%;justify-content:center;display:inline-flex;align-items:center;gap:8px;font-size:var(--t4,14px)}
+#app .bol-add{display:grid;gap:4px;margin:10px 0;font-weight:600}
+#app .bol-add select{min-height:44px;width:100%;max-width:100%}
+#app .bol-pt header{position:relative}
+#app .bol-qp{margin-left:auto;min-width:36px;min-height:36px;border-radius:8px;border:1px solid var(--line,#2A3A5A);background:none;color:var(--mute,#8796B5);font-size:20px;line-height:1;cursor:pointer}
+#app .bol-qp:hover{color:var(--ink,#EEF3FF)}
+#app .bol-mas{margin:6px 0 4px;min-height:40px}
+#app .bol-cs{display:block;font-size:11px;color:var(--mute,#8796B5);white-space:nowrap}
