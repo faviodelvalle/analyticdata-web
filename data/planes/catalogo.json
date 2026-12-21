@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "estado": "borrador",
+  "cobros": false,
+  "beta": true,
+  "nota": "Precios FUTUROS de referencia (V8, 19-dic-2026). No están aprobados ni a la venta; no se cobra nada durante la beta. Cada mercado tiene su propio precio: no hay conversión automática de moneda.",
+  "precios": [
+    {"mercado": "GLOBAL", "moneda": "USD", "plan": "free", "meses": 1, "monto_menor": 0},
+    {"mercado": "GLOBAL", "moneda": "USD", "plan": "pro", "meses": 1, "monto_menor": 1900},
+    {"mercado": "GLOBAL", "moneda": "USD", "plan": "pro", "meses": 3, "monto_menor": 4900},
+    {"mercado": "GLOBAL", "moneda": "USD", "plan": "pro", "meses": 12, "monto_menor": 17900},
+    {"mercado": "AR", "moneda": "ARS", "plan": "pro", "meses": 1, "monto_menor": null},
+    {"mercado": "BR", "moneda": "BRL", "plan": "pro", "meses": 1, "monto_menor": null},
+    {"mercado": "PY", "moneda": "PYG", "plan": "pro", "meses": 1, "monto_menor": null}
+  ],
+  "capacidades": {
+    "free": ["marcador", "transparencia", "lectura", "favoritos"],
+    "pro": ["marcador", "transparencia", "lectura", "favoritos", "monitor", "filtros_guardados", "alertas", "historial_profundo", "comparador"]
+  }
+}

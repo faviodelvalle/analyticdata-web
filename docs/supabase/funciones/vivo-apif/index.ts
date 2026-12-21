@@ -61,7 +61,16 @@ Deno.serve(async (req: Request) => {
   const { data: uso } = await sb.from("af_control").select("n").eq("k", kDia).maybeSingle();
   let usadas = uso?.n ?? 0, quedanCuenta: number | null = null, error: string | null = null;
 
-  async function api(ruta: string): Promise<any[] | null> {
+  // V9 CH-059 (20-dic): el domingo 20-dic se llegó al tope propio a las 18:29 ART y el marcador quedó congelado 6 h y media.
+  // Ahora las consultas de DETALLE (estadísticas por lote y cuotas en vivo) dejan siempre una reserva para el marcador
+  // (/fixtures?live=all y los cierres) hasta las 24:00 ART: si no alcanza, se espacian o se pausan las estadísticas, nunca el marcador.
+  // No cambia el plan, el tope propio ni el costo. Reserva = minutos que faltan del día × 1,25 consultas.
+  const minRestantes = () => { const d = new Date(Date.now() - 3 * 3600e3); return 1440 - (d.getUTCHours() * 60 + d.getUTCMinutes()); };
+  const reservaMarcador = () => Math.ceil(minRestantes() * 1.25);
+  const libreDetalle = () => TOPE_DIA - usadas - reservaMarcador();
+  let detallePausado = false;
+  async function api(ruta: string, detalle = false): Promise<any[] | null> {
+    if (detalle && libreDetalle() <= 0) { detallePausado = true; return null; }
     if (usadas >= TOPE_DIA) { error = `tope diario propio (${TOPE_DIA})`; return null; }
     if (quedanCuenta != null && quedanCuenta < RESERVA_CUENTA) { error = "la cuenta llegó a la reserva"; return null; }
     const r = await fetch(BASE + ruta, { headers: { "x-apisports-key": key! } });
@@ -191,14 +200,14 @@ Deno.serve(async (req: Request) => {
       const statsDe = new Map<number, any[]>();
       if (LOTES) {
         for (let i = 0; i < dest.length; i += 20) {
-          const r = await api(`/fixtures?ids=${dest.slice(i, i + 20).map((f: any) => f.id).join("-")}&timezone=${encodeURIComponent(ZONA)}`);
+          const r = await api(`/fixtures?ids=${dest.slice(i, i + 20).map((f: any) => f.id).join("-")}&timezone=${encodeURIComponent(ZONA)}`, true);
           if (!r) break;
           // el local primero, igual que /fixtures/statistics (en la prueba del 19-dic vino así en 31 de 31)
           for (const x of r) if (Array.isArray(x.statistics)) statsDe.set(x.fixture.id, [...x.statistics].sort((a: any, b: any) => (b.team?.id === x.teams?.home?.id ? 1 : 0) - (a.team?.id === x.teams?.home?.id ? 1 : 0)));
         }
       }
       for (const f of dest) {
-        const r = LOTES ? statsDe.get(f.id) : await api(`/fixtures/statistics?fixture=${f.id}`);
+        const r = LOTES ? statsDe.get(f.id) : await api(`/fixtures/statistics?fixture=${f.id}`, true);
         // sin cobertura de estadísticas: el proveedor devuelve listas vacías; no se guarda nada (null ≠ 0)
         if (LOTES && r && !(r[0]?.statistics || []).length) { await sb.from("vivo_af").update({ stats: [], stats_hora: new Date().toISOString() }).eq("id", f.id); continue; }
         if (!r || r.length < 2 || !(r[0].statistics || []).length) continue;
@@ -231,7 +240,7 @@ Deno.serve(async (req: Request) => {
       const ligasC = [...new Set(filas.filter((f: any) => NIVEL[f.liga] && (NIVEL[f.liga] <= 2 || usadas < TOPE_DIA * 0.6) && EN_JUEGO.has(f.estado) && venceC(f)).map((f: any) => f.liga))];
       const ids = new Set(filas.map((f: any) => f.id));
       for (const lg of ligasC) {
-        const r = await api(`/odds/live?league=${lg}`);
+        const r = await api(`/odds/live?league=${lg}`, true);
         if (!r) continue;
         const rc = new Date().toISOString();
         for (const x of r) {
@@ -250,5 +259,5 @@ Deno.serve(async (req: Request) => {
   await sb.from("af_control").upsert({ k: kDia, t: new Date().toISOString(), n: usadas });
   if (new Date().getUTCMinutes() === 7) await sb.from("vivo_af_hist").delete().lt("t", new Date(Date.now() - HIST_DIAS * 864e5).toISOString());
   if (quedanCuenta != null) await sb.from("af_control").upsert({ k: "cuenta_restantes", t: new Date().toISOString(), n: quedanCuenta });
-  return json({ ok: !error, error, consultas_hoy: usadas, tope_dia: TOPE_DIA, agenda, por_empezar_o_en_juego: activos.length, en_juego: enJuego, estadisticas: stats, cuotas_en_vivo: cuotas, cerrados, quedan_en_la_cuenta: quedanCuenta });
+  return json({ ok: !error, error, detalle_pausado: detallePausado, reserva_marcador: reservaMarcador(), consultas_hoy: usadas, tope_dia: TOPE_DIA, agenda, por_empezar_o_en_juego: activos.length, en_juego: enJuego, estadisticas: stats, cuotas_en_vivo: cuotas, cerrados, quedan_en_la_cuenta: quedanCuenta });
 });

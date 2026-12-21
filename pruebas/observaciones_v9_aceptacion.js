@@ -1,0 +1,63 @@
+/* Núcleo de observaciones en vivo (ZIP Maestro V9, CH-058 a CH-061): repite los 24 casos de la referencia offline
+   (test_live_reference.py) sobre observaciones.js, más los casos de calidadFotos que usa el monitor.
+   Uso: node pruebas/observaciones_v9_aceptacion.js (no necesita servidor ni navegador) */
+const fs = require('fs'), vm = require('vm'), path = require('path');
+let ok = 0, mal = 0;
+const chk = (c, m) => { if (c) { ok++; console.log('OK  ', m); } else { mal++; console.log('MAL ', m); } };
+const tira = (fn) => { try { fn(); return false; } catch (e) { return true; } };
+const ctx = {window: {}, localStorage: {getItem: () => null}};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'observaciones.js'), 'utf8'), ctx);
+const O = ctx.window.ADX.obs;
+const a = O.muestra({fixture: 1, provider: 'demo', metric: 'shots', side: 'home', phase: '1H', minute: 10, revision: 1, received: 100, available: 102, value: 4});
+const b = (kw = {}) => O.muestra(Object.assign({}, a, {minute: 11, revision: 2, received: 160, available: 162, value: 6}, kw));
+const eq = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+const key = 'fixture|provider|metric|side'.split('|').map((k) => a[k]).join('|');
+chk(eq(O.deltaMinuto(a, b()), [2, 'observado']), 'delta real: 2 observado');
+chk(eq(O.deltaMinuto(a, b({value: 4})), [0, 'observado']), 'un cero observado sigue siendo cero');
+chk(eq(O.deltaMinuto(a, b({value: null})), [null, 'sin_dato']), 'sin dato: null, no cero');
+chk(eq(O.deltaMinuto(a, b({value: 3})), [null, 'correccion']), 'contador que baja: corrección, no delta negativo');
+chk(eq(O.deltaMinuto(a, b({minute: 14})), [null, 'intervalo']), 'hueco de varios minutos: no se reparte');
+chk(eq(O.deltaMinuto(a, b({minute: 10})), [null, 'intervalo']), 'mismo minuto: no es un minuto nuevo');
+chk(eq(O.deltaMinuto(a, b({phase: '2H'})), [null, 'fase']), 'cambio de fase: se corta la ventana');
+chk(eq(O.deltaMinuto(a, b({revision: 0})), [null, 'orden']), 'revisión vieja: fuera de orden');
+chk(tira(() => O.deltaMinuto(a, b({side: 'away'}))), 'series distintas: error');
+chk(tira(() => b({value: -1})), 'contador negativo: error');
+chk(O.ultimo([b(), a], 150).get(key) === a, 'replay a las 150: solo lo disponible');
+chk(eq(O.ultimo([b(), a], 170).get(key), b()), 'llegada fuera de orden: gana la revisión mayor');
+chk(tira(() => O.ultimo([a, O.muestra(Object.assign({}, a, {value: 5}))], 120)), 'misma revisión con otro valor: conflicto');
+chk(O.frescura(a, 281) === 'desactualizado', 'frescura: desactualizado');
+chk(O.frescura(a, 191) === 'demorado', 'frescura: demorado');
+chk(O.frescura(a, 190) === 'al_dia', 'frescura: al día');
+chk(O.frescura(a, 101) === 'reloj_invalido', 'frescura: dato del futuro = reloj inválido');
+chk(O.frescura(null, 120) === 'sin_dato', 'frescura: sin dato');
+let presu = true; for (const [n, i] of [[20, 2], [60, 6], [100, 10], [200, 20]]) presu = presu && O.intervaloMinimo(n) === i && Math.ceil(480 / i) * n <= 5078;
+chk(presu, 'presupuesto: 20→2, 60→6, 100→10, 200→20 min sin pasar 5.078');
+chk(O.intervaloMinimo(20, 480, 19) === null, 'presupuesto vacío: null');
+chk(O.intervaloMinimo(200, 480, 5078, 20) === 1, 'lotes de 20: 200 partidos cada 1 min');
+const ev = {fixture: 1, provider: 'demo', stable_id: 'g1', revision: 1, available: 120, status: 'reported'}, ev2 = Object.assign({}, ev, {revision: 2, available: 230, status: 'retracted'});
+const k = '1|demo|g1';
+chk(eq(O.avisosEventos([ev2, ev, ev], 150), [[k, 1, 'reported']]) && eq(O.avisosEventos([ev2, ev, ev2, ev], 300), [[k, 1, 'reported'], [k, 2, 'retracted']]), 'replay de avisos: la anulación aparece recién cuando se supo, sin repetir');
+chk(O.avisosEventos([ev, Object.assign({}, ev, {revision: 2, available: 121})], 150).length === 1, 'mismo estado en otra revisión: un solo aviso');
+chk(eq(O.avisosEventos([Object.assign({}, ev, {status: 'retracted'})], 150), []), 'anulación sin reporte previo: sin aviso');
+/* calidad de fotos del monitor */
+const st = (tiros, pases) => [['Total Shots', tiros, 2], ['Total passes', pases, 100]];
+const fotos = [[50, st(3, 200)], [51, st(4, 210)], [52, st(4, 220)], [55, st(5, 250)], [56, st(4, 260)], [57, st(5, 270)]];
+const q = O.calidadFotos(fotos);
+chk(eq(q.huecos, [[53, 55]]), `huecos: minutos 53 a 55 sin lectura de 1 minuto (${JSON.stringify(q.huecos)})`);
+chk(q.corr.length === 1 && q.corr[0].m === 56 && q.corr[0].bajo[0][0] === 'Total Shots', 'corrección: remates del local bajan de 5 a 4 en el 56');
+chk(q.obs.has(51) && q.obs.has(57) && !q.obs.has(55), 'minutos observados: solo los de lectura seguida');
+chk(O.calidadFotos([[10, [['Total Shots', null, 1]]], [11, [['Total Shots', 2, 1]]]]).corr.length === 0, 'un null no cuenta como bajada');
+const fh = O.frescuraHora(new Date(Date.now() - 100e3).toISOString()), fv = O.frescuraHora(new Date(Date.now() - 20 * 60e3).toISOString());
+chk(fh.k === 'demorado' && fv.k === 'desactualizado' && O.frescuraHora(null).k === 'sin_dato', `frescura por hora ISO: 100 s demorado, 20 min desactualizado`);
+chk(O.claveAviso('gol', 'v1', 9, '1-0', 0) === 'gol|v1|9|1-0|0', 'clave estable del aviso');
+/* ventanas 5/10/15 (caso del informe del observatorio: t=10 → 2 remates, t=15 → 5: delta 3; t=16 → 4 tras revisión: nunca −1) */
+const F = (m, v) => [m, [['Total Shots', v, 0]]];
+const serie = [F(10, 2), F(11, 2), F(12, 3), F(13, 3), F(14, 4), F(15, 5)];
+chk(eq(O.ventana(serie, 5, 'Total Shots', 0).v, 3), 'ventana de 5 minutos: 2 → 5 = +3');
+chk(O.ventana([...serie, F(16, 4)], 5, 'Total Shots', 0).r !== 'observado' && O.ventana([...serie, F(16, 4)], 5, 'Total Shots', 0).v === null, 'corrección a 4 en el 16: no se publica −1');
+chk(O.ventana(serie.filter((x) => x[0] !== 10), 5, 'Total Shots', 0).r === 'hueco', 'falta la foto del minuto 10: hueco, no cero');
+chk(O.ventana(serie, 15, 'Total Shots', 0).r === 'corto' || O.ventana(serie, 15, 'Total Shots', 0).r === 'hueco', 'ventana de 15 sin datos suficientes: sin valor');
+chk(O.ventana([F(10, 2), F(15, 2)], 5, 'Total Shots', 0).v === 0, 'cero observado entre dos fotos: 0 real');
+chk(ctx.window.ADX.flags.v9 === true, 'interruptor v9 encendido por defecto');
+console.log(`\n${ok}/${ok + mal} correctas`); process.exit(mal ? 1 : 0);

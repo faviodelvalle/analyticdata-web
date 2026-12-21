@@ -127,7 +127,15 @@
           <li>${T('La huella prueba que el pronóstico no cambió después de publicarse.', 'The fingerprint proves the forecast did not change after publication.')}</li>
           <li>${T('La fecha la da el commit público del repositorio. El sello externo independiente todavía no está habilitado.', 'The date comes from the public repository commit. The independent external stamp is not enabled yet.')}</li>
           <li>${T('Un pronóstico verificable no es un pronóstico acertado. Se publican todos, también los que fallaron.', 'A verifiable forecast is not a correct one. All are published, including misses.')}</li>
-          <li>${T('Son estimaciones estadísticas, no recomendaciones ni promesas de ganancia.', 'These are statistical estimates, not recommendations or promises of profit.')}</li></ul></section>
+          <li>${T('Son estimaciones estadísticas, no recomendaciones ni promesas de ganancia.', 'These are statistical estimates, not recommendations or promises of profit.')}</li></ul>
+          <details class="pz-rep"><summary>${T('Verificalo sin esta página', 'Verify it without this page')}</summary>
+            <ol class="pz-l">
+              <li>${T('Descargá el registro: <code>data/ledger/pronosticos.jsonl</code> y <code>data/ledger/lotes.json</code> del repositorio público.', 'Download the ledger: <code>data/ledger/pronosticos.jsonl</code> and <code>data/ledger/lotes.json</code> from the public repository.')}</li>
+              <li>${T('La huella de cada pronóstico es el SHA-256 del texto del campo <code>c</code>, tal cual, en UTF-8.', 'Each forecast fingerprint is the SHA-256 of the <code>c</code> field text, as is, in UTF-8.')}</li>
+              <li>${T('La raíz del lote usa hojas SHA-256(0x00 + c) y nodos SHA-256(0x01 + izquierda + derecha); si un nivel es impar, se repite el último.', 'The batch root uses leaves SHA-256(0x00 + c) and nodes SHA-256(0x01 + left + right); an odd level repeats its last node.')}</li>
+              <li>${T('Con Python 3: <code>python3 -I herramientas/ledger.py verificar</code> recalcula todo y termina con código 3 si algo no coincide.', 'With Python 3: <code>python3 -I herramientas/ledger.py verificar</code> recomputes everything and exits with code 3 if anything does not match.')}</li>
+              <li>${T('La fecha de publicación es la del commit que agregó la línea (<code>git log --follow data/ledger/pronosticos.jsonl</code>). Hasta que haya sello externo, esa fecha depende del repositorio.', 'The publication date is that of the commit that added the line (<code>git log --follow data/ledger/pronosticos.jsonl</code>). Until there is an external stamp, that date depends on the repository.')}</li>
+            </ol></details></section>
       </div>
       <h2 class="pz-h2">${T('Partido por partido', 'Match by match')} <small>(${evaluados.length} ${T('evaluados', 'scored')})</small></h2>
       <div class="lmc-chips" role="group" aria-label="${T('Competición', 'Competition')}">${['todas', ...comps].map((c) => `<button type="button" data-pz-comp="${esc(c)}" aria-pressed="${ui.comp === c}">${c === 'todas' ? T('Todas', 'All') : esc(compN(c))}</button>`).join('')}</div>
@@ -171,6 +179,8 @@
 .pz-lista td:nth-child(7){grid-column:1/3}.pz-lista td:nth-child(8){grid-column:3;text-align:right!important}.pz-lista td:nth-child(8)::before{content:"Brier ";color:var(--dv-tx3,#8796B5)}
 .pz-lista td[colspan]{grid-column:1/4}.pz-vr{display:block}.pz-vr td{display:block}}
 .pz-l{margin:0;padding-left:18px;font-size:13.5px;line-height:1.5}.pz-h2{font-size:18px;margin:18px 0 6px}.pz-h2 small{font-size:13px;color:var(--dv-tx3,#8796B5);font-weight:400}
+.pz-rep{margin-top:10px;border-top:1px solid var(--dv-borde-suave,#22304D);padding-top:6px}.pz-rep summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:13.5px}
+.pz-rep code{font-size:12px;overflow-wrap:anywhere;background:var(--dv-s2,#16203A);padding:1px 4px;border-radius:4px}.pz-rep ol{padding-left:20px}.pz-rep li{margin:4px 0}
 `;
   document.head.appendChild(st);
 })();

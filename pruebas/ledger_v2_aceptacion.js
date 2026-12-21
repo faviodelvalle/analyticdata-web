@@ -35,6 +35,20 @@ const alterar = (linea) => linea.replace(/p_ppm\\":\[(\d)/, (m, d) => m.slice(0,
   chk(await p.$eval('[data-pz-hz="secundario"]', (x) => x.getAttribute('aria-pressed')) === 'true', 'horizonte T-24 h');
   await p.click('[data-pz-comp="PL"]'); await p.waitForTimeout(300);
   chk(await p.$$eval('.pz-lista tbody tr', (r) => r.length) > 0, 'filtro por liga con filas');
+  /* CH-1107: instrucciones para verificar sin la página, y que el algoritmo descrito reproduce la raíz publicada */
+  chk(await p.$('details.pz-rep summary'), 'bloque "Verificalo sin esta página"');
+  await p.click('details.pz-rep summary'); await p.waitForTimeout(150);
+  chk((await p.$$('details.pz-rep[open] ol li')).length === 5, 'cinco pasos reproducibles');
+  chk((await p.$eval('details.pz-rep summary', (x) => x.getBoundingClientRect().height)) >= 44, 'resumen táctil de 44 px');
+  {
+    const cr = require('crypto');
+    const lin = fs.readFileSync('data/ledger/pronosticos.jsonl', 'utf8').split('\n').filter(Boolean).map((x) => JSON.parse(x));
+    const lotes = JSON.parse(fs.readFileSync('data/ledger/lotes.json', 'utf8'));
+    const H = (b) => cr.createHash('sha256').update(b).digest();
+    const raizN = (cs) => { let n = cs.map((c) => H(Buffer.concat([Buffer.from([0]), Buffer.from(c, 'utf8')]))); while (n.length > 1) { if (n.length % 2) n.push(n[n.length - 1]); const s2 = []; for (let i = 0; i < n.length; i += 2) s2.push(H(Buffer.concat([Buffer.from([1]), n[i], n[i + 1]]))); n = s2; } return n[0].toString('hex'); };
+    chk(lin.every((l) => H(Buffer.from(l.c, 'utf8')).toString('hex') === l.sha256), 'huella = SHA-256 de c, en todas las líneas (Node, sin la página)');
+    chk(lotes.every((lo) => raizN(lin.filter((l) => l.lote === lo.lote).map((l) => l.c)) === lo.raiz), `las ${lotes.length} raíces se reproducen con el algoritmo descrito`);
+  }
   for (const lang of ['es', 'en']) {
     await p.evaluate((l) => { if (window.ADI18N && window.ADI18N.set) window.ADI18N.set(l); }, lang);
     for (const w of [320, 390, 768, 1366, 2560]) {

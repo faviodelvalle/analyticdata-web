@@ -2101,7 +2101,25 @@ function render() {
   guardar();
 }
 document.addEventListener('input', e => { const t = e.target; if (!t.dataset || !t.dataset.buscar) return; S.ui.q = t.value; clearTimeout(S._qT); S._qT = setTimeout(() => { const r = document.getElementById('bus-res'); if (r) r.innerHTML = buscarRes(S.ui.q); }, 180); });
-function rerender() { const y = scrollY; render(); scrollTo(0, y); }
+/* Al refrescar datos se conserva el scroll y también el foco (y el cursor de un campo de texto), para que quien está
+   escribiendo o navegando con teclado no pierda su lugar (V11 P0, QA de anchos). Solo si el foco estaba en #app. */
+function focoClave() {
+  const a = document.activeElement, app = document.getElementById('app');
+  if (!a || a === document.body || !app || !app.contains(a)) return null;
+  const q = (x) => (window.CSS && CSS.escape ? CSS.escape(x) : String(x).replace(/["\\]/g, '\\$&'));
+  let sel = a.id ? '#' + q(a.id) : '';
+  if (!sel) { const d = [...a.attributes].find((x) => x.name.startsWith('data-')); if (d) sel = `${a.tagName.toLowerCase()}[${d.name}="${q(d.value)}"]`; }
+  if (!sel) return null;
+  let s = null, e = null; try { s = a.selectionStart; e = a.selectionEnd; } catch (_) {}
+  return {sel, s, e};
+}
+function focoVolver(f) {
+  if (!f) return;
+  let el = null; try { el = document.querySelector(f.sel); } catch (_) { return; }
+  if (!el || document.activeElement === el) return;
+  try { el.focus({preventScroll: true}); if (f.s != null && el.setSelectionRange) el.setSelectionRange(f.s, f.e); } catch (_) {}
+}
+function rerender() { const y = scrollY, f = focoClave(); render(); scrollTo(0, y); focoVolver(f); }
 addEventListener('hashchange', () => { $('#modal').innerHTML = ''; S.fichaAbierta = null; S.ui.tab = 'general'; cerrarMenu(); render(); scrollTo(0, 0); if (S.ui.irA) { document.getElementById('sec-' + S.ui.irA)?.scrollIntoView(); S.ui.irA = null; } });
 $('#btnMenu').addEventListener('click', () => { const o = !$('#side').classList.contains('open'); $('#side').classList.toggle('open', o); $('#velo').hidden = !o; $('#btnMenu').setAttribute('aria-expanded', String(o)); });
 $('#velo').addEventListener('click', cerrarMenu);

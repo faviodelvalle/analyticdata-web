@@ -81,6 +81,8 @@
   const toks = (n) => String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter((t) => t.length > 2 && !RUIDO.has(t));
   const parecido = (a, b) => { const x = toks(a), y = new Set(toks(b)); return x.some((t) => y.has(t) || [...y].some((u) => u.length > 4 && t.length > 4 && (u.startsWith(t) || t.startsWith(u)))); };
   const nomBase = (id) => { const e = S.E && S.E[id]; return e ? `${e.n || ''} ${e.s || ''}` : ''; };
+  A.enlacesBase = () => { if (!LH || !S.P) return []; const L = LH.partidos.map((p) => ({...p})); enlazar(L); return L.filter((p) => p.base); };
+  A.idBaseDeApi = (idApi) => { if (!LH) return null; const L = LH.partidos.map((p) => ({...p})); enlazar(L); const p = L.find((q) => q.id === Number(idApi)); return p && p.base ? p.base : null; };
   A.idApiDeBase = (idBase) => { if (!LH) return null; const L = LH.partidos.map((p) => ({...p})); enlazar(L); const p = L.find((q) => q.base === Number(idBase)); return p ? p.id : null; };
   A.baseDeApi = (idApi) => { if (!LH) return null; const L = LH.partidos.map((p) => ({...p})); enlazar(L); const p = L.find((q) => q.id === Number(idApi)); return p && p.base ? p.base : null; };
   /* para AD Live (envivo.js): id de nuestra base -> datos en vivo de API-Football */
