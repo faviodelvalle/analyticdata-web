@@ -1,7 +1,7 @@
 {
- "generado": "2026-12-21T04:00Z",
+ "generado": "2026-12-21T04:07Z",
  "estado": "SOMBRA: candidato, no promovido",
- "version": "goles-sombra v2",
+ "version": "goles-sombra v3",
  "corte_v2": "2025-07-01",
  "entrenamiento": {
   "n": 2317,
@@ -375,6 +375,103 @@
      ]
     }
    }
+  },
+  "walk_forward_mensual": {
+   "meses": [
+    {
+     "mes": "2026-03",
+     "n": 241,
+     "w": 0.4,
+     "cal": 1,
+     "o25": -0.0048,
+     "btts": -0.00178,
+     "o25_liga": -0.00178,
+     "btts_liga": 0.00033
+    },
+    {
+     "mes": "2026-04",
+     "n": 369,
+     "w": 0.4,
+     "cal": 1,
+     "o25": -0.00156,
+     "btts": -0.00294,
+     "o25_liga": -0.00246,
+     "btts_liga": -0.00068
+    },
+    {
+     "mes": "2026-05",
+     "n": 307,
+     "w": 0.4,
+     "cal": 1,
+     "o25": -0.00393,
+     "btts": -0.00383,
+     "o25_liga": 2e-05,
+     "btts_liga": -0.00351
+    },
+    {
+     "mes": "2026-08",
+     "n": 193,
+     "w": 0.4,
+     "cal": 1,
+     "o25": -0.00439,
+     "btts": -0.0054,
+     "o25_liga": -0.0007,
+     "btts_liga": 0.00589
+    },
+    {
+     "mes": "2026-09",
+     "n": 263,
+     "w": 0.4,
+     "cal": 1,
+     "o25": -0.0052,
+     "btts": -0.00661,
+     "o25_liga": 0.00066,
+     "btts_liga": -0.00165
+    },
+    {
+     "mes": "2026-10",
+     "n": 345,
+     "w": 0.4,
+     "cal": 1,
+     "o25": -0.00281,
+     "btts": -0.0021,
+     "o25_liga": -0.00235,
+     "btts_liga": -0.00302
+    },
+    {
+     "mes": "2026-11",
+     "n": 320,
+     "w": 0.4,
+     "cal": 1,
+     "o25": -0.00533,
+     "btts": -4e-05,
+     "o25_liga": -0.00204,
+     "btts_liga": -0.0006
+    },
+    {
+     "mes": "2026-12",
+     "n": 252,
+     "w": 0.4,
+     "cal": 1,
+     "o25": 0.00018,
+     "btts": -0.0012,
+     "o25_liga": -0.00384,
+     "btts_liga": -0.00441
+    }
+   ],
+   "ponderado": {
+    "n": 2290,
+    "o25": -0.0034,
+    "btts": -0.00284,
+    "o25_liga": -0.00163,
+    "btts_liga": -0.00126
+   },
+   "meses_mejor_que_actual": {
+    "o25": 7,
+    "btts": 8,
+    "de": 8
+   },
+   "nota": "w y factor elegidos cada mes solo con partidos anteriores; dif = candidato menos actual o menos liga"
   },
   "sensibilidad": {
    "vecinos_w": {

@@ -89,9 +89,32 @@ sens_b = {f'{s_} sem': {k: comp_bloque(B, 'mw', 'm1', k, s_) for k in ('o25', 'b
 # 3) por tercios cronológicos de la prueba: ¿la mejora se sostiene en el tiempo o solo en un tramo?
 t3 = len(B) // 3
 sens_t = {f'{B[i * t3]["p"]["f"][:10]} a {B[min(len(B), (i + 1) * t3) - 1]["p"]["f"][:10]}': {k: round(sum(f['mw'][k] - f['m1'][k] for f in B[i * t3:(i + 1) * t3]) / t3, 5) for k in ('o25', 'btts')} for i in range(3)}
+# 4) walk-forward mensual de verdad: para cada mes de la prueba, w (y si usa el factor) se eligen con TODOS los partidos
+#    anteriores a ese mes (ventana creciente desde el corte del v2) y se evalúa ese mes. Así se ve si el método, no un w fijo,
+#    sigue ganando cuando se reajusta con lo que había en cada momento.
+mes = lambda f: f['p']['f'][:7]
+TODO = [f for f in filas]
+wf = []; memo = {}
+def pun(f, wv):
+    k = (f['p']['id'], wv)
+    if k not in memo: memo[k] = puntajes(f, wv)
+    return memo[k]
+for M_ in sorted({mes(f) for f in B}):
+    prev = [f for f in TODO if mes(f) < M_]; cur = [f for f in B if mes(f) == M_]
+    if len(prev) < 500 or len(cur) < 50: continue
+    sc = lambda wv: sum((lambda x: x['o25'] + x['btts'] if x else 0)(pun(f, wv)) for f in prev)
+    wm = min(grilla, key=sc)
+    X = [(pun(f, wm), f['m1'], f['b']) for f in cur]; X = [x for x in X if x[0]]
+    wf.append(dict(mes=M_, n=len(X), w=wm[0], cal=wm[1],
+                   o25=round(sum(a['o25'] - c['o25'] for a, c, _ in X) / len(X), 5), btts=round(sum(a['btts'] - c['btts'] for a, c, _ in X) / len(X), 5),
+                   o25_liga=round(sum(a['o25'] - z['o25'] for a, _, z in X) / len(X), 5), btts_liga=round(sum(a['btts'] - z['btts'] for a, _, z in X) / len(X), 5)))
+tot = sum(x['n'] for x in wf)
+prueba['walk_forward_mensual'] = dict(meses=wf, ponderado=dict(n=tot, **{k: round(sum(x[k] * x['n'] for x in wf) / tot, 5) for k in ('o25', 'btts', 'o25_liga', 'btts_liga')}),
+                                      meses_mejor_que_actual=dict(o25=sum(x['o25'] < 0 for x in wf), btts=sum(x['btts'] < 0 for x in wf), de=len(wf)),
+                                      nota='w y factor elegidos cada mes solo con partidos anteriores; dif = candidato menos actual o menos liga')
 prueba['sensibilidad'] = dict(vecinos_w=sens_w, ic95_por_bloque=sens_b, tercios=sens_t,
                               nota='informativa: el w ya estaba elegido con la primera mitad; dif = candidato menos actual (negativo = mejor)')
-out = dict(generado=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), estado='SOMBRA: candidato, no promovido', version='goles-sombra v2',
+out = dict(generado=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), estado='SOMBRA: candidato, no promovido', version='goles-sombra v3',
            corte_v2=CORTE, entrenamiento=dict(n=len(A), desde=A[0]['p']['f'][:10], hasta=A[-1]['p']['f'][:10], grilla=ent, w_elegido=wb), prueba=prueba,
            nota='menor es mejor; dif = primero menos segundo; w elegido solo con la primera mitad; IC por bootstrap de semanas')
 json.dump(out, open(sys.argv[2], 'w') if len(sys.argv) > 2 else sys.stdout, ensure_ascii=False, indent=1)
