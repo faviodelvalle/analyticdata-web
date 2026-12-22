@@ -1,19 +1,19 @@
 {
- "actualizado": "2026-12-21T22:43:46Z",
+ "actualizado": "2026-12-22T01:43:37Z",
  "modelo": "v2 (producción)",
- "pronosticos": 1022,
- "lotes": 33,
- "universo": 233,
+ "pronosticos": 1032,
+ "lotes": 34,
+ "universo": 234,
  "sin_pronostico": 0,
  "principal": {
-  "n": 233,
+  "n": 234,
   "brier": 0.6153,
   "brier_azar": 0.6667,
   "logloss": 1.0259,
-  "acierto": 0.4506,
+  "acierto": 0.4487,
   "acierto_wilson95": [
-   0.3881,
-   0.5148
+   0.3863,
+   0.5128
   ],
   "bandas": [
    {
@@ -43,25 +43,25 @@
    {
     "desde": 0.2,
     "hasta": 0.3,
-    "n": 301,
+    "n": 302,
     "ocurrio": 87,
-    "p_media": 0.2611,
-    "frecuencia": 0.289,
+    "p_media": 0.2612,
+    "frecuencia": 0.2881,
     "wilson95": [
-     0.2407,
-     0.3427
+     0.2399,
+     0.3416
     ]
    },
    {
     "desde": 0.3,
     "hasta": 0.4,
-    "n": 101,
-    "ocurrio": 38,
-    "p_media": 0.3491,
-    "frecuencia": 0.3762,
+    "n": 103,
+    "ocurrio": 39,
+    "p_media": 0.3494,
+    "frecuencia": 0.3786,
     "wilson95": [
-     0.2879,
-     0.4736
+     0.2909,
+     0.4751
     ]
    },
    {
@@ -137,14 +137,14 @@
   "horizonte": "última versión antes del inicio"
  },
  "secundario": {
-  "n": 199,
-  "brier": 0.6095,
+  "n": 200,
+  "brier": 0.6099,
   "brier_azar": 0.6667,
-  "logloss": 1.0167,
-  "acierto": 0.4673,
+  "logloss": 1.0173,
+  "acierto": 0.465,
   "acierto_wilson95": [
-   0.3993,
-   0.5366
+   0.3972,
+   0.5341
   ],
   "bandas": [
    {
@@ -174,25 +174,25 @@
    {
     "desde": 0.2,
     "hasta": 0.3,
-    "n": 257,
+    "n": 258,
     "ocurrio": 75,
-    "p_media": 0.2591,
-    "frecuencia": 0.2918,
+    "p_media": 0.2592,
+    "frecuencia": 0.2907,
     "wilson95": [
-     0.2396,
-     0.3501
+     0.2387,
+     0.3489
     ]
    },
    {
     "desde": 0.3,
     "hasta": 0.4,
-    "n": 88,
-    "ocurrio": 31,
-    "p_media": 0.3443,
-    "frecuencia": 0.3523,
+    "n": 90,
+    "ocurrio": 32,
+    "p_media": 0.3446,
+    "frecuencia": 0.3556,
     "wilson95": [
-     0.2606,
-     0.4563
+     0.2644,
+     0.4585
     ]
    },
    {
