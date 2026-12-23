@@ -1,11 +1,11 @@
 {
- "generado": "2026-12-22T22:44:02Z",
+ "generado": "2026-12-23T01:43:58Z",
  "metodo": "Calibración por clase con Wilson 95 %; línea de base = frecuencia de la liga con partidos anteriores (suavizado +1); Δ pareado con IC por bloques competición × semana.",
  "fuentes": {
   "publicado": {
    "titulo": "Publicado: última versión antes del inicio",
    "tipo": "sellado",
-   "actualizado": "2026-12-22T22:43:51Z",
+   "actualizado": "2026-12-23T01:43:48Z",
    "n": 236,
    "brier": 0.6117,
    "brier_base_liga": 0.6478,
@@ -467,7 +467,7 @@
   "t24": {
    "titulo": "Publicado: 24 h antes o más",
    "tipo": "sellado",
-   "actualizado": "2026-12-22T22:43:51Z",
+   "actualizado": "2026-12-23T01:43:48Z",
    "n": 202,
    "brier": 0.6056,
    "brier_base_liga": 0.6477,
@@ -930,26 +930,26 @@
    "titulo": "Validación del v2 desde 2025-07-01 (reconstruido)",
    "tipo": "backtest",
    "desde": "2025-07-01",
-   "n": 4640,
-   "brier": 0.597,
-   "brier_base_liga": 0.648,
+   "n": 4641,
+   "brier": 0.5969,
+   "brier_base_liga": 0.6479,
    "brier_azar": 0.6667,
-   "logloss": 0.999,
-   "skill_vs_liga": 0.0786,
-   "skill_vs_azar": 0.1045,
-   "delta_vs_liga": -0.0509,
+   "logloss": 0.9988,
+   "skill_vs_liga": 0.0787,
+   "skill_vs_azar": 0.1046,
+   "delta_vs_liga": -0.051,
    "ic95_delta_vs_liga": [
-    -0.0586,
-    -0.0433
+    -0.0587,
+    -0.0434
    ],
    "clases": [
     {
      "clase": "1",
      "p_media": 0.4276,
-     "frecuencia": 0.4416,
+     "frecuencia": 0.4417,
      "wilson95": [
-      0.4274,
-      0.4559
+      0.4275,
+      0.456
      ],
      "sesgo_pp": -1.4,
      "fuera_de_wilson": false,
@@ -1053,13 +1053,13 @@
       {
        "desde": 0.8,
        "hasta": 0.9,
-       "n": 72,
-       "ocurrio": 61,
-       "p_media": 0.8377,
-       "frecuencia": 0.8472,
+       "n": 73,
+       "ocurrio": 62,
+       "p_media": 0.8374,
+       "frecuencia": 0.8493,
        "wilson95": [
-        0.7468,
-        0.9125
+        0.75,
+        0.9137
        ]
       },
       {
@@ -1102,13 +1102,13 @@
       {
        "desde": 0.1,
        "hasta": 0.2,
-       "n": 382,
+       "n": 383,
        "ocurrio": 46,
-       "p_media": 0.165,
-       "frecuencia": 0.1204,
+       "p_media": 0.1649,
+       "frecuencia": 0.1201,
        "wilson95": [
-        0.0915,
-        0.1569
+        0.0913,
+        0.1565
        ]
       },
       {
@@ -1211,11 +1211,11 @@
     },
     {
      "clase": "2",
-     "p_media": 0.3163,
-     "frecuencia": 0.3052,
+     "p_media": 0.3162,
+     "frecuencia": 0.3051,
      "wilson95": [
-      0.2921,
-      0.3186
+      0.292,
+      0.3185
      ],
      "sesgo_pp": 1.1,
      "fuera_de_wilson": false,
@@ -1223,13 +1223,13 @@
       {
        "desde": 0.0,
        "hasta": 0.1,
-       "n": 269,
+       "n": 270,
        "ocurrio": 9,
        "p_media": 0.0674,
-       "frecuencia": 0.0335,
+       "frecuencia": 0.0333,
        "wilson95": [
-        0.0177,
-        0.0624
+        0.0176,
+        0.0621
        ]
       },
       {
@@ -1388,9 +1388,9 @@
     },
     {
      "c": "PPL",
-     "n": 421,
-     "brier": 0.5485,
-     "brier_base_liga": 0.6577
+     "n": 422,
+     "brier": 0.5474,
+     "brier_base_liga": 0.6573
     },
     {
      "c": "SA",
@@ -1417,8 +1417,8 @@
    ]
   },
   "ventana_2": {
-   "n": 1406,
-   "delta": 0.00083,
+   "n": 1407,
+   "delta": 0.00082,
    "ic95": [
     -0.0016,
     0.0032
