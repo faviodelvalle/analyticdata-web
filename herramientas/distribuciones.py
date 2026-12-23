@@ -66,13 +66,16 @@ def congelar(arch, ruta):
         params = dict(eh=m['eh'], ea=m['ea'], malla=N) if tipo == TIPO_BASE else candidato(P, p, m['eh'], m['ea'])
         if params is None: continue
         ant = previos.get((str(p['id']), tipo))
-        if ant and ant['parameters'] == params and ant['target_vector'] == m['e']: continue
-        z = construir(params['eh'], params['ea'], m['e'])
+        # El 1X2 publicado viene redondeado a 4 decimales y puede sumar 1,0001: se normaliza antes de congelar (criterio 1, masa 1).
+        st = sum(m['e']); te = [round(x / st, 6) for x in m['e']] if abs(st - 1) > 1e-9 else m['e']
+        if abs(sum(te) - 1) > 1e-9: te = te[:2] + [round(1 - te[0] - te[1], 6)]
+        if ant and ant['parameters'] == params and ant['target_vector'] == te: continue
+        z = construir(params['eh'], params['ea'], te)
         rec = dict(forecast_distribution_id=f"{'fd' if tipo == TIPO_BASE else 'fdc'}:{p['id']}:{(ant['revision'] + 1) if ant else 1}", fixture_id=str(p['id']), revision=(ant['revision'] + 1) if ant else 1,
                    previous_checksum=ant['checksum'] if ant else None, horizon=f"{round((ko - ahora).total_seconds() / 3600)}h antes", kickoff=p['f'],
                    cutoff_at=ahora.strftime('%Y-%m-%dT%H:%M:%SZ'), source_snapshot_id=f"partidos.json@{D.get('generado')}", model_version='v2 (lab_precision.py, corte ' + D.get('modelo_v2', {}).get('corte', '?') + ')',
                    distribution_type=tipo, support=f'0..{N - 1} x 0..{N - 1}', elo_vector=None,
-                   target_vector=m['e'], transformation_version=VERSION_T, parameters=params, conditional_support='q(h,a | clase L/E/V) conservada',
+                   target_vector=te, transformation_version=VERSION_T, parameters=params, conditional_support='q(h,a | clase L/E/V) conservada',
                    seed=None, simulation_n=0, validation_cohort_id='sombra-2026-12', score_definition_id='brier-1x2/brier-binario/logloss-marcador/crps-discreto v1',
                    created_at=ahora.strftime('%Y-%m-%dT%H:%M:%SZ'), external_timestamp_evidence=None, estado='sombra: no publicado')
         if z is None:
