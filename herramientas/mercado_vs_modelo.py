@@ -22,6 +22,11 @@ SOMBRA = os.path.join(PRIV, 'sombra_ad_mercado.jsonl')
 LG = {39: 'PL', 140: 'PD', 135: 'SA', 78: 'BL1', 61: 'FL1', 88: 'DED', 94: 'PPL', 40: 'ELC', 71: 'BSA', 2: 'CL'}
 PESO_AD = 0.5          # mezcla pre-registrada
 N_MIN = 385
+# Candidato en sombra (23-dic-2026): ascendido visitante en las 5 grandes. Solo se mide, no cambia la web.
+ASC = os.path.join(PRIV, 'sombra_ascendidos.jsonl')
+ASC_LIGAS = {'PL', 'PD', 'SA', 'BL1', 'FL1'}
+ASC_S = 0.21            # elegido con la 1.ª mitad (docs privados BRECHA_MERCADO_ASCENDIDOS_2026-12-23.md)
+ASC_HORAS = 48          # se congela una vez, dentro de las 48 h previas al inicio
 
 
 def nz(s):
@@ -104,6 +109,7 @@ def evaluar():
     lo, hi = ic(d)
     print(f'  retador - v2: {sum(d) / len(d):+.4f}  IC95 [{lo:+.4f}, {hi:+.4f}]  (exploratorio, no es la prueba en sombra)')
     sombra_estado(P)
+    asc_estado(P)
 
 
 def sombra_estado(P):
@@ -122,8 +128,55 @@ def sombra_estado(P):
     print(f'  retador - v2 (sombra): {sum(d) / len(d):+.4f}  IC95 [{lo:+.4f}, {hi:+.4f}]  -> {veredicto}')
 
 
+def ascendido_visitante(P, p):
+    prev = {q['l'] for q in P if q['c'] == p['c'] and q['t'] == p['t'] - 1} | {q['v'] for q in P if q['c'] == p['c'] and q['t'] == p['t'] - 1}
+    return bool(prev) and p['v'] not in prev and p['l'] in prev
+
+
+def corregir_asc(e, s=ASC_S):
+    import math
+    a = [e[0] * math.exp(s), e[1], e[2] * math.exp(-s)]
+    t = sum(a)
+    return [round(x / t, 4) for x in a]
+
+
+def sombra_asc(P):
+    from datetime import timedelta
+    ahora = datetime.now(timezone.utc)
+    lim = (ahora + timedelta(hours=ASC_HORAS)).strftime('%Y-%m-%dT%H:%M:%SZ')
+    ah = ahora.strftime('%Y-%m-%dT%H:%M:%SZ')
+    ya = {json.loads(x)['id'] for x in open(ASC)} if os.path.exists(ASC) else set()
+    nuevas = []
+    for p in P:
+        if p['id'] in ya or p['c'] not in ASC_LIGAS or p.get('gl') is not None or not p.get('m'):
+            continue
+        if not (ah < p['f'] <= lim) or not ascendido_visitante(P, p):
+            continue
+        v2 = [round(x, 4) for x in ad(p['m'])]
+        nuevas.append(dict(id=p['id'], c=p['c'], f=p['f'], congelado=ah, v2=v2, candidato=corregir_asc(v2), s=ASC_S))
+    if nuevas:
+        with open(ASC, 'a') as fh:
+            for n in nuevas:
+                fh.write(json.dumps(n, ensure_ascii=False) + '\n')
+    print(f'sombra ascendidos: {len(nuevas)} congelados ahora ({len(ya) + len(nuevas)} en total)')
+
+
+def asc_estado(P):
+    if not os.path.exists(ASC):
+        return
+    fin = {p['id']: p for p in P if p.get('gl') is not None}
+    S = [json.loads(x) for x in open(ASC)]
+    R = [(s, fin[s['id']]) for s in S if s['id'] in fin]
+    print(f'Sombra ascendidos: {len(S)} congelados, {len(R)} resueltos.')
+    if len(R) >= 2:
+        d = [brier(s['candidato'], res(p)) - brier(s['v2'], res(p)) for s, p in R]
+        lo, hi = ic(d)
+        print(f'  candidato - v2: {sum(d) / len(d):+.4f}  IC95 [{lo:+.4f}, {hi:+.4f}]  (solo medición; no cambia la web)')
+
+
 def sombra():
     P, C, ult = cargar()
+    sombra_asc(P)
     ahora = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     ya = set()
     if os.path.exists(SOMBRA):
