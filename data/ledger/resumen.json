@@ -1,19 +1,19 @@
 {
- "actualizado": "2026-12-26T13:43:47Z",
+ "actualizado": "2026-12-26T16:43:38Z",
  "modelo": "v2 (producción)",
- "pronosticos": 1063,
- "lotes": 46,
- "universo": 236,
+ "pronosticos": 1083,
+ "lotes": 47,
+ "universo": 253,
  "sin_pronostico": 0,
  "principal": {
-  "n": 236,
-  "brier": 0.6117,
+  "n": 253,
+  "brier": 0.6153,
   "brier_azar": 0.6667,
-  "logloss": 1.0206,
-  "acierto": 0.4534,
+  "logloss": 1.0253,
+  "acierto": 0.4466,
   "acierto_wilson95": [
-   0.3911,
-   0.5171
+   0.3866,
+   0.5082
   ],
   "bandas": [
    {
@@ -31,73 +31,73 @@
    {
     "desde": 0.1,
     "hasta": 0.2,
-    "n": 82,
+    "n": 83,
     "ocurrio": 9,
-    "p_media": 0.1563,
-    "frecuencia": 0.1098,
+    "p_media": 0.1565,
+    "frecuencia": 0.1084,
     "wilson95": [
-     0.0588,
-     0.1956
+     0.0581,
+     0.1934
     ]
    },
    {
     "desde": 0.2,
     "hasta": 0.3,
-    "n": 303,
-    "ocurrio": 87,
+    "n": 330,
+    "ocurrio": 93,
     "p_media": 0.2612,
-    "frecuencia": 0.2871,
+    "frecuencia": 0.2818,
     "wilson95": [
-     0.2391,
-     0.3405
+     0.236,
+     0.3327
     ]
    },
    {
     "desde": 0.3,
     "hasta": 0.4,
-    "n": 103,
-    "ocurrio": 39,
-    "p_media": 0.3494,
-    "frecuencia": 0.3786,
+    "n": 113,
+    "ocurrio": 45,
+    "p_media": 0.3496,
+    "frecuencia": 0.3982,
     "wilson95": [
-     0.2909,
-     0.4751
+     0.3127,
+     0.4904
     ]
    },
    {
     "desde": 0.4,
     "hasta": 0.5,
-    "n": 92,
-    "ocurrio": 35,
-    "p_media": 0.4472,
-    "frecuencia": 0.3804,
+    "n": 100,
+    "ocurrio": 38,
+    "p_media": 0.4471,
+    "frecuencia": 0.38,
     "wilson95": [
-     0.2879,
-     0.4825
+     0.291,
+     0.4779
     ]
    },
    {
     "desde": 0.5,
     "hasta": 0.6,
-    "n": 47,
-    "ocurrio": 24,
-    "p_media": 0.5469,
-    "frecuencia": 0.5106,
+    "n": 51,
+    "ocurrio": 26,
+    "p_media": 0.5447,
+    "frecuencia": 0.5098,
     "wilson95": [
-     0.3724,
-     0.6472
+     0.3768,
+     0.6414
     ]
    },
    {
     "desde": 0.6,
     "hasta": 0.7,
-    "n": 34,
+    "n": 35,
     "ocurrio": 21,
-    "p_media": 0.6353,
-    "frecuencia": 0.6176,
+    "p_media": 0.6347,
+    "frecuencia": 0.6,
     "wilson95": [
-     0.4504,
-     0.761
+     0.4357,
+     0.7445
     ]
    },
    {
@@ -137,14 +137,14 @@
   "horizonte": "última versión antes del inicio"
  },
  "secundario": {
-  "n": 202,
-  "brier": 0.6056,
+  "n": 219,
+  "brier": 0.6099,
   "brier_azar": 0.6667,
-  "logloss": 1.0112,
-  "acierto": 0.4703,
+  "logloss": 1.0167,
+  "acierto": 0.4612,
   "acierto_wilson95": [
-   0.4027,
-   0.539
+   0.3964,
+   0.5273
   ],
   "bandas": [
    {
@@ -162,73 +162,73 @@
    {
     "desde": 0.1,
     "hasta": 0.2,
-    "n": 67,
-    "ocurrio": 7,
-    "p_media": 0.155,
-    "frecuencia": 0.1045,
+    "n": 70,
+    "ocurrio": 8,
+    "p_media": 0.1564,
+    "frecuencia": 0.1143,
     "wilson95": [
-     0.0515,
-     0.2003
+     0.0591,
+     0.2096
     ]
    },
    {
     "desde": 0.2,
     "hasta": 0.3,
-    "n": 259,
-    "ocurrio": 75,
-    "p_media": 0.2592,
-    "frecuencia": 0.2896,
+    "n": 284,
+    "ocurrio": 80,
+    "p_media": 0.2598,
+    "frecuencia": 0.2817,
     "wilson95": [
-     0.2377,
-     0.3476
+     0.2326,
+     0.3367
     ]
    },
    {
     "desde": 0.3,
     "hasta": 0.4,
-    "n": 90,
-    "ocurrio": 32,
-    "p_media": 0.3446,
-    "frecuencia": 0.3556,
+    "n": 102,
+    "ocurrio": 38,
+    "p_media": 0.3464,
+    "frecuencia": 0.3725,
     "wilson95": [
-     0.2644,
-     0.4585
+     0.2849,
+     0.4694
     ]
    },
    {
     "desde": 0.4,
     "hasta": 0.5,
-    "n": 83,
-    "ocurrio": 34,
-    "p_media": 0.4452,
-    "frecuencia": 0.4096,
+    "n": 89,
+    "ocurrio": 37,
+    "p_media": 0.4459,
+    "frecuencia": 0.4157,
     "wilson95": [
-     0.3101,
-     0.5171
+     0.3189,
+     0.5195
     ]
    },
    {
     "desde": 0.5,
     "hasta": 0.6,
-    "n": 43,
-    "ocurrio": 21,
-    "p_media": 0.5452,
-    "frecuencia": 0.4884,
+    "n": 47,
+    "ocurrio": 23,
+    "p_media": 0.5435,
+    "frecuencia": 0.4894,
     "wilson95": [
-     0.3462,
-     0.6325
+     0.3528,
+     0.6276
     ]
    },
    {
     "desde": 0.6,
     "hasta": 0.7,
-    "n": 28,
+    "n": 29,
     "ocurrio": 17,
-    "p_media": 0.6363,
-    "frecuencia": 0.6071,
+    "p_media": 0.6362,
+    "frecuencia": 0.5862,
     "wilson95": [
-     0.4241,
-     0.7643
+     0.4074,
+     0.7449
     ]
    },
    {
