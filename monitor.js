@@ -399,7 +399,8 @@
     return `<div class="mo-st">${STATS.map(([k, n, u, d]) => {
       const a = val(f.stats, k, 0), b = val(f.stats, k, 1); if (a == null && b == null) return '';
       const s = (a || 0) + (b || 0), pa = s ? 100 * (a || 0) / s : 50;
-      return `<div class="mo-sr"><b>${a == null ? '–' : nf(a, d || 0) + (u || '')}</b><span>${esc(T(n[0], n[1]))}</span><b>${b == null ? '–' : nf(b, d || 0) + (u || '')}</b><i class="mo-sb" aria-hidden="true"><i style="width:${pa.toFixed(1)}%"></i></i></div>`;
+      const mx = Math.max(a || 0, b || 0), wl = mx ? 100 * (a || 0) / mx : 0, wv = mx ? 100 * (b || 0) / mx : 0;   // 28-dic: barras en espejo desde el centro; el que lleva más llena su mitad
+      return `<div class="mo-sr mo-srm"><b class="l${(a || 0) > (b || 0) ? ' lid' : ''}">${a == null ? '–' : nf(a, d || 0) + (u || '')}</b><span>${esc(T(n[0], n[1]))}</span><b class="v${(b || 0) > (a || 0) ? ' lid' : ''}">${b == null ? '–' : nf(b, d || 0) + (u || '')}</b><i class="mo-sm" aria-hidden="true" data-pa="${pa.toFixed(1)}"><i class="l${(a || 0) >= (b || 0) ? ' lid' : ''}" style="width:${wl.toFixed(1)}%"></i><i class="v${(b || 0) >= (a || 0) ? ' lid' : ''}" style="width:${wv.toFixed(1)}%"></i></i></div>`;
     }).join('')}</div>${ventanas(f)}`;
   }
   /* Observatorio, módulo 1: qué pasó en los últimos 5, 10 y 15 minutos (diferencia de contadores entre dos fotos exactas).

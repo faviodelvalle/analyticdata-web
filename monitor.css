@@ -537,3 +537,11 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
  .pp .mo-bar{margin:4px 0 2px}
  .pp .nota:empty{margin:0}
 }
+/* estadísticas en vivo (28-dic): barras en espejo desde el centro, el número del que lleva más en el color de su equipo */
+.mo-sm{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:4px;height:5px}
+.mo-sm i{display:block;height:100%;border-radius:99px;opacity:.38}
+.mo-sm i.l{justify-self:end;background:var(--mo-l)}.mo-sm i.v{justify-self:start;background:var(--mo-v)}
+.mo-sm i.lid{opacity:1;box-shadow:0 0 6px -1px currentColor}
+.mo-sm i.l.lid{color:var(--mo-l)}.mo-sm i.v.lid{color:var(--mo-v)}
+.mo-srm b{color:var(--mo-t2);font-weight:600}.mo-srm b.l.lid{color:var(--mo-l);font-weight:800}.mo-srm b.v.lid{color:var(--mo-v);font-weight:800}
+.mo-srm span{font-size:12px;letter-spacing:.02em}
