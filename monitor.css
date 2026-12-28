@@ -545,3 +545,5 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .mo-sm i.l.lid{color:var(--mo-l)}.mo-sm i.v.lid{color:var(--mo-v)}
 .mo-srm b{color:var(--mo-t2);font-weight:600}.mo-srm b.l.lid{color:var(--mo-l);font-weight:800}.mo-srm b.v.lid{color:var(--mo-v);font-weight:800}
 .mo-srm span{font-size:12px;letter-spacing:.02em}
+.mo-vacio-ir{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;margin:4px 0 6px}.mo-vacio-ir a{display:inline-flex;align-items:center;min-height:44px;color:var(--dv-acento,#00E5FF);font-weight:600}
+.mo-paises[hidden]{display:none}
