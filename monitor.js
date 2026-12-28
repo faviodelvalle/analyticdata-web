@@ -678,7 +678,7 @@
     const q = esc(`${f.l} ${f.v} ${lg.n} ${nombrePais(lg.pais)}`.toLowerCase());
     return `<article class="mo-c${vivo ? ' vivo' : ''}${grande ? ' grande' : ''}" data-mo-id="${f.id}" data-q="${q}" aria-label="${esc(`${f.l} ${f.gl ?? ''} – ${f.gv ?? ''} ${f.v}`)}">
       <header class="mo-ch">${bandera(lg.pais)}<span class="mo-lg"><b>${esc(lg.n)}</b><small>${esc(nombrePais(lg.pais))}</small></span>
-        <span class="mo-mi${vivo ? ' on' : ''}">${vivo && f.estado !== 'HT' ? '<i class="mo-pt" aria-hidden="true"></i>' : ''}${esc(reloj(f))}</span>
+        <span class="mo-mi${vivo ? ' on' : ''}">${vivo && f.estado !== 'HT' ? '<i class="mo-pt" aria-hidden="true"></i>' : ''}${esc(reloj(f))}</span>${vivo && f.estado !== 'HT' ? `<span class="mo-vb">${T('En vivo', 'Live', 'Live')}</span>` : ''}
         <button type="button" class="mo-fav" data-mo-fav="${f.id}" aria-pressed="${fav}" aria-label="${esc((fav ? T('Quitar de favoritos: ', 'Remove from favourites: ') : T('Agregar a favoritos: ', 'Add to favourites: ')) + f.l + ' – ' + f.v)}">${fav ? '★' : '☆'}</button></header>
       <div class="mo-eq"><span class="l">${cr(el)}<b>${esc(f.l)}</b>${rojas(f.rojas_l)}</span><span class="mo-gs">${vivo || fin ? `${f.gl ?? 0}` : '–'}</span>
         <span class="v">${cr(ev)}<b>${esc(f.v)}</b>${rojas(f.rojas_v)}</span><span class="mo-gs">${vivo || fin ? `${f.gv ?? 0}` : '–'}</span></div>
@@ -814,7 +814,7 @@
       <div class="mo-bar">
         <label class="mo-bus"><span class="sr">${T('Buscar equipo, liga o país', 'Search team, league or country')}</span><input id="moBuscar" type="search" autocomplete="off" placeholder="${esc(T('Buscar equipo, liga o país', 'Search team, league or country'))}" value="${esc(Q)}"></label>
         ${campana()}
-        <button type="button" class="mo-tbx" data-mo-tbx="1" aria-expanded="${tbAbierto()}" aria-controls="moTbp">${T('Vista y filtros', 'View and filters')}${act.length || UI.soloFav || UI.soloStats ? ` <small>${act.length + (UI.soloFav ? 1 : 0) + (UI.soloStats ? 1 : 0)}</small>` : ''} <span aria-hidden="true">${tbAbierto() ? '▴' : '▾'}</span></button>
+        <button type="button" class="mo-tbx" data-mo-tbx="1" aria-expanded="${tbAbierto()}" aria-controls="moTbp" aria-label="${esc(T('Vista y filtros', 'View and filters'))}"><span class="mo-tbx-i" aria-hidden="true">⧩</span><span class="mo-tbx-t">${T('Vista y filtros', 'View and filters')}</span>${act.length || UI.soloFav || UI.soloStats ? ` <small>${act.length + (UI.soloFav ? 1 : 0) + (UI.soloStats ? 1 : 0)}</small>` : ''} <span aria-hidden="true">${tbAbierto() ? '▴' : '▾'}</span></button>
         <div class="mo-tbp" id="moTbp" data-abierto="${tbAbierto()}">
         <div class="mo-seg" role="group" aria-label="${esc(T('Vista', 'View'))}">${VISTAS.map(([k, t]) => `<button type="button" data-mo-vista="${k}" aria-pressed="${UI.vista === k}">${esc(T(t[0], t[1]))}</button>`).join('')}</div>
         <div class="mo-tg"><button type="button" data-mo-tog="soloFav" aria-pressed="${UI.soloFav}">★ ${T('Favoritos', 'Favourites')} <small>${nf(vivos.filter((f) => FAV.has(f.id)).length)}</small></button>

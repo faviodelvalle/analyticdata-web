@@ -26,6 +26,7 @@
 .mo-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 @media(min-width:700px){.mo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1200px){.mo-grid{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}.mo-grid.ancho{grid-template-columns:repeat(auto-fill,minmax(560px,1fr))}}
+@media(min-width:1200px){.mo-grid:not(.ancho):not(.ancho3){grid-template-columns:repeat(auto-fill,minmax(470px,1fr))}}   /* 28-dic: tarjetas más anchas en PC (2 columnas en notebook, 3 en monitor grande), como pidió FAVIO con la referencia L1 */
 @media(min-width:700px) and (max-width:1199px){.mo-grid.ancho{grid-template-columns:minmax(0,1fr)}}
 .mo-c{background:var(--mo-c);border:1px solid var(--mo-b);border-radius:16px;padding:12px 12px 8px;display:flex;flex-direction:column;gap:8px}
 .mo-c.vivo{border-color:color-mix(in srgb,var(--mo-on) 35%,var(--mo-b))}
@@ -484,3 +485,36 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .mo-g.est-sup .ht{opacity:.45}
 @media (prefers-reduced-motion:reduce){.mo-g path.sl.l,.mo-g path.sl.v{filter:none}}
 .mo-ley span{white-space:normal}.mo-ley i{flex:none}
+
+/* ---------- 28-dic (FAVIO: «igual o mejor que la referencia»): encabezado compacto en PC y etiqueta EN VIVO ---------- */
+.mo-vb{flex:none;font:700 10.5px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:#E5484D;border-radius:6px;padding:4px 7px;display:inline-flex;align-items:center;gap:5px}
+.mo-vb::before{content:'';width:5px;height:5px;border-radius:50%;background:#fff;animation:moVb 1.6s ease-in-out infinite}
+@keyframes moVb{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.mo-vb::before{animation:none}}
+.mo-ch .mo-mi.on .mo-pt{display:none}
+@media(max-width:359px){.mo-vb{font-size:0;padding:5px}.mo-vb::before{width:6px;height:6px}}
+@media(min-width:1024px){
+ .mo .mo-hd{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px}
+ .mo .mo-hd h1{font-size:30px;margin:0}
+ .mo .mo-hd .sub{margin:0;flex:1 1 300px}
+ .mo .mo-hd .mo-salud{flex:1 1 100%;margin:2px 0 0}
+ .mo .mo-hd .mo-act{flex:1 1 100%}
+ .mo .mo-bar{flex-wrap:nowrap;gap:8px;margin:10px 0 6px}
+ .mo .mo-bus{flex:0 1 260px}
+ .mo .mo-tbp{gap:8px;flex-wrap:wrap}
+ .mo .mo-tbp .mo-tg{gap:6px}
+ .mo .mo-tbp .mo-tg button,.mo .mo-tbp .mo-ord select{font-size:14px}
+}
+/* celular: la primera tarjeta sube (antes empezaba en ~505 px en un iPhone de 390) */
+.mo-tbx-i{display:none}
+@media(max-width:599px){
+ .mo .mo-hd .sub{display:none}
+ .mo .mo-hd h1{font-size:28px;margin:0}
+ .mo .mo-act{flex-wrap:wrap;row-gap:2px}
+ .mo .mo-act>span:not(.mo-pt):not(#moProx):not(:has(.mo-fd-desactualizado)){display:none}
+ .mo .mo-act #moProx{color:var(--mo-t3)}
+ .mo .mo-bar{flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+ .mo .mo-bus{flex:1 1 150px}
+ .mo-tbx{padding:0 12px;min-width:44px}
+}
+@media(max-width:479px){.mo-tbx-t{display:none}.mo-tbx-i{display:inline;font-size:18px}}
