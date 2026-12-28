@@ -547,3 +547,10 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .mo-srm span{font-size:12px;letter-spacing:.02em}
 .mo-vacio-ir{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;margin:4px 0 6px}.mo-vacio-ir a{display:inline-flex;align-items:center;min-height:44px;color:var(--dv-acento,#00E5FF);font-weight:600}
 .mo-paises[hidden]{display:none}
+/* claves del gráfico (28-dic) */
+.mo-gk{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin:6px 0 2px}
+.mo-gk span{display:inline-flex;align-items:baseline;gap:5px;max-width:100%;padding:4px 9px;border-radius:8px;font-size:12px;color:var(--mo-t2);background:var(--mo-c2);border:1px solid var(--mo-b)}
+.mo-gk b{font-size:13px;color:var(--dv-tx,#F2F5FA);font-variant-numeric:tabular-nums}
+.mo-gk small{font-size:11px;color:var(--mo-t3);overflow-wrap:anywhere}
+.mo-gk .mo-gk-a.l{border-color:var(--mo-l)}.mo-gk .mo-gk-a.l b{color:var(--mo-l)}
+.mo-gk .mo-gk-a.v{border-color:var(--mo-v)}.mo-gk .mo-gk-a.v b{color:var(--mo-v)}

@@ -526,6 +526,12 @@
     const v = (k, i) => { const x = val(f.stats, k, i); return x == null ? '—' : nf(x); };
     return `<dl class="mo-k3">${CLAVE3.map(([k, t]) => `<div><dd class="l">${v(k, 0)}</dd><dt>${esc(T(t[0], t[1]))}</dt><dd class="v">${v(k, 1)}</dd></div>`).join('')}</dl>`;
   }
+  /* 28-dic (referencia L1 como piso, diseño propio): arriba del gráfico, el promedio del partido y quién ataca más ahora, en el color de ese equipo */
+  function clavesGrafico(f) {
+    const ix = indice(f.id); if (!ix || !ix.p10 || !ix.okCob) return '';
+    const ah = ix.p10[0] >= ix.p10[1] ? 0 : 1, t = ix.pTot, ot = t ? (t[0] >= t[1] ? 0 : 1) : null, eq = (i) => (i ? f.v : f.l);
+    return `<div class="mo-gk">${t ? `<span class="mo-gk-o ${ot ? 'v' : 'l'}" title="${esc(T(`Parte del ataque de todo el partido: ${f.l} ${t[0]} %, ${f.v} ${t[1]} %`, `Share of the whole match's attack: ${f.l} ${t[0]}%, ${f.v} ${t[1]}%`))}">Ø <b>${t[ot]} %</b> <small>${esc(eq(ot))}</small></span>` : ''}<span class="mo-gk-a ${ah ? 'v' : 'l'}" title="${esc(T(`Ataque de los últimos 10': ${f.l} ${ix.p10[0]} %, ${f.v} ${ix.p10[1]} %`, `Attack in the last 10': ${f.l} ${ix.p10[0]}%, ${f.v} ${ix.p10[1]}%`))}">${T('Ahora', 'Now', 'Jetzt')} <b>${ix.p10[ah]} %</b> <small>${esc(eq(ah))}</small></span></div>`;
+  }
   function barraAtaque(f) {
     const ix = indice(f.id);
     if (ix && ix.fin && !ix.okCob) return `<div class="mo-ab nd"><span>${T(`Datos incompletos: ${ix.q10} de ${ix.den} minutos con lectura`, `Incomplete data: ${ix.q10} of ${ix.den} minutes read`)}</span></div>`;
@@ -690,7 +696,7 @@
         <span class="v">${cr(ev)}<b>${esc(f.v)}</b>${rojas(f.rojas_v)}</span><span class="mo-gs">${vivo || fin ? `${f.gv ?? 0}` : '–'}</span></div>
       ${vivo || fin ? barraAtaque(f) + clave3(f) + previaModelo(f) : ''}
       ${vivo || fin ? `<div class="mo-tabs" role="tablist" aria-label="${esc(T('Detalle del partido', 'Match detail'))}">${[...(fin ? [['resumen', T('Resumen', 'Summary')]] : []), ['ataque', T('Ataque', 'Attack')], ['stats', T('Estadísticas', 'Stats')], ['eventos', T('Eventos', 'Events')], ['lectura', T('Lectura AD', 'AD reading')]].map(([k, t]) => `<button type="button" role="tab" data-mo-tab="${k}" data-mo-tid="${f.id}" aria-selected="${tab === k}">${t}</button>`).join('')}</div>
-      <div class="mo-pn" role="tabpanel">${tab === 'resumen' && fin ? resumen(f) : tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? grafico(f, grande ? (MOVIL() ? 320 : 200) : UI.vista === 'ancho' && !MOVIL() ? 150 : 250) + (grande || FIN.has(f.estado) ? repeticion(f) : '') + (A.flags.v9 ? tablaGrafico(f) : '') : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
+      <div class="mo-pn" role="tabpanel">${tab === 'resumen' && fin ? resumen(f) : tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? clavesGrafico(f) + grafico(f, grande ? (MOVIL() ? 320 : 200) : UI.vista === 'ancho' && !MOVIL() ? 150 : 250) + (grande || FIN.has(f.estado) ? repeticion(f) : '') + (A.flags.v9 ? tablaGrafico(f) : '') : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
       ${grande || POS.has(f.id) ? fichaDato(f) : ''}
       <footer class="mo-cf">${enCentro ? `<a href="#envivo-${f.id}">${T('Centro del partido', 'Match centre')} ›</a>` : ''}${salud(f) || (enCentro ? '' : '<span></span>')}<span class="mo-cfb">${vivo ? `<button type="button" class="mo-lk" data-mo-cmpx="${f.id}" aria-pressed="${CMP.includes(f.id)}">${CMP.includes(f.id) ? T('Comparando', 'Comparing') : T('Comparar', 'Compare')}</button>` : ''}${UI.vista !== 'enfoque' && vivo ? `<button type="button" class="mo-lk" data-mo-foco="${f.id}">${T('Enfocar', 'Focus')}</button>` : ''}</span></footer></article>`;
   }
