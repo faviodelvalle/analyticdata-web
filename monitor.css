@@ -528,3 +528,12 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .mo-rap button[aria-pressed=true]{color:var(--mo-on,#2EE6A6);border-color:var(--mo-on,#2EE6A6);background:var(--mo-c)}
 .mo-rap button[aria-pressed=true] .mo-rap-i{box-shadow:0 0 0 2px var(--mo-on,#2EE6A6);color:var(--mo-on,#2EE6A6)}
 @media(min-width:1024px){.mo-rap{justify-content:center;flex-wrap:wrap;overflow:visible}}
+/* Prepartido en celular (28-dic): el primer partido sube; días más bajos y vistas en una sola fila deslizable */
+@media(max-width:599px){
+ .pp .mo-paises.pp-dias button{min-height:52px;min-width:64px;padding:4px 6px;gap:2px}
+ .pp .mo-bar .mo-seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}
+ .pp .mo-bar .mo-seg::-webkit-scrollbar{display:none}
+ .pp .mo-bar .mo-seg button{flex:none;min-height:40px;padding:0 14px}
+ .pp .mo-bar{margin:4px 0 2px}
+ .pp .nota:empty{margin:0}
+}
