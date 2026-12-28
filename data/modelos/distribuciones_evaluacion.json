@@ -1,10 +1,10 @@
 {
- "generado": "2026-12-28T01:43Z",
- "n": 28,
+ "generado": "2026-12-28T07:46Z",
+ "n": 25,
  "estado": "sombra: medición hacia adelante",
  "candidato_menos_actual": {
-  "o25": 0.00014,
-  "btts": -0.0076
+  "o25": -0.00171,
+  "btts": -0.00587
  },
  "nota": "solo partidos con las dos distribuciones congeladas antes del kickoff; con menos de 300 partidos no se concluye nada"
 }

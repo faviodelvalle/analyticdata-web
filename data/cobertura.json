@@ -2,11 +2,11 @@
  {
   "c": "PL",
   "partidos": 1140,
-  "finalizados": 930,
+  "finalizados": 927,
   "con_cuota": 0,
   "con_stats": 0,
-  "con_descanso": 930,
-  "con_modelo": 857,
+  "con_descanso": 927,
+  "con_modelo": 854,
   "dif_marcador": 0,
   "sin_match_couk": 0
  },
