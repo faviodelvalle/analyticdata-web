@@ -518,3 +518,13 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
  .mo-tbx{padding:0 12px;min-width:44px}
 }
 @media(max-width:479px){.mo-tbx-t{display:none}.mo-tbx-i{display:inline;font-size:18px}}
+/* filtros rápidos (28-dic): ícono con el conteo encima, texto debajo; el que no tiene partidos queda apagado pero se puede tocar */
+.mo-rap{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 0 6px;scrollbar-width:thin}
+.mo-rap button{position:relative;flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:76px;max-width:96px;min-height:70px;padding:6px 4px 4px;border:1px solid transparent;border-radius:14px;background:transparent;color:var(--mo-t2);font-size:12px;line-height:1.15;text-align:center}
+.mo-rap button:hover{background:var(--mo-c)}
+.mo-rap .mo-rap-i{position:relative;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--mo-c);box-shadow:0 0 0 1px var(--mo-b);font-size:16px;color:var(--mo-t2)}
+.mo-rap .mo-rap-i b{position:absolute;top:-5px;right:-9px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--mo-on,#2EE6A6);color:#04140E;font:700 11px/20px Inter,sans-serif;font-variant-numeric:tabular-nums}
+.mo-rap button.cero{opacity:.5}.mo-rap button.cero .mo-rap-i b{background:var(--mo-c2);color:var(--mo-t3)}
+.mo-rap button[aria-pressed=true]{color:var(--mo-on,#2EE6A6);border-color:var(--mo-on,#2EE6A6);background:var(--mo-c)}
+.mo-rap button[aria-pressed=true] .mo-rap-i{box-shadow:0 0 0 2px var(--mo-on,#2EE6A6);color:var(--mo-on,#2EE6A6)}
+@media(min-width:1024px){.mo-rap{justify-content:center;flex-wrap:wrap;overflow:visible}}

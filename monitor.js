@@ -50,6 +50,11 @@
   UI.fr = Object.assign({}, FR0, UI.fr || {}); UI.frG = Array.isArray(UI.frG) ? UI.frG : [];
   const PRESETS = [['abierto', ['Partido abierto', 'Open game'], {rem: 16, arco: 5}], ['dominio', ['Dominio claro', 'Clear control'], {ata: 70, vol: 5}],
     ['empate', ['Empate con ataque', 'Draw with attack'], {marc: 'empate', min: 55, rem: 14}], ['final', ['Final caliente', 'Hot finish'], {min: 75, dif: 1, vol: 4}]];
+  /* 28-dic (referencia L1 en PC como piso, diseño propio): fila de filtros rápidos siempre a la vista, cada uno con cuántos partidos en juego lo cumplen ahora */
+  const RAPIDOS = [['pos65', '%', ['65 % posesión', '65% possession', '65 % Ballbesitz'], {pos: 65}], ['arco10', '◎', ['10+ al arco', '10+ on target', '10+ aufs Tor'], {arco: 10}],
+    ['co8', '⚑', ['8+ córners', '8+ corners', '8+ Ecken'], {co: 8}], ['rem20', '↗', ['20+ remates', '20+ shots', '20+ Schüsse'], {rem: 20}], ['ata70', '▲', ['Ataque fuerte', 'Strong attack', 'Starker Angriff'], {ata: 70, vol: 5}],
+    ['fin75', '⏱', ["Desde el 75'", "From 75'", "Ab der 75."], {min: 75}], ['emp', '=', ['Empate', 'Draw', 'Unentschieden'], {marc: 'empate'}], ['roja', '▮', ['Con expulsados', 'With red cards', 'Mit Platzverweis'], {rojas: 'con'}]]
+    .concat(PRESETS.map(([k, t, r]) => [k, '⚡', [t[0], t[1], null], r]));
   const FAV = new Set(UI.fav || []);
   const POS = new Set();   // terminados abiertos (por sesión)
   const TAB = new Map();   // id -> 'ataque' | 'stats' | 'eventos' (por sesión)
@@ -745,6 +750,13 @@
     vol: ["Volumen de ataque 10' desde (u)", "10' attack volume from (u)"], rem: ['Remates (los dos) desde', 'Shots (both) from'], arco: ['Al arco (los dos) desde', 'On target (both) from'], co: ['Córners (los dos) desde', 'Corners (both) from'], pos: ['Posesión de un equipo desde (%)', "One team's possession from (%)"]};
   const MARC = {'': ['Cualquier marcador', 'Any score'], empate: ['Empate', 'Draw'], local: ['Gana el local', 'Home leads'], visita: ['Gana el visitante', 'Away leads']};
   const chipTxt = (k) => (k === 'marc' ? T(MARC[UI.fr.marc][0], MARC[UI.fr.marc][1]) : k === 'rojas' ? (UI.fr.rojas === 'con' ? T('Con expulsados', 'With red cards') : T('Sin expulsados', 'No red cards')) : `${T(FRN[k][0], FRN[k][1])} ${UI.fr[k]}`);
+  const mismaRegla = (r) => { const a = frActivas(); return a.length === Object.keys(r).length && a.every((k) => r[k] === UI.fr[k]); };
+  function cumpleCon(f, r) { const g = UI.fr; UI.fr = Object.assign({}, FR0, r); try { return cumple(f); } finally { UI.fr = g; } }
+  function rapidos(vivos) {
+    if (!vivos.length) return '';
+    return `<nav class="mo-rap" aria-label="${esc(T('Filtros rápidos', 'Quick filters', 'Schnellfilter'))}">${RAPIDOS.map(([k, ic, t, r]) => { const n = vivos.filter((f) => cumpleCon(f, r)).length, on = mismaRegla(r);
+      return `<button type="button" data-mo-frq="${k}" aria-pressed="${on}"${n || on ? '' : ' class="cero"'}><span class="mo-rap-i" aria-hidden="true">${ic}<b>${nf(n)}</b></span><span class="mo-rap-t">${esc(T(t[0], t[1], t[2] == null ? undefined : t[2]))}</span><span class="sr">: ${nf(n)} ${T('partidos', 'matches', 'Spiele')}</span></button>`; }).join('')}</nav>`;
+  }
   function panelFiltros(n, total) {
     const num = (k, mx) => `<label class="mo-fr-n"><span>${esc(T(FRN[k][0], FRN[k][1]))}</span><input type="number" inputmode="numeric" min="0" max="${mx}" data-mo-fr="${k}" value="${UI.fr[k] ?? ''}" placeholder="–"></label>`;
     return `<section class="mo-aj mo-fr" id="moFr" aria-label="${esc(T('Filtros con reglas', 'Rule filters'))}">
@@ -828,6 +840,7 @@
       ${UI.frAbierto ? panelFiltros(lista.length, base.length) : ''}
       ${act.length ? `<div class="mo-fr-chips" aria-label="${esc(T('Filtros activos', 'Active filters'))}">${act.map((k) => `<button type="button" class="mo-fr-chip" data-mo-frx="${k}" aria-label="${esc(T('Quitar: ', 'Remove: ') + chipTxt(k))}">${esc(chipTxt(k))} <span aria-hidden="true">×</span></button>`).join('')}<button type="button" class="mo-lk" data-mo-frlimpiar="1">${T('Limpiar', 'Clear')}</button><span class="mo-fr-cnt">${T(`${lista.length} de ${base.length}`, `${lista.length} of ${base.length}`)}</span></div>` : ''}
       ${UI.ajAbierto ? panelAjustes() : ''}
+      ${rapidos(vivos)}
       <nav class="mo-paises" aria-label="${esc(T('Filtrar por país', 'Filter by country'))}"><button type="button" data-mo-pais="" aria-pressed="${!UI.pais}"><span class="mo-fl mo-gl" aria-hidden="true">◍</span>${T('Todos', 'All')} <small>${nf(vivos.length)}</small></button>${paises.map(([p, n]) => `<button type="button" data-mo-pais="${esc(p)}" aria-pressed="${UI.pais === p}">${bandera(p)}${esc(nombrePais(p))} <small>${nf(n)}</small></button>`).join('')}</nav>
       <p class="nota" id="moBuscarN" role="status" aria-live="polite"></p>
       ${comparador()}
@@ -864,7 +877,7 @@
     const rf = e.target.closest && e.target.closest('[data-mo-refrescar]');
     if (rf) { if (!pend && Date.now() - (leido || 0) > 20e3) leer(); else rf.textContent = T('Ya está actualizado', 'Already up to date'); return; }
     if (tbx) { UI.tb = !tbAbierto(); if (!UI.tb) { UI.frAbierto = false; UI.ajAbierto = false; } guardar(); A.rerender(); return; }
-    const b = e.target.closest && e.target.closest('[data-mo-vista],[data-mo-tog],[data-mo-pais],[data-mo-fav],[data-mo-tab],[data-mo-foco],[data-mo-ajp],[data-mo-col],[data-mo-estilo],[data-mo-ev],[data-mo-aj],[data-mo-al],[data-mo-reset],[data-mo-frp],[data-mo-frpre],[data-mo-frapl],[data-mo-frdel],[data-mo-frx],[data-mo-frlimpiar],[data-mo-frguardar],[data-mo-pos]'); if (!b || !b.closest('.mo')) return;
+    const b = e.target.closest && e.target.closest('[data-mo-vista],[data-mo-tog],[data-mo-pais],[data-mo-fav],[data-mo-tab],[data-mo-foco],[data-mo-ajp],[data-mo-col],[data-mo-estilo],[data-mo-ev],[data-mo-aj],[data-mo-al],[data-mo-reset],[data-mo-frp],[data-mo-frpre],[data-mo-frq],[data-mo-frapl],[data-mo-frdel],[data-mo-frx],[data-mo-frlimpiar],[data-mo-frguardar],[data-mo-pos]'); if (!b || !b.closest('.mo')) return;
     const d = b.dataset;
     if (d.moVista) UI.vista = d.moVista;
     else if (d.moTog) UI[d.moTog] = !UI[d.moTog];
@@ -875,6 +888,7 @@
     else if (d.moFoco) { UI.foco = Number(d.moFoco); UI.vista = 'enfoque'; }
     else if (d.moAjp) UI.ajAbierto = d.moAjp === '1' ? !UI.ajAbierto : false;
     else if (d.moFrp) UI.frAbierto = d.moFrp === '1' ? !UI.frAbierto : false;
+    else if (d.moFrq) { const q = RAPIDOS.find((x) => x[0] === d.moFrq); if (q) UI.fr = mismaRegla(q[3]) ? Object.assign({}, FR0) : Object.assign({}, FR0, q[3]); }
     else if (d.moFrpre) { const pr = PRESETS.find((x) => x[0] === d.moFrpre); if (pr) UI.fr = Object.assign({}, FR0, pr[2]); }
     else if (d.moFrapl) { const g = UI.frG[Number(d.moFrapl)]; if (g) UI.fr = Object.assign({}, FR0, g.r); }
     else if (d.moFrdel) UI.frG.splice(Number(d.moFrdel), 1);
