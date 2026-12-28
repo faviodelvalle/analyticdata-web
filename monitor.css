@@ -493,12 +493,15 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 @media (prefers-reduced-motion:reduce){.mo-vb::before{animation:none}}
 .mo-ch .mo-mi.on .mo-pt{display:none}
 @media(max-width:359px){.mo-vb{font-size:0;padding:5px}.mo-vb::before{width:6px;height:6px}}
-@media(min-width:1024px){
+@media(min-width:600px){   /* tablet y PC (tanda 8: también tablet) */
  .mo .mo-hd{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px}
  .mo .mo-hd h1{font-size:30px;margin:0}
  .mo .mo-hd .sub{margin:0;flex:1 1 300px}
  .mo .mo-hd .mo-salud{flex:1 1 100%;margin:2px 0 0}
  .mo .mo-hd .mo-act{flex:1 1 100%}
+}
+@media(min-width:600px) and (max-width:1023px){.mo .mo-bar{margin:8px 0 4px}.mo .mo-rap{padding-top:2px}.mo .mo-paises{margin-bottom:2px}}
+@media(min-width:1024px){
  .mo .mo-bar{flex-wrap:nowrap;gap:8px;margin:10px 0 6px}
  .mo .mo-bus{flex:0 1 260px}
  .mo .mo-tbp{gap:8px;flex-wrap:wrap}
