@@ -2,22 +2,22 @@
  {
   "c": "PL",
   "partidos": 1140,
-  "finalizados": 930,
+  "finalizados": 933,
   "con_cuota": 0,
   "con_stats": 0,
-  "con_descanso": 930,
-  "con_modelo": 857,
+  "con_descanso": 933,
+  "con_modelo": 860,
   "dif_marcador": 0,
   "sin_match_couk": 0
  },
  {
   "c": "ELC",
   "partidos": 1666,
-  "finalizados": 1390,
+  "finalizados": 1402,
   "con_cuota": 0,
   "con_stats": 0,
-  "con_descanso": 1389,
-  "con_modelo": 1287,
+  "con_descanso": 1401,
+  "con_modelo": 1299,
   "dif_marcador": 0,
   "sin_match_couk": 0
  },
@@ -79,11 +79,11 @@
  {
   "c": "PPL",
   "partidos": 918,
-  "finalizados": 750,
+  "finalizados": 751,
   "con_cuota": 0,
   "con_stats": 0,
-  "con_descanso": 750,
-  "con_modelo": 682,
+  "con_descanso": 751,
+  "con_modelo": 683,
   "dif_marcador": 0,
   "sin_match_couk": 0
  },
