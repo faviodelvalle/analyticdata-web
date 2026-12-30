@@ -26,6 +26,15 @@
   const paisN = (c) => { const C = comp(c); if (!C || !C.pais) return ''; try { return A.pais ? A.pais(C.pais) : ''; } catch (e) { return ''; } };
   const eqN = (id, n) => esc((id != null && S.E && S.E[id] && (S.E[id].s || S.E[id].n)) || n || '?');
   const crest = (id) => { const e = id != null && S.E && S.E[id]; return e && e.e ? `<img class="ag-cr" src="${esc(e.e)}" alt="" loading="lazy">` : '<span class="ag-cr"></span>'; };
+  /* puesto en la liga + termómetro de cómo llega (forma-liga.js); solo si hay previa del proveedor, para no llenar la lista de «s/d» */
+  let pfLH = null, pfMap = new Map();
+  const pfAg = (x, lado, n) => {
+    if (!A.puestoForma || !A.idApiDeBase || !x.base) return '';
+    const lh = A.ligasHoy && A.ligasHoy(); if (lh !== pfLH) { pfLH = lh; pfMap = new Map(); }
+    if (!pfMap.has(x.id)) pfMap.set(x.id, A.idApiDeBase(x.id));
+    const id = pfMap.get(x.id), o = id && A.puestoForma(id, lado, n);
+    return o ? A.pfChip(o) : '';
+  };
   const ligaIco = (c) => { const C = comp(c); return C && C.e ? `<img class="ag-li" src="${esc(C.e)}" alt="" loading="lazy">` : ''; };
   const bandera = (c) => { const C = comp(c); try { return C && C.pais && A.flag ? A.flag(C.pais) : ''; } catch (e) { return ''; } };
   const ui = () => (S.ui.ag ||= Object.assign({tab: 'destacados', vent: '', orden: 'ligas', res: 'hoy', fecha: '', plegar: null}, LS.get('ag', {})));
@@ -91,7 +100,7 @@
     const gol = (g) => (conGoles ? `<b class="ag-g${vivo ? ' vv' : ''}">${g}</b>` : '');
     const titulo = `${nomT(x.l, x.ln)} - ${nomT(x.v, x.vn)}`;
     const izq = `<span class="ag-t"><b>${hora(x.f)}</b>${estado}</span>
-      <span class="ag-eqs">${conLiga ? `<span class="ag-lgm">${bandera(x.c)}<span>${esc(C ? C.n : x.c)}</span></span>` : ''}<span class="ag-e">${crest(x.l)}<span class="ag-nm">${eqN(x.l, x.ln)}</span>${gol(x.gl)}</span><span class="ag-e">${crest(x.v)}<span class="ag-nm">${eqN(x.v, x.vn)}</span>${gol(x.gv)}</span></span>`;
+      <span class="ag-eqs">${conLiga ? `<span class="ag-lgm">${bandera(x.c)}<span>${esc(C ? C.n : x.c)}</span></span>` : ''}<span class="ag-e">${crest(x.l)}<span class="ag-nm">${eqN(x.l, x.ln)}</span>${pfAg(x, 0, x.ln)}${gol(x.gl)}</span><span class="ag-e">${crest(x.v)}<span class="ag-nm">${eqN(x.v, x.vn)}</span>${pfAg(x, 1, x.vn)}${gol(x.gv)}</span></span>`;
     const ir = x.base ? `<a class="ag-ir" href="#partido-${x.id}" aria-label="${esc('Análisis completo: ' + titulo)}">${izq}</a>`
       : `<span class="ag-ir sin" title="Calendario de The Odds API · sin análisis todavía">${izq}</span>`;
     let fila;

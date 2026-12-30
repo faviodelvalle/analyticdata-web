@@ -130,17 +130,20 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
     return textoABoleta(txt);
   }
   let ctl = null;
-  async function leer(files) {
+  async function leer(files, sumar) {
     let fs = [...files].filter((f) => /^image\//.test(f.type));
     if (IA && IAL) fs = fs.filter((f) => (!IAL.mediaTypes || IAL.mediaTypes.includes(f.type)) && f.size <= IAL.maxInputBytes).slice(0, Math.min(MAXN, IAL.maxCount || MAXN));
     else fs = fs.filter((f) => f.size <= MAXB).slice(0, MAXN);
     if (!fs.length) { U.bol = {est: 'err', msg: ERR('image_rejected')}; A.rerender(); return; }
-    ctl = new AbortController(); U.bol = {est: 'lee', n: fs.length}; A.rerender();
+    const previa = sumar && U.bol && U.bol.est === 'rev' && U.bol.d ? U.bol.d : null;
+    ctl = new AbortController(); U.bol = {est: 'lee', n: fs.length, previa}; A.rerender();
     try {
       const r = IA ? await IA.json(PROMPT, {images: fs, signal: ctl.signal}) : await leerOCR(fs);
-      if (!r || r.es_boleta === false || !Array.isArray(r.partidos) || !r.partidos.length) U.bol = {est: 'err', msg: r && r.texto ? Lg('Leí el texto de la captura pero no encontré partidos de los próximos días de nuestra base. Probá con una captura más cerca de la boleta (que se vean los dos equipos) o cargala a mano.', 'Read the text but found no matches from our base.') : Lg('No encontré una boleta de fútbol en la imagen. Probá con otra captura o cargala a mano.', 'No football slip found in the image.')};
-      else U.bol = {est: 'rev', d: preparar(r)};
-    } catch (e) { U.bol = {est: 'err', msg: e && e.name === 'AbortError' ? ERR('cancelled') : ERR(e && e.code)}; }
+      if (previa && r && r.es_boleta !== false && Array.isArray(r.partidos) && r.partidos.length) { r._n = fs.length; U.bol = {est: 'rev', d: fusionar(previa, r), aviso: Lg('Sumé la otra captura a esta boleta. Lo que se repetía en el corte quedó una sola vez.', 'Added the other screenshot to this slip; repeated picks kept once.')}; }
+      else if (previa) U.bol = {est: 'rev', d: previa, aviso: Lg('En esa captura no encontré partidos de nuestra base. La boleta quedó como estaba.', 'No matches from our base in that screenshot; slip unchanged.')};
+      else if (!r || r.es_boleta === false || !Array.isArray(r.partidos) || !r.partidos.length) U.bol = {est: 'err', msg: r && r.texto ? Lg('Leí el texto de la captura pero no encontré partidos de los próximos días de nuestra base. Probá con una captura más cerca de la boleta (que se vean los dos equipos) o cargala a mano.', 'Read the text but found no matches from our base.') : Lg('No encontré una boleta de fútbol en la imagen. Probá con otra captura o cargala a mano.', 'No football slip found in the image.')};
+      else { U.bol = {est: 'rev', d: preparar(r)}; U.bol.d.capturas = fs.length; }
+    } catch (e) { U.bol = previa ? {est: 'rev', d: previa, aviso: e && e.name === 'AbortError' ? ERR('cancelled') : ERR(e && e.code)} : {est: 'err', msg: e && e.name === 'AbortError' ? ERR('cancelled') : ERR(e && e.code)}; }
     ctl = null; A.rerender();
     const el = document.getElementById('bol-rev'); if (el) el.scrollIntoView({block: 'start', behavior: 'auto'});
   }
@@ -173,6 +176,37 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
   }
   const VALIDO = /^(k\|[0-5]|g\|(T|H1|H2|L|V):[ou]:\d{1,2}\.5|g\|n?btts|g\|R[12]:[1X2]|g\|L:e:\d&V:e:\d|(co|c1|c2|am|cl|cv|yl|yv)\|[ou]:\d{1,2}\.5)$/;
   const partes = (codigo) => String(codigo || '').split('+').map((s) => s.trim()).filter(Boolean);
+  /* BOLETA EN VARIAS CAPTURAS (FAVIO 30-dic): una boleta larga puede venir en dos imágenes y el corte repite partidos o selecciones.
+     Se juntan en una sola: el mismo partido (por id de nuestra base o, si no está, por los nombres leídos) va una vez, y la misma
+     selección (mismo acontecimiento, o mismo texto si no tiene código) también. Si una copia trae la cuota y la otra no, queda la cuota. */
+  const clavePt = (pt) => (pt.id ? 'id:' + pt.id : 'n:' + sinAc(pt.local) + '|' + sinAc(pt.visitante));
+  const claveSel = (s) => (s.cods && s.cods.length ? 'c:' + s.cods.slice().sort().join('+') : 't:' + sinAc(s.texto).replace(/\s+/g, ' ').trim());
+  function unir(base, nuevos) {
+    const out = base.slice();
+    for (const pt of nuevos) {
+      const k = clavePt(pt), ya = out.find((x) => clavePt(x) === k);
+      const lista = ya ? ya.sels : [];
+      for (const s of pt.sels || []) {
+        if (!s.cods.length && /no reconocida|not recognised/i.test(s.texto) && (ya ? ya.sels.length : lista.length)) continue;
+        const o = lista.find((x) => claveSel(x) === claveSel(s));
+        if (o) { if (!(o.cuota > 1) && s.cuota > 1) o.cuota = s.cuota; continue; }
+        lista.push(s);
+      }
+      if (ya) { const nr = ya.sels.filter((x) => x.cods.length || !/no reconocida|not recognised/i.test(x.texto)); if (nr.length) ya.sels = nr; }
+      else out.push(Object.assign({}, pt, {sels: lista}));
+    }
+    return out;
+  }
+  function fusionar(d, r) {
+    const n = preparar(r);
+    d.partidos = unir(d.partidos, n.partidos);
+    if (!d.cuota_total && n.cuota_total) d.cuota_total = n.cuota_total;
+    else if (n.partidos.length) d.cuota_total = d.cuota_total && n.cuota_total && n.cuota_total > d.cuota_total ? n.cuota_total : d.cuota_total;
+    if (!d.importe && n.importe) d.importe = n.importe;
+    if (d.estado === 'pendiente' && n.estado !== 'pendiente') d.estado = n.estado;
+    d.capturas = (d.capturas || 1) + (r._n || 1);
+    return d;
+  }
   function preparar(r) {
     const num = (v) => { const x = Number(String(v).replace(',', '.')); return Number.isFinite(x) ? x : null; };
     const partidos = r.partidos.slice(0, 20).map((pt) => {
@@ -181,7 +215,7 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
       return {local: loc, visitante: vis, comp: String(pt.competicion || '').slice(0, 60), cand: C, id: C[0] ? C[0].id : '', inv: C[0] ? C[0].inv : false,
         sels: (Array.isArray(pt.selecciones) ? pt.selecciones : []).slice(0, 12).map((s) => ({texto: String(s.texto || '').slice(0, 90), cods: partes(s.codigo).filter((c) => VALIDO.test(c)), cuota: num(s.cuota) > 1 ? num(s.cuota) : null}))};
     });
-    return {partidos, cuota_total: num(r.cuota_total) > 1 ? num(r.cuota_total) : null, importe: num(r.importe) > 0 ? num(r.importe) : null, estado: ['ganada', 'perdida', 'pendiente'].includes(r.estado) ? r.estado : 'pendiente', fecha: hoyL()};
+    return {partidos: unir([], partidos), cuota_total: num(r.cuota_total) > 1 ? num(r.cuota_total) : null, importe: num(r.importe) > 0 ? num(r.importe) : null, estado: ['ganada', 'perdida', 'pendiente'].includes(r.estado) ? r.estado : 'pendiente', fecha: hoyL()};
   }
 
   /* ---------- cálculo con el motor de Mi análisis ---------- */
@@ -263,8 +297,9 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
   function bloque() {
     const B = U.bol || {};
     const subir = `<label class="btn pri bol-subir">${'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="2"/></svg>'}<span>${B.est === 'rev' ? Lg('Leer otra captura', 'Read another screenshot') : Lg('Subir captura de la boleta', 'Upload slip screenshot')}</span><input type="file" accept="image/*" multiple data-bolfile="1" aria-label="${Lg('Elegir captura de la boleta', 'Choose slip screenshot')}"></label>`;
+    const sumarB = B.est === 'rev' && B.d && !B.d.manual ? `<label class="btn bol-subir bol-sumar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>${Lg('Sumar otra captura de esta misma boleta', 'Add another screenshot of this slip')}</span><input type="file" accept="image/*" multiple data-bolfile="sumar" aria-label="${Lg('Elegir la otra parte de la boleta', 'Choose the other part of the slip')}"></label>` : '';
     const armar = B.est === 'rev' && B.d && B.d.manual ? '' : `<button type="button" class="btn bol-armar" data-bolarmar="1"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>${Lg('Elegir partidos y cuotas acá', 'Pick matches and odds here')}</span></button>`;
-    const intro = `<div class="bol-intro">${subir}${armar}<p class="cv2-sub">${Lg('Sacá una captura de tu boleta (Betano, bet365 u otra) y subila. AD lee en tu celular partidos, selecciones, cuotas e importe (si se ven), te los muestra para corregir y calcula la probabilidad con nuestra base. La imagen no se guarda. O elegí vos los partidos y los mercados, con las cuotas que ya tenemos.', 'Upload a screenshot of your slip. AD reads matches, picks, odds and stake, lets you fix them and computes the probability with our database. The image is not stored.')}${hayLector() ? '' : ' ' + Lg('Para leer capturas, ingresá con tu cuenta.', 'Log in to read screenshots.')}</p></div>`;
+    const intro = `<div class="bol-intro">${subir}${sumarB}${armar}<p class="cv2-sub">${Lg('Sacá una captura de tu boleta (Betano, bet365 u otra) y subila. Si es larga, subí las dos capturas juntas (o sumá la segunda después): se leen como una sola boleta y lo que se repite en el corte cuenta una vez. AD lee en tu celular partidos, selecciones, cuotas e importe (si se ven), te los muestra para corregir y calcula la probabilidad con nuestra base. La imagen no se guarda. O elegí vos los partidos y los mercados, con las cuotas que ya tenemos.', 'Upload a screenshot of your slip. AD reads matches, picks, odds and stake, lets you fix them and computes the probability with our database. The image is not stored.')}${hayLector() ? '' : ' ' + Lg('Para leer capturas, ingresá con tu cuenta.', 'Log in to read screenshots.')}</p></div>`;
     if (B.est === 'lee') return `<section class="bol" aria-live="polite">${intro}<p class="bol-est" role="status"><span class="bol-spin" aria-hidden="true"></span>${Lg(`Leyendo ${B.n > 1 ? B.n + ' capturas' : 'la captura'}… puede tardar hasta un minuto.`, 'Reading… up to a minute.')} <button type="button" class="btn" data-bolcancel="1">${Lg('Cancelar', 'Cancel')}</button></p></section>`;
     if (B.est === 'err') return `<section class="bol">${intro}<p class="alerta warn" role="status">${esc(B.msg)}</p></section>`;
     if (B.est !== 'rev' || !B.d) return `<section class="bol">${intro}</section>`;
@@ -292,7 +327,7 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
       <label>${Lg('Fecha', 'Date')}<input type="date" value="${esc(d.fecha)}" data-bolfecha="1"></label>
       <button type="button" class="btn pri" data-bolok="1">${Lg('Agregar boleta a mi banca', 'Add slip to my bankroll')}</button><button type="button" class="btn" data-bolno="1">${Lg('Descartar', 'Discard')}</button></div>`;
     const tit = d.manual ? `<h3 class="cv2-cap-t">${Lg('Armá tu boleta', 'Build your slip')}</h3><p class="cv2-sub">${Lg('Elegí los partidos y el mercado de cada selección. Si ya tenemos la cuota la completamos; si no, escribila. El % AD y la cuota teórica se calculan al instante, simple o combinada.', 'Pick the matches and the market of each pick. Known odds are filled in; otherwise type them. AD % and fair odds update instantly.')}</p>`
-      : `<h3 class="cv2-cap-t">${Lg('Revisá lo que leí', 'Check what I read')}</h3><p class="cv2-sub">${Lg('Corregí lo que esté mal antes de agregarla: partido de nuestra base, acontecimiento y cuota de cada selección.', 'Fix anything wrong before adding it.')}</p>`;
+      : `<h3 class="cv2-cap-t">${Lg('Revisá lo que leí', 'Check what I read')}${d.capturas > 1 ? ` <small class="bol-ncap">${Lg(`${d.capturas} capturas, una boleta`, `${d.capturas} screenshots, one slip`)}</small>` : ''}</h3>${B.aviso ? `<p class="alerta info" role="status">${esc(B.aviso)}</p>` : ''}<p class="cv2-sub">${Lg('Corregí lo que esté mal antes de agregarla: partido de nuestra base, acontecimiento y cuota de cada selección.', 'Fix anything wrong before adding it.')}</p>`;
     const vacio = !d.partidos.length;
     return `<section class="bol" id="bol-rev">${intro}${tit}${filas}${selAgregar(d)}${vacio ? `<div class="fila-btn"><button type="button" class="btn" data-bolno="1">${Lg('Cancelar', 'Cancel')}</button></div>` : tot + conf}</section>`;
   }
@@ -327,7 +362,7 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
   document.addEventListener('change', (e) => {
     const t = e.target; if (!t || !t.dataset) return;
     const d = U.bol && U.bol.d;
-    if (t.dataset.bolfile) { if (t.files && t.files.length) leer(t.files); t.value = ''; return; }
+    if (t.dataset.bolfile) { if (t.files && t.files.length) leer(t.files, t.dataset.bolfile === 'sumar'); t.value = ''; return; }
     if (!d) return;
     if (t.dataset.bolpart != null) { const pt = d.partidos[Number(t.dataset.bolpart)]; const [id, inv] = t.value.split('|'); pt.id = id || ''; pt.inv = inv === '1'; A.rerender(); }
     else if (t.dataset.bolcod) { const [i, j] = ij(t.dataset.bolcod), pt = d.partidos[i], s = pt.sels[j]; s.cods = partes(t.value).filter((c) => VALIDO.test(c));
@@ -354,5 +389,5 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
   });
 
   /* ejemplo para pruebas automáticas (no se muestra en la interfaz) */
-  A.boleta = {textoABoleta, bloque, preparar, calcular, invertir, candidatos, hayLector, _cargar: (r) => { U.bol = {est: 'rev', d: preparar(r)}; A.rerender(); }, claveAF, cuotaDisp, disponibles, VERSION: 'AD Boleta desde captura v2 (2026-12-21): también se arma sin captura'};
+  A.boleta = {textoABoleta, bloque, preparar, fusionar, unir, calcular, invertir, candidatos, hayLector, _cargar: (r) => { U.bol = {est: 'rev', d: preparar(r)}; A.rerender(); }, _sumar: (r) => { if (U.bol && U.bol.d) { U.bol = {est: 'rev', d: fusionar(U.bol.d, r)}; A.rerender(); } }, claveAF, cuotaDisp, disponibles, VERSION: 'AD Boleta desde captura v3 (2026-12-30): boleta en varias capturas sin repetir selecciones'};
 })();
