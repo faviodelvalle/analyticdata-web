@@ -187,7 +187,10 @@
     if (vivo && p.min != null && p.st !== 'HT') est = `${p.min}'${p.ex ? '+' + p.ex : ''}`;
     if (dud) est = VIVO.has(p.st) ? `Sin confirmar · ${p.st === 'HT' ? 'ET' : p.min != null ? p.min + "'" : 'en juego'} a las ${hora(new Date(horaDato(p)).toISOString())}` : 'Inicio sin confirmar';
     if (p.st === 'PEN' && p.pl != null) est += ` (${p.pl}-${p.pv})`;
-    const eq = (e, lado) => `<span class="hy-e${lado ? ' l' : ''}">${lado ? `<span>${esc(e[1])}</span>${escudo(e[2])}` : `${escudo(e[2])}<span>${esc(e[1])}</span>`}</span>`;
+    /* puesto en la liga + termómetro (forma-liga.js), solo si hay previa: las ligas sin previa no se llenan de «s/d» */
+    const pfH = (i, n) => { const o = A.puestoForma && A.puestoForma(p.id, i, n); return o ? A.pfChip(o) : ''; };
+    const nom = (e, i) => { const c = pfH(i, e[1]); return c ? `<span class="hy-nm"><span>${esc(e[1])}</span>${c}</span>` : `<span>${esc(e[1])}</span>`; };
+    const eq = (e, lado) => `<span class="hy-e${lado ? ' l' : ''}">${lado ? `${nom(e, 0)}${escudo(e[2])}` : `${escudo(e[2])}${nom(e, 1)}`}</span>`;
     const cuerpo = `${eq(p.l, true)}<span class="hy-m${vivo ? ' vivo' : ''}">${centro}<small>${vivo ? '<i class="lh-pt" aria-hidden="true"></i>' : ''}${esc(est)}</small></span>${eq(p.v, false)}`;
     const Lg = ligaDe(p.lg), propia = !!(LH && LH.L.has(p.lg)), q = esc(`${p.l[1]} ${p.v[1]} ${Lg.n || ''} ${pais(Lg.pais || '')}`.toLowerCase());
     const fv = VAF.get(p.id), conSt = !!(fv && Array.isArray(fv.stats) && fv.stats.length), conCu = !!(fv && fv.cuotas_vivo), ficha = !!(A.fichaAF && A.fichaAF(p.id));
@@ -384,7 +387,7 @@
   if (!A || !A.S || !A.V) return;
   const {esc} = A;
   let FA = null;
-  fetch('data/fichas_af.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.fichas) { FA = d; if (/^#(partido|ficha|hoy|admin)/.test(location.hash)) A.rerender(); } }).catch(() => {});
+  fetch('data/fichas_af.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.fichas) { FA = d; if (/^#(partido|ficha|hoy|admin|envivo|prepartido)/.test(location.hash)) A.rerender(); } }).catch(() => {});
   /* la ficha se completa con lo que llega en vivo cada minuto (vivo_af): estado, marcador, TODAS las estadísticas y TODOS los eventos */
   A.fichaAF = (idApi) => {
     const f = (FA && FA.fichas[String(idApi)]) || null, v = A.vivoAF && A.vivoAF(idApi);
