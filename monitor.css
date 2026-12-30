@@ -593,7 +593,7 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .mo-f.ir{position:relative;cursor:pointer;transition:border-color .15s,background .15s}
 .mo-f.ir:hover,.mo-f.ir:focus-within{border-color:var(--dv-acento,#00E5FF);background:color-mix(in srgb,var(--mo-c) 88%,#00E5FF)}
 .mo-f-ir{position:absolute;inset:0;border-radius:inherit;z-index:0}.mo-f-ir:focus-visible{outline:2px solid var(--dv-acento,#00E5FF);outline-offset:2px}
-.mo-f.ir>button,.mo-f.ir .mo-lk{position:relative;z-index:1}
+.mo-f.ir>button:not(.mo-f-ir),.mo-f.ir .mo-lk{position:relative;z-index:1}
 .mo-ch-ir{color:var(--dv-acento,#00E5FF);font-size:20px;font-weight:700;line-height:1}
 .mo-f .mo-cr{width:16px;height:16px;flex:0 0 16px;object-fit:contain}
 .mo-f .pf{margin:0 4px}
@@ -603,3 +603,13 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .hy-nm{display:flex;flex-direction:column;gap:2px;min-width:0}.hy-e.l .hy-nm{align-items:flex-end}.hy-e .hy-nm .pf{margin:0}
 .hy-e .pf span,.hy-e .pf b{font-size:11px!important}.hy-e .pf-t span{min-width:0}
 @media(max-width:480px){.hy-e .pf-t i{display:none}.hy-e .pf-t.al span{color:#2EE6A6}.hy-e .pf-t.me span{color:#F5C451}.hy-e .pf-t.ba span{color:#FF8A73}}
+/* Enfoque (vista simple): la lista abre el partido en el panel; en PC el panel queda fijo mientras se recorre la lista */
+button.mo-f-ir{all:unset;position:absolute;inset:0;border-radius:inherit;cursor:pointer;z-index:0}button.mo-f-ir:focus-visible{outline:2px solid var(--dv-acento,#00E5FF);outline-offset:2px}
+@media(min-width:1000px){.mo-enf-m{position:sticky;top:76px;align-self:start}}
+.mo-enf-m{scroll-margin-top:72px}
+/* filas: el nombre nunca se achica por el chip; si no entra, el chip baja de línea (también en la lista angosta de Enfoque) */
+.mo-f .mo-fe:has(.pf){flex-wrap:wrap;row-gap:0}.mo-f .mo-fe:has(.pf) b{flex:0 1 auto;min-width:min-content;white-space:normal;overflow-wrap:normal;line-height:1.2}
+.mo-enf-l .mo-f .pf-t i{display:none}.mo-enf-l .mo-f .pf-p,.mo-enf-l .mo-f .pf-t span{font-size:11px!important;min-width:0}
+.mo-enf-l .mo-f .pf-t.al span{color:#2EE6A6}.mo-enf-l .mo-f .pf-t.me span{color:#F5C451}.mo-enf-l .mo-f .pf-t.ba span{color:#FF8A73}
+@media(min-width:601px){.mo-f .mo-fe:has(.pf):not(.v) b{order:1}.mo-f .mo-fe:has(.pf):not(.v) .mo-rj{order:2}.mo-f .mo-fe:has(.pf):not(.v) .mo-cr{order:3}.mo-f .mo-fe:has(.pf):not(.v) .pf{order:4}}
+.mo-enf-l .mo-fe{flex-wrap:wrap}.mo-enf-l .mo-fe b{font-size:13px;white-space:normal;overflow-wrap:normal;min-width:min-content;line-height:1.2}
