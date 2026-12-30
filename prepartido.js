@@ -183,6 +183,8 @@
     return n ? {h, n, f: h / n} : {h: 0, n: 0, f: null};
   }
   const pct = (x) => (x == null ? '–' : `${nf(x * 100, 0)} %`);
+  /* mapa de color (30-dic, referencia L1 como piso, diseño propio): el fondo de la celda se enciende según el valor (0 a 1); el número sigue escrito */
+  const hc = (x) => (x == null || !isFinite(x) ? '' : ` class="pp-h" style="--h:${Math.max(0, Math.min(1, x)).toFixed(2)}"`);
   /* intervalo de Wilson al 95 % para k/n (V6 CH-032): muestra cuánto puede variar una frecuencia con pocos partidos */
   const wilson = (h, n) => { if (!n) return null; const z = 1.96, p = h / n, d = 1 + z * z / n, c = p + z * z / (2 * n), r = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)); return [Math.max(0, (c - r) / d), Math.min(1, (c + r) / d)]; };
   const hn = (x) => { if (!x || !x.n) return ''; const w = wilson(x.h, x.n); return `<small title="${esc(T(`Rango probable (95 %): ${nf(w[0] * 100, 0)}–${nf(w[1] * 100, 0)} %`, `Likely range (95%): ${nf(w[0] * 100, 0)}–${nf(w[1] * 100, 0)}%`))}">${x.h}/${x.n}</small>`; };
@@ -257,7 +259,7 @@
     const con = filas.filter((f) => f.v != null).sort((x, y) => y.v - x.v || (y.a.n + y.b.n) - (x.a.n + x.b.n)), sin = filas.length - con.length;
     return `<p class="pp-mu pp-cob">${T(`Con muestra suficiente: <b>${con.length} de ${filas.length}</b> partidos. "Combinado" es el promedio de los dos %: una frecuencia histórica, no una probabilidad.`, `With enough sample: <b>${con.length} of ${filas.length}</b> matches. "Combined" is the average of both %: a historical frequency, not a probability.`)}</p><div class="pp-tb" role="region" aria-label="${esc(T(m[1][0], m[1][1]))}" tabindex="0"><table class="pp-fr"><caption class="sr">${esc(T(`${m[1][0]}: % del local, % del visitante y combinado`, `${m[1][1]}: home %, away % and combined`))}</caption>
       <thead><tr><th scope="col">#</th><th scope="col">${T('Partido', 'Match')}</th><th scope="col">${T('Local', 'Home')}</th><th scope="col">${T('Visit.', 'Away')}</th><th scope="col">${T('Combinado', 'Combined')}</th></tr></thead>
-      <tbody>${con.map((f, i) => { const lg = ligaDe(f.p.lg); return `<tr data-q="${esc(`${f.p.l[1]} ${f.p.v[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase())}"><td>${i + 1}</td><th scope="row">${bandera(lg.pais)}<span><b>${esc(f.p.l[1])} – ${esc(f.p.v[1])}</b><small>${esc(lg.n)} · ${esc(hora(f.p.f))}</small></span></th><td>${pct(f.a.f)} ${hn(f.a)}</td><td>${pct(f.b.f)} ${hn(f.b)}</td><td><b>${pct(f.v)}</b></td></tr>`; }).join('')}</tbody></table></div>
+      <tbody>${con.map((f, i) => { const lg = ligaDe(f.p.lg); return `<tr data-q="${esc(`${f.p.l[1]} ${f.p.v[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase())}"><td>${i + 1}</td><th scope="row">${bandera(lg.pais)}<span><b>${esc(f.p.l[1])} – ${esc(f.p.v[1])}</b><small>${esc(lg.n)} · ${esc(hora(f.p.f))}</small></span></th><td${hc(f.a.f)}>${pct(f.a.f)} ${hn(f.a)}</td><td${hc(f.b.f)}>${pct(f.b.f)} ${hn(f.b)}</td><td${hc(f.v)}><b>${pct(f.v)}</b></td></tr>`; }).join('')}</tbody></table></div>
       ${sin ? `<p class="nota">${T(`${sin} partidos sin muestra suficiente para este dato (no se muestran como cero).`, `${sin} matches without enough sample for this figure (not shown as zero).`)}</p>` : ''}`;
   }
   function equipos(lista) {
@@ -268,7 +270,7 @@
     const cob = `<p class="pp-mu pp-cob">${T(`Con muestra suficiente: <b>${filas.length} de ${lista.length * 2}</b> equipos.`, `With enough sample: <b>${filas.length} of ${lista.length * 2}</b> teams.`)}</p>`;
     return `${selMerc()}${cob}<div class="pp-tb" role="region" aria-label="${esc(T('Ranking de equipos', 'Team ranking'))}" tabindex="0"><table class="pp-fr"><caption class="sr">${esc(T(`Equipos que juegan este día, ordenados por ${m[1][0]}`, `Teams playing that day, ranked by ${m[1][1]}`))}</caption>
       <thead><tr><th scope="col">#</th><th scope="col">${T('Equipo', 'Team')}</th><th scope="col">${T('Próximo', 'Next')}</th><th scope="col">PJ</th><th scope="col">${esc(T(m[1][0], m[1][1]))}</th></tr></thead>
-      <tbody>${filas.map((f, i) => { const lg = ligaDe(f.p.lg); return `<tr data-q="${esc(`${f.t[1]} ${f.r[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase())}"><td>${i + 1}</td><th scope="row">${escudo(f.t[2])}<span><b>${esc(f.t[1])}</b><small>${bandera(lg.pais)}${esc(lg.n)}</small></span></th><td><span>${f.lado === 'l' ? T('vs', 'vs') : T('en', 'at')} ${esc(f.r[1])}<small>${esc(hora(f.p.f))}</small></span></td><td>${f.x.n}</td><td><b>${pct(f.x.f)}</b> ${hn(f.x)}</td></tr>`; }).join('')}</tbody></table></div>
+      <tbody>${filas.map((f, i) => { const lg = ligaDe(f.p.lg); return `<tr data-q="${esc(`${f.t[1]} ${f.r[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase())}"><td>${i + 1}</td><th scope="row">${escudo(f.t[2])}<span><b>${esc(f.t[1])}</b><small>${bandera(lg.pais)}${esc(lg.n)}</small></span></th><td><span>${f.lado === 'l' ? T('vs', 'vs') : T('en', 'at')} ${esc(f.r[1])}<small>${esc(hora(f.p.f))}</small></span></td><td>${f.x.n}</td><td${hc(f.x.f)}><b>${pct(f.x.f)}</b> ${hn(f.x)}</td></tr>`; }).join('')}</tbody></table></div>
       ${!filas.length ? `<div class="vacio">${T('Ningún equipo con muestra suficiente.', 'No team with enough sample.')}</div>` : ''}`;
   }
   /* Promedios (informe L7-1, V6 CH-028): a favor, en contra y total por equipo; combinado = promedio simple de los dos totales.
@@ -291,13 +293,14 @@
     const m = PROM.find((x) => x[0] === UI.pm) || PROM[0], d = m[0] === 'xg' ? 2 : 1;
     const filas = lista.map((p) => ({p, a: promedio(EQ.get(p.l[0]), p.l[0], 'l', m[2]), b: promedio(EQ.get(p.v[0]), p.v[0], 'v', m[2])}))
       .filter((x) => x.a && x.b && x.a.n >= (UI.min || 1) && x.b.n >= (UI.min || 1)).map((x) => Object.assign(x, {comb: (x.a.t + x.b.t) / 2})).sort((x, y) => y.comb - x.comb);
+    const mxC = filas.reduce((m, x) => Math.max(m, x.comb), 0);   // el combinado se colorea respecto del más alto del día
     const c3 = (x) => `<td>${nf(x.f, d)}</td><td>${nf(x.c, d)}</td><td><b>${nf(x.t, d)}</b> <small>n ${x.n}</small></td>`;
     return `<div class="pp-rk-sel" role="group" aria-label="${esc(T('Dato', 'Metric'))}"><span class="pp-rk-t">${T('Promedio de', 'Average of')}</span>${PROM.map(([k, t]) => `<button type="button" data-pp-pm="${k}" aria-pressed="${m[0] === k}">${esc(T(t[0], t[1]))}</button>`).join('')}</div>
       <p class="pp-mu pp-cob">${T(`Con dato suficiente: <b>${filas.length} de ${lista.length}</b> partidos. "Combinado" es el promedio de los dos totales: un dato histórico, no un pronóstico.`, `With enough data: <b>${filas.length} of ${lista.length}</b> matches. "Combined" averages both totals: history, not a forecast.`)}</p>
       <div class="pp-tb" role="region" aria-label="${esc(T('Promedios', 'Averages'))}" tabindex="0"><table class="pp-fr pp-pm"><caption class="sr">${esc(T(`Promedios de ${m[1][0]} por partido`, `${m[1][1]} averages per match`))}</caption>
       <thead><tr><th scope="col" rowspan="2">${T('Partido', 'Match')}</th><th scope="colgroup" colspan="3">${T('Local', 'Home')}</th><th scope="colgroup" colspan="3">${T('Visitante', 'Away')}</th><th scope="col" rowspan="2">${T('Comb.', 'Comb.')}</th></tr>
       <tr><th scope="col">${T('Hace', 'For')}</th><th scope="col">${T('Recibe', 'Agst')}</th><th scope="col">Total</th><th scope="col">${T('Hace', 'For')}</th><th scope="col">${T('Recibe', 'Agst')}</th><th scope="col">Total</th></tr></thead>
-      <tbody>${filas.map((x) => { const lg = ligaDe(x.p.lg); return `<tr data-q="${esc(`${x.p.l[1]} ${x.p.v[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase())}"><th scope="row">${bandera(lg.pais)}<span><b>${esc(x.p.l[1])} – ${esc(x.p.v[1])}</b><small>${esc(lg.n)} · ${esc(hora(x.p.f))}</small></span></th>${c3(x.a)}${c3(x.b)}<td><b>${nf(x.comb, d)}</b></td></tr>`; }).join('')}</tbody></table></div>`;
+      <tbody>${filas.map((x) => { const lg = ligaDe(x.p.lg); return `<tr data-q="${esc(`${x.p.l[1]} ${x.p.v[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase())}"><th scope="row">${bandera(lg.pais)}<span><b>${esc(x.p.l[1])} – ${esc(x.p.v[1])}</b><small>${esc(lg.n)} · ${esc(hora(x.p.f))}</small></span></th>${c3(x.a)}${c3(x.b)}<td${hc(mxC ? x.comb / mxC : null)}><b>${nf(x.comb, d)}</b></td></tr>`; }).join('')}</tbody></table></div>`;
   }
 
   /* Rendimiento por liga (informe L8, V6 CH-028): data/ligas_rendimiento.json, que arma herramientas/ligas_rendimiento.py con
@@ -371,8 +374,9 @@
     const m = METRICAS.find((x) => x[0] === UI.rk) || METRICAS[0];
     const filas = lista.map((p) => { const {a, b} = datosPartido(p); return {p, a, b, v: m[2](a, b)}; });
     const con = filas.filter((f) => f.v != null && f.a.n >= (UI.min || 1) && f.b.n >= (UI.min || 1)).sort((x, y) => y.v - x.v), sin = filas.length - con.length;
+    const mxR = con.reduce((q, f) => Math.max(q, f.v), 0);   // mapa de color respecto del más alto del día
     return `${selMerc()}${selProm}
-      <ol class="pp-rk">${con.map((f, i) => { const lg = ligaDe(f.p.lg); return `<li data-q="${esc(`${f.p.l[1]} ${f.p.v[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase())}"><span class="pp-pos">${i + 1}</span>${bandera(lg.pais)}<span class="pp-rk-p"><b>${esc(f.p.l[1])} – ${esc(f.p.v[1])}</b><small>${esc(lg.n)} · ${esc(hora(f.p.f))} · n ${f.a.n}/${f.b.n}</small></span><b class="pp-rk-v">${fmt(f.v, m[3], m[4])}</b>${A.fichaAF && A.fichaAF(f.p.id) ? `<a class="mo-lk" href="#ficha-${f.p.id}" aria-label="${esc(T('Análisis de ', 'Analysis of ', 'Analyse von ') + f.p.l[1] + ' – ' + f.p.v[1])}">›</a>` : ''}</li>`; }).join('')}</ol>
+      <ol class="pp-rk">${con.map((f, i) => { const lg = ligaDe(f.p.lg); return `<li data-q="${esc(`${f.p.l[1]} ${f.p.v[1]} ${lg.n} ${pais(lg.pais)}`.toLowerCase())}"><span class="pp-pos">${i + 1}</span>${bandera(lg.pais)}<span class="pp-rk-p"><b>${esc(f.p.l[1])} – ${esc(f.p.v[1])}</b><small>${esc(lg.n)} · ${esc(hora(f.p.f))} · n ${f.a.n}/${f.b.n}</small></span><b class="pp-rk-v pp-h" style="--h:${(mxR ? Math.max(0, f.v) / mxR : 0).toFixed(2)}">${fmt(f.v, m[3], m[4])}</b>${A.fichaAF && A.fichaAF(f.p.id) ? `<a class="mo-lk" href="#ficha-${f.p.id}" aria-label="${esc(T('Análisis de ', 'Analysis of ', 'Analyse von ') + f.p.l[1] + ' – ' + f.p.v[1])}">›</a>` : ''}</li>`; }).join('')}</ol>
       ${sin ? `<p class="nota">${T(`${sin} partidos sin historial suficiente para esta métrica (no se muestran como cero).`, `${sin} matches without enough history for this metric (not shown as zero).`)}</p>` : ''}`;
   }
 

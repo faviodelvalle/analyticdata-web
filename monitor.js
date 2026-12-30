@@ -401,7 +401,29 @@
       const s = (a || 0) + (b || 0), pa = s ? 100 * (a || 0) / s : 50;
       const mx = Math.max(a || 0, b || 0), wl = mx ? 100 * (a || 0) / mx : 0, wv = mx ? 100 * (b || 0) / mx : 0;   // 28-dic: barras en espejo desde el centro; el que lleva más llena su mitad
       return `<div class="mo-sr mo-srm"><b class="l${(a || 0) > (b || 0) ? ' lid' : ''}">${a == null ? '–' : nf(a, d || 0) + (u || '')}</b><span>${esc(T(n[0], n[1]))}</span><b class="v${(b || 0) > (a || 0) ? ' lid' : ''}">${b == null ? '–' : nf(b, d || 0) + (u || '')}</b><i class="mo-sm" aria-hidden="true" data-pa="${pa.toFixed(1)}"><i class="l${(a || 0) >= (b || 0) ? ' lid' : ''}" style="width:${wl.toFixed(1)}%"></i><i class="v${(b || 0) >= (a || 0) ? ' lid' : ''}" style="width:${wv.toFixed(1)}%"></i></i></div>`;
-    }).join('')}</div>${ventanas(f)}`;
+    }).join('')}</div>${posesionLinea(f)}${ventanas(f)}`;
+  }
+  /* 30-dic (FAVIO: «cómo sube y baja la posesión», referencia L1 como piso, diseño propio): la posesión del local en cada foto
+     por minuto; arriba de la línea del 50 % domina el local y abajo el visitante. Solo fotos reales: un hueco corta la línea. */
+  function posesionLinea(f) {
+    const m = H.get(Number(f.id)); if (!m || m.size < 3) return '';
+    const pts = [...m].sort((a, b) => a[0] - b[0]).map(([t, st]) => [t, val(st, 'Ball Possession', 0), val(st, 'Ball Possession', 1)]).filter((q) => q[1] != null && q[2] != null);
+    if (pts.length < 3) return '';
+    const sp = Math.min(50, Math.max(8, ...pts.map((q) => Math.abs(q[1] - 50))) + 2);   // escala simétrica alrededor del 50 %, ajustada a lo que se movió el partido
+    const W = 600, H2 = 110, fin = Math.max(90, pts[pts.length - 1][0]), x = (t) => 4 + (W - 8) * t / fin, y = (v) => 6 + (H2 - 12) * (1 - (v - 50 + sp) / (2 * sp)), mid = y(50);
+    const cl = (v) => Math.max(50 - sp, Math.min(50 + sp, v));
+    let d = '', ar = '', tr = [];
+    const cierra = () => { if (tr.length > 1) ar += `<path class="pa" d="M${tr[0][0].toFixed(1)},${mid.toFixed(1)} ${tr.map((q) => `L${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ')} L${tr[tr.length - 1][0].toFixed(1)},${mid.toFixed(1)}Z" fill="url(#moPo${f.id})"/>`; tr = []; };
+    for (let j = 0; j < pts.length; j++) { const [t, a] = pts[j], q = [x(t), y(cl(a))]; const salto = j && t - pts[j - 1][0] > 2; if (salto) cierra(); d += `${!j || salto ? 'M' : 'L'}${q[0].toFixed(1)},${q[1].toFixed(1)} `; tr.push(q); }
+    cierra();
+    const vs = pts.map((q) => q[1]), ult = pts[pts.length - 1], mx = Math.max(...vs), mn = Math.min(...vs);
+    const lado = (v) => (v >= 50 ? f.l : f.v), pctLado = (v) => (v >= 50 ? v : 100 - v);
+    return `<figure class="mo-po"><figcaption><b>${T('Posesión minuto a minuto', 'Possession minute by minute', 'Ballbesitz Minute für Minute')}</b><span>${T('Ahora', 'Now', 'Jetzt')} <b class="${ult[1] >= 50 ? 'l' : 'v'}">${nf(pctLado(ult[1]))} % ${esc(lado(ult[1]))}</b></span></figcaption>
+      <svg class="mo-pos" viewBox="0 0 ${W} ${H2}" preserveAspectRatio="none" role="img" aria-label="${esc(T(`Posesión del ${f.l} en cada minuto con foto: ahora ${ult[1]} %, máxima ${mx} %, mínima ${mn} %. Arriba de la línea del medio domina el local.`, `${f.l} possession each minute with a snapshot: now ${ult[1]}%, high ${mx}%, low ${mn}%. Above the middle line the home side dominates.`))}">
+      <defs><linearGradient id="moPo${f.id}" gradientUnits="userSpaceOnUse" x1="0" y1="${y(50 + sp).toFixed(1)}" x2="0" y2="${y(50 - sp).toFixed(1)}"><stop offset="0" class="po-l0"/><stop offset=".5" class="po-l1"/><stop offset=".5" class="po-v1"/><stop offset="1" class="po-v0"/></linearGradient></defs>
+      <line class="po-m" x1="4" x2="${W - 4}" y1="${mid.toFixed(1)}" y2="${mid.toFixed(1)}"/><line class="po-ht" x1="${x(45).toFixed(1)}" x2="${x(45).toFixed(1)}" y1="4" y2="${H2 - 4}"/>${ar}<path class="pl" d="${d}"/></svg>
+      <div class="mo-gx">${[0, 15, 30, 45, 60, 75, 90].filter((t) => t < fin - 4).concat([fin]).map((t) => `<span style="left:${(100 * x(t) / W).toFixed(2)}%">${t}'</span>`).join('')}</div>
+      <p class="mo-ley"><span><i class="a" aria-hidden="true"></i>${esc(T(`Arriba: ${f.l}`, `Above: ${f.l}`))}</span><span><i class="pv" aria-hidden="true"></i>${esc(T(`Abajo: ${f.v}`, `Below: ${f.v}`))}</span><span>${T('Máx.', 'High', 'Max.')} ${nf(mx)} % · ${T('mín.', 'low', 'min.')} ${nf(mn)} % ${esc(f.l)}</span></p></figure>`;
   }
   /* Observatorio, módulo 1: qué pasó en los últimos 5, 10 y 15 minutos (diferencia de contadores entre dos fotos exactas).
      Sin las dos fotos, o con una corrección en el medio, se muestra "—" con el motivo; nunca un cero inventado. */
