@@ -30,7 +30,7 @@
     cargando = true;
     fetch('data/ligas_hoy.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).then((d) => {
       cargando = false; ultimaCarga = Date.now();
-      if (d && Array.isArray(d.partidos)) { LH = d; LH.L = new Map(d.ligas.map((l) => [l.id, l])); for (const [k, f] of VAF) { const p = LH.partidos.find((q) => q.id === k); if (p) Object.assign(p, {st: f.estado, gl: f.gl, gv: f.gv, min: f.minuto}); } if (hayVentanaViva()) leerVivo(); if (/^#(hoy|envivo)/.test(location.hash)) A.rerender(); }
+      if (d && Array.isArray(d.partidos)) { LH = d; LH.L = new Map(d.ligas.map((l) => [l.id, l])); for (const [k, f] of VAF) { const p = LH.partidos.find((q) => q.id === k); if (p && !filaVieja(f, p)) Object.assign(p, {st: f.estado, gl: f.gl, gv: f.gv, min: f.minuto}); } if (hayVentanaViva()) leerVivo(); if (/^#(hoy|envivo)/.test(location.hash)) A.rerender(); }
     }).catch(() => { cargando = false; ultimaCarga = Date.now(); });
   }
   A.ligasHoy = () => LH;
@@ -39,25 +39,35 @@
      Si la función todavía no está activa, la consulta falla en silencio y queda lo del archivo (cada 3 h). */
   const VAF = new Map();   // id API-Football -> fila de vivo_af (minuto, marcador, rojas, remates, xG...)
   let vafHora = 0, vafPend = false, vafOk = null, vafFallo = false;
+  /* V15 (30-dic): salud de la lectura. "dato" es la hora en que el servidor recibió el marcador, no la hora en que lo leímos.
+     Si la lectura falla (sin red, 429, 5xx) se conserva el último estado válido y se reintenta a 1, 2, 4 y hasta 5 minutos. */
+  const SAL = {lecturas: 0, fallos: 0, n429: 0, seguidos: 0, codigo: null, dato: 0, prox: 0};
+  function falloVivo(codigo) {
+    SAL.fallos++; SAL.seguidos++; SAL.codigo = codigo; if (codigo === 429) SAL.n429++;
+    SAL.prox = Date.now() + Math.min(5, 2 ** (SAL.seguidos - 1)) * 60e3; pintarFresca();
+  }
+  /* una fila del servidor todavía en NS no pisa un estado que el archivo ya conoce (postergado, terminado...) */
+  const filaVieja = (f, p) => f.estado === 'NS' && p.st !== 'NS';
   A.vivoAF = (idApi) => VAF.get(Number(idApi)) || null;
   function hayVentanaViva() {
-    if (!LH) return false; const t = Date.now();
-    return LH.partidos.some((p) => { const d = Date.parse(p.f); return d - 10 * 60e3 < t && t < d + 150 * 60e3; });
+    if (!LH) return false; const t = Date.now(), P = UIH.alc === 'todas' && AG ? LH.partidos.concat(AG.partidos) : LH.partidos;
+    return P.some((p) => { const d = Date.parse(p.f); return d - 10 * 60e3 < t && t < d + 150 * 60e3; });
   }
   function leerVivo() {
-    const cfg = window.AD_CUENTAS_CONFIG; if (!cfg || !cfg.url || vafPend || vafOk === false) return;
+    const cfg = window.AD_CUENTAS_CONFIG; if (!cfg || !cfg.url || vafPend || vafOk === false || Date.now() < SAL.prox - 2000) return;
     vafPend = true;
     const desde = new Date(Date.now() - 4 * 3600e3).toISOString(), hasta = new Date(Date.now() + 15 * 60e3).toISOString();
     fetch(`${cfg.url}/rest/v1/vivo_af?select=*&inicio=gte.${encodeURIComponent(desde)}&inicio=lte.${encodeURIComponent(hasta)}`, {headers: {apikey: cfg.clave}})
-      .then((r) => { if (r.status === 404) vafOk = false; return r.ok ? r.json() : null; })
+      .then((r) => { if (r.status === 404) vafOk = false; if (!r.ok) falloVivo(r.status); return r.ok ? r.json() : null; })
       .then((filas) => {
-        vafPend = false; if (!Array.isArray(filas)) return; vafOk = true; vafHora = Date.now();
+        vafPend = false; if (!Array.isArray(filas)) return; vafOk = true; vafHora = Date.now(); SAL.lecturas++; SAL.seguidos = 0; SAL.codigo = null; SAL.prox = 0;
+        for (const f of filas) { const t = Date.parse(f.actualizado); if (t > SAL.dato) SAL.dato = t; }
         let cambio = false;
         for (const f of filas) {
           const ant = VAF.get(Number(f.id)); if (ant && ant.actualizado !== f.actualizado && /^#(partido|ficha)/.test(location.hash)) cambio = true;
           VAF.set(Number(f.id), f);
           const p = LH && LH.partidos.find((q) => q.id === Number(f.id));
-          if (p && (p.st !== f.estado || p.gl !== f.gl || p.gv !== f.gv || p.min !== f.minuto)) {
+          if (p && !filaVieja(f, p) && (p.st !== f.estado || p.gl !== f.gl || p.gv !== f.gv || p.min !== f.minuto)) {
             Object.assign(p, {st: f.estado, gl: f.gl ?? p.gl, gv: f.gv ?? p.gv, hl: f.hl ?? p.hl, hv: f.hv ?? p.hv, min: f.minuto ?? p.min, ex: f.extra ?? undefined}); cambio = true;
           }
         }
@@ -66,15 +76,69 @@
           const st = VIVO.has(f.estado) ? (f.estado === 'HT' ? 'PAUSED' : 'IN_PLAY') : FIN.has(f.estado) ? 'FINISHED' : null; if (!st) continue;
           if (b.st !== st || b.gl !== f.gl || b.gv !== f.gv || b.min !== f.minuto) { Object.assign(b, {st, gl: f.gl ?? 0, gv: f.gv ?? 0, min: f.minuto, vivoAF: true}); cambio = true; } } } } catch (e) { /* sin base */ }
         if ((cambio || /^#envivo/.test(location.hash)) && /^#(hoy|partido|ficha|envivo|partidos|agenda)/.test(location.hash) && !document.querySelector('#app input:focus')) A.rerender();
-      }).catch(() => { vafPend = false; if (!vafFallo) { vafFallo = true; if (/^#envivo/.test(location.hash)) A.rerender(); } });
+      pintarFresca();
+      }).catch(() => { vafPend = false; falloVivo('red'); if (!vafFallo) { vafFallo = true; if (/^#envivo/.test(location.hash)) A.rerender(); } });
   }
   setInterval(() => { if (!document.hidden && /^#(hoy|partido|ficha|envivo|partidos|agenda|inicio|analytics)/.test(location.hash) && hayVentanaViva()) leerVivo(); }, 60e3);
   const leerYa = () => { if (/^#(hoy|partido|ficha|envivo|partidos|agenda|inicio|analytics)/.test(location.hash) && hayVentanaViva()) leerVivo(); };
   window.addEventListener('hashchange', leerYa); setTimeout(leerYa, 1500);
   A.vivoAFHora = () => vafHora;
+  A.vivoSalud = () => ({...SAL, lectura: vafHora, conectado: vafOk, filas: VAF.size});
   cargar();
   /* mientras la pantalla #hoy está abierta, se vuelve a leer el archivo cada 5 minutos */
   setInterval(() => { if (/^#hoy/.test(location.hash) && !document.hidden) cargar(); }, 60e3);
+
+  /* ---------- V15: agenda completa del proveedor (herramientas/agenda_todas.py, 0 consultas extra) ----------
+     Solo hora, estado y marcador. Se baja al abrir #hoy; de las ligas no elegidas no se piden estadísticas. */
+  let AG = null, agPend = false, agHora = 0, agFallo = false;
+  function cargarAgenda(forzar) {
+    if (agPend || (!forzar && agHora && Date.now() - agHora < 5 * 60e3)) return;
+    agPend = true;
+    fetch('data/agenda_todas.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => {
+      if (!d || !Array.isArray(d.partidos)) throw new Error('formato');
+      const cr = (e) => [e[0], e[1], `https://media.api-sports.io/football/teams/${e[0]}.png`];
+      AG = d; AG.L = new Map(d.ligas.map((l) => [l.id, {...l, logo: `https://media.api-sports.io/football/leagues/${l.id}.png`}]));
+      for (const p of AG.partidos) { p.l = cr(p.l); p.v = cr(p.v); }
+      agFallo = false;
+    }).catch(() => { agFallo = true; }).finally(() => { agPend = false; agHora = Date.now(); if (hayVentanaViva()) leerVivo(); if (/^#(hoy|admin)/.test(location.hash) && !document.querySelector('#app input:focus')) A.rerender(); });
+  }
+  A.agendaTodas = () => { cargarAgenda(); return AG; };
+  const ligaDe = (id) => (LH && LH.L.get(id)) || (AG && AG.L.get(id)) || {id, n: 'Competición ' + id, pais: ''};
+  /* cobertura de estadísticas que declara el proveedor: true, false o null si no la informa */
+  const conEstad = (lg) => { const c = AG && AG.L.get(lg) && AG.L.get(lg).cob; return c ? !!c[2] : null; };
+
+  /* ---------- V15: estado real del partido ----------
+     vivo · desc (entretiempo) · prog · fin · parado (postergado, cancelado, suspendido, interrumpido, abandonado)
+     sinconf: el último dato es viejo. Nunca se muestra "en vivo" con un dato de más de 15 minutos. */
+  const PARADO = new Set(['PST', 'CANC', 'ABD', 'SUSP', 'INT']), VIEJO = 15 * 60e3;
+  const hArch = () => (LH ? Date.parse(LH.generado.replace(' UTC', 'Z').replace(' ', 'T')) : 0);
+  const horaDato = (p) => { const v = VAF.get(p.id); return Math.max(v ? Date.parse(v.actualizado) || 0 : 0, p.c ? Date.parse(p.c) : hArch()); };
+  function conVivo(p) {   // aplica la fila en vivo solo si es más nueva que el archivo
+    const v = VAF.get(p.id); if (!v || !p.c || Date.parse(v.actualizado) < Date.parse(p.c)) return p;
+    return {...p, st: v.estado, gl: v.gl ?? p.gl, gv: v.gv ?? p.gv, min: v.minuto ?? p.min, ex: v.extra ?? undefined};
+  }
+  function estadoDe(p) {
+    if (PARADO.has(p.st)) return 'parado'; if (FIN.has(p.st)) return 'fin';
+    if (VIVO.has(p.st)) return p.estim || Date.now() - horaDato(p) > VIEJO ? 'sinconf' : p.st === 'HT' || p.st === 'BT' ? 'desc' : 'vivo';
+    return p.st !== 'TBD' && Date.now() - Date.parse(p.f) > VIEJO ? 'sinconf' : 'prog';
+  }
+  A.estadoPartidoAF = (p) => estadoDe(conVivo(p));
+  function haceTxt(t) { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 90 ? `hace ${s} s` : s < 5400 ? `hace ${nf(Math.round(s / 60))} min` : `hace ${nf(Math.round(s / 3600))} h`; }
+  function frescaHTML() {
+    const enJuego = [...VAF.values()].some((f) => ['1H', '2H', 'ET', 'P', 'LIVE', 'HT', 'BT'].includes(f.estado) && Date.now() - Date.parse(f.inicio) < 4 * 3600e3);
+    const hoyAG = UIH.alc === 'todas' && AG && AG.dias[new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)], tA = (hoyAG && Date.parse(hoyAG.consultado)) || hArch();
+    const arch = `Agenda ${haceTxt(tA)}, se renueva cada 3 horas.`;
+    if (SAL.seguidos) { const q = SAL.codigo === 429 ? 'demasiados pedidos (429)' : SAL.codigo === 'red' ? 'sin conexión' : `error ${SAL.codigo}`, m = Math.max(1, Math.ceil((SAL.prox - Date.now()) / 60e3));
+      return ['mal', `En vivo sin actualizar: ${q}. ${SAL.dato ? `Se muestra el último dato válido, de las ${hora(new Date(SAL.dato).toISOString())}. ` : ''}Reintento en ${nf(m)} min.`, arch]; }
+    if (!SAL.dato && SAL.lecturas) return ['ok', `En vivo conectado, leído ${haceTxt(vafHora)}. Todavía no hay partidos seguidos en juego.`, arch];
+    if (!SAL.dato) return ['esp', hayVentanaViva() ? 'Conectando con el en vivo…' : 'Sin partidos en ventana de juego ahora.', arch];
+    if (enJuego && Date.now() - SAL.dato > 5 * 60e3) return ['atr', `Dato en vivo atrasado: el último llegó ${haceTxt(SAL.dato)}.`, arch];
+    return ['ok', enJuego ? `Marcador en vivo actualizado ${haceTxt(SAL.dato)}.` : `Último dato del servidor ${haceTxt(SAL.dato)}. Pasa a cada 1 minuto cuando empieza un partido.`, arch];
+  }
+  function pintarFresca() { const e = document.getElementById('lhFresca'); if (!e || !LH) return; const [c, a, b] = frescaHTML(); e.className = 'lh-fr ' + c; e.firstElementChild.textContent = a; e.lastElementChild.textContent = b; }
+  /* si un partido cambia de estado solo por el paso del tiempo (dato viejo, inicio sin confirmar), se redibuja #hoy */
+  let ULT = null;
+  setInterval(() => { pintarFresca(); if (ULT && !document.hidden && /^#hoy/.test(location.hash) && !document.querySelector('#app input:focus') && ULT.ps.some((p) => estadoDe(p) !== ULT.e.get(p.id))) A.rerender(); }, 10e3);
 
   /* ---------- enlace con nuestra base (para abrir el análisis del partido) ---------- */
   const RUIDO = new Set(['fc', 'cf', 'ac', 'as', 'sc', 'ssc', 'afc', 'club', 'de', 'del', 'la', 'le', 'calcio', 'football', 'futbol', 'cd', 'ud', 'rc', 'sv', 'vfb', 'vfl', 'tsg', 'fsv', 'bc', 'rcd', 'ca', 'ec', 'se', 'fbpa', 'sad', '1', '04', '05', '1899', '1846', '1910', '1848', '1909', 'hotspur', 'united', 'city']);
@@ -117,17 +181,19 @@
   const pais = (x) => PAIS[x] || x;
   A.paisES = pais;
   function fila(p) {
-    const vivo = VIVO.has(p.st), fin = FIN.has(p.st);
-    const centro = p.gl != null && (vivo || fin) ? `<b>${p.gl} - ${p.gv}</b>` : `<b>${hora(p.f)}</b>`;
+    const ed = estadoDe(p), vivo = ed === 'vivo' || ed === 'desc', fin = ed === 'fin', dud = ed === 'sinconf';
+    const centro = p.gl != null && (vivo || fin || (dud && VIVO.has(p.st))) ? `<b>${p.gl} - ${p.gv}</b>` : `<b>${hora(p.f)}</b>`;
     let est = EST[p.st] || p.st;
     if (vivo && p.min != null && p.st !== 'HT') est = `${p.min}'${p.ex ? '+' + p.ex : ''}`;
+    if (dud) est = VIVO.has(p.st) ? `Sin confirmar · ${p.st === 'HT' ? 'ET' : p.min != null ? p.min + "'" : 'en juego'} a las ${hora(new Date(horaDato(p)).toISOString())}` : 'Inicio sin confirmar';
     if (p.st === 'PEN' && p.pl != null) est += ` (${p.pl}-${p.pv})`;
     const eq = (e, lado) => `<span class="hy-e${lado ? ' l' : ''}">${lado ? `<span>${esc(e[1])}</span>${escudo(e[2])}` : `${escudo(e[2])}<span>${esc(e[1])}</span>`}</span>`;
     const cuerpo = `${eq(p.l, true)}<span class="hy-m${vivo ? ' vivo' : ''}">${centro}<small>${vivo ? '<i class="lh-pt" aria-hidden="true"></i>' : ''}${esc(est)}</small></span>${eq(p.v, false)}`;
-    const Lg = (LH && LH.L.get(p.lg)) || {}, q = esc(`${p.l[1]} ${p.v[1]} ${Lg.n || ''} ${pais(Lg.pais || '')}`.toLowerCase());
+    const Lg = ligaDe(p.lg), propia = !!(LH && LH.L.has(p.lg)), q = esc(`${p.l[1]} ${p.v[1]} ${Lg.n || ''} ${pais(Lg.pais || '')}`.toLowerCase());
     const fv = VAF.get(p.id), conSt = !!(fv && Array.isArray(fv.stats) && fv.stats.length), conCu = !!(fv && fv.cuotas_vivo), ficha = !!(A.fichaAF && A.fichaAF(p.id));
-    const marcas = `<span class="lh-dis">${conSt ? '<i class="ok">Stats en vivo</i>' : vivo ? '<i>Marcador y eventos</i>' : ficha ? '<i>Previa completa</i>' : ''}${conCu ? '<i class="ok">Cuotas en vivo</i>' : ''}</span>`;
+    const marcas = `<span class="lh-dis">${!propia ? (conEstad(p.lg) === false ? '<i>Sin estadísticas del proveedor</i>' : '<i>Agenda y marcador</i>') : conSt ? '<i class="ok">Stats en vivo</i>' : vivo ? '<i>Marcador y eventos</i>' : ficha ? '<i>Previa completa</i>' : ''}${conCu ? '<i class="ok">Cuotas en vivo</i>' : ''}</span>`;
     const datos = `data-lh-id="${p.id}" data-lh-lg="${p.lg}" data-q="${q}"`;
+    if (!propia) return vivo ? `<a class="hy lh-f" ${datos} href="#envivo" aria-label="${esc(p.l[1])} contra ${esc(p.v[1])}: abrir En vivo">${cuerpo}<span class="lh-an">En vivo ›</span>${marcas}</a>` : `<div class="hy lh-f" ${datos}>${cuerpo}<span class="lh-an"></span>${marcas}</div>`;
     if (vivo || (fin && A.V.envivo && Date.now() - Date.parse(p.f) < 6 * 3600e3)) return `<a class="hy lh-f" ${datos} href="#envivo-${p.id}" aria-label="${esc(p.l[1])} contra ${esc(p.v[1])}: abrir Live Match Center">${cuerpo}<span class="lh-an">${vivo ? 'En vivo ›' : 'Resumen ›'}</span>${marcas}</a>`;
     return p.base ? `<a class="hy lh-f" ${datos} href="#partido-${p.base}" aria-label="${esc(p.l[1])} contra ${esc(p.v[1])}: ver análisis">${cuerpo}<span class="lh-an">Análisis ›</span>${marcas}</a>` : ficha ? `<a class="hy lh-f" ${datos} href="#ficha-${p.id}" aria-label="${esc(p.l[1])} contra ${esc(p.v[1])}: ver ${(A.fichaAF(p.id) || {}).prev ? 'análisis' : 'ficha'}">${cuerpo}<span class="lh-an">${(A.fichaAF(p.id) || {}).prev ? 'Análisis' : 'Ficha'} ›</span>${marcas}</a>` : `<div class="hy lh-f" ${datos}>${cuerpo}${marcas}</div>`;
   }
@@ -135,10 +201,10 @@
   const BANDERA = {England: 'gb-eng', Spain: 'es', Italy: 'it', Germany: 'de', France: 'fr', Brazil: 'br', Argentina: 'ar', Netherlands: 'nl', Portugal: 'pt', Belgium: 'be', Turkey: 'tr', Mexico: 'mx', USA: 'us', Paraguay: 'py', Uruguay: 'uy', Colombia: 'co', Chile: 'cl', 'Saudi-Arabia': 'sa'};
   const bandera = (pa) => (BANDERA[pa] ? `<img class="lh-fl" src="https://media.api-sports.io/flags/${BANDERA[pa]}.svg" alt="" width="20" height="14" loading="lazy" onerror="this.remove()">` : pa === 'World' ? '<span class="lh-fl w" aria-hidden="true">🌐</span>' : '');
   const FAVK = 'ad_ligas_fav'; let FAV; try { FAV = new Set(JSON.parse(localStorage.getItem(FAVK) || '[]')); } catch (e) { FAV = new Set(); }
-  const UIH = (() => { try { return Object.assign({est: 'todos', comp: '', q: ''}, JSON.parse(sessionStorage.getItem('ad_hoy_ui') || '{}')); } catch (e) { return {est: 'todos', comp: '', q: ''}; } })();
-  const guardaUI = () => { try { sessionStorage.setItem('ad_hoy_ui', JSON.stringify(UIH)); } catch (e) { /* privado */ } };
+  const UIH = (() => { try { return Object.assign({est: 'todos', comp: '', q: '', alc: 'elegidas'}, JSON.parse(localStorage.getItem('ad_hoy_alc') || '{}'), JSON.parse(sessionStorage.getItem('ad_hoy_ui') || '{}')); } catch (e) { return {est: 'todos', comp: '', q: '', alc: 'elegidas'}; } })();
+  const guardaUI = () => { try { sessionStorage.setItem('ad_hoy_ui', JSON.stringify(UIH)); localStorage.setItem('ad_hoy_alc', JSON.stringify({alc: UIH.alc})); } catch (e) { /* privado */ } };
   function seccionLiga(id, ps) {
-    const L = LH.L.get(id), nv = ps.filter((p) => VIVO.has(p.st)).length, fav = FAV.has(id);
+    const L = ligaDe(id), nv = ps.filter((p) => /^(vivo|desc)$/.test(estadoDe(p))).length, fav = FAV.has(id);
     return `<section class="lh-g" data-lh-sec="${id}" aria-label="${esc(L.n)}"><h3 class="lh-t">${L.logo ? `<img src="${esc(L.logo)}" alt="" width="22" height="22" loading="lazy" onerror="this.remove()">` : ''}<span>${esc(L.n)}</span><small>${nf(ps.length)} ${ps.length === 1 ? 'partido' : 'partidos'}${nv ? ` · <b class="lh-v">${nf(nv)} en vivo</b>` : ''}</small>
       <button type="button" class="lh-fav" data-lh-fav="${id}" aria-pressed="${fav}" aria-label="${fav ? 'Quitar de' : 'Agregar a'} ligas favoritas: ${esc(L.n)}">${fav ? '★' : '☆'}</button></h3>
       <div class="hy-l">${ps.map(fila).join('')}</div></section>`;
@@ -146,12 +212,13 @@
   function grupos(lista) {
     const porLiga = new Map();
     for (const p of lista) { if (!porLiga.has(p.lg)) porLiga.set(p.lg, []); porLiga.get(p.lg).push(p); }
-    const ids = LH.ligas.map((l) => l.id).filter((id) => porLiga.has(id));
+    const ids = LH.ligas.map((l) => l.id).filter((id) => porLiga.has(id)), ya = new Set(ids);
+    if (AG) ids.push(...AG.ligas.filter((l) => porLiga.has(l.id) && !ya.has(l.id)).sort((a, b) => pais(a.pais).localeCompare(pais(b.pais), 'es') || a.n.localeCompare(b.n, 'es')).map((l) => l.id));
     let h = '';
     const favs = ids.filter((id) => FAV.has(id));
     if (favs.length) h += `<h2 class="lh-nv">★ Tus ligas favoritas</h2>${favs.map((id) => seccionLiga(id, porLiga.get(id))).join('')}`;
     const porPais = new Map();
-    for (const id of ids.filter((x) => !FAV.has(x))) { const pa = LH.L.get(id).pais; if (!porPais.has(pa)) porPais.set(pa, []); porPais.get(pa).push(id); }
+    for (const id of ids.filter((x) => !FAV.has(x))) { const pa = ligaDe(id).pais; if (!porPais.has(pa)) porPais.set(pa, []); porPais.get(pa).push(id); }
     for (const [pa, ls] of porPais) h += `<div class="lh-pais" data-lh-pais="${esc(pa)}"><h2 class="lh-nv">${bandera(pa)}${esc(pais(pa))}</h2>${ls.map((id) => seccionLiga(id, porLiga.get(id))).join('')}</div>`;
     return h;
   }
@@ -167,8 +234,10 @@
   document.addEventListener('input', (e) => { if (e.target && e.target.id === 'lhBuscar') { UIH.q = e.target.value; guardaUI(); filtrarBusqueda(); } });
   document.addEventListener('change', (e) => { const t = e.target; if (t && t.dataset && t.dataset.lhComp != null) { UIH.comp = t.value; guardaUI(); A.rerender(); } });
   document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('[data-lh-est],[data-lh-fav]'); if (!b) return;
-    if (b.dataset.lhEst != null) { UIH.est = b.dataset.lhEst; guardaUI(); }
+    const b = e.target.closest && e.target.closest('[data-lh-est],[data-lh-fav],[data-lh-alc],[data-lh-ag]'); if (!b) return;
+    if (b.dataset.lhAg != null) { cargarAgenda(true); return; }
+    if (b.dataset.lhAlc != null) { UIH.alc = b.dataset.lhAlc; UIH.comp = ''; guardaUI(); if (hayVentanaViva()) leerVivo(); }
+    else if (b.dataset.lhEst != null) { UIH.est = b.dataset.lhEst; guardaUI(); }
     else { const id = Number(b.dataset.lhFav); if (FAV.has(id)) FAV.delete(id); else FAV.add(id); try { localStorage.setItem(FAVK, JSON.stringify([...FAV])); } catch (er) { /* lleno */ } }
     A.rerender();
   });
@@ -176,19 +245,30 @@
 
   V.hoy = (arg) => {
     if (!LH) { cargar(); return vHoyBase(arg); }
+    cargarAgenda();
     const tab = TABS.find((t) => t[0] === (arg || '')) || TABS[1];
     const ref = new Date(); if (tab[2]) ref.setDate(ref.getDate() + tab[2]);
     const hoyL = diaLoc(new Date()), fin7 = new Date(); fin7.setDate(fin7.getDate() + 7);
-    const delDia = LH.partidos.filter((p) => { const d = diaLoc(new Date(p.f)); return tab[2] == null ? d >= hoyL && d <= diaLoc(fin7) : d === diaLoc(ref); });
-    const cuenta = {todos: delDia.length, vivo: delDia.filter((p) => VIVO.has(p.st)).length, prox: delDia.filter((p) => !VIVO.has(p.st) && !FIN.has(p.st)).length, fin: delDia.filter((p) => FIN.has(p.st)).length};
+    const enDia = (p) => { const d = diaLoc(new Date(p.f)); return tab[2] == null ? d >= hoyL && d <= diaLoc(fin7) : d === diaLoc(ref); };
+    const elegidos = LH.partidos.filter(enDia), idsE = new Set(LH.partidos.map((p) => p.id));
+    const otros = AG && tab[2] != null ? AG.partidos.filter((p) => !idsE.has(p.id) && enDia(p)).map(conVivo) : [];
+    const todas = UIH.alc === 'todas' && tab[2] != null, delDia = todas ? elegidos.concat(otros).sort((x, y) => x.f.localeCompare(y.f)) : elegidos;
+    const cuenta = {todos: delDia.length, vivo: 0, desc: 0, prog: 0, fin: 0, parado: 0, sinconf: 0, sincob: 0}, EDO = new Map();
+    for (const p of delDia) { const e = estadoDe(p); EDO.set(p.id, e); cuenta[e]++; if (conEstad(p.lg) === false) cuenta.sincob++; }
+    ULT = {ps: delDia, e: EDO};
+    if (UIH.est === 'prox') UIH.est = 'prog';
+    if (!cuenta[UIH.est]) UIH.est = ['vivo', 'desc', 'prog', 'fin', 'parado'].includes(UIH.est) ? UIH.est : 'todos';
     if (UIH.comp && !delDia.some((p) => String(p.lg) === String(UIH.comp))) UIH.comp = '';
-    const lista = delDia.filter((p) => (UIH.est === 'vivo' ? VIVO.has(p.st) : UIH.est === 'prox' ? !VIVO.has(p.st) && !FIN.has(p.st) : UIH.est === 'fin' ? FIN.has(p.st) : true) && (!UIH.comp || String(p.lg) === String(UIH.comp))).map((p) => ({...p}));
-    const compsDia = LH.ligas.filter((l) => delDia.some((p) => p.lg === l.id));
+    const lista = delDia.filter((p) => (UIH.est === 'todos' || (UIH.est === 'sincob' ? conEstad(p.lg) === false : EDO.get(p.id) === UIH.est)) && (!UIH.comp || String(p.lg) === String(UIH.comp))).map((p) => ({...p}));
+    const compsDia = [...new Set(delDia.map((p) => p.lg))].map(ligaDe).sort((x, y) => LH.L.has(y.id) - LH.L.has(x.id) || (LH.L.has(x.id) ? 0 : x.n.localeCompare(y.n, 'es')));
     setTimeout(filtrarBusqueda, 0);
     const usados = enlazar(lista);
-    const vivos = tab[2] === 0 && UIH.est === 'todos' && !UIH.comp ? LH.partidos.filter((p) => VIVO.has(p.st)) : [];
-    const datosDe = new Date(LH.generado.replace(' UTC', 'Z').replace(' ', 'T'));
-    const minDesde = Math.round((Date.now() - (vafHora || datosDe)) / 60e3);
+    const vivos = tab[2] === 0 && UIH.est === 'todos' && !UIH.comp ? (todas ? LH.partidos.concat(otros) : LH.partidos).filter((p) => /^(vivo|desc)$/.test(estadoDe(p))) : [];
+    const [frC, frA, frB] = frescaHTML();
+    const dAR = new Date(ref.getTime() - 3 * 3600e3).toISOString().slice(0, 10), DA = AG && AG.dias && AG.dias[dAR];
+    const alcance = tab[2] == null ? '' : `<div class="lh-alc" role="group" aria-label="Qué partidos mostrar"><button type="button" data-lh-alc="elegidas" aria-pressed="${!todas}">Ligas elegidas <small>${nf(elegidos.length)}</small></button><button type="button" data-lh-alc="todas" aria-pressed="${todas}">Todas las disponibles <small>${AG ? nf(elegidos.length + otros.length) : '…'}</small></button></div>
+      ${todas ? (agFallo && !AG ? `<p class="lh-fr mal"><span>No se pudo leer la agenda completa. Se muestran las ligas elegidas.</span> <button type="button" class="btn" data-lh-ag="1">Reintentar</button></p>` : DA && DA.recibidos != null ? `<p class="nota">Alcance real: API-Football informó ${nf(DA.unicos)} partidos para ese día (consulta de las ${hora(DA.consultado)}). No es todo el fútbol del mundo, es lo que cubre el proveedor. De las ligas no elegidas mostramos hora, estado y marcador, sin estadísticas ni probabilidades.</p>` : AG ? '<p class="nota">La agenda completa de este día todavía no se descargó. Se muestran las ligas elegidas.</p>' : '<p class="nota">Cargando la agenda completa…</p>') : ''}`;
+    const CH = [['todos', 'Todos'], ['vivo', 'En juego'], ['desc', 'Descanso'], ['prog', 'Programados'], ['fin', 'Finalizados'], ['parado', 'Aplazados', 'Postergados, cancelados, suspendidos o interrumpidos'], ['sinconf', 'Sin confirmar', 'El último dato recibido tiene más de 15 minutos'], ['sincob', 'Sin estadísticas', 'El proveedor no cubre estadísticas de esa competición']].filter(([k]) => !/^sin/.test(k) || cuenta[k]);
     /* partidos de la base que API-Football no trajo (solo en Ayer/Hoy/Mañana) */
     const resto = tab[2] == null ? [] : (S.P || []).filter((q) => diaLoc(new Date(q.f)) === diaLoc(ref) && !usados.has(q.id) && Object.values(BASE_C).includes(q.c) && !LH.partidos.some((p) => BASE_C[p.lg] === q.c && Math.abs(Date.parse(p.f) - Date.parse(q.f)) < 3 * 3600e3 && parecido(p.l[1], nomBase(q.l))));
     const nomEq = (id) => esc((S.E && S.E[id] && (S.E[id].s || S.E[id].n)) || '?');
@@ -197,16 +277,18 @@
     const fecha = tab[2] == null ? '' : ref.toLocaleDateString(loc(), {weekday: 'long', day: 'numeric', month: 'long'});
     return `<nav class="migas"><a href="#partidos">Partidos</a><span>›</span><span>${esc(titulo)}</span></nav>
       <h1>${esc(titulo)}</h1>
-      <p class="sub">${fecha ? esc(fecha) + ', en tu hora local. ' : ''}${nf(lista.length)} partidos de ${nf(new Set(lista.map((p) => p.lg)).size)} ligas principales que siguen en competencia. Datos de API-Football al ${hora(new Date(vafHora || datosDe).toISOString())} (hace ${nf(Math.max(0, minDesde))} min)${vafOk ? ', en vivo cada 1 minuto' : ''}.</p>
+      <p class="sub">${fecha ? esc(fecha) + ', en tu hora local. ' : ''}${nf(lista.length)} partidos de ${nf(new Set(lista.map((p) => p.lg)).size)} ${todas ? 'competiciones' : 'ligas principales que siguen en competencia'}. Fuente: API-Football.</p>
+      <p class="lh-fr ${frC}" id="lhFresca" role="status"><span>${esc(frA)}</span> <small>${esc(frB)}</small></p>
       <nav class="lh-tabs" aria-label="Elegir día">${TABS.map((t) => `<a href="#hoy${t[0] ? '-' + t[0] : ''}" aria-current="${t === tab ? 'page' : 'false'}">${esc(t[1])}</a>`).join('')}</nav>
+      ${alcance}
       <div class="lh-ctl">
         <label class="lh-bus"><span class="sr">Buscar equipo o competición</span><input id="lhBuscar" type="search" inputmode="search" autocomplete="off" placeholder="Buscar equipo o competición" value="${esc(UIH.q || '')}"></label>
-        <div class="lh-est" role="group" aria-label="Estado del partido">${[['todos', 'Todos'], ['vivo', 'En vivo'], ['prox', 'Próximos'], ['fin', 'Finalizados']].map(([k, t]) => `<button type="button" data-lh-est="${k}" aria-pressed="${UIH.est === k}">${k === 'vivo' && cuenta.vivo ? '<i class="lh-pt" aria-hidden="true"></i>' : ''}${t} <small>${nf(cuenta[k])}</small></button>`).join('')}</div>
+        <div class="lh-est" role="group" aria-label="Estado del partido">${CH.map(([k, t, ti]) => `<button type="button" ${ti ? `title="${esc(ti)}"` : ''} data-lh-est="${k}" aria-pressed="${UIH.est === k}">${k === 'vivo' && cuenta.vivo ? '<i class="lh-pt" aria-hidden="true"></i>' : ''}${t} <small>${nf(cuenta[k])}</small></button>`).join('')}</div>
         <label class="lh-comp"><span>Competición</span><select data-lh-comp=""><option value="">Todas (${nf(compsDia.length)})</option>${compsDia.map((l) => `<option value="${l.id}" ${String(UIH.comp) === String(l.id) ? 'selected' : ''}>${esc(l.n)} · ${esc(pais(l.pais))}</option>`).join('')}</select></label>
         <p class="nota" id="lhBuscarN" role="status" aria-live="polite"></p>
       </div>
-      ${vivos.length ? `<section class="lh-vivo" aria-label="En vivo"><h2><i class="lh-pt" aria-hidden="true"></i>${minDesde <= 15 ? 'En vivo ahora' : `Se estaban jugando a las ${hora(new Date(vafHora || datosDe).toISOString())}`} · ${nf(vivos.length)}</h2><div class="hy-l">${vivos.map((p) => ({...p})).map(fila).join('')}</div></section>` : ''}
-      ${lista.length ? grupos(lista) : `<div class="vacio">${delDia.length ? 'No hay partidos con ese filtro en este día.' : 'No hay partidos de las ligas principales en este día.'}</div>`}
+      ${vivos.length ? `<section class="lh-vivo" aria-label="En vivo"><h2><i class="lh-pt" aria-hidden="true"></i>En vivo ahora · ${nf(vivos.length)}</h2><div class="hy-l">${vivos.map((p) => ({...p})).map(fila).join('')}</div></section>` : ''}
+      ${lista.length ? grupos(lista) : `<div class="vacio">${delDia.length ? 'No hay partidos con ese filtro en este día.' : todas ? 'No hay partidos informados para este día.' : 'No hay partidos de las ligas principales en este día.'}</div>`}
       ${resto.length ? `<h2 class="lh-nv">Otros partidos de nuestra base</h2><div class="hy-l">${resto.map(filaBase).join('')}</div>` : ''}
       <details class="lh-act"><summary>Ligas en curso (${nf(LH.ligas.length)}) y ligas sin partidos esta semana</summary>
         <p>${LH.ligas.map((l) => `${esc(l.n)} (${nf(l.partidos)})`).join(' · ')}</p>
@@ -252,13 +334,19 @@
   };
 
   const I = window.ADI18N;
-  if (I && I.frases) I.frases('en', {'Ayer': 'Yesterday', 'Mañana': 'Tomorrow', 'Próximos 7 días': 'Next 7 days', 'Partidos de mañana': "Tomorrow's matches", 'Partidos de ayer': "Yesterday's matches",
+  if (I && I.frases) I.frases('en', {'Ligas elegidas': 'Selected leagues', 'Todas las disponibles': 'All available', 'En juego': 'In play', 'Descanso': 'Half-time', 'Programados': 'Scheduled', 'Aplazados': 'Postponed', 'Sin confirmar': 'Unconfirmed', 'Sin estadísticas': 'No stats', 'Agenda y marcador': 'Schedule and score', 'Sin estadísticas del proveedor': 'No provider stats', 'Inicio sin confirmar': 'Kick-off unconfirmed', 'Reintentar': 'Retry', 'En vivo ahora': 'Live now',
+    'Ayer': 'Yesterday', 'Mañana': 'Tomorrow', 'Próximos 7 días': 'Next 7 days', 'Partidos de mañana': "Tomorrow's matches", 'Partidos de ayer': "Yesterday's matches",
     'Análisis ›': 'Analysis ›', 'Otros partidos de nuestra base': 'Other matches in our database', 'No hay partidos de las ligas principales en este día.': 'No matches from the main leagues on this day.',
     'Copas europeas': 'European cups', 'Copas internacionales': 'International cups', 'Otras ligas principales': 'Other top leagues', 'Segundas divisiones': 'Second divisions', 'Las 5 grandes de Europa': "Europe's big 5", 'Argentina y Brasil': 'Argentina and Brazil', 'Copas nacionales': 'Domestic cups',
     'Primer tiempo': 'First half', 'Segundo tiempo': 'Second half', 'Alargue': 'Extra time', 'Penales': 'Penalties', 'Final con alargue': 'Full time (a.e.t.)', 'Final por penales': 'Full time (pens)', 'A confirmar': 'TBC'});
 
   const st = document.createElement('style');
-  st.textContent = `.lh-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px;padding-bottom:2px}
+  st.textContent = `.lh-alc{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid #26313a;border-radius:14px;margin:0 0 8px;max-width:460px}
+.lh-alc button{min-height:44px;border:0;border-radius:10px;background:transparent;color:#cfe0ff;font:600 14px Inter,sans-serif;cursor:pointer;padding:4px 8px}.lh-alc button small{color:#9fb3d4;font-weight:600}.lh-alc button[aria-pressed=true]{background:#00E5FF;color:#04121f}.lh-alc button[aria-pressed=true] small{color:#04121f}.lh-alc button:focus-visible,.lh-est button:focus-visible{outline:2px solid #00E5FF;outline-offset:2px}
+.lh-fr{font-size:13px;color:#cfe0ff;margin:4px 0 8px;padding-left:16px;position:relative}.lh-fr::before{content:'';position:absolute;left:0;top:.42em;width:8px;height:8px;border-radius:50%;background:#8c9ab6}.lh-fr small{color:#9fb3d4;font-size:12px}.lh-fr.ok::before{background:#37c46f}.lh-fr.atr::before{background:#ffd166}.lh-fr.mal::before{background:#ff5a6e}
+@media(max-width:600px){.lh-ctl .lh-est{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.lh-ctl .lh-est button{flex-direction:column-reverse;justify-content:center;gap:0;padding:4px 0;border-radius:10px;font-size:11px;letter-spacing:-.01em;line-height:1.2;text-align:center;min-height:48px;position:relative}.lh-ctl .lh-est button small{font-size:14px;color:#e8f0ff}.lh-est .lh-pt{position:absolute;top:6px;right:4px}}
+.lh-g{content-visibility:auto;contain-intrinsic-size:auto 160px}
+.lh-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px;padding-bottom:2px}
 .lh-tabs a{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid #2E4A78;color:#cfe0ff;text-decoration:none;font-size:14px;font-weight:600}
 .lh-tabs a[aria-current=page]{background:#00E5FF;color:#04121f;border-color:#00E5FF}
 .lh-ctl{display:grid;gap:8px;margin:0 0 12px}.lh-bus input{width:100%;min-height:44px;border-radius:12px;border:1px solid #2E4A78;background:#0b1424;color:#e8f0ff;padding:0 14px;font:15px Inter,sans-serif}.lh-bus input:focus-visible{outline:2px solid #00E5FF;outline-offset:1px}

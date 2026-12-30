@@ -84,12 +84,14 @@
   const puedeVer = (k) => { const r = rolDe(); if (!r) return false; const ar = AREAS().find((x) => x.k === k); return !ar || ar.r.includes(r); };
 
   /* ---------------- datos que lee el centro ---------------- */
-  const D = {cargando: false, t: 0, res: null, resErr: null, inc: null, incErr: null, perm: null, permErr: null, seg: null, segErr: null, aud: null, audErr: null, lh: null, rm: null};
+  const D = {cargando: false, t: 0, res: null, resErr: null, inc: null, incErr: null, perm: null, permErr: null, seg: null, segErr: null, aud: null, audErr: null, lh: null, rm: null, sa: null, saErr: false};
   async function cargar(forzar) {
     if (D.cargando || (!forzar && Date.now() - D.t < 60e3)) return;
     D.cargando = true;
     const tareas = [];
     if (!(A.ligasHoy && A.ligasHoy())) tareas.push(fetch('data/ligas_hoy.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).then((d) => { D.lh = d; }).catch(() => {}));
+    /* V15: errores, 429, demoras, historial por día y conciliación de la agenda (herramientas/agenda_todas.py) */
+    tareas.push(fetch('data/salud_api.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => { D.sa = d; D.saErr = false; }).catch(() => { D.saErr = true; }));
     if (!D.rm) tareas.push(fetch('data/registro_modelo.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).then((d) => { D.rm = d; }).catch(() => {}));
     if (sesReal() && sesReal().rol) {
       tareas.push(rpc('admin_resumen').then((d) => { D.res = d; D.resErr = null; }).catch((e) => { D.resErr = falta(e) ? 'sin_sql' : 'sin_permiso'; }));
@@ -109,8 +111,9 @@
   function medir() {
     const lh = LH(), c = consumo(), ps = (lh && lh.partidos) || [];
     const hoyAR = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
-    const vivos = ps.filter((p) => VIVO.has(p.st)), hoy = ps.filter((p) => new Date(new Date(p.f).getTime() - 3 * 36e5).toISOString().slice(0, 10) === hoyAR);
+    const edo = A.estadoPartidoAF || ((p) => (VIVO.has(p.st) ? 'vivo' : FINAL.has(p.st) ? 'fin' : 'prog')), vivos = ps.filter((p) => /^(vivo|desc)$/.test(edo(p))), hoy = ps.filter((p) => new Date(new Date(p.f).getTime() - 3 * 36e5).toISOString().slice(0, 10) === hoyAR);
     const conStats = vivos.filter((p) => { const f = A.fichaAF && A.fichaAF(p.id); return f && f.stats && (Array.isArray(f.stats) ? f.stats.length : Object.keys(f.stats).length); });
+    const hoyUTC = new Date().toISOString().slice(0, 10), sh = ((D.sa && D.sa.dias) || []).find((x) => x.dia === hoyUTC) || null;
     const rm = D.rm, pr = (rm && rm.predicciones) || [];
     const evaluables = pr.filter((x) => { const p = S.byId && S.byId.get(+x.i); return p && p.st === 'FINISHED' && p.gl != null; });
     const evIds = new Set(evaluables.map((x) => x.i)), evaluados = rm && rm.evaluacion ? rm.evaluacion.n : null;
@@ -120,7 +123,7 @@
       vivos: lh ? vivos.length : null, hoy: lh ? hoy.length : null, hoyFin: hoy.filter((p) => FINAL.has(p.st)).length,
       cobertura: vivos.length ? conStats.length / vivos.length : null,
       uso: c ? c.usadas / (c.tope || 1) : null, usadas: c ? c.usadas : null, tope: c ? c.tope : null, plan: c ? c.plan_dia : null,
-      errores: c && c.errores != null ? c.errores / Math.max(1, c.usadas) : null,
+      errores: sh && sh.consultas ? sh.errores / sh.consultas : null, sh,
       evaluables: rm ? new Set(evaluables.map((x) => x.i)).size : null, evaluados, pendientesEval: rm && evaluados != null ? Math.max(0, new Set(evaluables.map((x) => x.i)).size - evaluados) : null, sinResultado: pend.length,
       incidentes: D.inc ? D.inc.length : null,
       genLH: lh && lh.generado, genRM: rm && (rm.actualizado || rm.creado), genP: S.gen, c};
@@ -174,16 +177,42 @@
       kpi(Lg('Partidos activos', 'Live matches'), val('vivos', m.vivos, nf), ej ? Lg('en juego ahora', 'in play now') : m.vivos == null ? Lg('cargando la agenda…', 'loading…') : `${Lg('en juego ahora', 'in play now')} · ${nf(m.hoy)} ${Lg('hoy', 'today')}`, ej ? 'ej' : m.vivos == null ? 'nd' : 'real', '', '#admin-datos'),
       kpi(Lg('Cobertura en vivo', 'Live coverage'), val('cobertura', m.cobertura, pct), ej ? Lg('partidos en juego con estadísticas', 'live matches with stats') : m.cobertura == null ? Lg('sin partidos en juego ahora', 'no live matches now') : Lg('en juego con estadísticas del proveedor', 'live with provider stats'), ej ? 'ej' : m.cobertura == null ? 'nd' : 'real', '', '#admin-datos'),
       kpi(Lg('Consumo API', 'API usage'), val('uso', m.uso, pct), ej ? Lg('del tope diario', 'of daily cap') : m.uso == null ? Lg('cargando el consumo…', 'loading…') : `${nf(m.usadas)} ${Lg('de', 'of')} ${nf(m.tope)} ${Lg('(tope propio)', '(own cap)')}`, ej ? 'ej' : m.uso == null ? 'nd' : 'real', m.uso >= 0.85 && !ej ? 'err' : m.uso >= 0.7 && !ej ? 'warn' : '', '#admin-datos'),
-      kpi(Lg('Errores API', 'API errors'), val('errores', m.errores, pct), ej ? Lg('respuestas con error', 'error responses') : m.errores == null ? Lg('todavía no se cuentan los errores', 'errors not counted yet') : Lg('respuestas con error hoy', 'error responses today'), ej ? 'ej' : m.errores == null ? 'nd' : 'real', '', '#admin-datos'),
+      kpi(Lg('Errores API', 'API errors'), val('errores', m.errores, pct), ej ? Lg('respuestas con error', 'error responses') : m.errores == null ? Lg('sin registro de consultas hoy', 'no request log today') : `${nf(m.sh.errores)} ${Lg('de', 'of')} ${nf(m.sh.consultas)} ${Lg('consultas de carga', 'loader requests')} · 429: ${nf(m.sh.e429)}`, ej ? 'ej' : m.errores == null ? 'nd' : 'real', '', '#admin-datos'),
       kpi(Lg('Pronósticos evaluables', 'Evaluable forecasts'), val('evaluables', m.evaluables, nf), ej ? Lg('con resultado final', 'with final result') : m.evaluables == null ? Lg('cargando el registro…', 'loading…') : `${Lg('con resultado', 'with result')} · ${nf(m.evaluados)} ${Lg('evaluados', 'evaluated')}`, ej ? 'ej' : m.evaluables == null ? 'nd' : 'real', '', '#admin-registro'),
       kpi(Lg('Incidentes abiertos', 'Open incidents'), val('incidentes', m.incidentes, nf), ej ? Lg('reclamos e incidencias', 'claims and incidents') : m.incidentes == null ? pideServidor(D.incErr) : Lg('abiertos o en revisión', 'open or in review'), ej ? 'ej' : m.incidentes == null ? 'nd' : 'real', m.incidentes && !ej ? 'warn' : '', '#admin-seguridad')];
     const horas = ej ? EJ.hora : porHoraAR(m.c);
-    const graf = card(`${Lg('Consumo de API por hora', 'API usage per hour')} ${tipo(ej ? 'ej' : m.c ? 'real' : 'nd')}`, horas.some(Boolean) ? barrasHora(horas, Lg('Consultas a API-Football por hora, hora de Argentina', 'API-Football requests per hour, Argentina time')) + nota(ej ? Lg('Valores inventados para mostrar el diseño.', 'Made-up values.') : `${Lg('Hoy, hora de Argentina. El pico está resaltado en verde. Plan del proveedor', 'Today, Argentina time. Peak in green. Provider plan')}: ${nf(m.plan)} ${Lg('por día', 'per day')}.`) : nota(Lg('Todavía no hay consultas registradas hoy.', 'No requests logged today yet.')), 'acx-ancho');
+    const graf = card(`${Lg('Consumo de API por hora', 'API usage per hour')} ${tipo(ej ? 'ej' : m.c ? 'real' : 'nd')}`, horas.some(Boolean) ? barrasHora(horas, Lg('Consultas a API-Football por hora, hora de Argentina', 'API-Football requests per hour, Argentina time')) + nota(ej ? Lg('Valores inventados para mostrar el diseño.', 'Made-up values.') : `${Lg('Hora de Argentina. El día del proveedor empieza a las 21:00, así que las barras de 21 a 23 h son de anoche. El pico está en verde. Plan', 'Argentina time. The provider day starts at 21:00, so 21-23 h bars are from last night. Peak in green. Plan')}: ${nf(m.plan)} ${Lg('por día', 'per day')}.`) : nota(Lg('Todavía no hay consultas registradas hoy.', 'No requests logged today yet.')), 'acx-ancho');
     return `<div class="acx-pag">${cabeza(Lg('Resumen general', 'Overview'), ej ? Lg('Indicadores ficticios de funcionamiento diario', 'Fictitious daily KPIs') : Lg('Qué funciona, qué está demorado y qué requiere una intervención.', 'What works, what is delayed and what needs action.'), `<div class="acx-acc">${badge()}<button type="button" class="btn" data-acxej="${ej ? 0 : 1}" aria-pressed="${ej}">${ej ? Lg('Salir del ejemplo', 'Exit example') : Lg('Ver ejemplo', 'View example')}</button>${real() ? `<button type="button" class="btn" data-acxrec="1">${Lg('Actualizar', 'Refresh')}</button>` : ''}</div>`)}
       ${ej ? `<p class="alerta warn" role="status"><b>${Lg('EJEMPLO', 'EXAMPLE')}.</b> ${Lg('Números inventados para ver el diseño. No son datos reales.', 'Made-up numbers to preview the design.')}</p>` : ''}
       <div class="acx-kpis">${k8.join('')}</div>
       <div class="acx-lay">${graf}${card(Lg('Requieren atención', 'Need attention'), atencion(m, ej))}</div>
+      ${ej ? '' : bloqueControl(m)}
       ${card(Lg('Accesos rápidos', 'Shortcuts'), `<div class="acx-rap">${AREAS().filter((a) => a.k !== 'centro' && puedeVer(a.k)).map((a) => `<a href="${a.h}">${a.i}<span><b>${a.t}</b><small>${a.s}</small></span></a>`).join('')}</div>`)}</div>`;
+  }
+  /* Referencia visual 10 de FAVIO (30-dic): qué proceso anda, cuándo corrió por última vez y qué está validado. Solo mediciones reales. */
+  function bloqueControl(m) {
+    const ms = (f) => { const t = typeof f === 'number' ? f : f ? new Date(String(f).replace(' UTC', 'Z').replace(/^(\d{4}-\d\d-\d\d) /, '$1T')).getTime() : NaN; return Number.isFinite(t) && t > 0 ? t : null; };
+    const E = {ok: Lg('Correcto', 'OK'), dem: Lg('Demorado', 'Delayed'), par: Lg('Parcial', 'Partial'), err: Lg('Con error', 'Error'), esp: Lg('En espera', 'Idle'), nd: Lg('Sin medición', 'Not measured')};
+    const est = (c, t) => `<span class="acx-sit ${c}">${t || E[c]}</span>`;
+    const fila = (n, f, h, d) => { const t = ms(f); return [`<b>${n}</b><small class="acx-det">${d}</small>`, est(t == null ? 'nd' : Date.now() - t > h * 36e5 ? 'dem' : 'ok'), t == null ? '—' : esc(hora(t))]; };
+    const v = A.vivoSalud ? A.vivoSalud() : null, dm0 = A.monitorVivo && A.monitorVivo.demoras ? A.monitorVivo.demoras() : null, r = dm0 && dm0.leido ? dm0.resumen : null;
+    if (dm0 && !dm0.leido && !bloqueControl.pidio) { bloqueControl.pidio = true; A.monitorVivo.leer(); setTimeout(() => { if (/^#admin-centro/.test(location.hash)) A.rerender(); }, 3500); }
+    const huecos = r ? dm0.partidos.reduce((n, x) => n + (x.huecos || 0), 0) : 0, vt = r && r.n && r.marcadorMed != null ? Date.now() - r.marcadorMed * 1000 : v && ms(v.dato), nv = r ? r.n : m.vivos;
+    const vivo = (v && v.seguidos) || (dm0 && dm0.falla) ? 'err' : !r && !(v && v.lecturas) ? 'nd' : !nv ? 'esp' : vt && Date.now() - vt > 5 * 6e4 ? 'dem' : 'ok';
+    const sh = m.sh, ult = sh && sh.ultima ? `${sh.dia}T${sh.ultima}Z` : null;
+    const filas = [
+      fila(Lg('Calendario y agenda', 'Calendar'), m.genLH, 4, Lg('Se carga cada 3 horas', 'Loaded every 3 hours')),
+      fila(Lg('Partidos, resultados y modelo', 'Matches, results and model'), m.genP, 7, Lg('Se carga cada 3 horas', 'Loaded every 3 hours')),
+      [`<b>${Lg('Marcador en vivo', 'Live score')}</b><small class="acx-det">${nv ? `${nf(nv)} ${Lg('en juego ahora', 'in play now')}` : Lg('Cada minuto, con partidos en juego', 'Every minute, during matches')}</small>`, est(vivo), vt ? esc(hora(vt)) : '—'],
+      [`<b>${Lg('Estadísticas y posesión en vivo', 'Live stats and possession')}</b><small class="acx-det">${r && r.n ? `${nf(r.sinStats)} ${Lg('sin estadísticas', 'without stats')} · ${nf(huecos)} ${Lg('minutos sin captura', 'minutes missing')}` : Lg('Se mide con partidos en juego', 'Measured during matches')}</small>`, est(!r ? 'nd' : !r.n ? 'esp' : r.sinStats || huecos ? 'par' : 'ok'), r && r.n && r.statsMed != null ? esc(hora(Date.now() - r.statsMed * 1000)) : '—'],
+      fila(Lg('Registro de pronósticos', 'Forecast log'), m.genRM, 7, Lg('Sellado antes de cada partido', 'Sealed before each match')),
+      [`<b>${Lg('Consultas a la API', 'API requests')}</b><small class="acx-det">${sh ? `${nf(sh.errores)} ${Lg('errores', 'errors')} · 429: ${nf(sh.e429)} · ${nf(sh.consultas)} ${Lg('hoy', 'today')}` : Lg('Sin registro de hoy', 'No log today')}</small>`, est(!sh ? 'nd' : sh.errores || sh.e429 ? 'err' : 'ok'), ult ? esc(hora(ult)) : '—']];
+    const val = [
+      [`<b>${Lg('Modelo vigente', 'Active model')}</b><small class="acx-det">${Lg('Dixon-Coles + Elo, calibrado', 'Dixon-Coles + Elo, calibrated')}</small>`, D.rm ? est('ok', `${esc(D.rm.modelo || 'v2')} · ${Lg('vigente', 'active')}`) : est('nd')],
+      [`<b>${Lg('Mezcla con mercado', 'Market blend')}</b><small class="acx-det">${Lg('Se decide con 385 partidos resueltos o más', 'Decided with 385 or more settled matches')}</small>`, est('par', Lg('En evaluación', 'Under evaluation'))],
+      [`<b>${Lg('Cambios sin validación', 'Unvalidated changes')}</b><small class="acx-det">${Lg('Exigen prueba fuera de muestra y aprobación', 'Need out-of-sample test and approval')}</small>`, est('esp', Lg('Bloqueados', 'Blocked'))],
+      [`<b>${Lg('Marcador exacto', 'Exact score')}</b><small class="acx-det">${Lg('No se publica', 'Not public')}</small>`, est('esp', Lg('Solo admin', 'Admin only'))]];
+    return `<div class="acx-lay">${card(Lg('Monitor de datos', 'Data monitor'), tabla([Lg('Proceso', 'Process'), Lg('Estado', 'Status'), Lg('Último dato', 'Last data')], filas) + nota(Lg('Si falla la fuente se muestra el último dato con su hora. Nunca se rellena.', 'If the source fails, the last data is shown with its time. Never filled in.')), 'acx-mon')}${card(Lg('Validación y publicación', 'Validation and publishing'), tabla([Lg('Control', 'Control'), Lg('Estado', 'Status')], val) + `<p><a class="btn" href="#admin-auditoria">${Lg('Ver auditoría', 'View audit log')}</a></p>`, 'acx-mon')}</div>`;
   }
   function atencion(m, ej) {
     const L = [];
@@ -204,6 +233,31 @@
     return L.length ? `<ul class="acx-at">${L.map(([c, t, h]) => `<li class="${c}">${c === 'info' ? IC.rel : IC.av}<span>${t}</span><a class="btn acx-btn ${c}" href="${h}">${acc(h)}</a></li>`).join('')}</ul>` : `<p class="acx-ok">${IC.ok}<span>${Lg('Nada requiere atención ahora.', 'Nothing needs attention now.')}</span></p>`;
   }
 
+  /* ================= V15 · salud de la API, agenda conciliada y en vivo medido ================= */
+  const dm = (d) => { const [, m, x] = String(d).split('-'); return `${x}/${m}`; };
+  function bloqueSalud(m) {
+    const s = D.sa;
+    if (!s) return card(Lg('Salud de la API', 'API health'), nota(D.saErr ? Lg('No se pudo leer data/salud_api.json. Se genera en cada carga de 3 horas.', 'Could not read data/salud_api.json.') : Lg('Cargando…', 'Loading…')), 'acx-ancho acx-todo');
+    const ms = (x) => (x == null ? '—' : nf(x) + ' ms'), malo = (n) => (n ? `<b class="acx-mal">${nf(n)}</b>` : nf(n));
+    const dias = tabla([Lg('Día (UTC)', 'Day (UTC)'), Lg('Consultas', 'Requests'), Lg('Errores', 'Errors'), '429', Lg('Red', 'Network'), Lg('Repetidas', 'Repeated'), Lg('Demora típica', 'Typical delay'), Lg('Peor 5 %', 'Worst 5%')],
+      (s.dias || []).slice().reverse().map((x) => [dm(x.dia), nf(x.consultas), malo(x.errores), malo(x.e429), malo(x.red), nf(x.repetidas), ms(x.ms_med), ms(x.ms_p95)]));
+    const E = {programado: Lg('programados', 'scheduled'), en_juego: Lg('en juego', 'in play'), descanso: Lg('descanso', 'half-time'), finalizado: Lg('finalizados', 'finished'), aplazado: Lg('aplazados o suspendidos', 'postponed')};
+    const ag = tabla([Lg('Día (Argentina)', 'Day (Argentina)'), Lg('Recibidos', 'Received'), Lg('Únicos', 'Unique'), Lg('Duplicados', 'Duplicates'), Lg('En ligas elegidas', 'In selected leagues'), Lg('Faltan en la web', 'Missing on site'), Lg('Estados al consultar', 'States when fetched'), Lg('Consultado', 'Fetched')],
+      Object.entries(s.agenda || {}).map(([d, x]) => (x.error ? [dm(d), '—', '—', '—', '—', '—', esc(x.error), '—'] : [dm(d), nf(x.recibidos), nf(x.unicos), malo(x.duplicados), nf(x.elegidos), malo((x.faltan_en_web || []).length), '<span class="acx-env">' + esc(Object.entries(x.estados || {}).map(([k, n]) => `${nf(n)} ${E[k] || k}`).join(', ')) + '</span>', esc(hora(x.consultado))])));
+    const v = A.vivoSalud ? A.vivoSalud() : null, d = A.monitorVivo && A.monitorVivo.demoras ? A.monitorVivo.demoras() : null, r = d && d.resumen;
+    if (d && !d.leido && !vistaDatos.pidio) { vistaDatos.pidio = true; A.monitorVivo.leer(); setTimeout(() => { if (/^#admin-datos/.test(location.hash)) A.rerender(); }, 3500); }
+    const seg = (x) => (x == null ? '—' : x < 90 ? nf(x) + ' s' : nf(x / 60) + ' min');
+    const viv = tabla([Lg('Medición', 'Measure'), Lg('Valor', 'Value')], [
+      [Lg('Partidos en juego guardados por el servidor', 'Live matches stored by server'), r && d.leido ? nf(r.n) : '—'],
+      [Lg('Antigüedad del marcador: mediana / peor 10 %', 'Score age: median / worst 10%'), r && r.n ? `${seg(r.marcadorMed)} / ${seg(r.marcadorP90)}` : '—'],
+      [Lg('Antigüedad de estadísticas: mediana / peor 10 %', 'Stats age: median / worst 10%'), r && r.n ? `${seg(r.statsMed)} / ${seg(r.statsP90)}` : '—'],
+      [Lg('En juego sin estadísticas del proveedor', 'Live without provider stats'), r && r.n ? nf(r.sinStats) : '—'],
+      [Lg('Lecturas de esta pantalla: correctas / fallidas / 429', 'Reads on this page: ok / failed / 429'), v ? `${nf(v.lecturas)} / ${nf(v.fallos)} / ${nf(v.n429)}` : '—']]);
+    return card(`${Lg('En vivo, medido ahora', 'Live, measured now')} ${tipo(r && r.n ? 'real' : 'nd')}`, viv + nota(r && r.n ? Lg('Hora en que el servidor recibió cada dato, comparada con la hora actual.', 'Server receive time against current time.') : Lg('Se mide solo cuando hay partidos en juego.', 'Measured only with live matches.')), 'acx-ancho acx-todo')
+      + card(`${Lg('Agenda frente a la API', 'Schedule vs API')} ${tipo('real')}`, ag + nota(Lg('Compara la respuesta por fecha del proveedor con lo que publica la web, por número de partido. El día va de 00:00 a 24:00 de Argentina.', 'Compares the provider response with the site by match id.')), 'acx-ancho acx-todo')
+      + card(`${Lg('Salud de la API por día', 'API health per day')} ${tipo('real')}`, dias + nota(`${Lg('Consultas de los scripts de carga. La función en vivo corre en el servidor y no expone sus errores: esa parte sigue sin medición.', 'Loader requests only. The live function does not expose its errors.')} ${s.cuenta ? `${Lg('Uso total de la cuenta informado por el proveedor', 'Account usage per provider')}: ${nf(s.cuenta.usadas)} ${Lg('de', 'of')} ${nf(s.cuenta.limite)} (${esc(hora(s.cuenta.medido))}).` : ''}`), 'acx-ancho acx-todo');
+  }
+
   /* ================= Datos y proveedores ================= */
   function vistaDatos() {
     cargar();
@@ -216,13 +270,14 @@
     const porEnd = c && c.por_endpoint && Object.keys(c.por_endpoint).length ? tabla(['Endpoint', Lg('Consultas', 'Requests')], Object.entries(c.por_endpoint).sort((a, b) => b[1] - a[1]).map(([k, n]) => [`<code>${esc(k)}</code>`, nf(n)])) : nota('—');
     const fr = (t, f) => [esc(t), f ? esc(hora(String(f).replace(' UTC', 'Z').replace(' ', 'T'))) : '—'];
     return `<div class="acx-pag">${cabeza(Lg('Datos y proveedores', 'Data and providers'), Lg('Consumo, frescura, errores y cobertura de los datos. El detalle completo de API-Football sigue en Analytics › Operación.', 'Usage, freshness, errors and coverage. Full API-Football detail stays in Analytics › Operations.'), badge())}
-      <div class="acx-kpis">${kpi(Lg('Usadas hoy', 'Used today'), nf(m.usadas), `${Lg('tope propio', 'own cap')} ${nf(m.tope)} · ${Lg('plan', 'plan')} ${nf(m.plan)}`, c ? 'real' : 'nd')}${kpi(Lg('Estimado del día', 'Day estimate'), nf(c && c.estimado_dia), `${nf(c && c.partidos_seguidos)} ${Lg('partidos seguidos', 'matches followed')}`, c ? 'est' : 'nd')}${kpi(Lg('Le quedan a la cuenta', 'Account remaining'), nf(c && c.restantes_cuenta), Lg('según el proveedor', 'per provider'), c ? 'real' : 'nd')}${kpi(Lg('Errores', 'Errors'), m.errores == null ? '—' : nf(100 * m.errores, 1) + ' %', m.errores == null ? Lg('el script de carga todavía no los cuenta', 'loader does not count them yet') : '', m.errores == null ? 'nd' : 'real')}</div>
+      <div class="acx-kpis">${kpi(Lg('Usadas hoy', 'Used today'), nf(m.usadas), `${Lg('tope propio', 'own cap')} ${nf(m.tope)} · ${Lg('plan', 'plan')} ${nf(m.plan)}`, c ? 'real' : 'nd')}${kpi(Lg('Estimado del día', 'Day estimate'), nf(c && c.estimado_dia), `${nf(c && c.partidos_seguidos)} ${Lg('partidos seguidos', 'matches followed')}`, c ? 'est' : 'nd')}${kpi(Lg('Le quedan a la cuenta', 'Account remaining'), nf(c && c.restantes_cuenta), Lg('según el proveedor', 'per provider'), c ? 'real' : 'nd')}${kpi(Lg('Errores', 'Errors'), m.errores == null ? '—' : nf(100 * m.errores, 1) + ' %', m.errores == null ? Lg('sin registro de consultas hoy', 'no request log today') : `${nf(m.sh.errores)} ${Lg('errores', 'errors')} · ${nf(m.sh.e429)} 429 · ${nf(m.sh.red)} ${Lg('fallos de red', 'network failures')}`, m.errores == null ? 'nd' : 'real')}</div>
       <div class="acx-lay">${card(Lg('Cuota de consultas', 'Request quota'), c ? `<div class="acx-cuota"><div class="acx-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(100 * (m.uso || 0))}" aria-label="${Lg('Uso del tope diario', 'Daily cap usage')}"><i style="width:${Math.min(100, 100 * (m.uso || 0)).toFixed(1)}%"></i></div><b>${nf(100 * (m.uso || 0), m.uso < 0.1 ? 1 : 0)} %</b></div><div class="acx-cuota-l"><span>${nf(m.usadas)} ${Lg('usadas', 'used')}</span><span>${nf(m.tope)} ${Lg('tope propio', 'own cap')}</span></div>${nota(Lg('Alertas internas al 70, 85 y 95 % del tope. El plan del proveedor da ' + nf(m.plan) + ' por día; el tope propio deja margen para la función en vivo.', 'Internal alerts at 70/85/95 %.'))}` : nota('—'))}
       ${card(`${Lg('Por hora (Argentina)', 'Per hour (Argentina)')} ${tipo(c ? 'real' : 'nd')}`, porHoraAR(c).some(Boolean) ? barrasHora(porHoraAR(c), Lg('Consultas por hora', 'Requests per hour')) : nota(Lg('Sin consultas hoy.', 'No requests today.')), 'acx-ancho')}
+      ${bloqueSalud(m)}
       ${card(Lg('Por bolsa', 'By bucket'), bolsas)}${card(Lg('Por competición', 'By competition'), porComp, 'acx-ancho')}${card(Lg('Por endpoint', 'By endpoint'), porEnd)}
       ${card(Lg('Frescura de los datos', 'Data freshness'), tabla([Lg('Fuente', 'Source'), Lg('Última actualización', 'Last update')], [fr(Lg('Agenda de ligas (API-Football)', 'League agenda'), m.genLH), fr(Lg('Base de partidos y modelo', 'Match base and model'), m.genP), fr(Lg('Registro público de pronósticos', 'Public forecast ledger'), m.genRM)]))}
       ${card(Lg('Cobertura en vivo', 'Live coverage'), m.vivos ? `<p class="acx-big">${nf(100 * (m.cobertura || 0))} %</p>${nota(`${nf(m.vivos)} ${Lg('partidos en juego ahora', 'live now')}`)}` : nota(Lg('No hay partidos en juego ahora. Hoy hay', 'No live matches now. Today there are') + ` ${nf(m.hoy)} ${Lg('partidos en la agenda', 'scheduled')} (${nf(m.hoyFin)} ${Lg('terminados', 'finished')}).`))}
-      ${card(Lg('Por día', 'Per day'), nota(Lg('El archivo de consumo guarda solo el día en curso. Pendiente: que el script de carga guarde un historial diario (data/consumo_historial.json) para ver la serie por día.', 'Only today is stored. Pending: daily history file.')))}</div></div>`;
+      </div></div>`;
   }
 
   /* ================= Registro público ================= */
@@ -280,7 +335,7 @@
         fila('The Odds API', Lg('plan gratis, tarea diaria', 'free plan, daily job'), 'si'),
         fila(Lg('Cobros y suscripciones', 'Billing and subscriptions'), Lg('apagados durante el prototipo (SQL 016 en borrador)', 'off during prototype'), 'no'),
         fila('Cloudflare Turnstile (CAPTCHA)', Lg('apagado hasta cargar la clave', 'off until key is set'), 'pend')]), 'acx-ancho')}
-      ${card(Lg('Parámetros', 'Parameters'), tabla([Lg('Parámetro', 'Parameter'), Lg('Valor', 'Value')], [[Lg('Modelo campeón 1X2', '1X2 champion model'), '40 % Poisson + 60 % Elo'], [Lg('Tope propio de API-Football por día', 'Own API-Football daily cap'), c ? nf(c.tope) : '—'], [Lg('Plan del proveedor por día', 'Provider daily plan'), c ? nf(c.plan_dia) : '—'], [Lg('Tema', 'Theme'), Lg('Negro (toda la plataforma)', 'Black (whole platform)')], [Lg('Idioma público', 'Public language'), Lg('Español (inglés y alemán en prueba)', 'Spanish (EN/DE in test)')], [Lg('Plataforma', 'Platform'), Lg('Prototipo gratuito, sin cobros', 'Free prototype, no billing')]]))}</div>`;
+      ${card(Lg('Parámetros', 'Parameters'), tabla([Lg('Parámetro', 'Parameter'), Lg('Valor', 'Value')], [[Lg('Modelo campeón 1X2', '1X2 champion model'), Lg('v2: Dixon-Coles + Elo, calibrado. Respaldo: 40 % Poisson + 60 % Elo', 'v2: Dixon-Coles + Elo, calibrated. Fallback: 40 % Poisson + 60 % Elo')], [Lg('Tope propio de API-Football por día', 'Own API-Football daily cap'), c ? nf(c.tope) : '—'], [Lg('Plan del proveedor por día', 'Provider daily plan'), c ? nf(c.plan_dia) : '—'], [Lg('Tema', 'Theme'), Lg('Negro (toda la plataforma)', 'Black (whole platform)')], [Lg('Idioma público', 'Public language'), Lg('Español (inglés y alemán en prueba)', 'Spanish (EN/DE in test)')], [Lg('Plataforma', 'Platform'), Lg('Prototipo gratuito, sin cobros', 'Free prototype, no billing')]]))}</div>`;
   }
 
   /* ================= Auditoría ================= */
