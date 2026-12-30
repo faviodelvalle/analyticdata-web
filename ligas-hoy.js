@@ -296,7 +296,7 @@
   if (!A || !A.S || !A.V) return;
   const {esc} = A;
   let FA = null;
-  fetch('data/fichas_af.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.fichas) { FA = d; if (/^#(partido|ficha|hoy|admin)/.test(location.hash)) A.rerender(); } }).catch(() => {});
+  fetch('data/fichas_af.json', {cache: 'no-cache'}).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.fichas) { FA = d; if (/^#(partido|ficha|hoy|admin|envivo|prepartido)/.test(location.hash)) A.rerender(); } }).catch(() => {});
   /* la ficha se completa con lo que llega en vivo cada minuto (vivo_af): estado, marcador, TODAS las estadísticas y TODOS los eventos */
   A.fichaAF = (idApi) => {
     const f = (FA && FA.fichas[String(idApi)]) || null, v = A.vivoAF && A.vivoAF(idApi);

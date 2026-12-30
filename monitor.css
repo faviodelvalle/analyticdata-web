@@ -572,3 +572,16 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .pp-fr td.pp-h b{color:var(--dv-tx,#F2F5FA)}
 .pp-rk-v.pp-h{padding:4px 10px;border-radius:8px;background:rgb(46 230 166 / calc(.04 + var(--h) * var(--h) * .42));min-width:3.2em;text-align:center}
 .mo-po-n,.mo-po-r{margin:4px 0 0;font-size:12px;line-height:1.4;color:var(--mo-t3)}
+/* Puesto en la liga + termómetro de forma reciente (forma-liga.js) */
+.pf{display:inline-flex;align-items:center;gap:6px;margin-left:auto;flex-shrink:0;font-size:12px;font-variant-numeric:tabular-nums;color:var(--mo-t2,#C9D2DE)}
+.pf-p{font-size:12px!important;font-weight:700;color:var(--dv-tx,#EEF3FF)!important;min-width:2.4em;text-align:right;position:relative}
+.pf-t{display:inline-flex;align-items:center;gap:4px;position:relative}
+.pf-t i{width:30px;height:6px;border-radius:3px;background:#1E262D;overflow:hidden;position:relative}
+.pf-t i::after{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--p) * 100%);border-radius:3px;background:currentColor}
+.pf-t.al{color:#2EE6A6}.pf-t.me{color:#F5C451}.pf-t.ba{color:#FF8A73}
+.pf-t span{color:var(--dv-tx,#EEF3FF);min-width:2.9em;text-align:right}
+.pf-nd{color:var(--mo-t3,#8C97A6)!important;font-weight:400}
+@media(max-width:400px){.pf-t i{width:18px}.pf{gap:4px}}
+.pf-ley{margin:4px 0 10px;font-size:12px;line-height:1.5;color:var(--mo-t3,#8C97A6)}.pf-ley b{color:var(--dv-tx,#EEF3FF)}.pf-ley .pf-t{margin:0 4px 0 2px;vertical-align:middle}
+@media(max-width:360px){.pf-t i{display:none}.pf-p,.pf-t span{min-width:0}.pf-t.al span{color:#2EE6A6}.pf-t.me span{color:#F5C451}.pf-t.ba span{color:#FF8A73}.pf-ley .pf-t i{display:inline-block}}
+.mo-eq>span:has(.pf){flex-wrap:wrap;row-gap:2px}.mo-eq>span:has(.pf)>b{flex:0 0 auto;max-width:calc(100% - 30px)}
