@@ -419,6 +419,6 @@
     }
   });
 
-  window.ADX = Object.assign(window.ADX, {perfil: {ENT, entradaDe, leer: perfil, diario, resumen, estadoE}});
+  window.ADX = Object.assign(window.ADX, {perfil: {ENT, entradaDe, leer: perfil, diario, resumen, estadoE, vaciarDiario: () => { guardarDiario([]); subir(); }}});
   if (/^#mi/.test(location.hash)) setTimeout(() => A.rerender(), 0);
 })();
