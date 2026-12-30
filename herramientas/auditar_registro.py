@@ -53,14 +53,17 @@ for n in sorted(os.listdir(CR)):
 def buscar(p):
     t = ts(p['f']); L = []
     for d in {(t + timedelta(days=k)).strftime('%Y-%m-%d') for k in (-1, 0, 1)}: L += porDia.get(d, [])
-    tl, tv = tok(nom(p['l'])), tok(nom(p['v'])); best = None
+    tl, tv = tok(nom(p['l'])), tok(nom(p['v'])); C = []
     for x in L:
         if abs((ts(x['f']) - t).total_seconds()) > 3 * 3600: continue
         s = sim(tl, tok(x['nl'])) + sim(tv, tok(x['nv']))
-        if s >= 1.5 and (not best or s > best[0]): best = (s, x)
-    return best[1] if best else None
+        if s >= 1.5: C.append((s, x))
+    C.sort(key=lambda z: -z[0])
+    if len({z[1]['id'] for z in C if z[0] == C[0][0]}) > 1 if C else False: AMB.append([p['id'], sorted({z[1]['id'] for z in C if z[0] == C[0][0]})])
+    return C[0][1] if C else None
+AMB = []
 rep = {'universo': len(U), 'ids_repetidos': [], 'no_terminados': [], 'sin_partido': [], 'hash_desconocido': [], 'sellado_tarde': [],
-       'af_emparejados': 0, 'af_sin_par': [], 'af_no_terminal': [], 'af_marcador_distinto': [], 'resultado_distinto': []}
+       'af_emparejados': 0, 'pares': {}, 'ambiguos': AMB, 'af_sin_par': [], 'af_no_terminal': [], 'af_marcador_distinto': [], 'resultado_distinto': []}
 c = collections.Counter(u['fixture'] for u in U); rep['ids_repetidos'] = [k for k, n in c.items() if n > 1]
 for u in U:
     i = int(u['fixture'][3:]); p = by.get(i)
@@ -72,7 +75,7 @@ for u in U:
         elif not o['forecast_at'] < o['kickoff']: rep['sellado_tarde'].append(u['fixture'])
     x = buscar(p)
     if not x: rep['af_sin_par'].append([u['fixture'], u['comp'], p['f'], nom(p['l']), nom(p['v'])]); continue
-    rep['af_emparejados'] += 1
+    rep['af_emparejados'] += 1; rep['pares'][u['fixture']] = x['id']
     if x.get('st') not in ('FT', 'AET', 'PEN'): rep['af_no_terminal'].append([u['fixture'], x['id'], x.get('st'), x['fuente']]); continue
     gl, gv = (x['gl'], x['gv']) if x.get('st') == 'FT' else (x.get('gl90', x['gl']), x.get('gv90', x['gv']))
     if (gl, gv) != (p['gl'], p['gv']):
@@ -80,8 +83,9 @@ for u in U:
         r1 = (p['gl'] > p['gv']) - (p['gl'] < p['gv']); r2 = (gl > gv) - (gl < gv)
         if r1 != r2: rep['resultado_distinto'].append(u['fixture'])
 for k, v in rep.items(): print(f"{k}: {v if isinstance(v, int) else len(v)}")
+for z in AMB[:10]: print('   ambiguo', z)
 for k in ('no_terminados', 'af_no_terminal', 'af_marcador_distinto', 'af_sin_par'):
     for z in rep[k][:12]: print('  ', k, z)
 if OUT: json.dump(rep, open(OUT, 'w'), ensure_ascii=False, indent=1)
-grave = rep['ids_repetidos'] or rep['no_terminados'] or rep['sin_partido'] or rep['hash_desconocido'] or rep['sellado_tarde'] or rep['resultado_distinto']
+grave = AMB or rep['ids_repetidos'] or rep['no_terminados'] or rep['sin_partido'] or rep['hash_desconocido'] or rep['sellado_tarde'] or rep['resultado_distinto']
 sys.exit(3 if grave else 0)

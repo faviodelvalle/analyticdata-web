@@ -1,6 +1,6 @@
 """Transiciones de estado en el AD Proof Ledger (Orden V17, tarea 1). Copia los datos a una carpeta temporal, cambia el estado de
-6 partidos ya evaluados y reconstruye el universo allí (los archivos del repo no se tocan):
-  IN_PLAY, PAUSED (entretiempo) y SUSPENDED con goles parciales, TIMED con goles cargados, POSTPONED sin goles y AWARDED
+7 partidos ya evaluados y reconstruye el universo allí (los archivos del repo no se tocan):
+  IN_PLAY, PAUSED (entretiempo) y SUSPENDED con goles parciales, TIMED con goles cargados, POSTPONED y CANCELLED sin goles y AWARDED
   -> ninguno puede quedar evaluado; los demás quedan igual; los pronósticos sellados no cambian (mismo sha256) y verificar da 0.
 También comprueba UTC: inicio y hora de sellado en formato Z, y que el sellado sea anterior al inicio en tiempo real (no solo como texto).
 Uso: python3 -I pruebas/ledger_transiciones.py"""
@@ -15,9 +15,9 @@ shutil.copytree(os.path.join(R, 'herramientas'), os.path.join(T, 'herramientas')
 sha = lambda f: hashlib.sha256(open(f, 'rb').read()).hexdigest()
 s0 = sha(os.path.join(T, 'data/ledger/pronosticos.jsonl'))
 U0 = json.load(open(os.path.join(T, 'data/ledger/universo.json')))['partidos']
-ev = [u for u in U0 if u['estado'] == 'evaluado'][:6]
+ev = [u for u in U0 if u['estado'] == 'evaluado'][:7]
 PJ = json.load(open(os.path.join(T, 'data/partidos.json'))); by = {p['id']: p for p in PJ['partidos']}
-CAMBIO = [('IN_PLAY', True), ('PAUSED', True), ('SUSPENDED', True), ('TIMED', True), ('POSTPONED', False), ('AWARDED', True)]
+CAMBIO = [('IN_PLAY', True), ('PAUSED', True), ('SUSPENDED', True), ('TIMED', True), ('POSTPONED', False), ('AWARDED', True), ('CANCELLED', False)]
 toc = {}
 for u, (st, goles) in zip(ev, CAMBIO):
     p = by[int(u['fixture'][3:])]; p['st'] = st
