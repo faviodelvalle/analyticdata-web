@@ -245,6 +245,14 @@
     accion(b.dataset.cuacc);
   }, true);
   document.addEventListener('submit', (ev) => { const f = ev.target.closest('[data-cuform]'); if (!f) return; ev.preventDefault(); accion(f.dataset.cuform); });
+  /* 30-dic: un enlace a #cuenta o #cuenta-admin estando ya en esa dirección no dispara hashchange; sin esto
+     "Volver a ingresar" o la pestaña Usuario dejaban la pantalla trabada en "Recuperar contraseña" */
+  document.addEventListener('click', (ev) => {
+    const a = ev.target.closest && ev.target.closest('a[href="#cuenta"],a[href="#cuenta-admin"],a[href="#cuenta-registro"]'); if (!a) return;
+    if (C.vista === 'nueva' && C.ses) return;   /* eligiendo la contraseña nueva desde el enlace del correo */
+    C.vista = null; C.msg = C.err = null;
+    if (location.hash === a.getAttribute('href')) { ev.preventDefault(); A.rerender(); }
+  });
   addEventListener('hashchange', () => { if (!location.hash.startsWith('#cuenta')) { C.msg = C.err = null; if (C.vista !== 'nueva') C.vista = null; } });
 
   /* contador anónimo de uso (sin datos personales: solo la ruta y el día) */

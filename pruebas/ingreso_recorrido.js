@@ -100,6 +100,13 @@ const esperarTexto = async (p, re, ms = 6000) => { const t0 = Date.now(); while 
       await p.goto(BASE + '/index.html#cuenta'); await p.waitForTimeout(1200);
       await p.click('#app [data-cuvista="recuperar"]'); await p.waitForTimeout(300);
       await p.fill('#cu-correo', 'admin@ejemplo.com'); await p.click('#app form[data-cuform="recuperar"] button[type=submit]'); await p.waitForTimeout(800);
+      await p.click('#app a[href="#cuenta"]:has-text("Volver a ingresar")'); await p.waitForTimeout(400);
+      ok('S5c', `${W} desde "Recuperar contraseña", "Volver a ingresar" vuelve al formulario con contraseña`, await p.locator('#app form[data-cuform="ingreso"] #cu-clave').count() === 1);
+      await p.click('#app [data-cuvista="recuperar"]'); await p.waitForTimeout(300);
+      await p.evaluate(() => { location.hash = 'portada'; }); await p.waitForTimeout(400); await p.evaluate(() => { location.hash = 'cuenta'; }); await p.waitForTimeout(500);
+      ok('S5d', `${W} salir de "Recuperar contraseña" y volver a abrir #cuenta muestra el ingreso`, await p.locator('#app form[data-cuform="ingreso"] #cu-clave').count() === 1);
+      await p.click('#app [data-cuvista="recuperar"]'); await p.waitForTimeout(300);
+      await p.fill('#cu-correo', 'admin@ejemplo.com'); await p.click('#app form[data-cuform="recuperar"] button[type=submit]'); await p.waitForTimeout(800);
       const rq = p.pedidos.find((x) => /\/auth\/v1\/recover/.test(x)) || '';
       ok('S5', `${W} recuperar: el pedido dice a dónde volver (esta página, no la raíz del dominio)`, decodeURIComponent(rq).includes('redirect_to=' + BASE + '/'), decodeURIComponent(rq));
       await p.goto('about:blank');   /* el enlace del correo abre la página de cero, no es un cambio de # */
