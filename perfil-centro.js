@@ -150,7 +150,7 @@
     const sy = estadoSync();
     return `<nav class="pc-nav" aria-label="${Lg('Mi perfil', 'My profile')}"><a class="pc-nav-id" href="#mi">${avatar(fan())}<span><b>${esc(fan())}</b><small>${Lg('Tu espacio personal', 'Your personal space')}</small></span></a>
       <ul class="pc-nav-l">${ENT().map((e) => `<li><a href="${e.h}" ${e.k === act ? 'aria-current="page"' : ''}>${e.i}<span>${e.t}</span></a></li>`).join('')}</ul>
-      ${sesReal() && sesReal().rol ? `<a class="pc-adm" href="#admin-centro">AD Admin</a>` : ''}<span class="pc-sync ${sy[1]}" title="${esc(sy[0])}">${IC.candado}<span class="vh">${esc(sy[0])}</span></span></nav>`;
+      ${sesReal() && sesReal().rol ? `<a class="pc-adm" href="#admin-centro">AD Admin</a>` : ''}<span class="pc-sync ${sy[1]}" title="${esc(sy[0])}">${IC.candado}<span class="vh">${esc(sy[0])}</span></span><button class="pc-salir" type="button" data-salir="1">${Lg('Cerrar sesión', 'Log out')}</button></nav>`;
   }
   const menuGrande = (act) => `<ul class="pc-menu" aria-label="${Lg('Las seis secciones de tu perfil', 'Your profile sections')}">${ENT().map((e) => `<li><a href="${e.h}" class="${e.k === act ? 'on' : ''}">${e.i}<span><b>${e.t}</b><small>${e.s}</small></span>${IC.flecha}</a></li>`).join('')}</ul>`;
 
@@ -168,7 +168,7 @@
   function filaPartido(p, fav) {
     const reg = yaRegistrada(p.id);
     return `<li class="pc-fp"><a class="pc-fp-a" href="#partido-${p.id}"><small>${esc(nomC(p.c))} · ${esc(fecha(p.f))}${fav ? ` · <b class="pc-fav">${Lg('favorito', 'favourite')}</b>` : ''}</small><span class="pc-eq">${escudo(p.l)}<span>${esc(nomE(p.l))}</span></span><span class="pc-eq">${escudo(p.v)}<span>${esc(nomE(p.v))}</span></span></a>${probs(p)}
-      ${reg ? `<a class="btn pc-mini" href="#mi-diario">${IC.ok}<span>${Lg('Lectura registrada', 'Reading saved')}</span></a>` : `<a class="btn pc-mini pc-reg" href="#mi-diario/nueva/${p.id}">${IC.diario}<span>${Lg('Registrar mi lectura', 'Record my reading')}</span></a>`}</li>`;
+      ${reg ? `<a class="btn pc-mini" href="#mi-diario">${IC.ok}<span>${Lg('Lectura registrada', 'Reading saved')}</span></a>` : new Date(p.f).getTime() <= Date.now() ? `<span class="pc-cerr">${Lg('Empezó: lectura cerrada', 'Started: reading closed')}</span>` : `<a class="btn pc-mini pc-reg" href="#mi-diario/nueva/${p.id}">${IC.diario}<span>${Lg('Registrar mi lectura', 'Record my reading')}</span></a>`}</li>`;
   }
 
   /* ================= 1. Mi perfil · Mi día ================= */
