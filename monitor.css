@@ -26,6 +26,7 @@
 .mo-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 @media(min-width:700px){.mo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1200px){.mo-grid{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}.mo-grid.ancho{grid-template-columns:repeat(auto-fill,minmax(560px,1fr))}}
+@media(min-width:1200px){.mo-grid:not(.ancho):not(.ancho3){grid-template-columns:repeat(auto-fill,minmax(470px,1fr))}}   /* 28-dic: tarjetas más anchas en PC (2 columnas en notebook, 3 en monitor grande), como pidió FAVIO con la referencia L1 */
 @media(min-width:700px) and (max-width:1199px){.mo-grid.ancho{grid-template-columns:minmax(0,1fr)}}
 .mo-c{background:var(--mo-c);border:1px solid var(--mo-b);border-radius:16px;padding:12px 12px 8px;display:flex;flex-direction:column;gap:8px}
 .mo-c.vivo{border-color:color-mix(in srgb,var(--mo-on) 35%,var(--mo-b))}
@@ -484,3 +485,90 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .mo-g.est-sup .ht{opacity:.45}
 @media (prefers-reduced-motion:reduce){.mo-g path.sl.l,.mo-g path.sl.v{filter:none}}
 .mo-ley span{white-space:normal}.mo-ley i{flex:none}
+
+/* ---------- 28-dic (FAVIO: «igual o mejor que la referencia»): encabezado compacto en PC y etiqueta EN VIVO ---------- */
+.mo-vb{flex:none;font:700 10.5px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:#E5484D;border-radius:6px;padding:4px 7px;display:inline-flex;align-items:center;gap:5px}
+.mo-vb::before{content:'';width:5px;height:5px;border-radius:50%;background:#fff;animation:moVb 1.6s ease-in-out infinite}
+@keyframes moVb{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.mo-vb::before{animation:none}}
+.mo-ch .mo-mi.on .mo-pt{display:none}
+@media(max-width:359px){.mo-vb{font-size:0;padding:5px}.mo-vb::before{width:6px;height:6px}}
+@media(min-width:600px){   /* tablet y PC (tanda 8: también tablet) */
+ .mo .mo-hd{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px}
+ .mo .mo-hd h1{font-size:30px;margin:0}
+ .mo .mo-hd .sub{margin:0;flex:1 1 300px}
+ .mo .mo-hd .mo-salud{flex:1 1 100%;margin:2px 0 0}
+ .mo .mo-hd .mo-act{flex:1 1 100%}
+}
+@media(min-width:600px) and (max-width:1023px){.mo .mo-bar{margin:8px 0 4px}.mo .mo-rap{padding-top:2px}.mo .mo-paises{margin-bottom:2px}}
+@media(min-width:1024px){
+ .mo .mo-bar{flex-wrap:nowrap;gap:8px;margin:10px 0 6px}
+ .mo .mo-bus{flex:0 1 260px}
+ .mo .mo-tbp{gap:8px;flex-wrap:wrap}
+ .mo .mo-tbp .mo-tg{gap:6px}
+ .mo .mo-tbp .mo-tg button,.mo .mo-tbp .mo-ord select{font-size:14px}
+}
+/* celular: la primera tarjeta sube (antes empezaba en ~505 px en un iPhone de 390) */
+.mo-tbx-i{display:none}
+@media(max-width:599px){
+ .mo .mo-hd .sub{display:none}
+ .mo .mo-hd h1{font-size:28px;margin:0}
+ .mo .mo-act{flex-wrap:wrap;row-gap:2px}
+ .mo .mo-act>span:not(.mo-pt):not(#moProx):not(:has(.mo-fd-desactualizado)){display:none}
+ .mo .mo-act #moProx{color:var(--mo-t3)}
+ .mo .mo-bar{flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+ .mo .mo-bus{flex:1 1 150px}
+ .mo-tbx{padding:0 12px;min-width:44px}
+}
+@media(max-width:479px){.mo-tbx-t{display:none}.mo-tbx-i{display:inline;font-size:18px}}
+/* filtros rápidos (28-dic): ícono con el conteo encima, texto debajo; el que no tiene partidos queda apagado pero se puede tocar */
+.mo-rap{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 0 6px;scrollbar-width:thin}
+.mo-rap button{position:relative;flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:76px;max-width:96px;min-height:70px;padding:6px 4px 4px;border:1px solid transparent;border-radius:14px;background:transparent;color:var(--mo-t2);font-size:12px;line-height:1.15;text-align:center}
+.mo-rap button:hover{background:var(--mo-c)}
+.mo-rap .mo-rap-i{position:relative;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--mo-c);box-shadow:0 0 0 1px var(--mo-b);font-size:16px;color:var(--mo-t2)}
+.mo-rap .mo-rap-i b{position:absolute;top:-5px;right:-9px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--mo-on,#2EE6A6);color:#04140E;font:700 11px/20px Inter,sans-serif;font-variant-numeric:tabular-nums}
+.mo-rap button.cero{opacity:.5}.mo-rap button.cero .mo-rap-i b{background:var(--mo-c2);color:var(--mo-t3)}
+.mo-rap button[aria-pressed=true]{color:var(--mo-on,#2EE6A6);border-color:var(--mo-on,#2EE6A6);background:var(--mo-c)}
+.mo-rap button[aria-pressed=true] .mo-rap-i{box-shadow:0 0 0 2px var(--mo-on,#2EE6A6);color:var(--mo-on,#2EE6A6)}
+@media(min-width:1024px){.mo-rap{justify-content:center;flex-wrap:wrap;overflow:visible}}
+/* Prepartido en celular (28-dic): el primer partido sube; días más bajos y vistas en una sola fila deslizable */
+@media(max-width:599px){
+ .pp .mo-paises.pp-dias button{min-height:52px;min-width:64px;padding:4px 6px;gap:2px}
+ .pp .mo-bar .mo-seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}
+ .pp .mo-bar .mo-seg::-webkit-scrollbar{display:none}
+ .pp .mo-bar .mo-seg button{flex:none;min-height:40px;padding:0 14px}
+ .pp .mo-bar{margin:4px 0 2px}
+ .pp .nota:empty{margin:0}
+}
+/* estadísticas en vivo (28-dic): barras en espejo desde el centro, el número del que lleva más en el color de su equipo */
+.mo-sm{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:4px;height:5px}
+.mo-sm i{display:block;height:100%;border-radius:99px;opacity:.38}
+.mo-sm i.l{justify-self:end;background:var(--mo-l)}.mo-sm i.v{justify-self:start;background:var(--mo-v)}
+.mo-sm i.lid{opacity:1;box-shadow:0 0 6px -1px currentColor}
+.mo-sm i.l.lid{color:var(--mo-l)}.mo-sm i.v.lid{color:var(--mo-v)}
+.mo-srm b{color:var(--mo-t2);font-weight:600}.mo-srm b.l.lid{color:var(--mo-l);font-weight:800}.mo-srm b.v.lid{color:var(--mo-v);font-weight:800}
+.mo-srm span{font-size:12px;letter-spacing:.02em}
+.mo-vacio-ir{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;margin:4px 0 6px}.mo-vacio-ir a{display:inline-flex;align-items:center;min-height:44px;color:var(--dv-acento,#00E5FF);font-weight:600}
+.mo-paises[hidden]{display:none}
+/* claves del gráfico (28-dic) */
+.mo-gk{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin:6px 0 2px}
+.mo-gk span{display:inline-flex;align-items:baseline;gap:5px;max-width:100%;padding:4px 9px;border-radius:8px;font-size:12px;color:var(--mo-t2);background:var(--mo-c2);border:1px solid var(--mo-b)}
+.mo-gk b{font-size:13px;color:var(--dv-tx,#F2F5FA);font-variant-numeric:tabular-nums}
+.mo-gk small{font-size:11px;color:var(--mo-t3);overflow-wrap:anywhere}
+.mo-gk .mo-gk-a.l{border-color:var(--mo-l)}.mo-gk .mo-gk-a.l b{color:var(--mo-l)}
+.mo-gk .mo-gk-a.v{border-color:var(--mo-v)}.mo-gk .mo-gk-a.v b{color:var(--mo-v)}
+/* posesión minuto a minuto (30-dic) */
+.mo-po{margin:10px 0 4px;padding-top:8px;border-top:1px solid var(--mo-b)}
+.mo-po figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-size:13px;margin-bottom:4px}
+.mo-po figcaption span{color:var(--mo-t3);font-size:12px}.mo-po figcaption b.l{color:var(--mo-l)}.mo-po figcaption b.v{color:var(--mo-v)}
+.mo-pos{display:block;width:100%;height:auto;aspect-ratio:600/110}
+.mo-pos .po-m{stroke:#ffffff30;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}.mo-pos .po-ht{stroke:#ffffff18;stroke-dasharray:2 4;vector-effect:non-scaling-stroke}
+.mo-pos .po-l0{stop-color:var(--mo-l);stop-opacity:.55}.mo-pos .po-l1{stop-color:var(--mo-l);stop-opacity:.08}.mo-pos .po-v1{stop-color:var(--mo-v);stop-opacity:.08}.mo-pos .po-v0{stop-color:var(--mo-v);stop-opacity:.55}
+.mo-pos .pl{fill:none;stroke:#E8EDF4;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.mo-ley i.pv{background:var(--mo-v)}
+.mo-po .mo-gx{position:relative}
+/* Prepartido: mapa de color en las celdas de porcentaje y en el combinado */
+.pp-fr td.pp-h{background:rgb(46 230 166 / calc(.04 + var(--h) * var(--h) * .42));transition:background .2s}
+.pp-fr td.pp-h b{color:var(--dv-tx,#F2F5FA)}
+.pp-rk-v.pp-h{padding:4px 10px;border-radius:8px;background:rgb(46 230 166 / calc(.04 + var(--h) * var(--h) * .42));min-width:3.2em;text-align:center}
+.mo-po-n,.mo-po-r{margin:4px 0 0;font-size:12px;line-height:1.4;color:var(--mo-t3)}

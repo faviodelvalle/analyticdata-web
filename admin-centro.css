@@ -114,3 +114,5 @@ a.acx-k:hover{border-color:#0E7490}
 .acx-mon .acx-t th,.acx-mon .acx-t td{padding-left:0;padding-right:8px;overflow-wrap:break-word}
 .acx-det{display:block;color:var(--x-tx3);font-size:12px;font-weight:400;margin-top:2px}
 .acx-sit{font-weight:600;color:var(--x-tx2)}.acx-sit.ok{color:#5EEAD4}.acx-sit.dem,.acx-sit.par{color:#FCD34D}.acx-sit.err{color:#ff8a98}
+/* pantallas de notebook de poca altura: sin subtítulos en el menú, para que "División activa" se vea sin desplazar */
+@media(min-width:1100px) and (max-height:1000px){.acx-areas a small{display:none}.acx-areas a{align-items:center;padding:6px 10px}.acx-g{margin:8px 8px 2px}}

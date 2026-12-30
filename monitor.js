@@ -50,6 +50,11 @@
   UI.fr = Object.assign({}, FR0, UI.fr || {}); UI.frG = Array.isArray(UI.frG) ? UI.frG : [];
   const PRESETS = [['abierto', ['Partido abierto', 'Open game'], {rem: 16, arco: 5}], ['dominio', ['Dominio claro', 'Clear control'], {ata: 70, vol: 5}],
     ['empate', ['Empate con ataque', 'Draw with attack'], {marc: 'empate', min: 55, rem: 14}], ['final', ['Final caliente', 'Hot finish'], {min: 75, dif: 1, vol: 4}]];
+  /* 28-dic (referencia L1 en PC como piso, diseño propio): fila de filtros rápidos siempre a la vista, cada uno con cuántos partidos en juego lo cumplen ahora */
+  const RAPIDOS = [['pos65', '%', ['65 % posesión', '65% possession', '65 % Ballbesitz'], {pos: 65}], ['arco10', '◎', ['10+ al arco', '10+ on target', '10+ aufs Tor'], {arco: 10}],
+    ['co8', '⚑', ['8+ córners', '8+ corners', '8+ Ecken'], {co: 8}], ['rem20', '↗', ['20+ remates', '20+ shots', '20+ Schüsse'], {rem: 20}], ['ata70', '▲', ['Ataque fuerte', 'Strong attack', 'Starker Angriff'], {ata: 70, vol: 5}],
+    ['fin75', '⏱', ["Desde el 75'", "From 75'", "Ab der 75."], {min: 75}], ['emp', '=', ['Empate', 'Draw', 'Unentschieden'], {marc: 'empate'}], ['roja', '▮', ['Con expulsados', 'With red cards', 'Mit Platzverweis'], {rojas: 'con'}]]
+    .concat(PRESETS.map(([k, t, r]) => [k, '⚡', [t[0], t[1], null], r]));
   const FAV = new Set(UI.fav || []);
   const POS = new Set();   // terminados abiertos (por sesión)
   const TAB = new Map();   // id -> 'ataque' | 'stats' | 'eventos' (por sesión)
@@ -394,8 +399,36 @@
     return `<div class="mo-st">${STATS.map(([k, n, u, d]) => {
       const a = val(f.stats, k, 0), b = val(f.stats, k, 1); if (a == null && b == null) return '';
       const s = (a || 0) + (b || 0), pa = s ? 100 * (a || 0) / s : 50;
-      return `<div class="mo-sr"><b>${a == null ? '–' : nf(a, d || 0) + (u || '')}</b><span>${esc(T(n[0], n[1]))}</span><b>${b == null ? '–' : nf(b, d || 0) + (u || '')}</b><i class="mo-sb" aria-hidden="true"><i style="width:${pa.toFixed(1)}%"></i></i></div>`;
-    }).join('')}</div>${ventanas(f)}`;
+      const mx = Math.max(a || 0, b || 0), wl = mx ? 100 * (a || 0) / mx : 0, wv = mx ? 100 * (b || 0) / mx : 0;   // 28-dic: barras en espejo desde el centro; el que lleva más llena su mitad
+      return `<div class="mo-sr mo-srm"><b class="l${(a || 0) > (b || 0) ? ' lid' : ''}">${a == null ? '–' : nf(a, d || 0) + (u || '')}</b><span>${esc(T(n[0], n[1]))}</span><b class="v${(b || 0) > (a || 0) ? ' lid' : ''}">${b == null ? '–' : nf(b, d || 0) + (u || '')}</b><i class="mo-sm" aria-hidden="true" data-pa="${pa.toFixed(1)}"><i class="l${(a || 0) >= (b || 0) ? ' lid' : ''}" style="width:${wl.toFixed(1)}%"></i><i class="v${(b || 0) >= (a || 0) ? ' lid' : ''}" style="width:${wv.toFixed(1)}%"></i></i></div>`;
+    }).join('')}</div>${posesionLinea(f)}${ventanas(f)}`;
+  }
+  /* 30-dic (FAVIO: «cómo sube y baja la posesión», referencia L1 como piso, diseño propio): la posesión del local en cada foto
+     por minuto; arriba de la línea del 50 % domina el local y abajo el visitante. Solo fotos reales: un hueco corta la línea. */
+  function posesionLinea(f) {
+    /* Es la posesión ACUMULADA del partido que informa el proveedor en cada foto, no la de ese minuto solo.
+       No se restan porcentajes para inventar la posesión de un tramo. Un minuto sin foto queda como hueco. */
+    const m = H.get(Number(f.id)); if (!m || !m.size) return '';
+    const pts = [...m].sort((a, b) => a[0] - b[0]).map(([t, st]) => [t, val(st, 'Ball Possession', 0), val(st, 'Ball Possession', 1)]).filter((q) => q[1] != null && q[2] != null);
+    if (!pts.length) return '';
+    const desde = pts[0][0], recop = desde > 2 ? `<p class="mo-po-r">${esc(T(`Recopilando desde el minuto ${desde}: lo anterior no se guardó y no se reconstruye.`, `Collecting since minute ${desde}: earlier data was not stored and is not rebuilt.`, `Erfasst seit Minute ${desde}: Früheres wurde nicht gespeichert und wird nicht rekonstruiert.`))}</p>` : '';
+    if (pts.length < 3) return `<figure class="mo-po"><figcaption><b>${T('Posesión reportada', 'Reported possession', 'Gemeldeter Ballbesitz')}</b></figcaption><p class="mo-po-r">${esc(T(`Recopilando desde el minuto ${desde}. Hacen falta al menos 3 fotos para dibujar la línea.`, `Collecting since minute ${desde}. At least 3 snapshots are needed to draw the line.`, `Erfasst seit Minute ${desde}. Für die Linie sind mindestens 3 Aufnahmen nötig.`))}</p></figure>`;
+    const sp = Math.min(50, Math.max(8, ...pts.map((q) => Math.abs(q[1] - 50))) + 2);   // escala simétrica alrededor del 50 %, ajustada a lo que se movió el partido
+    const W = 600, H2 = 110, fin = Math.max(90, pts[pts.length - 1][0]), x = (t) => 4 + (W - 8) * t / fin, y = (v) => 6 + (H2 - 12) * (1 - (v - 50 + sp) / (2 * sp)), mid = y(50);
+    const cl = (v) => Math.max(50 - sp, Math.min(50 + sp, v));
+    let d = '', ar = '', tr = [];
+    const cierra = () => { if (tr.length > 1) ar += `<path class="pa" d="M${tr[0][0].toFixed(1)},${mid.toFixed(1)} ${tr.map((q) => `L${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ')} L${tr[tr.length - 1][0].toFixed(1)},${mid.toFixed(1)}Z" fill="url(#moPo${f.id})"/>`; tr = []; };
+    for (let j = 0; j < pts.length; j++) { const [t, a] = pts[j], q = [x(t), y(cl(a))]; const salto = j && t - pts[j - 1][0] > 1, solo = (!j || salto) && (j === pts.length - 1 || pts[j + 1][0] - t > 1); if (salto) cierra(); d += `${!j || salto ? 'M' : 'L'}${q[0].toFixed(1)},${q[1].toFixed(1)} ${solo ? 'h0.01 ' : ''}`; tr.push(q); }
+    cierra();
+    const vs = pts.map((q) => q[1]), ult = pts[pts.length - 1], mx = Math.max(...vs), mn = Math.min(...vs);
+    const lado = (v) => (v >= 50 ? f.l : f.v), pctLado = (v) => (v >= 50 ? v : 100 - v);
+    return `<figure class="mo-po"><figcaption><b>${T('Posesión reportada', 'Reported possession', 'Gemeldeter Ballbesitz')}</b><span>${T(`Al minuto ${ult[0]}`, `At minute ${ult[0]}`, `In Minute ${ult[0]}`)} <b class="${ult[1] >= 50 ? 'l' : 'v'}">${nf(pctLado(ult[1]))} % ${esc(lado(ult[1]))}</b></span></figcaption>
+      <svg class="mo-pos" viewBox="0 0 ${W} ${H2}" preserveAspectRatio="none" role="img" aria-label="${esc(T(`Posesión acumulada del ${f.l} que reporta el proveedor en cada foto, desde el minuto ${desde}. Al minuto ${ult[0]}: ${ult[1]} %. Máxima ${mx} %, mínima ${mn} %. No es la posesión de cada minuto por separado. Arriba de la línea del medio domina el local; los minutos sin foto quedan en blanco.`, `${f.l} cumulative possession reported by the provider in each snapshot, since minute ${desde}. At minute ${ult[0]}: ${ult[1]}%. High ${mx}%, low ${mn}%. Not the possession of each separate minute. Above the middle line the home side dominates; minutes without a snapshot are left blank.`))}">
+      <defs><linearGradient id="moPo${f.id}" gradientUnits="userSpaceOnUse" x1="0" y1="${y(50 + sp).toFixed(1)}" x2="0" y2="${y(50 - sp).toFixed(1)}"><stop offset="0" class="po-l0"/><stop offset=".5" class="po-l1"/><stop offset=".5" class="po-v1"/><stop offset="1" class="po-v0"/></linearGradient></defs>
+      <line class="po-m" x1="4" x2="${W - 4}" y1="${mid.toFixed(1)}" y2="${mid.toFixed(1)}"/><line class="po-ht" x1="${x(45).toFixed(1)}" x2="${x(45).toFixed(1)}" y1="4" y2="${H2 - 4}"/>${ar}<path class="pl" d="${d}"/></svg>
+      <div class="mo-gx">${[0, 15, 30, 45, 60, 75, 90].filter((t) => t < fin - 4).concat([fin]).map((t) => `<span style="left:${(100 * x(t) / W).toFixed(2)}%">${t}'</span>`).join('')}</div>
+      <p class="mo-ley"><span><i class="a" aria-hidden="true"></i>${esc(T(`Arriba: ${f.l}`, `Above: ${f.l}`))}</span><span><i class="pv" aria-hidden="true"></i>${esc(T(`Abajo: ${f.v}`, `Below: ${f.v}`))}</span><span>${T('Máx.', 'High', 'Max.')} ${nf(mx)} % · ${T('mín.', 'low', 'min.')} ${nf(mn)} % ${esc(f.l)}</span></p>
+      <p class="mo-po-n">${esc(T('Es el acumulado del partido que informa el proveedor en cada foto, no la posesión de ese minuto. Un minuto sin foto queda en blanco.', 'It is the match total the provider reports in each snapshot, not the possession of that minute. A minute without a snapshot is left blank.', 'Es ist der vom Anbieter gemeldete Gesamtwert bis zu jeder Aufnahme, nicht der Ballbesitz dieser Minute. Eine Minute ohne Aufnahme bleibt leer.'))}</p>${recop}</figure>`;
   }
   /* Observatorio, módulo 1: qué pasó en los últimos 5, 10 y 15 minutos (diferencia de contadores entre dos fotos exactas).
      Sin las dos fotos, o con una corrección en el medio, se muestra "—" con el motivo; nunca un cero inventado. */
@@ -519,6 +552,12 @@
     if (!tieneStats(f)) return '';
     const v = (k, i) => { const x = val(f.stats, k, i); return x == null ? '—' : nf(x); };
     return `<dl class="mo-k3">${CLAVE3.map(([k, t]) => `<div><dd class="l">${v(k, 0)}</dd><dt>${esc(T(t[0], t[1]))}</dt><dd class="v">${v(k, 1)}</dd></div>`).join('')}</dl>`;
+  }
+  /* 28-dic (referencia L1 como piso, diseño propio): arriba del gráfico, el promedio del partido y quién ataca más ahora, en el color de ese equipo */
+  function clavesGrafico(f) {
+    const ix = indice(f.id); if (!ix || !ix.p10 || !ix.okCob) return '';
+    const ah = ix.p10[0] >= ix.p10[1] ? 0 : 1, t = ix.pTot, ot = t ? (t[0] >= t[1] ? 0 : 1) : null, eq = (i) => (i ? f.v : f.l);
+    return `<div class="mo-gk">${t ? `<span class="mo-gk-o ${ot ? 'v' : 'l'}" title="${esc(T(`Parte del ataque de todo el partido: ${f.l} ${t[0]} %, ${f.v} ${t[1]} %`, `Share of the whole match's attack: ${f.l} ${t[0]}%, ${f.v} ${t[1]}%`))}">Ø <b>${t[ot]} %</b> <small>${esc(eq(ot))}</small></span>` : ''}<span class="mo-gk-a ${ah ? 'v' : 'l'}" title="${esc(T(`Ataque de los últimos 10': ${f.l} ${ix.p10[0]} %, ${f.v} ${ix.p10[1]} %`, `Attack in the last 10': ${f.l} ${ix.p10[0]}%, ${f.v} ${ix.p10[1]}%`))}">${T('Ahora', 'Now', 'Jetzt')} <b>${ix.p10[ah]} %</b> <small>${esc(eq(ah))}</small></span></div>`;
   }
   function barraAtaque(f) {
     const ix = indice(f.id);
@@ -678,13 +717,13 @@
     const q = esc(`${f.l} ${f.v} ${lg.n} ${nombrePais(lg.pais)}`.toLowerCase());
     return `<article class="mo-c${vivo ? ' vivo' : ''}${grande ? ' grande' : ''}" data-mo-id="${f.id}" data-q="${q}" aria-label="${esc(`${f.l} ${f.gl ?? ''} – ${f.gv ?? ''} ${f.v}`)}">
       <header class="mo-ch">${bandera(lg.pais)}<span class="mo-lg"><b>${esc(lg.n)}</b><small>${esc(nombrePais(lg.pais))}</small></span>
-        <span class="mo-mi${vivo ? ' on' : ''}">${vivo && f.estado !== 'HT' ? '<i class="mo-pt" aria-hidden="true"></i>' : ''}${esc(reloj(f))}</span>
+        <span class="mo-mi${vivo ? ' on' : ''}">${vivo && f.estado !== 'HT' ? '<i class="mo-pt" aria-hidden="true"></i>' : ''}${esc(reloj(f))}</span>${vivo && f.estado !== 'HT' ? `<span class="mo-vb">${T('En vivo', 'Live', 'Live')}</span>` : ''}
         <button type="button" class="mo-fav" data-mo-fav="${f.id}" aria-pressed="${fav}" aria-label="${esc((fav ? T('Quitar de favoritos: ', 'Remove from favourites: ') : T('Agregar a favoritos: ', 'Add to favourites: ')) + f.l + ' – ' + f.v)}">${fav ? '★' : '☆'}</button></header>
       <div class="mo-eq"><span class="l">${cr(el)}<b>${esc(f.l)}</b>${rojas(f.rojas_l)}</span><span class="mo-gs">${vivo || fin ? `${f.gl ?? 0}` : '–'}</span>
         <span class="v">${cr(ev)}<b>${esc(f.v)}</b>${rojas(f.rojas_v)}</span><span class="mo-gs">${vivo || fin ? `${f.gv ?? 0}` : '–'}</span></div>
       ${vivo || fin ? barraAtaque(f) + clave3(f) + previaModelo(f) : ''}
       ${vivo || fin ? `<div class="mo-tabs" role="tablist" aria-label="${esc(T('Detalle del partido', 'Match detail'))}">${[...(fin ? [['resumen', T('Resumen', 'Summary')]] : []), ['ataque', T('Ataque', 'Attack')], ['stats', T('Estadísticas', 'Stats')], ['eventos', T('Eventos', 'Events')], ['lectura', T('Lectura AD', 'AD reading')]].map(([k, t]) => `<button type="button" role="tab" data-mo-tab="${k}" data-mo-tid="${f.id}" aria-selected="${tab === k}">${t}</button>`).join('')}</div>
-      <div class="mo-pn" role="tabpanel">${tab === 'resumen' && fin ? resumen(f) : tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? grafico(f, grande ? (MOVIL() ? 320 : 200) : UI.vista === 'ancho' && !MOVIL() ? 150 : 250) + (grande || FIN.has(f.estado) ? repeticion(f) : '') + (A.flags.v9 ? tablaGrafico(f) : '') : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
+      <div class="mo-pn" role="tabpanel">${tab === 'resumen' && fin ? resumen(f) : tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? clavesGrafico(f) + grafico(f, grande ? (MOVIL() ? 320 : 200) : UI.vista === 'ancho' && !MOVIL() ? 150 : 250) + (grande || FIN.has(f.estado) ? repeticion(f) : '') + (A.flags.v9 ? tablaGrafico(f) : '') : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
       ${grande || POS.has(f.id) ? fichaDato(f) : ''}
       <footer class="mo-cf">${enCentro ? `<a href="#envivo-${f.id}">${T('Centro del partido', 'Match centre')} ›</a>` : ''}${salud(f) || (enCentro ? '' : '<span></span>')}<span class="mo-cfb">${vivo ? `<button type="button" class="mo-lk" data-mo-cmpx="${f.id}" aria-pressed="${CMP.includes(f.id)}">${CMP.includes(f.id) ? T('Comparando', 'Comparing') : T('Comparar', 'Compare')}</button>` : ''}${UI.vista !== 'enfoque' && vivo ? `<button type="button" class="mo-lk" data-mo-foco="${f.id}">${T('Enfocar', 'Focus')}</button>` : ''}</span></footer></article>`;
   }
@@ -745,6 +784,13 @@
     vol: ["Volumen de ataque 10' desde (u)", "10' attack volume from (u)"], rem: ['Remates (los dos) desde', 'Shots (both) from'], arco: ['Al arco (los dos) desde', 'On target (both) from'], co: ['Córners (los dos) desde', 'Corners (both) from'], pos: ['Posesión de un equipo desde (%)', "One team's possession from (%)"]};
   const MARC = {'': ['Cualquier marcador', 'Any score'], empate: ['Empate', 'Draw'], local: ['Gana el local', 'Home leads'], visita: ['Gana el visitante', 'Away leads']};
   const chipTxt = (k) => (k === 'marc' ? T(MARC[UI.fr.marc][0], MARC[UI.fr.marc][1]) : k === 'rojas' ? (UI.fr.rojas === 'con' ? T('Con expulsados', 'With red cards') : T('Sin expulsados', 'No red cards')) : `${T(FRN[k][0], FRN[k][1])} ${UI.fr[k]}`);
+  const mismaRegla = (r) => { const a = frActivas(); return a.length === Object.keys(r).length && a.every((k) => r[k] === UI.fr[k]); };
+  function cumpleCon(f, r) { const g = UI.fr; UI.fr = Object.assign({}, FR0, r); try { return cumple(f); } finally { UI.fr = g; } }
+  function rapidos(vivos) {
+    if (!vivos.length) return '';
+    return `<nav class="mo-rap" aria-label="${esc(T('Filtros rápidos', 'Quick filters', 'Schnellfilter'))}">${RAPIDOS.map(([k, ic, t, r]) => { const n = vivos.filter((f) => cumpleCon(f, r)).length, on = mismaRegla(r);
+      return `<button type="button" data-mo-frq="${k}" aria-pressed="${on}"${n || on ? '' : ' class="cero"'}><span class="mo-rap-i" aria-hidden="true">${ic}<b>${nf(n)}</b></span><span class="mo-rap-t">${esc(T(t[0], t[1], t[2] == null ? undefined : t[2]))}</span><span class="sr">: ${nf(n)} ${T('partidos', 'matches', 'Spiele')}</span></button>`; }).join('')}</nav>`;
+  }
   function panelFiltros(n, total) {
     const num = (k, mx) => `<label class="mo-fr-n"><span>${esc(T(FRN[k][0], FRN[k][1]))}</span><input type="number" inputmode="numeric" min="0" max="${mx}" data-mo-fr="${k}" value="${UI.fr[k] ?? ''}" placeholder="–"></label>`;
     return `<section class="mo-aj mo-fr" id="moFr" aria-label="${esc(T('Filtros con reglas', 'Rule filters'))}">
@@ -762,15 +808,15 @@
   /* V11 CH-1102 (barra de herramientas): en celular y tablet, vista, favoritos, estadísticas, filtros, ajustes y orden
      quedan dentro de "Vista y filtros" (plegable, se recuerda); en computadora se ven siempre. Ninguna función se quita. */
   /* V11 CH-1101: cero partidos en juego se explica (error, proveedor sin datos nuevos, o simplemente no hay), con la hora del último dato */
-  function vacio(k, t, d, limpiar) {
-    return `<div class="mo-vacio ${k}" role="status"><b>${esc(t)}</b><p>${esc(d)}</p>${limpiar ? `<button type="button" class="mo-lk" data-mo-frlimpiar="1" data-mo-pais="">${T('Ver todos', 'Show all')}</button>` : `<button type="button" class="mo-lk" data-mo-refrescar="1">${T('Actualizar ahora', 'Refresh now')}</button>`}</div>`;
+  function vacio(k, t, d, limpiar, extra) {
+    return `<div class="mo-vacio ${k}" role="status"><b>${esc(t)}</b><p>${esc(d)}</p>${extra || ''}${limpiar ? `<button type="button" class="mo-lk" data-mo-frlimpiar="1" data-mo-pais="">${T('Ver todos', 'Show all')}</button>` : `<button type="button" class="mo-lk" data-mo-refrescar="1">${T('Actualizar ahora', 'Refresh now')}</button>`}</div>`;
   }
   function vacioSinPartidos(todos, prox) {
     let ult = 0; for (const f of todos) if (f.actualizado) ult = Math.max(ult, Date.parse(f.actualizado) || 0);
     const viejo = ult && Date.now() - ult > 10 * 60e3 && prox.some((f) => Date.parse(f.inicio) < Date.now());
     if (viejo) return vacio('viejo', T('El proveedor no manda datos nuevos', 'The provider is not sending new data'), T(`Último dato recibido a las ${hora(ult)}. Hay partidos que ya deberían haber empezado; no los mostramos en juego hasta recibir datos.`, `Last data received at ${hora(ult)}. Some matches should have started; we do not show them as live until data arrives.`));
     const sig = prox[0];
-    return vacio('vacio', T('No hay partidos en juego ahora', 'No matches in play right now'), sig ? T(`El próximo empieza a las ${hora(sig.inicio)}: ${sig.l} – ${sig.v}. Está abajo, en "Empiezan pronto".`, `Next kick-off at ${hora(sig.inicio)}: ${sig.l} – ${sig.v}. See "Starting soon" below.`) : T('Cubrimos las ligas activas del alcance. Se revisa solo cada 1 minuto.', 'We cover the active leagues in scope. Checked every minute.'));
+    return vacio('vacio', T('No hay partidos en juego ahora', 'No matches in play right now'), sig ? T(`El próximo empieza a las ${hora(sig.inicio)}: ${sig.l} – ${sig.v}. Está abajo, en "Empiezan pronto".`, `Next kick-off at ${hora(sig.inicio)}: ${sig.l} – ${sig.v}. See "Starting soon" below.`) : T('Cubrimos las ligas activas del alcance. Se revisa solo cada 1 minuto.', 'We cover the active leagues in scope. Checked every minute.'), false, sig ? '' : `<p class="mo-vacio-ir"><a href="#partidos">${T('Ver los próximos partidos', 'See upcoming matches', 'Nächste Spiele ansehen')} ›</a><a href="#prepartido">${T('Prepartido', 'Pre-match', 'Vor dem Spiel')} ›</a></p>`);
   }
   const tbAbierto = () => !!(UI.tb || UI.frAbierto || UI.ajAbierto);
   /* "Empiezan pronto" y "Terminados": el refresco de cada minuto ya no los cierra (iPhone de FAVIO, 21-dic) y, sin partidos
@@ -814,7 +860,7 @@
       <div class="mo-bar">
         <label class="mo-bus"><span class="sr">${T('Buscar equipo, liga o país', 'Search team, league or country')}</span><input id="moBuscar" type="search" autocomplete="off" placeholder="${esc(T('Buscar equipo, liga o país', 'Search team, league or country'))}" value="${esc(Q)}"></label>
         ${campana()}
-        <button type="button" class="mo-tbx" data-mo-tbx="1" aria-expanded="${tbAbierto()}" aria-controls="moTbp">${T('Vista y filtros', 'View and filters')}${act.length || UI.soloFav || UI.soloStats ? ` <small>${act.length + (UI.soloFav ? 1 : 0) + (UI.soloStats ? 1 : 0)}</small>` : ''} <span aria-hidden="true">${tbAbierto() ? '▴' : '▾'}</span></button>
+        <button type="button" class="mo-tbx" data-mo-tbx="1" aria-expanded="${tbAbierto()}" aria-controls="moTbp" aria-label="${esc(T('Vista y filtros', 'View and filters'))}"><span class="mo-tbx-i" aria-hidden="true">⧩</span><span class="mo-tbx-t">${T('Vista y filtros', 'View and filters')}</span>${act.length || UI.soloFav || UI.soloStats ? ` <small>${act.length + (UI.soloFav ? 1 : 0) + (UI.soloStats ? 1 : 0)}</small>` : ''} <span aria-hidden="true">${tbAbierto() ? '▴' : '▾'}</span></button>
         <div class="mo-tbp" id="moTbp" data-abierto="${tbAbierto()}">
         <div class="mo-seg" role="group" aria-label="${esc(T('Vista', 'View'))}">${VISTAS.map(([k, t]) => `<button type="button" data-mo-vista="${k}" aria-pressed="${UI.vista === k}">${esc(T(t[0], t[1]))}</button>`).join('')}</div>
         <div class="mo-tg"><button type="button" data-mo-tog="soloFav" aria-pressed="${UI.soloFav}">★ ${T('Favoritos', 'Favourites')} <small>${nf(vivos.filter((f) => FAV.has(f.id)).length)}</small></button>
@@ -828,13 +874,14 @@
       ${UI.frAbierto ? panelFiltros(lista.length, base.length) : ''}
       ${act.length ? `<div class="mo-fr-chips" aria-label="${esc(T('Filtros activos', 'Active filters'))}">${act.map((k) => `<button type="button" class="mo-fr-chip" data-mo-frx="${k}" aria-label="${esc(T('Quitar: ', 'Remove: ') + chipTxt(k))}">${esc(chipTxt(k))} <span aria-hidden="true">×</span></button>`).join('')}<button type="button" class="mo-lk" data-mo-frlimpiar="1">${T('Limpiar', 'Clear')}</button><span class="mo-fr-cnt">${T(`${lista.length} de ${base.length}`, `${lista.length} of ${base.length}`)}</span></div>` : ''}
       ${UI.ajAbierto ? panelAjustes() : ''}
-      <nav class="mo-paises" aria-label="${esc(T('Filtrar por país', 'Filter by country'))}"><button type="button" data-mo-pais="" aria-pressed="${!UI.pais}"><span class="mo-fl mo-gl" aria-hidden="true">◍</span>${T('Todos', 'All')} <small>${nf(vivos.length)}</small></button>${paises.map(([p, n]) => `<button type="button" data-mo-pais="${esc(p)}" aria-pressed="${UI.pais === p}">${bandera(p)}${esc(nombrePais(p))} <small>${nf(n)}</small></button>`).join('')}</nav>
+      ${rapidos(vivos)}
+      <nav class="mo-paises"${vivos.length ? '' : ' hidden'} aria-label="${esc(T('Filtrar por país', 'Filter by country'))}"><button type="button" data-mo-pais="" aria-pressed="${!UI.pais}"><span class="mo-fl mo-gl" aria-hidden="true">◍</span>${T('Todos', 'All')} <small>${nf(vivos.length)}</small></button>${paises.map(([p, n]) => `<button type="button" data-mo-pais="${esc(p)}" aria-pressed="${UI.pais === p}">${bandera(p)}${esc(nombrePais(p))} <small>${nf(n)}</small></button>`).join('')}</nav>
       <p class="nota" id="moBuscarN" role="status" aria-live="polite"></p>
       ${comparador()}
       ${cuerpo}
       ${prox.length ? `<details class="mo-más" data-mo-mas="prox"${masAbierto('prox', !vivos.length) ? ' open' : ''}><summary>${T('Empiezan pronto', 'Starting soon')} (${nf(prox.length)})</summary><div class="mo-lista">${prox.map(fila).join('')}</div></details>` : ''}
       ${term.length ? `<details class="mo-más" data-mo-mas="term"${masAbierto('term', POS.size > 0) ? ' open' : ''}><summary>${T('Terminados hace poco', 'Recently finished')} (${nf(term.length)})</summary><div class="mo-lista">${term.map((f) => fila(f) + (POS.has(f.id) ? `<div class="mo-pos-c">${tarjeta(f)}</div>` : '')).join('')}</div></details>` : ''}
-      <p class="nota">${T('Ataque = Índice AD de Ataque, propio: remates (más peso si van al arco o salen del área), córners y xG de cada minuto, en el gráfico local arriba y visitante abajo; ● gol, ▮ roja. Es descriptivo, no una probabilidad ni un pronóstico. Fuente de los datos: API-Football. Banderas: API-Football.', 'Attack = our own AD Attack Index: shots (weighted more when on target or from inside the box), corners and xG each minute; home above, away below; ● goal, ▮ red card. Descriptive, not a probability or forecast. Data source: API-Football. Flags: API-Football.')} <a href="#envivo-clasica">${T('Ver la lista anterior', 'Previous list')}</a></p></section>`;
+      <p class="nota">${T('Ataque = Índice AD de Ataque, propio: remates (más peso si van al arco o salen del área), córners y xG de cada minuto, ' + (UI.aj.estilo === 'sup' ? "en el gráfico los dos equipos salen de la misma base (promedio de los últimos 5')" : 'en el gráfico local arriba y visitante abajo') + '; ● gol, ▮ roja. Es descriptivo, no una probabilidad ni un pronóstico. Fuente de los datos: API-Football. Banderas: API-Football.', 'Attack = our own AD Attack Index: shots (weighted more when on target or from inside the box), corners and xG each minute; ' + (UI.aj.estilo === 'sup' ? "both teams rise from the same baseline (last 5' average)" : 'home above, away below') + '; ● goal, ▮ red card. Descriptive, not a probability or forecast. Data source: API-Football. Flags: API-Football.')} <a href="#envivo-clasica">${T('Ver la lista anterior', 'Previous list')}</a></p></section>`;
   }
   function filtrar() {
     const q = Q.trim().toLowerCase(), app = document.getElementById('app'); if (!app) return;
@@ -864,7 +911,7 @@
     const rf = e.target.closest && e.target.closest('[data-mo-refrescar]');
     if (rf) { if (!pend && Date.now() - (leido || 0) > 20e3) leer(); else rf.textContent = T('Ya está actualizado', 'Already up to date'); return; }
     if (tbx) { UI.tb = !tbAbierto(); if (!UI.tb) { UI.frAbierto = false; UI.ajAbierto = false; } guardar(); A.rerender(); return; }
-    const b = e.target.closest && e.target.closest('[data-mo-vista],[data-mo-tog],[data-mo-pais],[data-mo-fav],[data-mo-tab],[data-mo-foco],[data-mo-ajp],[data-mo-col],[data-mo-estilo],[data-mo-ev],[data-mo-aj],[data-mo-al],[data-mo-reset],[data-mo-frp],[data-mo-frpre],[data-mo-frapl],[data-mo-frdel],[data-mo-frx],[data-mo-frlimpiar],[data-mo-frguardar],[data-mo-pos]'); if (!b || !b.closest('.mo')) return;
+    const b = e.target.closest && e.target.closest('[data-mo-vista],[data-mo-tog],[data-mo-pais],[data-mo-fav],[data-mo-tab],[data-mo-foco],[data-mo-ajp],[data-mo-col],[data-mo-estilo],[data-mo-ev],[data-mo-aj],[data-mo-al],[data-mo-reset],[data-mo-frp],[data-mo-frpre],[data-mo-frq],[data-mo-frapl],[data-mo-frdel],[data-mo-frx],[data-mo-frlimpiar],[data-mo-frguardar],[data-mo-pos]'); if (!b || !b.closest('.mo')) return;
     const d = b.dataset;
     if (d.moVista) UI.vista = d.moVista;
     else if (d.moTog) UI[d.moTog] = !UI[d.moTog];
@@ -875,6 +922,7 @@
     else if (d.moFoco) { UI.foco = Number(d.moFoco); UI.vista = 'enfoque'; }
     else if (d.moAjp) UI.ajAbierto = d.moAjp === '1' ? !UI.ajAbierto : false;
     else if (d.moFrp) UI.frAbierto = d.moFrp === '1' ? !UI.frAbierto : false;
+    else if (d.moFrq) { const q = RAPIDOS.find((x) => x[0] === d.moFrq); if (q) UI.fr = mismaRegla(q[3]) ? Object.assign({}, FR0) : Object.assign({}, FR0, q[3]); }
     else if (d.moFrpre) { const pr = PRESETS.find((x) => x[0] === d.moFrpre); if (pr) UI.fr = Object.assign({}, FR0, pr[2]); }
     else if (d.moFrapl) { const g = UI.frG[Number(d.moFrapl)]; if (g) UI.fr = Object.assign({}, FR0, g.r); }
     else if (d.moFrdel) UI.frG.splice(Number(d.moFrdel), 1);
