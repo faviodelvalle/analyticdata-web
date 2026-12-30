@@ -442,6 +442,37 @@
       <p class="mo-vt-n">${T('Diferencia entre dos fotos del proveedor. "—" = no se puede calcular sin inventar.', 'Difference between two provider snapshots. "—" = cannot be computed without inventing.')}</p></section>`;
   }
   /* alternativa en texto del gráfico (accesibilidad): ataque AD por minuto de los últimos 15 minutos, con huecos */
+  /* Prompt 2 (30-dic): mapa de actividad por tramos de 5 o 10 minutos. Tres filas separadas y nunca mezcladas:
+     actividad ofensiva de cada equipo (la misma suma del Índice AD: remates, al arco, en el área, córners y xG) y,
+     aparte, el control de la pelota (parte de los pases del tramo). Un tramo con menos de la mitad de sus minutos
+     observados no se pinta: se marca "sin dato". No hay interpolación ni presión táctica, porque el proveedor no la da. */
+  function mapaTramos(f) {
+    const ix = indice(f.id); if (!ix || ix.fin < 5) return '';
+    const w = UI.aj.tramo === 10 ? 10 : 5, nT = Math.ceil(ix.fin / w), celdas = [];
+    let mx = 0;
+    for (let k = 0; k < nT; k++) {
+      const a = k * w + 1, b = Math.min(ix.fin, (k + 1) * w); let vis = 0, s0 = 0, s1 = 0, dn = 0, dd = 0;
+      for (let t = a; t <= b; t++) { const x0 = ix.serie[0].get(t), x1 = ix.serie[1].get(t); if (x0 != null || x1 != null) { vis++; s0 += x0 || 0; s1 += x1 || 0; } const d = ix.dom.get(t); if (d != null) { dn++; dd += d; } }
+      const ok = vis * 2 >= b - a + 1; if (ok) mx = Math.max(mx, s0, s1);
+      celdas.push({a, b, ok, s: [s0, s1], dom: dn * 2 >= b - a + 1 ? dd / dn : null, abierto: b < (k + 1) * w});
+    }
+    const goles = eventos(f).filter((e) => (e.tipo === 'gol' || e.tipo === 'ec') && !e.anulado);
+    const [cl, cv] = colores();
+    const fila = (i, nom, col) => `<div class="mo-tm-f"><span class="mo-tm-n">${esc(nom)}</span>${celdas.map((c) => {
+      if (!c.ok) return `<span class="mo-tm-c sd" title="${esc(`${c.a}'–${c.b}': ${T('sin dato', 'no data')}`)}"></span>`;
+      const v = c.s[i], g = goles.filter((e) => e.m >= c.a && e.m <= c.b && (e.tipo === 'ec' ? 1 - e.lado : e.lado) === i).length;
+      return `<span class="mo-tm-c" style="--c:${col};--a:${mx ? (0.12 + 0.88 * v / mx).toFixed(2) : 0.12}" title="${esc(`${c.a}'–${c.b}'${c.abierto ? T(' (en curso)', ' (in progress)') : ''}: ${nf(v, 1)}`)}">${g ? `<b aria-hidden="true">${'●'.repeat(Math.min(g, 3))}</b>` : ''}</span>`;
+    }).join('')}</div>`;
+    const domF = celdas.some((c) => c.dom != null) ? `<div class="mo-tm-f mo-tm-d"><span class="mo-tm-n">${T('Pases', 'Passes')}</span>${celdas.map((c) => (c.dom == null ? `<span class="mo-tm-c sd"></span>` : `<span class="mo-tm-c" style="--c:${c.dom >= 0.5 ? cl : cv};--a:${(0.12 + 1.76 * Math.abs(c.dom - 0.5)).toFixed(2)}" title="${esc(`${c.a}'–${c.b}': ${Math.round(100 * c.dom)} % ${T('de los pases de', 'of passes by')} ${f.l}`)}"><small>${Math.round(100 * c.dom)}</small></span>`)).join('')}</div>` : '';
+    const eje = `<div class="mo-tm-f mo-tm-e" aria-hidden="true"><span class="mo-tm-n"></span>${celdas.map((c) => `<span>${c.a - 1}'</span>`).join('')}</div>`;
+    const sr = celdas.map((c) => (c.ok ? `${c.a}'–${c.b}': ${esc(f.l)} ${nf(c.s[0], 1)}, ${esc(f.v)} ${nf(c.s[1], 1)}` : `${c.a}'–${c.b}': ${T('sin dato', 'no data')}`)).join('; ');
+    return `<section class="mo-tm" aria-label="${esc(T('Mapa de actividad por tramos', 'Activity map by periods'))}"><header><b>${T('Actividad por tramos', 'Activity by periods')}</b>
+      <span class="mo-tm-w" role="group" aria-label="${esc(T('Largo del tramo', 'Period length'))}">${[5, 10].map((n) => `<button type="button" data-mo-tramo="${n}" aria-pressed="${w === n}">${n}'</button>`).join('')}</span></header>
+      <div class="mo-tm-g" style="--n:${nT}">${fila(0, f.l, cl)}${fila(1, f.v, cv)}${domF}${eje}</div>
+      <p class="sr">${sr}</p>
+      <small class="mo-tm-nota">${T('Color más fuerte = más remates, córners y xG en ese tramo (Índice AD, no es presión). Pases: % del local en el tramo. ● gol. Rayado = sin dato.', 'Stronger colour = more shots, corners and xG in that period (AD index, not pressure). Passes: home share. ● goal. Striped = no data.')}</small></section>`;
+  }
+  A.mapaTramos = mapaTramos;
   function tablaGrafico(f) {
     const ix = indice(f.id); if (!ix || !ix.fin) return '';
     const desde = Math.max(1, ix.fin - 14), filas = [];
@@ -723,7 +754,7 @@
         <span class="v">${cr(ev)}<b>${esc(f.v)}</b>${rojas(f.rojas_v)}${A.pfDe ? A.pfDe(f.id, 1, f.v) : ''}</span><span class="mo-gs">${vivo || fin ? `${f.gv ?? 0}` : '–'}</span></div>
       ${vivo || fin ? barraAtaque(f) + clave3(f) + previaModelo(f) : ''}
       ${vivo || fin ? `<div class="mo-tabs" role="tablist" aria-label="${esc(T('Detalle del partido', 'Match detail'))}">${[...(fin ? [['resumen', T('Resumen', 'Summary')]] : []), ['ataque', T('Ataque', 'Attack')], ['stats', T('Estadísticas', 'Stats')], ['eventos', T('Eventos', 'Events')], ['lectura', T('Lectura AD', 'AD reading')]].map(([k, t]) => `<button type="button" role="tab" data-mo-tab="${k}" data-mo-tid="${f.id}" aria-selected="${tab === k}">${t}</button>`).join('')}</div>
-      <div class="mo-pn" role="tabpanel">${tab === 'resumen' && fin ? resumen(f) : tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? clavesGrafico(f) + grafico(f, grande ? (MOVIL() ? 320 : 200) : UI.vista === 'ancho' && !MOVIL() ? 150 : 250) + (grande || FIN.has(f.estado) ? repeticion(f) : '') + (A.flags.v9 ? tablaGrafico(f) : '') : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
+      <div class="mo-pn" role="tabpanel">${tab === 'resumen' && fin ? resumen(f) : tab === 'stats' ? tablaStats(f) : tab === 'eventos' ? listaEventos(f) : tab === 'lectura' ? lectura(f) : tieneStats(f) ? clavesGrafico(f) + grafico(f, grande ? (MOVIL() ? 320 : 200) : UI.vista === 'ancho' && !MOVIL() ? 150 : 250) + (grande || FIN.has(f.estado) ? mapaTramos(f) + repeticion(f) : '') + (A.flags.v9 ? tablaGrafico(f) : '') : `<div class="mo-sinev">${listaEventos(f)}</div>`}</div>` : ''}
       ${grande || POS.has(f.id) ? fichaDato(f) : ''}
       <footer class="mo-cf">${enCentro ? `<a href="#envivo-${f.id}">${T('Centro del partido', 'Match centre')} ›</a>` : ''}${(() => { const d = destino(f); return d && !/^#envivo-/.test(d) ? `<a href="${d}">${T('Análisis', 'Analysis', 'Analyse')} ›</a>` : ''; })()}${salud(f) || (enCentro ? '' : '<span></span>')}<span class="mo-cfb">${vivo ? `<button type="button" class="mo-lk" data-mo-cmpx="${f.id}" aria-pressed="${CMP.includes(f.id)}">${CMP.includes(f.id) ? T('Comparando', 'Comparing') : T('Comparar', 'Compare')}</button>` : ''}${UI.vista !== 'enfoque' && vivo ? `<button type="button" class="mo-lk" data-mo-foco="${f.id}">${T('Enfocar', 'Focus')}</button>` : ''}</span></footer></article>`;
   }
@@ -920,13 +951,14 @@
     const rf = e.target.closest && e.target.closest('[data-mo-refrescar]');
     if (rf) { if (!pend && Date.now() - (leido || 0) > 20e3) leer(); else rf.textContent = T('Ya está actualizado', 'Already up to date'); return; }
     if (tbx) { UI.tb = !tbAbierto(); if (!UI.tb) { UI.frAbierto = false; UI.ajAbierto = false; } guardar(); A.rerender(); return; }
-    const b = e.target.closest && e.target.closest('[data-mo-vista],[data-mo-tog],[data-mo-pais],[data-mo-fav],[data-mo-tab],[data-mo-foco],[data-mo-ajp],[data-mo-col],[data-mo-estilo],[data-mo-ev],[data-mo-aj],[data-mo-al],[data-mo-reset],[data-mo-frp],[data-mo-frpre],[data-mo-frq],[data-mo-frapl],[data-mo-frdel],[data-mo-frx],[data-mo-frlimpiar],[data-mo-frguardar],[data-mo-pos]'); if (!b || !b.closest('.mo')) return;
+    const b = e.target.closest && e.target.closest('[data-mo-vista],[data-mo-tog],[data-mo-pais],[data-mo-fav],[data-mo-tab],[data-mo-foco],[data-mo-ajp],[data-mo-col],[data-mo-estilo],[data-mo-ev],[data-mo-aj],[data-mo-al],[data-mo-reset],[data-mo-frp],[data-mo-frpre],[data-mo-frq],[data-mo-frapl],[data-mo-frdel],[data-mo-frx],[data-mo-frlimpiar],[data-mo-frguardar],[data-mo-pos],[data-mo-tramo]'); if (!b || !b.closest('.mo')) return;
     const d = b.dataset;
     if (d.moVista) UI.vista = d.moVista;
     else if (d.moTog) UI[d.moTog] = !UI[d.moTog];
     else if (d.moPais != null) UI.pais = d.moPais;
     else if (d.moFav) { const id = Number(d.moFav); if (FAV.has(id)) FAV.delete(id); else FAV.add(id); }
     else if (d.moTab) { TAB.set(Number(d.moTid), d.moTab); SS('ad_mo_tab', Object.fromEntries([...TAB].slice(-60))); }
+    else if (d.moTramo) UI.aj.tramo = Number(d.moTramo);
     else if (d.moPos) { const k = Number(d.moPos); POS.has(k) ? POS.delete(k) : POS.add(k); }
     else if (d.moFoco) { UI.foco = Number(d.moFoco); UI.vista = 'enfoque'; if (MOVIL()) setTimeout(() => { const m = document.querySelector('.mo-enf-m'); if (m) m.scrollIntoView({block: 'start', behavior: 'smooth'}); }, 60); }
     else if (d.moAjp) UI.ajAbierto = d.moAjp === '1' ? !UI.ajAbierto : false;
