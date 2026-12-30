@@ -22,17 +22,18 @@ const NAVY = `(c) => { const m = c.match(/rgba?\\((\\d+), (\\d+), (\\d+)(?:, ([\
     if (!n) { await p.click('[data-agvent=7d]'); await p.waitForTimeout(400); n = await p.$$eval('.ag-card', (x) => x.length); }
     chk(n > 0, `${w}: hay filas de partido (${n})`);
     const r = await p.evaluate((navy) => { const NAV = eval(navy), C = [...document.querySelectorAll('.ag-card')];
-      const alto = Math.max(...C.map((c) => c.getBoundingClientRect().height));
+      const alto = Math.max(0, ...C.filter((c) => !c.querySelector('.pf')).map((c) => c.getBoundingClientRect().height)), altoPf = Math.max(0, ...C.filter((c) => c.querySelector('.pf')).map((c) => c.getBoundingClientRect().height));
       const fuera = C.filter((c) => { const R = c.getBoundingClientRect(); return [...c.querySelectorAll('.ag-nm,.ag-op,.ag-fav,.ag-t')].some((e) => { const q = e.getBoundingClientRect(); return q.left < R.left - 1 || q.right > R.right + 1; }); }).length;
       const encima = C.filter((c) => { const nm = [...c.querySelectorAll('.ag-nm')].map((e) => e.getBoundingClientRect()), op = c.querySelector('.ag-1x2,.ag-sin'); if (!op) return false; const o = op.getBoundingClientRect(); return nm.some((q) => q.right > o.left + 1); }).length;
       const toques = [...document.querySelectorAll('.ag-card .ag-op, .ag-card .ag-fav, .ag-card a.ag-ir, .ag-tabs button')].filter((e) => e.getBoundingClientRect().height < 44 - 0.5).length;
       const link = C.filter((c) => c.querySelector('a.ag-ir[href^="#partido-"]')).length;
       const conProb = C.filter((c) => c.querySelectorAll('.ag-op').length === 3).length;
       const fondo = [...document.querySelectorAll('#app *, body, header.top, .tabbar')].filter((e) => { const s = getComputedStyle(e); if (s.display === 'none') return false; const bi = s.backgroundImage; return NAV(s.backgroundColor) || (bi && bi !== 'none' && (bi.match(/rgba?\([^)]+\)/g) || []).some(NAV)); }).length;
-      return {alto, fuera, encima, toques, link, conProb, fondo, desb: document.documentElement.scrollWidth > innerWidth, n: C.length,
+      return {alto, altoPf, fuera, encima, toques, link, conProb, fondo, desb: document.documentElement.scrollWidth > innerWidth, n: C.length,
         guia: !!document.querySelector('.ag-guia'), card: getComputedStyle(C[0]).backgroundColor, tabs: getComputedStyle(document.querySelector('.ag-tabs')).backgroundColor};
     }, NAVY);
     chk(r.alto <= 64, `${w}: cada partido ocupa una fila baja (máx ${Math.round(r.alto)} px; antes 125 px)`);
+    chk(r.altoPf <= 84, `${w}: con puesto y termómetro (30-dic) la fila sigue baja (máx ${Math.round(r.altoPf)} px, una línea chica más por equipo)`);
     chk(!r.desb, `${w}: sin desborde horizontal`);
     chk(r.fuera === 0, `${w}: nada se sale de su fila`);
     chk(r.encima === 0, `${w}: los nombres no se enciman con las casillas 1 X 2`);

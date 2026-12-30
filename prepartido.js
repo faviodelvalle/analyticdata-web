@@ -248,8 +248,8 @@
     }
     return `<article class="mo-c pp-c" data-q="${q}" aria-label="${esc(`${p.l[1]} – ${p.v[1]}`)}">
       <header class="mo-ch">${bandera(lg.pais)}<span class="mo-lg"><b>${esc(lg.n)}</b><small>${esc(pais(lg.pais))}</small></span><span class="mo-mi">${esc(hora(p.f))}</span></header>
-      <div class="mo-eq"><span class="l">${escudo(p.l[2])}<b>${esc(p.l[1])}</b></span><span class="mo-gs pp-cond">${UI.cond === 'lv' ? T('local', 'home') : ''}</span>
-        <span class="v">${escudo(p.v[2])}<b>${esc(p.v[1])}</b></span><span class="mo-gs pp-cond">${UI.cond === 'lv' ? T('visit.', 'away') : ''}</span></div>
+      <div class="mo-eq"><span class="l">${escudo(p.l[2])}<b>${esc(p.l[1])}</b>${A.pfDe ? A.pfDe(p.id, 0, p.l[1]) : ''}</span><span class="mo-gs pp-cond">${UI.cond === 'lv' ? T('local', 'home') : ''}</span>
+        <span class="v">${escudo(p.v[2])}<b>${esc(p.v[1])}</b>${A.pfDe ? A.pfDe(p.id, 1, p.v[1]) : ''}</span><span class="mo-gs pp-cond">${UI.cond === 'lv' ? T('visit.', 'away') : ''}</span></div>
       ${cuerpo}
       <footer class="mo-cf">${ficha ? `<a href="#ficha-${p.id}">${T('Análisis completo', 'Full analysis')} ›</a>` : '<span></span>'}</footer></article>`;
   }
@@ -419,7 +419,7 @@
       </div>
       <nav class="mo-paises" aria-label="${esc(T('Filtrar por país', 'Filter by country'))}"><button type="button" data-pp-pais="" aria-pressed="${!UI.pais}"><span class="mo-fl mo-gl" aria-hidden="true">◍</span>${T('Todos', 'All')} <small>${nf(delDia.length)}</small></button>${paises.map(([k, n]) => `<button type="button" data-pp-pais="${esc(k)}" aria-pressed="${UI.pais === k}">${bandera(k)}${esc(pais(k))} <small>${nf(n)}</small></button>`).join('')}</nav>
       <p class="nota" id="ppBuscarN" role="status" aria-live="polite"></p>
-      ${cuerpo}
+      ${A.pfLeyenda && !['ranking', 'equipos', 'promedios', 'ligas'].includes(UI.vista) ? A.pfLeyenda() : ''}${cuerpo}
       <p class="nota">${T('Cálculo propio de AnalyticData sobre partidos terminados (sin alargue para los minutos de gol). "–" = el proveedor no dio ese dato; no se cuenta como cero. Fuente: API-Football. Para la probabilidad del modelo, abrí el análisis completo.', 'Our own calculation over finished matches (goal minutes exclude extra time). "–" = provider did not give that figure; not counted as zero. Source: API-Football. For the model probability, open the full analysis.')}</p></section>`;
   }
   function filtrar() {

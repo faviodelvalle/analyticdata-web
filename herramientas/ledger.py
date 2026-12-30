@@ -199,7 +199,7 @@ def construir():
         por_partido.setdefault(int(o['fixture'][3:]), []).append((o, l['sha256']))
     univ, ult, t24 = [], [], []
     for p in P:
-        if p['c'] not in comps or p.get('gl') is None or p['f'] < INICIO_REGISTRO:
+        if p['c'] not in comps or p.get('gl') is None or p.get('st') != 'FINISHED' or p['f'] < INICIO_REGISTRO:
             continue
         r = 0 if p['gl'] > p['gv'] else 1 if p['gl'] == p['gv'] else 2
         vs = sorted([v for v in por_partido.get(p['id'], []) if v[0]['forecast_at'] < v[0]['kickoff']], key=lambda v: v[0]['forecast_at'])

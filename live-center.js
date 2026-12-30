@@ -258,7 +258,7 @@
     const term = todos.filter((d) => FIN.has(d.st) && Date.parse(d.p.f) > t - 5 * 3600e3);
     const h = A.vivoAFHora ? A.vivoAFHora() : 0;
     return `<section class="lmc"><div class="lmc-hd"><span class="lmc-tag">LIVE MATCH CENTER</span><h1>En vivo</h1>
-      <p class="sub">Champions, Europa League, las 5 grandes, sus copas, Argentina y Brasil. ${h ? `Se actualiza solo cada 1 minuto · última lectura ${hora(new Date(h).toISOString())}.` : 'Conectando con el en vivo…'}</p></div>
+      <p class="sub">Las ligas y copas que seguimos${A.ligasHoy && A.ligasHoy() ? ` (${(A.ligasHoy().ligas || []).length + (A.ligasHoy().sin_actividad || []).length})` : ''}, con las cinco grandes, Argentina y Brasil. ${h ? `Se actualiza solo cada 1 minuto · última lectura ${hora(new Date(h).toISOString())}.` : 'Conectando con el en vivo…'}</p></div>
       ${vivos.length ? `<h2 class="lmc-h2"><i class="lmc-dot"></i>En juego · ${nf(vivos.length)}</h2><div class="lmc-grid">${vivos.map(tarjeta).join('')}</div>` : '<div class="vacio">No hay partidos de las ligas principales en juego en este momento.</div>'}
       ${prox.length ? `<h2 class="lmc-h2">Empiezan en las próximas 3 horas</h2><div class="lmc-grid">${prox.map(tarjeta).join('')}</div>` : ''}
       ${term.length ? `<h2 class="lmc-h2">Terminados hace poco</h2><div class="lmc-grid">${term.map(tarjeta).join('')}</div>` : ''}

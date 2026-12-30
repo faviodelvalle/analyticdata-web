@@ -49,7 +49,8 @@ const RUTAS_VIEJAS = ['cuenta', 'portal', 'portal-resumen', 'banca', 'banca-hist
     ok('B2 la bienvenida guarda objetivo, equipos y competiciones', pf.obj === 'estudiante' && pf.bienv && pf.bienv.hecho && (await ev(() => (ADX.S.cfg.favs || []).length)) > 0, `objetivo ${pf.obj}, ${(pf.favEq || []).length} equipos`);
     /* diario: etapa 1 antes del partido */
     await ir('mi-diario');
-    const href = await p.locator('#app a[href^="#mi-diario/nueva/"]').first().getAttribute('href');
+    /* con partidos en juego el primero de la lista ya está cerrado: se toma el primero que todavía no empezó */
+    const href = await ev(() => { const L = [...document.querySelectorAll('#app a[href^="#mi-diario/nueva/"]')].map((a) => a.getAttribute('href')); return L.find((h) => { const m = ADX.S.byId.get(+h.split('/').pop()); return m && new Date(m.f) > Date.now() + 6e5; }) || (() => { const m = ADX.S.P.filter((x) => new Date(x.f) > Date.now() + 36e5 && x.m).sort((x, y) => new Date(x.f) - new Date(y.f))[0]; return m ? '#mi-diario/nueva/' + m.id : L[0]; })(); });
     await ir(href.slice(1));
     await p.locator('.pc-seg label:has(input[name=pick][value="1"])').click();
     await p.locator('.pc-seg label:has(input[name=conf][value="3"])').click();
