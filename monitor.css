@@ -627,3 +627,14 @@ button.mo-f-ir{all:unset;position:absolute;inset:0;border-radius:inherit;cursor:
 .mo-tm-nota{display:block;margin-top:8px;font-size:11px;color:#8A96A3;line-height:1.35}
 @media(max-width:600px){.mo-tm-f{grid-template-columns:56px repeat(var(--n),minmax(0,1fr));gap:2px}.mo-tm-c small{display:none}.mo-tm-e span:nth-child(odd):not(:first-child){visibility:hidden}}
 .mo-tm-e{overflow:hidden}@media(max-width:600px){.mo-tm-e span{font-size:9px}}
+.mo-tm-esc{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:10px;color:#8A96A3}.mo-tm-esc i{flex:0 0 90px;height:8px;border-radius:4px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 12%,#12181D),var(--c))}
+/* Ranking de actividad (Prompt 2) */
+.mo-rk-c{padding:8px 4px 4px}.mo-rk-op{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.mo-rk-op button{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.mo-rk-op button[aria-pressed="true"]{border-color:var(--dv-acento,#00E5FF);color:var(--dv-acento,#00E5FF)}
+.mo-rk-l{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.mo-rk-l li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;column-gap:8px;align-items:center;padding:6px 8px;border-radius:10px;background:#0C1013;border:1px solid rgba(255,255,255,.06)}
+.mo-rk-n{font-weight:700;color:#8A96A3;text-align:center}.mo-rk-p{all:unset;cursor:pointer;min-height:44px;display:flex;flex-direction:column;justify-content:center;font-size:13px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.mo-rk-p:focus-visible{outline:2px solid var(--dv-acento,#00E5FF);outline-offset:2px;border-radius:6px}.mo-rk-p small{font-weight:400;color:#8A96A3;font-size:11px}
+.mo-rk-l b{font-size:15px;color:var(--dv-acento,#00E5FF);white-space:nowrap}.mo-rk-l b small{font-size:10px;color:#8A96A3;font-weight:400;margin-left:2px}
+.mo-rk-m{grid-column:2/4;font-size:11px;color:#8A96A3}
