@@ -735,5 +735,67 @@
    "infra": 5,
    "nota": "Tactical v92: telestración sobre video propio."
   }
- ]
+ ],
+ "etapa": {
+  "nombre": "AD Analytics",
+  "actualizado": "2026-12-30T20:20:00Z",
+  "fuente": "Auditoría de la web publicada del 30/12/2026",
+  "puntos": [
+   {
+    "t": "Agenda del día",
+    "e": "listo",
+    "d": "Todos los partidos que informa el proveedor, con filtros por estado y liga."
+   },
+   {
+    "t": "Marcador en vivo",
+    "e": "listo",
+    "d": "Se actualiza cada minuto y muestra la hora del último dato."
+   },
+   {
+    "t": "Prepartido",
+    "e": "listo",
+    "d": "Promedios, frecuencias y comparación de equipos."
+   },
+   {
+    "t": "Probabilidades y registro",
+    "e": "listo",
+    "d": "Cada pronóstico se sella antes del partido y no se borra."
+   },
+   {
+    "t": "Panel de datos",
+    "e": "listo",
+    "d": "Consumo, errores y hora de la última carga."
+   },
+   {
+    "t": "Ingreso y roles",
+    "e": "curso",
+    "d": "Entrada de usuario y de administrador, y recuperación de contraseña."
+   },
+   {
+    "t": "Detalle de cada partido",
+    "e": "curso",
+    "d": "Puesto de cada equipo en su liga y cómo llega, en todas las pantallas."
+   },
+   {
+    "t": "Mejora del modelo",
+    "e": "curso",
+    "d": "Se compara una versión nueva con la actual. Cambia solo si mejora con partidos nuevos."
+   },
+   {
+    "t": "Prueba con cuentas reales",
+    "e": "pendiente",
+    "d": "Recorrido completo con un usuario común y un administrador."
+   },
+   {
+    "t": "Revisión de seguridad",
+    "e": "pendiente",
+    "d": "Antes de abrir la web a los primeros testers."
+   },
+   {
+    "t": "Otros navegadores y celulares",
+    "e": "pendiente",
+    "d": "Safari, Firefox y equipos físicos."
+   }
+  ]
+ }
 }
