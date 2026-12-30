@@ -150,7 +150,7 @@
     const sy = estadoSync();
     return `<nav class="pc-nav" aria-label="${Lg('Mi perfil', 'My profile')}"><a class="pc-nav-id" href="#mi">${avatar(fan())}<span><b>${esc(fan())}</b><small>${Lg('Tu espacio personal', 'Your personal space')}</small></span></a>
       <ul class="pc-nav-l">${ENT().map((e) => `<li><a href="${e.h}" ${e.k === act ? 'aria-current="page"' : ''}>${e.i}<span>${e.t}</span></a></li>`).join('')}</ul>
-      ${sesReal() && sesReal().rol ? `<a class="pc-adm" href="#admin-centro">AD Admin</a>` : ''}<span class="pc-sync ${sy[1]}" title="${esc(sy[0])}">${IC.candado}<span class="vh">${esc(sy[0])}</span></span></nav>`;
+      ${sesReal() && sesReal().rol ? `<a class="pc-adm" href="#admin-centro">AD Admin</a>` : ''}<span class="pc-sync ${sy[1]}" title="${esc(sy[0])}">${IC.candado}<span class="vh">${esc(sy[0])}</span></span><button class="pc-salir" type="button" data-salir="1">${Lg('Cerrar sesión', 'Log out')}</button></nav>`;
   }
   const menuGrande = (act) => `<ul class="pc-menu" aria-label="${Lg('Las seis secciones de tu perfil', 'Your profile sections')}">${ENT().map((e) => `<li><a href="${e.h}" class="${e.k === act ? 'on' : ''}">${e.i}<span><b>${e.t}</b><small>${e.s}</small></span>${IC.flecha}</a></li>`).join('')}</ul>`;
 

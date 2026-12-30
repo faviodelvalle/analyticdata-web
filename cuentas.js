@@ -139,6 +139,9 @@
   async function completarUid() { if (C.ses && !C.ses.uid) { try { const u = await pedir('/auth/v1/user', {token: await token()}); C.ses.uid = u.id; C.ses.correo = u.email; LS.set(K_SES, C.ses); } catch (e) { salirLocal(); } } }
 
   /* ---------- acciones ---------- */
+  /* 30-dic: los enlaces del correo vuelven a esta misma página (p. ej. .../analyticdata-web/) y no a la raíz del dominio.
+     Supabase solo lo respeta si la dirección está en Authentication > URL Configuration > Redirect URLs. */
+  const volverA = () => location.origin + location.pathname.replace(/index\.html$/, '');
   const val = (id) => (document.getElementById(id) || {}).value || '';
   async function accion(tipo) {
     const correo = val('cu-correo').trim().toLowerCase(), clave = val('cu-clave'), mayor = !!document.getElementById('cu-18')?.checked, pais = val('cu-pais'), espT = val('cu-esp');
@@ -149,14 +152,14 @@
         if (!mayor) throw new Error(Lg('Para crear una cuenta tenés que tener 18 años o más.', 'You must be 18 or older to sign up.'));
         if (clave.length < 8) throw new Error(Lg('La contraseña tiene que tener al menos 8 caracteres.', 'Password must be at least 8 characters.'));
         S.cfg.mayor18 = true;
-        const d = await pedir('/auth/v1/signup', {metodo: 'POST', cuerpo: {email: correo, password: clave}});
+        const d = await pedir('/auth/v1/signup?redirect_to=' + encodeURIComponent(volverA()), {metodo: 'POST', cuerpo: {email: correo, password: clave}});
         if (d && d.access_token) { guardarSes(d); await cargarCuenta(); C.msg = Lg('Cuenta creada. Ya ingresaste.', 'Account created. You are logged in.'); }
         else { C.vista = 'ingreso'; C.msg = Lg('Te mandamos un correo para confirmar la cuenta. Abrí el enlace y después ingresá acá con tu correo y contraseña.', 'We sent you an email to confirm your account. Open the link, then log in here.'); }
       } else if (tipo === 'ingreso') {
         guardarSes(await pedir('/auth/v1/token?grant_type=password', {metodo: 'POST', cuerpo: {email: correo, password: clave}}));
         await cargarCuenta(); if (!C.perfil) C.err = Lg('Ingresaste, pero la cuenta todavía no tiene FAN #. Avisale al equipo.', 'Logged in, but the account has no FAN # yet.');
       } else if (tipo === 'recuperar') {
-        await pedir('/auth/v1/recover', {metodo: 'POST', cuerpo: {email: correo}});
+        await pedir('/auth/v1/recover?redirect_to=' + encodeURIComponent(volverA()), {metodo: 'POST', cuerpo: {email: correo}});
         C.msg = Lg('Si el correo tiene cuenta, te llega un enlace para elegir una contraseña nueva.', 'If the email has an account, you will get a link to choose a new password.');
       } else if (tipo === 'nueva') {
         if (clave.length < 8) throw new Error(Lg('La contraseña tiene que tener al menos 8 caracteres.', 'Password must be at least 8 characters.'));
