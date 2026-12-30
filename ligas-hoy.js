@@ -22,7 +22,7 @@
   const EST = {NS: 'Programado', TBD: 'A confirmar', '1H': 'Primer tiempo', HT: 'Entretiempo', '2H': 'Segundo tiempo', ET: 'Alargue', BT: 'Descanso del alargue',
     P: 'Penales', SUSP: 'Suspendido', INT: 'Interrumpido', FT: 'Finalizado', AET: 'Final con alargue', PEN: 'Final por penales', PST: 'Postergado',
     CANC: 'Cancelado', ABD: 'Abandonado', AWD: 'Adjudicado', WO: 'Sin presentación', LIVE: 'En juego'};
-  const BASE_C = {39: 'PL', 140: 'PD', 135: 'SA', 78: 'BL1', 61: 'FL1', 71: 'BSA', 2: 'CL'};
+  const BASE_C = {39: 'PL', 140: 'PD', 135: 'SA', 78: 'BL1', 61: 'FL1', 71: 'BSA', 2: 'CL', 40: 'ELC', 88: 'DED', 94: 'PPL'};   /* 30-dic: Championship, Eredivisie y Primeira también se enlazan con nuestra base */
 
   let LH = null, cargando = false, ultimaCarga = 0;
   function cargar(forzar) {

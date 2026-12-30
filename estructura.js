@@ -156,9 +156,10 @@
     equipo: 'estadisticas', equipos: 'estadisticas', motor: 'modelos', registro: 'analisis', estrategias: 'analisis', pronosticos: 'analisis', intuicion: 'analisis', jugar: 'simulador', configuracion: 'perfil', panel: 'cuenta', admin: 'admin-usuarios', envivo: 'partidos', calendario: 'partidos', ficha: 'partidos', banca: 'cuenta', seguimiento: 'cuenta', rendimiento: 'analisis'};
   function marcarActual() {
     const h = (location.hash.slice(1) || 'portada'), v = h.split(/-(.+)/)[0];
-    for (const n of document.querySelectorAll('#side nav.ae-nav, #tabbar')) {
+    const SX = A.simple && A.simple.on() ? A.simple : null;
+    for (const n of document.querySelectorAll('#side nav.ae-nav, #tabbar' + (SX ? ', #menu' : ''))) {
       const hs = [...n.querySelectorAll('a')].map(a => a.getAttribute('href').slice(1));
-      const k = [h, v, PADRE[v]].find(x => x && hs.includes(x));
+      const k = [h, v, SX && SX.PADRE[v], PADRE[v]].find(x => x && hs.includes(x));
       n.querySelectorAll('a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href').slice(1) === k ? 'page' : 'false'));
       const mas = n.querySelector('[data-ae-menu]'); if (mas) mas.classList.toggle('act', !k && !document.body.classList.contains('corp'));
     }
@@ -241,5 +242,5 @@
   const app = document.getElementById('app'); if (app) new MutationObserver(prog).observe(app, {childList: true});
   prog();
   try { const r = (location.hash.slice(1) || 'portada').split('-')[0]; if ((r === 'portada' || r === 'inicio') && A.render && S.P && S.P.length) A.render(); } catch (e) { }
-  window.ADX.estructura = {GRUPOS, home, mapa};
+  window.ADX.estructura = {GRUPOS, home, mapa, marcarActual};
 })();

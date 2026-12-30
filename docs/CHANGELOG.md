@@ -1,5 +1,12 @@
 # Cambios de AD Analytics
 
+## 2026-12-30 · Cuatro pantallas (versión de prueba, apagada)
+- simple.js y simple.css: Partidos, En vivo, Mi boleta e Historial, y un índice único con el resto de las funciones. Solo se ve con `?simple=1`; sin eso la web es la de siempre. Mapa en docs/SIMPLE_MAPA.md.
+- Mi boleta sigue los partidos en vivo, compara el % de ahora con el de antes y marca la selección más floja. Solo para la cuenta de administrador.
+- jugada.js: una boleta cargada desde una captura quedaba sin % (recalc no completaba el valor que faltaba). Corregido.
+- ligas-hoy.js: también se enlazan con nuestra base los partidos de Championship, Eredivisie y Portugal.
+- Prueba: pruebas/simple_aceptacion.js.
+
 - 2026-12-21 19:50 UTC · Pruebas: `pruebas/ficha_partido_aceptacion.js` ya no se corta en el paso 7 (iPhone) cuando el partido del 8-dic no figura en Inicio; entra por enlace y sigue. Quedan 7 controles que dependen de los datos de API-Football de ese día (cuotas, bajas, jugadores), que ya rotaron: hace falta pasar la prueba a un partido vigente. Sin cambios en la web.
 ## 2026-12-30 · Registro público: solo partidos terminados
 - herramientas/ledger.py evaluaba cualquier partido con goles cargados: 5 de Premier en juego (19:30Z) entraban con el marcador parcial en #prueba (284 evaluados, Brier 0,6252). Ahora exige st FINISHED, como registro_predicciones.py y calibracion_espejo.py. Universo regenerado: 279 evaluados, Brier 0,6221. Los pronósticos sellados no cambian (verificar OK). Prueba: pruebas/ledger_solo_terminados.py.

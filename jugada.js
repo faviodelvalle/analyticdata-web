@@ -343,7 +343,7 @@
     S.ui.bjVista = 'partidos'; pon(recalc(L)); if (!/^#jugada/.test(location.hash)) location.hash = 'jugada'; else AD.rerender(); barra(); pulso();
   }
   const btnEj = () => `<button type="button" class="btn bj-ej" data-bjej="ej1">${Lg('Ejemplo: Barça-City + Villa-PSG', 'Example: Barça-City + Villa-PSG')}</button><button type="button" class="btn bj-ej" data-bjej="ej2">${Lg('Ticket 1: 3 partidos, 7 condiciones', 'Ticket 1: 3 matches, 7 conditions')}</button><button type="button" class="btn bj-ej" data-bjej="ej3">${Lg('Ticket 2: 4 partidos, 6 condiciones', 'Ticket 2: 4 matches, 6 conditions')}</button><button type="button" class="btn bj-ej" data-bjej="ej4">${Lg('Ticket V3: 4 partidos, 13 condiciones (3,54)', 'Ticket V3: 4 matches, 13 conditions (3.54)')}</button>`;
-  const recalc = (L) => { let cambio = false; for (const x of L) { const p = partido(x.id), A = items(x).filter((q) => q.on), q = !A.length ? 1 : p ? pI(p, A) : null; if (q == null && x.p !== null) { x.p = null; cambio = true; } if (q != null && Math.abs(q - x.p) > 1e-9) { x.p = q; cambio = true; } if (x.vivo) { const pv = !A.length ? 1 : p ? pIV(p, A, x.vivo) : null; if (pv !== x.pv) { x.pv = pv; cambio = true; } } else if (x.pv != null) { delete x.pv; cambio = true; } } if (cambio) pon(L); return L; };
+  const recalc = (L) => { let cambio = false; for (const x of L) { const p = partido(x.id), A = items(x).filter((q) => q.on), q = !A.length ? 1 : p ? pI(p, A) : null; if (q == null && x.p !== null) { x.p = null; cambio = true; } if (q != null && !(Math.abs(q - x.p) <= 1e-9)) { x.p = q; cambio = true; } if (x.vivo) { const pv = !A.length ? 1 : p ? pIV(p, A, x.vivo) : null; if (pv !== x.pv) { x.pv = pv; cambio = true; } } else if (x.pv != null) { delete x.pv; cambio = true; } } if (cambio) pon(L); return L; };
   /* al menos k aciertos de n partidos independientes (vista de sistema) */
   const alMenos = (P) => (AD.prob ? AD.prob.alMenos(P) : alMenos0(P));
   const alMenos0 = (P) => { let d = [1]; for (const p of P) { const n = new Array(d.length + 1).fill(0); d.forEach((v, i) => { n[i] += v * (1 - p); n[i + 1] += v * p; }); d = n; } const o = []; let acc = 0; for (let k = d.length - 1; k >= 0; k--) { acc += d[k]; o[k] = acc; } return o; };
@@ -570,7 +570,10 @@
 
   AD.jugada = {
     eleccion(id) { const x = lee().find((q) => String(q.id) === String(id)); return x ? x.k : -1; },
-    leer: lee, total, pElec, pElecVivo, validarV, alMenos, okG, items, sels: (x) => sels(x, partido(x.id)), VERSION: VERSION_M,
+    leer: lee, total, pElec, pElecVivo, validarV, alMenos, okG, items, sels: (x) => sels(x, partido(x.id)), vaVa, verificar: (g) => verificar(g), guardados: () => leeG(), conModelo: (x) => conModelo(x), refrescar: () => leerVivoAF(), MAX,
+    /* guarda la boleta armada en 'ad_analisis_guardados'; no repite la última si es la misma: 'ok' | 'ya' | 'no' */
+    guardar() { const g = foto(lee()); if (!g.partidos.length) return 'no'; const G = leeG(), u = G[G.length - 1], f = (q) => q.partidos.map((z) => z.id + ':' + z.acontecimientos.map((a) => a.clave).sort()).sort().join(); if (u && f(u) === f(g)) return 'ya'; G.push(g); return ponG(G) ? 'ok' : 'no'; },
+    poner(L) { pon(recalc(L.slice(0, MAX))); barra(); }, VERSION: VERSION_M,
     /* fuente única de goles para todas las pantallas (83 vs 84 %): la misma grilla del modelo, ajustada al 1X2 */
     golesModelo(p, cod) { return pElec(p, -1, cod); }
   };
@@ -2005,7 +2008,7 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
       L.push(nuevo(p.id, {agt: `${nomE(p.l)} - ${nomE(p.v)}`, agl: String(p.l), agv: String(p.v), agc: String(p.c)})); S.ui.bjAdd = false; S.ui.bjVista = 'partidos'; S.ui.bjTab = S.ui.bjTab || {}; S.ui.bjTab[String(p.id)] = 'res';
       listo(L, p.id); setTimeout(() => { const c = document.querySelector(`[data-bjcard="${p.id}"]`); if (c) c.scrollIntoView({block: 'start'}); }, 0); return;
     }
-    if (d.bjsave) { const g = foto(L); if (!g.partidos.length) return; const G = leeG(); G.push(g); if (ponG(G)) alert(Lg(`Análisis guardado (${g.id}). Lo ves abajo en "Mis análisis guardados".`, `Analysis saved (${g.id}). See it below in "My saved analyses".`)); else alert(Lg('No se pudo guardar en este navegador.', 'Could not save in this browser.')); AD.rerender(); return; }
+    if (d.bjsave) { const g = foto(L); if (!g.partidos.length) return; const G = leeG(); G.push(g); if (ponG(G)) alert(AD.simple && AD.simple.on() ? Lg('Boleta guardada. La ves en Historial.', 'Slip saved. See it in History.') : Lg(`Análisis guardado (${g.id}). Lo ves abajo en "Mis análisis guardados".`, `Analysis saved (${g.id}). See it below in "My saved analyses".`)); else alert(Lg('No se pudo guardar en este navegador.', 'Could not save in this browser.')); AD.rerender(); return; }
     if (d.bjrest) { const g = leeG().find((z) => z.id === d.bjrest); if (!g) return; if (L.length && !confirm(Lg('Esto reemplaza tu análisis actual por el guardado. ¿Seguir?', 'This replaces your current analysis with the saved one. Continue?'))) return;
       const N = g.partidos.map((q) => { const p = partido(q.id); return p ? {id: String(q.id), p: 1, t: q.partido, l: String(p.l), v: String(p.v), c: String(p.c), ...q.eleccion, casa: q.cuota_comercial || undefined} : null; }).filter(Boolean);
       S.ui.bjVista = 'partidos'; pon(recalc(N)); AD.rerender(); barra(); return; }
