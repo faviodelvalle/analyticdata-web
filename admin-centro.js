@@ -359,6 +359,27 @@
     return puedeVer(k) ? nuevo(arg) : sinAcceso(k);
   };
 
+  /* 30-dic (FAVIO: "aparece y desaparece"): app.js no dibuja ninguna pantalla #admin* hasta que bloqueo() devuelva null.
+     Antes se veía un instante la consola de demostración mientras cargaban los módulos o se comprobaba la sesión. */
+  const LOCAL = /^(localhost|127\.0\.0\.1|)$/.test(location.hostname);
+  const cajaAcc = (t, p, btns) => `<div class="acx-verif" data-acx-verif="1"><div class="cv2-centro"><h1>${t}</h1><p class="cv2-sub">${p}</p><div class="fila-btn">${btns}</div></div></div>`;
+  A.accesoAdmin = {
+    bloqueo() {
+      const arg = (location.hash.slice(1).split(/-(.+)/)[1]) || '';
+      if (document.readyState === 'loading' || !CU() || !CU().estado) return `<div class="acx-verif" data-acx-verif="1" role="status"><p>${Lg('Verificando tu acceso…', 'Checking your access…')}</p></div>`;
+      const e = CU().estado();
+      if (e === 'probando' || (e === 'listo' && CU().sesion() && !CU().sesion().fan_id && !CU().sesion().rol && CU().sesionCargando && CU().sesionCargando())) return `<div class="acx-verif" data-acx-verif="1" role="status"><p>${Lg('Verificando tu acceso…', 'Checking your access…')}</p></div>`;
+      if (e === 'sin_config') return null;                                  /* copia sin servidor configurado: demostración */
+      if (e === 'sin_servidor') return LOCAL ? null : cajaAcc(Lg('No pudimos comprobar tu acceso', 'We could not check your access'), Lg('El servidor de cuentas no respondió. Revisá la conexión y probá de nuevo.', 'The account server did not answer.'), `<button class="btn pri" type="button" onclick="location.reload()">${Lg('Probar de nuevo', 'Try again')}</button>`);
+      if (arg === 'reclamar') return null;                                  /* página sin enlaces para reclamar la administración inicial */
+      const s = sesReal();
+      if (s && s.rol) return null;
+      return cajaAcc(Lg('Sección no disponible', 'Section not available'), s ? Lg('Tu cuenta no tiene permiso de administrador.', 'Your account has no admin role.') : Lg('Para entrar al panel de administración, ingresá con tu cuenta de administrador.', 'Log in with your admin account.'),
+        s ? `<a class="btn pri" href="#cuenta">${Lg('Ir a Mi cuenta', 'Go to my account')}</a>` : `<a class="btn pri" href="#cuenta-admin">${Lg('Ingresar como administrador', 'Log in as admin')}</a><a class="btn" href="#cuenta">${Lg('Ingresar como usuario', 'Log in as user')}</a>`);
+    }
+  };
+  document.addEventListener('readystatechange', () => { if (/^#admin/.test(location.hash) && A.rerender) A.rerender(); });
+
   /* menú único en todas las pantallas #admin* (las viejas también), sin tocar su contenido */
   const d0 = A.despues;
   A.despues = (v) => {
@@ -366,7 +387,7 @@
     try {
       document.body.classList.toggle('con-acx', v === 'admin');
       if (v !== 'admin') return;
-      const app = document.getElementById('app'); if (!app || app.querySelector(':scope > .acx')) return;
+      const app = document.getElementById('app'); if (!app || app.querySelector(':scope > .acx') || app.querySelector('[data-acx-verif]')) return;
       if (real() && !(sesReal() && sesReal().rol)) return;   /* público o sin rol: no se arma el menú */
       const arg = (location.hash.slice(1).split(/-(.+)/)[1]) || '';
       const act = areaDe(arg);
