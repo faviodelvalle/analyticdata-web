@@ -93,6 +93,11 @@ function datos() {
       chk(`${w} panel: errores y 429 medidos`, /Salud de la API por día/.test(t) && /429/.test(t) && !/todavía no los cuenta/.test(t));
       chk(`${w} panel: agenda conciliada con la API`, /Agenda frente a la API/.test(t)); chk(`${w} panel: en vivo medido`, /En vivo, medido ahora/.test(t));
       chk(`${w} panel sin desborde ni errores`, !errs.length && (await p.evaluate(() => document.documentElement.scrollWidth)) <= w, errs.join(' | '));
+      await p.evaluate(() => { location.hash = 'admin-centro'; }); await p.waitForTimeout(4500);
+      const mon = await p.evaluate(() => ({t: [...document.querySelectorAll('.acx-mon')].map((e) => e.innerText).join(' '), ok: [...document.querySelectorAll('.acx-mon .scroll')].every((e) => e.scrollWidth <= e.clientWidth + 1)}));
+      chk(`${w} resumen: monitor de datos y validación`, /Monitor de datos/.test(mon.t) && /Validación y publicación/.test(mon.t) && /v2 · vigente/.test(mon.t) && /En evaluación/.test(mon.t));
+      chk(`${w} resumen: sin en vivo no dice Correcto`, !/Marcador en vivo[^]{0,60}Correcto/.test(mon.t)); chk(`${w} resumen: tablas sin corte`, mon.ok && !errs.length, errs.join(' | '));
+      await p.evaluate(() => { location.hash = 'admin-datos'; }); await p.waitForTimeout(1500);
       if (process.env.CAPT) await p.screenshot({path: `${process.env.CAPT}/admin_datos_${w}.png`, fullPage: true}); await c.close();
     }
   }

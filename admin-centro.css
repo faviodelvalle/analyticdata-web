@@ -106,3 +106,11 @@ a.acx-k:hover{border-color:#0E7490}
 .acx-mal{color:#ff8a98}
 .acx-todo{grid-column:1/-1;min-width:0}
 .acx-env{display:inline-block;white-space:normal;max-width:34ch;text-align:right}
+/* referencia visual 10: monitor de datos y validación */
+.acx-mon .acx-t th,.acx-mon .acx-t td{text-align:left;vertical-align:top;white-space:normal}
+.acx-mon table.t.acx-t{min-width:0;width:100%;table-layout:fixed}
+.acx-mon .acx-t th:first-child{width:43%}.acx-mon .acx-t th:nth-child(2){width:31%}
+@media(min-width:1440px){.acx-mon .acx-t th:first-child{width:52%}.acx-mon .acx-t th:nth-child(2){width:24%}}
+.acx-mon .acx-t th,.acx-mon .acx-t td{padding-left:0;padding-right:8px;overflow-wrap:break-word}
+.acx-det{display:block;color:var(--x-tx3);font-size:12px;font-weight:400;margin-top:2px}
+.acx-sit{font-weight:600;color:var(--x-tx2)}.acx-sit.ok{color:#5EEAD4}.acx-sit.dem,.acx-sit.par{color:#FCD34D}.acx-sit.err{color:#ff8a98}

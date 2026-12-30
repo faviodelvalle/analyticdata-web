@@ -186,7 +186,33 @@
       ${ej ? `<p class="alerta warn" role="status"><b>${Lg('EJEMPLO', 'EXAMPLE')}.</b> ${Lg('Números inventados para ver el diseño. No son datos reales.', 'Made-up numbers to preview the design.')}</p>` : ''}
       <div class="acx-kpis">${k8.join('')}</div>
       <div class="acx-lay">${graf}${card(Lg('Requieren atención', 'Need attention'), atencion(m, ej))}</div>
+      ${ej ? '' : bloqueControl(m)}
       ${card(Lg('Accesos rápidos', 'Shortcuts'), `<div class="acx-rap">${AREAS().filter((a) => a.k !== 'centro' && puedeVer(a.k)).map((a) => `<a href="${a.h}">${a.i}<span><b>${a.t}</b><small>${a.s}</small></span></a>`).join('')}</div>`)}</div>`;
+  }
+  /* Referencia visual 10 de FAVIO (30-dic): qué proceso anda, cuándo corrió por última vez y qué está validado. Solo mediciones reales. */
+  function bloqueControl(m) {
+    const ms = (f) => { const t = typeof f === 'number' ? f : f ? new Date(String(f).replace(' UTC', 'Z').replace(/^(\d{4}-\d\d-\d\d) /, '$1T')).getTime() : NaN; return Number.isFinite(t) && t > 0 ? t : null; };
+    const E = {ok: Lg('Correcto', 'OK'), dem: Lg('Demorado', 'Delayed'), par: Lg('Parcial', 'Partial'), err: Lg('Con error', 'Error'), esp: Lg('En espera', 'Idle'), nd: Lg('Sin medición', 'Not measured')};
+    const est = (c, t) => `<span class="acx-sit ${c}">${t || E[c]}</span>`;
+    const fila = (n, f, h, d) => { const t = ms(f); return [`<b>${n}</b><small class="acx-det">${d}</small>`, est(t == null ? 'nd' : Date.now() - t > h * 36e5 ? 'dem' : 'ok'), t == null ? '—' : esc(hora(t))]; };
+    const v = A.vivoSalud ? A.vivoSalud() : null, dm0 = A.monitorVivo && A.monitorVivo.demoras ? A.monitorVivo.demoras() : null, r = dm0 && dm0.leido ? dm0.resumen : null;
+    if (dm0 && !dm0.leido && !bloqueControl.pidio) { bloqueControl.pidio = true; A.monitorVivo.leer(); setTimeout(() => { if (/^#admin-centro/.test(location.hash)) A.rerender(); }, 3500); }
+    const huecos = r ? dm0.partidos.reduce((n, x) => n + (x.huecos || 0), 0) : 0, vt = v && ms(v.dato);
+    const vivo = !v || (!v.lecturas && !v.fallos) ? 'nd' : v.seguidos ? 'err' : !m.vivos ? 'esp' : vt && Date.now() - vt > 5 * 6e4 ? 'dem' : 'ok';
+    const sh = m.sh, ult = sh && sh.ultima ? `${sh.dia}T${sh.ultima}Z` : null;
+    const filas = [
+      fila(Lg('Calendario y agenda', 'Calendar'), m.genLH, 4, Lg('Se carga cada 3 horas', 'Loaded every 3 hours')),
+      fila(Lg('Partidos, resultados y modelo', 'Matches, results and model'), m.genP, 7, Lg('Se carga cada 3 horas', 'Loaded every 3 hours')),
+      [`<b>${Lg('Marcador en vivo', 'Live score')}</b><small class="acx-det">${m.vivos ? `${nf(m.vivos)} ${Lg('en juego ahora', 'in play now')}` : Lg('Cada minuto, con partidos en juego', 'Every minute, during matches')}</small>`, est(vivo), vt ? esc(hora(vt)) : '—'],
+      [`<b>${Lg('Estadísticas y posesión en vivo', 'Live stats and possession')}</b><small class="acx-det">${r && r.n ? `${nf(r.sinStats)} ${Lg('sin estadísticas', 'without stats')} · ${nf(huecos)} ${Lg('minutos sin captura', 'minutes missing')}` : Lg('Se mide con partidos en juego', 'Measured during matches')}</small>`, est(!r ? 'nd' : !r.n ? 'esp' : r.sinStats || huecos ? 'par' : 'ok'), r && r.n && r.statsMed != null ? esc(hora(Date.now() - r.statsMed * 1000)) : '—'],
+      fila(Lg('Registro de pronósticos', 'Forecast log'), m.genRM, 7, Lg('Sellado antes de cada partido', 'Sealed before each match')),
+      [`<b>${Lg('Consultas a la API', 'API requests')}</b><small class="acx-det">${sh ? `${nf(sh.errores)} ${Lg('errores', 'errors')} · 429: ${nf(sh.e429)} · ${nf(sh.consultas)} ${Lg('hoy', 'today')}` : Lg('Sin registro de hoy', 'No log today')}</small>`, est(!sh ? 'nd' : sh.errores || sh.e429 ? 'err' : 'ok'), ult ? esc(hora(ult)) : '—']];
+    const val = [
+      [`<b>${Lg('Modelo vigente', 'Active model')}</b><small class="acx-det">${Lg('Dixon-Coles + Elo, calibrado', 'Dixon-Coles + Elo, calibrated')}</small>`, D.rm ? est('ok', `${esc(D.rm.modelo || 'v2')} · ${Lg('vigente', 'active')}`) : est('nd')],
+      [`<b>${Lg('Mezcla con mercado', 'Market blend')}</b><small class="acx-det">${Lg('Se decide con 385 partidos resueltos o más', 'Decided with 385 or more settled matches')}</small>`, est('par', Lg('En evaluación', 'Under evaluation'))],
+      [`<b>${Lg('Cambios sin validación', 'Unvalidated changes')}</b><small class="acx-det">${Lg('Exigen prueba fuera de muestra y aprobación', 'Need out-of-sample test and approval')}</small>`, est('esp', Lg('Bloqueados', 'Blocked'))],
+      [`<b>${Lg('Marcador exacto', 'Exact score')}</b><small class="acx-det">${Lg('No se publica', 'Not public')}</small>`, est('esp', Lg('Solo admin', 'Admin only'))]];
+    return `<div class="acx-lay">${card(Lg('Monitor de datos', 'Data monitor'), tabla([Lg('Proceso', 'Process'), Lg('Estado', 'Status'), Lg('Último dato', 'Last data')], filas) + nota(Lg('Si falla la fuente se muestra el último dato con su hora. Nunca se rellena.', 'If the source fails, the last data is shown with its time. Never filled in.')), 'acx-mon')}${card(Lg('Validación y publicación', 'Validation and publishing'), tabla([Lg('Control', 'Control'), Lg('Estado', 'Status')], val) + `<p><a class="btn" href="#admin-auditoria">${Lg('Ver auditoría', 'View audit log')}</a></p>`, 'acx-mon')}</div>`;
   }
   function atencion(m, ej) {
     const L = [];
@@ -309,7 +335,7 @@
         fila('The Odds API', Lg('plan gratis, tarea diaria', 'free plan, daily job'), 'si'),
         fila(Lg('Cobros y suscripciones', 'Billing and subscriptions'), Lg('apagados durante el prototipo (SQL 016 en borrador)', 'off during prototype'), 'no'),
         fila('Cloudflare Turnstile (CAPTCHA)', Lg('apagado hasta cargar la clave', 'off until key is set'), 'pend')]), 'acx-ancho')}
-      ${card(Lg('Parámetros', 'Parameters'), tabla([Lg('Parámetro', 'Parameter'), Lg('Valor', 'Value')], [[Lg('Modelo campeón 1X2', '1X2 champion model'), '40 % Poisson + 60 % Elo'], [Lg('Tope propio de API-Football por día', 'Own API-Football daily cap'), c ? nf(c.tope) : '—'], [Lg('Plan del proveedor por día', 'Provider daily plan'), c ? nf(c.plan_dia) : '—'], [Lg('Tema', 'Theme'), Lg('Negro (toda la plataforma)', 'Black (whole platform)')], [Lg('Idioma público', 'Public language'), Lg('Español (inglés y alemán en prueba)', 'Spanish (EN/DE in test)')], [Lg('Plataforma', 'Platform'), Lg('Prototipo gratuito, sin cobros', 'Free prototype, no billing')]]))}</div>`;
+      ${card(Lg('Parámetros', 'Parameters'), tabla([Lg('Parámetro', 'Parameter'), Lg('Valor', 'Value')], [[Lg('Modelo campeón 1X2', '1X2 champion model'), Lg('v2: Dixon-Coles + Elo, calibrado. Respaldo: 40 % Poisson + 60 % Elo', 'v2: Dixon-Coles + Elo, calibrated. Fallback: 40 % Poisson + 60 % Elo')], [Lg('Tope propio de API-Football por día', 'Own API-Football daily cap'), c ? nf(c.tope) : '—'], [Lg('Plan del proveedor por día', 'Provider daily plan'), c ? nf(c.plan_dia) : '—'], [Lg('Tema', 'Theme'), Lg('Negro (toda la plataforma)', 'Black (whole platform)')], [Lg('Idioma público', 'Public language'), Lg('Español (inglés y alemán en prueba)', 'Spanish (EN/DE in test)')], [Lg('Plataforma', 'Platform'), Lg('Prototipo gratuito, sin cobros', 'Free prototype, no billing')]]))}</div>`;
   }
 
   /* ================= Auditoría ================= */
