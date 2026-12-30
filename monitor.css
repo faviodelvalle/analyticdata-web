@@ -564,10 +564,11 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .mo-pos{display:block;width:100%;height:auto;aspect-ratio:600/110}
 .mo-pos .po-m{stroke:#ffffff30;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}.mo-pos .po-ht{stroke:#ffffff18;stroke-dasharray:2 4;vector-effect:non-scaling-stroke}
 .mo-pos .po-l0{stop-color:var(--mo-l);stop-opacity:.55}.mo-pos .po-l1{stop-color:var(--mo-l);stop-opacity:.08}.mo-pos .po-v1{stop-color:var(--mo-v);stop-opacity:.08}.mo-pos .po-v0{stop-color:var(--mo-v);stop-opacity:.55}
-.mo-pos .pl{fill:none;stroke:#E8EDF4;stroke-width:1.6;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.mo-pos .pl{fill:none;stroke:#E8EDF4;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .mo-ley i.pv{background:var(--mo-v)}
 .mo-po .mo-gx{position:relative}
 /* Prepartido: mapa de color en las celdas de porcentaje y en el combinado */
 .pp-fr td.pp-h{background:rgb(46 230 166 / calc(.04 + var(--h) * var(--h) * .42));transition:background .2s}
 .pp-fr td.pp-h b{color:var(--dv-tx,#F2F5FA)}
 .pp-rk-v.pp-h{padding:4px 10px;border-radius:8px;background:rgb(46 230 166 / calc(.04 + var(--h) * var(--h) * .42));min-width:3.2em;text-align:center}
+.mo-po-n,.mo-po-r{margin:4px 0 0;font-size:12px;line-height:1.4;color:var(--mo-t3)}
