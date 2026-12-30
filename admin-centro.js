@@ -197,13 +197,13 @@
     const fila = (n, f, h, d) => { const t = ms(f); return [`<b>${n}</b><small class="acx-det">${d}</small>`, est(t == null ? 'nd' : Date.now() - t > h * 36e5 ? 'dem' : 'ok'), t == null ? '—' : esc(hora(t))]; };
     const v = A.vivoSalud ? A.vivoSalud() : null, dm0 = A.monitorVivo && A.monitorVivo.demoras ? A.monitorVivo.demoras() : null, r = dm0 && dm0.leido ? dm0.resumen : null;
     if (dm0 && !dm0.leido && !bloqueControl.pidio) { bloqueControl.pidio = true; A.monitorVivo.leer(); setTimeout(() => { if (/^#admin-centro/.test(location.hash)) A.rerender(); }, 3500); }
-    const huecos = r ? dm0.partidos.reduce((n, x) => n + (x.huecos || 0), 0) : 0, vt = v && ms(v.dato);
-    const vivo = !v || (!v.lecturas && !v.fallos) ? 'nd' : v.seguidos ? 'err' : !m.vivos ? 'esp' : vt && Date.now() - vt > 5 * 6e4 ? 'dem' : 'ok';
+    const huecos = r ? dm0.partidos.reduce((n, x) => n + (x.huecos || 0), 0) : 0, vt = r && r.n && r.marcadorMed != null ? Date.now() - r.marcadorMed * 1000 : v && ms(v.dato), nv = r ? r.n : m.vivos;
+    const vivo = (v && v.seguidos) || (dm0 && dm0.falla) ? 'err' : !r && !(v && v.lecturas) ? 'nd' : !nv ? 'esp' : vt && Date.now() - vt > 5 * 6e4 ? 'dem' : 'ok';
     const sh = m.sh, ult = sh && sh.ultima ? `${sh.dia}T${sh.ultima}Z` : null;
     const filas = [
       fila(Lg('Calendario y agenda', 'Calendar'), m.genLH, 4, Lg('Se carga cada 3 horas', 'Loaded every 3 hours')),
       fila(Lg('Partidos, resultados y modelo', 'Matches, results and model'), m.genP, 7, Lg('Se carga cada 3 horas', 'Loaded every 3 hours')),
-      [`<b>${Lg('Marcador en vivo', 'Live score')}</b><small class="acx-det">${m.vivos ? `${nf(m.vivos)} ${Lg('en juego ahora', 'in play now')}` : Lg('Cada minuto, con partidos en juego', 'Every minute, during matches')}</small>`, est(vivo), vt ? esc(hora(vt)) : '—'],
+      [`<b>${Lg('Marcador en vivo', 'Live score')}</b><small class="acx-det">${nv ? `${nf(nv)} ${Lg('en juego ahora', 'in play now')}` : Lg('Cada minuto, con partidos en juego', 'Every minute, during matches')}</small>`, est(vivo), vt ? esc(hora(vt)) : '—'],
       [`<b>${Lg('Estadísticas y posesión en vivo', 'Live stats and possession')}</b><small class="acx-det">${r && r.n ? `${nf(r.sinStats)} ${Lg('sin estadísticas', 'without stats')} · ${nf(huecos)} ${Lg('minutos sin captura', 'minutes missing')}` : Lg('Se mide con partidos en juego', 'Measured during matches')}</small>`, est(!r ? 'nd' : !r.n ? 'esp' : r.sinStats || huecos ? 'par' : 'ok'), r && r.n && r.statsMed != null ? esc(hora(Date.now() - r.statsMed * 1000)) : '—'],
       fila(Lg('Registro de pronósticos', 'Forecast log'), m.genRM, 7, Lg('Sellado antes de cada partido', 'Sealed before each match')),
       [`<b>${Lg('Consultas a la API', 'API requests')}</b><small class="acx-det">${sh ? `${nf(sh.errores)} ${Lg('errores', 'errors')} · 429: ${nf(sh.e429)} · ${nf(sh.consultas)} ${Lg('hoy', 'today')}` : Lg('Sin registro de hoy', 'No log today')}</small>`, est(!sh ? 'nd' : sh.errores || sh.e429 ? 'err' : 'ok'), ult ? esc(hora(ult)) : '—']];
