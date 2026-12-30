@@ -55,6 +55,7 @@ a.acx-k:hover{border-color:#0E7490}
 .acx-lay{display:grid;grid-template-columns:minmax(0,1fr);gap:0 12px}
 @media(min-width:768px){.acx-lay{grid-template-columns:repeat(2,minmax(0,1fr))}.acx-lay .acx-ancho{grid-column:1/-1}}
 @media(min-width:1440px){.acx-lay{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.acx-lay .acx-ancho{grid-column:auto}}
+@media(min-width:1440px){.acx-lay>.acx-card.acx-todo{grid-column:1/-1}}
 .acx-fig{margin:0}
 .acx-fig svg{width:100%;height:150px;display:block}
 .acx-ejes{position:relative;height:18px;margin-top:2px}.acx-ejes span{position:absolute;transform:translateX(-50%);color:var(--x-tx3);font:11px Inter}
@@ -101,3 +102,7 @@ a.acx-k:hover{border-color:#0E7490}
 .acx-cuota-l{display:flex;justify-content:space-between;color:var(--x-tx2);font-size:13px;margin-top:6px}
 .acx-mini{display:inline-block;vertical-align:middle;width:64px;height:6px;border-radius:999px;background:var(--x-s3);overflow:hidden;margin-right:6px}
 .acx-mini i{display:block;height:100%;background:#22D3EE}
+/* V15: valores que requieren atención en las tablas de salud */
+.acx-mal{color:#ff8a98}
+.acx-todo{grid-column:1/-1;min-width:0}
+.acx-env{display:inline-block;white-space:normal;max-width:34ch;text-align:right}
