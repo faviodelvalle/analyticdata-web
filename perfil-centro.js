@@ -168,7 +168,7 @@
   function filaPartido(p, fav) {
     const reg = yaRegistrada(p.id);
     return `<li class="pc-fp"><a class="pc-fp-a" href="#partido-${p.id}"><small>${esc(nomC(p.c))} · ${esc(fecha(p.f))}${fav ? ` · <b class="pc-fav">${Lg('favorito', 'favourite')}</b>` : ''}</small><span class="pc-eq">${escudo(p.l)}<span>${esc(nomE(p.l))}</span></span><span class="pc-eq">${escudo(p.v)}<span>${esc(nomE(p.v))}</span></span></a>${probs(p)}
-      ${reg ? `<a class="btn pc-mini" href="#mi-diario">${IC.ok}<span>${Lg('Lectura registrada', 'Reading saved')}</span></a>` : `<a class="btn pc-mini pc-reg" href="#mi-diario/nueva/${p.id}">${IC.diario}<span>${Lg('Registrar mi lectura', 'Record my reading')}</span></a>`}</li>`;
+      ${reg ? `<a class="btn pc-mini" href="#mi-diario">${IC.ok}<span>${Lg('Lectura registrada', 'Reading saved')}</span></a>` : new Date(p.f).getTime() <= Date.now() ? `<span class="pc-cerr">${Lg('Empezó: lectura cerrada', 'Started: reading closed')}</span>` : `<a class="btn pc-mini pc-reg" href="#mi-diario/nueva/${p.id}">${IC.diario}<span>${Lg('Registrar mi lectura', 'Record my reading')}</span></a>`}</li>`;
   }
 
   /* ================= 1. Mi perfil · Mi día ================= */
