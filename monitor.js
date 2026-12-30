@@ -734,12 +734,12 @@
     if (A.fichaAF && A.fichaAF(f.id)) return `#ficha-${f.id}`;
     const lh = A.ligasHoy && A.ligasHoy(); return lh && lh.partidos && lh.partidos.some((p) => p.id === f.id) ? `#envivo-${f.id}` : '';
   }
-  function fila(f) {
-    const lg = liga(f.liga), ix = indice(f.id), vivo = VIVO.has(f.estado), fav = FAV.has(f.id), ir = destino(f), [el, ev] = escudo(f.id);
+  function fila(f, modo) {
+    const lg = liga(f.liga), ix = indice(f.id), vivo = VIVO.has(f.estado), fav = FAV.has(f.id), foco = modo === 'foco' && vivo, ir = foco ? '' : destino(f), [el, ev] = escudo(f.id);
     const cr = (u) => (u ? `<img class="mo-cr" src="${esc(u)}" alt="" width="16" height="16" loading="lazy" onerror="this.remove()">` : '');
     const pf = (i, n) => { const o = A.puestoForma && A.puestoForma(f.id, i, n); return o ? A.pfChip(o) : ''; };
-    return `<div class="mo-f${vivo ? ' vivo' : ''}${FIN.has(f.estado) ? ' fin' : ''}${ir ? ' ir' : ''}" data-mo-id="${f.id}" data-q="${esc(`${f.l} ${f.v} ${lg.n} ${nombrePais(lg.pais)}`.toLowerCase())}">
-      ${ir ? `<a class="mo-f-ir" href="${ir}" aria-label="${esc(T('Ver el análisis de ', 'Open the analysis of ', 'Analyse öffnen: ') + f.l + ' – ' + f.v)}"></a>` : ''}${bandera(lg.pais)}<span class="mo-mi${vivo ? ' on' : ''}"${f.estado === 'HT' ? ` title="${esc(reloj(f))}"` : ''}>${esc(f.estado === 'HT' ? T('ET', 'HT') : reloj(f))}</span>
+    return `<div class="mo-f${vivo ? ' vivo' : ''}${FIN.has(f.estado) ? ' fin' : ''}${ir || foco ? ' ir' : ''}" data-mo-id="${f.id}" data-q="${esc(`${f.l} ${f.v} ${lg.n} ${nombrePais(lg.pais)}`.toLowerCase())}">
+      ${foco ? `<button type="button" class="mo-f-ir" data-mo-foco="${f.id}" aria-label="${esc(T('Abrir acá: ', 'Open here: ', 'Hier öffnen: ') + f.l + ' – ' + f.v)}"></button>` : ''}${ir ? `<a class="mo-f-ir" href="${ir}" aria-label="${esc(T('Ver el análisis de ', 'Open the analysis of ', 'Analyse öffnen: ') + f.l + ' – ' + f.v)}"></a>` : ''}${bandera(lg.pais)}<span class="mo-mi${vivo ? ' on' : ''}"${f.estado === 'HT' ? ` title="${esc(reloj(f))}"` : ''}>${esc(f.estado === 'HT' ? T('ET', 'HT') : reloj(f))}</span>
       <span class="mo-fe">${pf(0, f.l)}<b>${esc(f.l)}</b>${f.rojas_l ? '<i class="mo-rj">▮</i>' : ''}${cr(el)}</span><span class="mo-fs">${vivo || FIN.has(f.estado) ? `${f.gl ?? 0} - ${f.gv ?? 0}` : ir ? '<span class="mo-ch-ir" aria-hidden="true">›</span>' : '–'}</span><span class="mo-fe v">${cr(ev)}<b>${esc(f.v)}</b>${f.rojas_v ? '<i class="mo-rj">▮</i>' : ''}${pf(1, f.v)}</span>
       <span class="mo-fa">${ix && ix.p10 ? `<span class="mo-split" title="${esc(T("Ataque 10'", "Attack 10'"))}: ${ix.p10[0]}-${ix.p10[1]}"><i class="l" style="width:${ix.p10[0]}%"></i><i class="v" style="width:${ix.p10[1]}%"></i></span>` : `<small>${tieneStats(f) ? '…' : recien(f) ? T('empieza', 'starting') : sinCob(f) ? T('sin stats', 'no stats') : ''}</small>`}</span>
       <button type="button" class="mo-fav" data-mo-fav="${f.id}" aria-pressed="${fav}" aria-label="${esc((fav ? T('Quitar de favoritos: ', 'Remove from favourites: ') : T('Agregar a favoritos: ', 'Add to favourites: ')) + f.l + ' – ' + f.v)}">${fav ? '★' : '☆'}</button>
@@ -857,7 +857,7 @@
     else if (UI.vista === 'compacta') cuerpo = `<div class="mo-lista">${lista.map(fila).join('')}</div>`;
     else if (UI.vista === 'enfoque') {
       const foco = lista.find((f) => f.id === UI.foco) || lista.find(tieneStats) || lista[0];
-      cuerpo = `<div class="mo-enf"><div class="mo-enf-m">${tarjeta(foco, true)}</div><aside class="mo-enf-l" aria-label="${esc(T('Otros partidos', 'Other matches'))}"><div class="mo-lista">${lista.filter((f) => f !== foco).map(fila).join('')}</div></aside></div>`;
+      cuerpo = `<div class="mo-enf"><div class="mo-enf-m">${tarjeta(foco, true)}</div><aside class="mo-enf-l" aria-label="${esc(T('Otros partidos', 'Other matches'))}"><div class="mo-lista">${lista.filter((f) => f !== foco).map((f) => fila(f, 'foco')).join('')}</div></aside></div>`;
     } else cuerpo = `<div class="mo-grid ${UI.vista === 'ancho' ? 'ancho' : UI.vista === 'ancho3' ? 'ancho3' : ''}">${lista.map((f) => tarjeta(f)).join('')}</div>`;
     setTimeout(filtrar, 0);
     const [cL, cV] = colores();
@@ -928,7 +928,7 @@
     else if (d.moFav) { const id = Number(d.moFav); if (FAV.has(id)) FAV.delete(id); else FAV.add(id); }
     else if (d.moTab) { TAB.set(Number(d.moTid), d.moTab); SS('ad_mo_tab', Object.fromEntries([...TAB].slice(-60))); }
     else if (d.moPos) { const k = Number(d.moPos); POS.has(k) ? POS.delete(k) : POS.add(k); }
-    else if (d.moFoco) { UI.foco = Number(d.moFoco); UI.vista = 'enfoque'; }
+    else if (d.moFoco) { UI.foco = Number(d.moFoco); UI.vista = 'enfoque'; if (MOVIL()) setTimeout(() => { const m = document.querySelector('.mo-enf-m'); if (m) m.scrollIntoView({block: 'start', behavior: 'smooth'}); }, 60); }
     else if (d.moAjp) UI.ajAbierto = d.moAjp === '1' ? !UI.ajAbierto : false;
     else if (d.moFrp) UI.frAbierto = d.moFrp === '1' ? !UI.frAbierto : false;
     else if (d.moFrq) { const q = RAPIDOS.find((x) => x[0] === d.moFrq); if (q) UI.fr = mismaRegla(q[3]) ? Object.assign({}, FR0) : Object.assign({}, FR0, q[3]); }
