@@ -79,7 +79,7 @@
   const aviso = () => `<p class="nota">${Lg('Probabilidades destacadas por el analista para la prueba cerrada. Se sellan antes del partido y el historial muestra todos los fallos. No es una recomendación de apuesta ni sugiere importes. Solo mayores de 18.', 'Probabilities highlighted by the analyst for the closed trial. They are sealed before kick-off and the history shows every miss. Not betting advice and no amounts are suggested. 18+ only.')}</p>`;
 
   V.destacados = () => {
-    if (!S.cfg.mayor18) return `<h1>${Lg('Destacados del analista', 'Analyst highlights')}</h1><section class="pan"><p>${Lg('Solo para mayores de 18 años.', '18+ only.')}</p><div class="fila-btn"><a class="btn" href="#banca">${Lg('Confirmar en Mi banca', 'Confirm in My bankroll')}</a></div></section>`;
+    if (!S.cfg.mayor18) return `<h1>${Lg('Destacados del analista', 'Analyst highlights')}</h1><section class="pan"><p>${Lg('Probabilidades que el analista destaca antes del partido, con su historial completo de aciertos y fallos. No es una recomendación de apuesta.', 'Probabilities the analyst highlights before kick-off, with the full record of hits and misses. Not betting advice.')}</p><p>${Lg('Solo para mayores de 18 años.', '18+ only.')}</p><div class="fila-btn"><button type="button" class="btn pri" data-bkc18="1">${Lg('Confirmo que tengo 18 años o más', 'I confirm I am 18 or older')}</button></div></section>`;
     return `<h1>${Lg('Destacados del analista', 'Analyst highlights')} <span class="tag">${Lg('prueba cerrada', 'closed trial')}</span></h1>${aviso()}<section class="pan">${bloque(false)}</section>`;
   };
 
