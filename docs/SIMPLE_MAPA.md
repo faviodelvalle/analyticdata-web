@@ -26,6 +26,19 @@ No se borró ninguna función: todas las direcciones anteriores siguen abriendo.
 ## Qué no ve el público en «Más funciones»
 Destacados del analista, constructor de escenarios, análisis detallado, desafío, banca, seguimiento y ROI, rendimiento, análisis guardados, perfil y portal personales, Research Lab. Salen del menú, no son un control de seguridad: quien escribe la dirección las abre igual que hoy, salvo Mi boleta e Historial.
 
+## Seguimiento de la boleta (V18, tarea 4)
+- El porcentaje es el de antes del partido, con la fecha de los datos. Se congela al empezar y no cambia con el marcador.
+- Durante el partido cada condición dice: pendiente, se dio (falta el final), ya no se da (falta el final), se cumplió, no se cumplió, anulada o no verificable, con fuente y hora.
+- No verificable: fue a alargue, las dos fuentes traen resultados distintos, o falta el dato (por ejemplo, córners por tiempo después del descanso).
+- No sugiere qué selección quitar, ni montos.
+- El recálculo minuto a minuto (`jugada.js`, `envivo.js`) sigue en el código y en la web de siempre; solo lo apaga la versión simple (`ADX.sinVivoCalc`).
+
+## En vivo (V18, tarea 3)
+- Un contador, el del título. «Cargando» hasta la primera lectura.
+- Vista y filtros plegados también en computadora.
+- El índice de ataque se rotula como reparto de actividad, no probabilidad de gol. Sin lecturas no se dibuja.
+- Diferencia con la V18: propone Partidos, Mi análisis, Evidencia y Cuenta; se mantuvo el diseño ya aprobado, con En vivo como pantalla propia.
+
 ## Reglas de los números
 - Los porcentajes son estadística: siempre con «no es una garantía ni una recomendación».
 - Las frecuencias observadas van con su base («7 de 10») y separadas de la estimación del modelo.

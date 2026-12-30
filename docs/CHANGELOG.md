@@ -2,7 +2,7 @@
 
 ## 2026-12-30 · Cuatro pantallas (versión de prueba, apagada)
 - simple.js y simple.css: Partidos, En vivo, Mi boleta e Historial, y un índice único con el resto de las funciones. Solo se ve con `?simple=1`; sin eso la web es la de siempre. Mapa en docs/SIMPLE_MAPA.md.
-- Mi boleta sigue los partidos en vivo, compara el % de ahora con el de antes y marca la selección más floja. Solo para la cuenta de administrador.
+- Mi boleta muestra la estimación de antes de los partidos, con fecha, y qué condiciones se dieron, faltan, se anularon o no se pueden verificar (V18). No recalcula el % en vivo. Solo para la cuenta de administrador.
 - jugada.js: una boleta cargada desde una captura quedaba sin % (recalc no completaba el valor que faltaba). Corregido.
 - ligas-hoy.js: también se enlazan con nuestra base los partidos de Championship, Eredivisie y Portugal.
 - Prueba: pruebas/simple_aceptacion.js.

@@ -80,20 +80,18 @@
   }
   const conM = (x) => !!(verPct() && x.p && x.p.m && x.p.m.p1 != null);
   /* datos del partido en juego con el formato que valida jugada.js */
-  const enV = (e) => { if (e.k !== 'vivo' || e.min == null || e.gl == null) return null; const v = {min: e.ht ? 45 : Math.min(120, Number(e.min)), gl: Number(e.gl), gv: Number(e.gv), rl: e.rl, rv: e.rv}; if (e.hl != null && e.hv != null) { v.hl = Number(e.hl); v.hv = Number(e.hv); } return J.validarV(v).length ? null : v; };
   const prob = (p, V0, k, g) => { try { return V0 ? J.pElecVivo(p, k, g, '', '', '', V0) : J.pElec(p, k, g); } catch (e) { return null; } };
   const GOL = () => [['T:o:1.5', T('Más de 1,5 goles', 'Over 1.5 goals')], ['T:o:2.5', T('Más de 2,5 goles', 'Over 2.5 goals')], ['T:u:2.5', T('Menos de 2,5 goles', 'Under 2.5 goals')], ['btts', T('Ambos marcan', 'Both teams score')]];
   const escudo = (u) => (u ? `<img src="${esc(u)}" alt="" width="20" height="20" loading="lazy" onerror="this.style.visibility='hidden'">` : '<i class="sx-noe" aria-hidden="true"></i>');
   const equipo = (x, lado, e) => { const q = lado ? x.W : x.L, o = x.api && A.puestoForma ? A.puestoForma(x.api, lado, nomApi(x, lado)) : null, g = lado ? e.gv : e.gl;
     return `<span class="sx-e">${escudo(q.e)}<span class="sx-nm">${esc(q.n)}</span>${o && A.pfChip ? A.pfChip(o) : ''}${e.k !== 'prog' && g != null ? `<b class="sx-g">${g}</b>` : ''}</span>`; };
   const cuando = (x, e) => (e.k === 'vivo' ? `<span class="sx-t vivo"><b>${e.ht ? T('ET', 'HT') : esc(String(e.min ?? '')) + "'"}</b></span>` : `<span class="sx-t"><b>${hora(x.f)}</b>${e.k === 'fin' ? `<small>${T('Final', 'Final')}</small>` : e.k === 'sinconf' ? `<small>${T('sin confirmar', 'unconfirmed')}</small>` : e.k === 'parado' ? `<small>${T('suspendido', 'suspended')}</small>` : ''}</span>`);
-  const pcV = (x, V0) => (V0 && x != null && x > 1 - 1e-6 ? T('ya se dio', 'done') : V0 && x != null && x < 1e-9 ? T('ya no', 'no longer') : pc(x));
   const elegidas = (id) => { const x = J.leer().find((q) => String(q.id) === String(id)); return new Set(x ? J.items(x).map((q) => q.key) : []); };
-  function opciones(p, V0) {
+  function opciones(p) {
     const y = elegidas(p.id), l = eqB(p.l).n, v = eqB(p.v).n;
     if (!privado()) y.clear();
-    const b = (key, t, pr) => !privado() ? `<div class="sx-o"><span>${esc(t)}</span><b>${pcV(pr, V0)}</b></div>` : `<button type="button" class="sx-o" data-mkadd="${p.id}|${key}" data-sx-op="1" aria-pressed="${y.has(key)}"><span>${esc(t)}</span><b>${pcV(pr, V0)}</b></button>`;
-    return `<div class="sx-os tres">${[T(`Gana ${l}`, `${l} win`), T('Empate', 'Draw'), T(`Gana ${v}`, `${v} win`)].map((t, i) => b('k|' + i, t, prob(p, V0, i, ''))).join('')}</div><div class="sx-os">${GOL().map(([g, t]) => b('g|' + g, t, prob(p, V0, -1, g))).join('')}</div>`;
+    const b = (key, t, pr) => !privado() ? `<div class="sx-o"><span>${esc(t)}</span><b>${pc(pr)}</b></div>` : `<button type="button" class="sx-o" data-mkadd="${p.id}|${key}" data-sx-op="1" aria-pressed="${y.has(key)}"><span>${esc(t)}</span><b>${pc(pr)}</b></button>`;
+    return `<div class="sx-os tres">${[T(`Gana ${l}`, `${l} win`), T('Empate', 'Draw'), T(`Gana ${v}`, `${v} win`)].map((t, i) => b('k|' + i, t, prob(p, null, i, ''))).join('')}</div><div class="sx-os">${GOL().map(([g, t]) => b('g|' + g, t, prob(p, null, -1, g))).join('')}</div>`;
   }
   /* datos observados de los dos equipos: siempre con cuántos partidos se contaron (k de n); si falta, s/d */
   function datos(x) {
@@ -105,7 +103,7 @@
     return `<table class="sx-tb"><caption>${T('Datos observados, no son probabilidades', 'Observed data, not probabilities')}</caption><thead><tr><th scope="col">${T('Dato', 'Stat')}</th><th scope="col">${esc(x.L.n)}</th><th scope="col">${esc(x.W.n)}</th></tr></thead><tbody>${F.map(([t, g]) => `<tr><th scope="row">${t}</th><td>${g(q[0])}</td><td>${g(q[1])}</td></tr>`).join('')}</tbody></table>`;
   }
   function fila(x) {
-    const e = estado(x), V0 = conM(x) ? enV(e) : null, ab = U.ab === x.id;
+    const e = estado(x), ab = U.ab === x.id;
     const cuerpo = `${cuando(x, e)}<span class="sx-eqs">${equipo(x, 0, e)}${equipo(x, 1, e)}</span>`;
     const dt = ab ? datos(x) : '';
     if (!conM(x)) {
@@ -115,11 +113,11 @@
       const n = n0;
       return `<div class="sx-p">${h ? `<a class="sx-f" href="${h}">${cuerpo}${n}</a>` : `<div class="sx-f">${cuerpo}${n}</div>`}</div>`;
     }
-    const m = x.p.m, P = V0 ? [0, 1, 2].map((i) => prob(x.p, V0, i, '')) : [m.p1, m.px, m.p2], k = P.indexOf(Math.max(...P)), q = [T('local', 'home'), T('empate', 'draw'), T('visitante', 'away')];
+    const m = x.p.m, P = [m.p1, m.px, m.p2], k = P.indexOf(Math.max(...P)), q = [T('local', 'home'), T('empate', 'draw'), T('visitante', 'away')];
     let num;
     if (e.k === 'fin') { const r = e.gl > e.gv ? 0 : e.gl === e.gv ? 1 : 2; num = `<span class="sx-n"><b class="${r === k ? 'ok' : 'no'}">${r === k ? T('Se dio', 'Happened') : T('No se dio', 'Did not')}</b><small>${T('tenía', 'had')} ${q[k]} ${pc(P[k])}</small></span>`; }
-    else num = `<span class="sx-n"><b>${pc(P[k])}</b><small>${q[k]}${e.k === 'sinconf' ? ' · ' + T('antes', 'pre-match') : ''}</small></span>`;
-    const det = !ab ? '' : `<div class="sx-d">${e.k === 'fin' ? '' : `<p>${V0 ? T('Con el marcador de ahora.', 'With the current score.') : T('Antes del partido.', 'Before the match.')}${privado() ? ' ' + T('Tocá lo que quieras sumar a tu boleta.', 'Tap to add to your slip.') : ''}</p>${opciones(x.p, V0)}`}${dt}
+    else num = `<span class="sx-n"><b>${pc(P[k])}</b><small>${q[k]}${e.k !== 'prog' ? ' · ' + T('previa', 'pre-match') : ''}</small></span>`;
+    const det = !ab ? '' : `<div class="sx-d">${e.k === 'fin' ? '' : `<p>${e.k === 'prog' ? T('Estimación de antes del partido.', 'Pre-match estimate.') : T('Estimación de antes del partido. No cambia con el marcador.', 'Pre-match estimate. It does not move with the score.')}${privado() ? ' ' + T('Tocá lo que quieras sumar a tu boleta.', 'Tap to add to your slip.') : ''}</p>${opciones(x.p)}`}${dt}
       <p class="sx-ir"><a class="btn" href="#partido-${x.p.id}">${T('Ver el análisis completo', 'Full analysis')}</a>${e.k === 'vivo' && x.api ? `<button type="button" class="btn" data-sx-vivo="${x.api}">${T('Ver en vivo', 'Watch live')}</button>` : ''}${e.k !== 'fin' && privado() && elegidas(x.p.id).size ? `<a class="btn pri" href="#jugada">${T('Ver mi boleta', 'See my slip')}</a>` : ''}</p></div>`;
     return `<div class="sx-p${ab ? ' ab' : ''}"><button type="button" class="sx-f" data-sx-ab="${x.id}" aria-expanded="${ab}">${cuerpo}${num}</button>${det}</div>`;
   }
@@ -139,45 +137,87 @@
     const G = []; for (const x of L) { const z = x.lg + '|' + x.pais, g = G.find((q) => q.z === z); if (g) g.L.push(x); else G.push({z, n: x.lg, pais: x.pais, L: [x]}); }
     return `<section class="sx"><h1>${T('Partidos', 'Matches')}</h1>
       <div class="sx-dias" role="group" aria-label="${T('Día', 'Day')}">${[-1, 0, 1, 2, 3, 4, 5, 6, 7].map((n) => `<button type="button" data-sx-dia="${n}" aria-pressed="${n === U.dia}">${dia(n)}</button>`).join('')}</div>
-      <div class="sx-fl"><div class="sx-seg" role="group" aria-label="${T('Qué partidos mostrar', 'Which matches')}"><button type="button" data-sx-todos="0" aria-pressed="${!todos}">${(verPct() ? T('Con porcentajes', 'With percentages') : T('Con estadísticas', 'With statistics'))} (${M.length})</button><button type="button" data-sx-todos="1" aria-pressed="${todos}">${T('Todos', 'All')} (${cargando ? '…' : D.length})</button></div>
+      <div class="sx-fl"><div class="sx-seg" role="group" aria-label="${T('Qué partidos mostrar', 'Which matches')}"><button type="button" data-sx-todos="0" aria-pressed="${!todos}">${(verPct() ? T('Con estimación', 'With estimate') : T('Con estadísticas', 'With statistics'))} (${M.length})</button><button type="button" data-sx-todos="1" aria-pressed="${todos}">${T('Todos', 'All')} ${cargando ? '· ' + T('cargando', 'loading') : `(${D.length})`}</button></div>
         <label class="sx-sel"><span class="sr">${T('Liga', 'League')}</span><select data-sx-liga="1"><option value="">${T('Todas las ligas', 'All leagues')}</option>${ligas.map(([z, x]) => `<option value="${esc(z)}" ${z === U.lg ? 'selected' : ''}>${esc(x.lg)}${x.pais ? ' · ' + esc(x.pais) : ''}</option>`).join('')}</select></label></div>
       ${G.map((g) => `<section class="sx-lg"><h2>${esc(g.n)}${g.pais ? ` <small>${esc(g.pais)}</small>` : ''}</h2><div class="sx-ps">${g.L.map(fila).join('')}</div></section>`).join('') || `<p class="sx-va" role="status">${cargando ? T('Cargando partidos…', 'Loading matches…') : todos ? T('No hay partidos para ese día.', 'No matches that day.') : T('Ese día no tenemos estos datos. Tocá «Todos» para ver el resto.', 'No data that day. Tap “All”.')}</p>`}
-      <p class="sx-nota">${verPct() ? T('Número grande: la mayor de las tres estimaciones de nuestro modelo estadístico (local, empate o visitante). Si está en juego, ya cuenta el marcador y el minuto. No es una garantía ni una recomendación.', 'Big number: our statistical model estimate. In play it uses score and minute. Not a guarantee nor a recommendation.') : T('Tocá un partido para ver sus estadísticas.', 'Tap a match for its statistics.')}</p>${A.pfLeyenda ? A.pfLeyenda() : ''}${pie()}</section>`;
+      <p class="sx-nota">${verPct() ? T('Número grande: la mayor de las tres estimaciones de nuestro modelo estadístico (local, empate o visitante). Es la de antes del partido y no cambia mientras se juega. No es una garantía ni una recomendación.', 'Big number: our statistical model estimate. It is pre-match and does not move during play. Not a guarantee nor a recommendation.') : T('Tocá un partido para ver sus estadísticas.', 'Tap a match for its statistics.')}</p>${A.pfLeyenda ? A.pfLeyenda() : ''}${pie()}</section>`;
   }
 
   /* ---------- Mi boleta ---------- */
   const apiDe = (id) => { const x = filas().find((q) => q.p && String(q.p.id) === String(id)); return x ? x.api : null; };
-  const vivoOk = (x) => !!(x.vivo && x.pv != null);
-  const fin = (x) => vivoOk(x) && x.vivo.estado === 'FINISHED';
-  const actual = (x) => (vivoOk(x) ? x.pv : x.p);
-  const nombre = (x) => J.items(x).filter((q) => q.on);
-  function lectura() {   /* lo único que se calcula acá es ordenar lo que ya entrega jugada.js */
-    const L = J.leer(), A0 = L.filter((x) => J.conModelo(x) && nombre(x).length), R = A0.map((x) => ({x, p: actual(x), s: J.sels(x)}));
-    const total = J.total(A0), antes = A0.some((x) => x.p == null) ? null : A0.reduce((a, x) => a * x.p, 1);
-    return {L, R, fuera: L.filter((x) => !A0.includes(x)), total: A0.length ? total : null, antes, vivo: A0.some(vivoOk)};
+  /* ---------- seguimiento descriptivo (V18, tarea 4): la estimación es la de antes del partido, con su fecha, y no se mueve.
+     Durante el partido solo se dice qué condición se dio, cuál falta y cuál no se puede comprobar, con fuente y hora. ---------- */
+  const KE = 'ad_simple_est', nombre = (x) => J.items(x).filter((q) => q.on);
+  const FINV = new Set(['FT', 'AET', 'PEN', 'AWD', 'WO']), VOID = new Set(['CANC', 'ABD', 'AWD', 'WO', 'CANCELLED', 'AWARDED', 'ABANDONED']), PARA = new Set(['PST', 'SUSP', 'INT', 'POSTPONED', 'SUSPENDED']);
+  const horaC = (t) => { const d = new Date(t); return isFinite(d) ? d.toLocaleString(loc(), {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}) : 's/d'; };
+  const genT = () => { const d = Date.parse(String(S.gen || '').replace(' UTC', 'Z').replace(' ', 'T')); return isFinite(d) ? new Date(d).toISOString() : null; };
+  function hechos(x) {   /* marcador y datos del partido con su fuente; 'choque' si las dos fuentes terminan distinto */
+    const p = S.byId && S.byId.get(Number(x.id)), api = apiDe(x.id), f = api && filas().find((q) => q.api === api), q = f && f.q, af = api && A.vivoAF && A.vivoAF(api), st = (af && af.estado) || (q && q.st) || '', v = x.vivo;
+    const o = {p, api, v: null, fin: false, st: 'prog', fuente: '', hora: null};
+    if (VOID.has(st) || (p && VOID.has(p.st))) return {...o, st: 'anul'};
+    if (PARA.has(st) || (p && PARA.has(p.st))) return {...o, st: 'para'};
+    const bf = p && p.st === 'FINISHED' && p.gl != null ? {gl: p.gl, gv: p.gv, hl: p.hl, hv: p.hv, min: 90} : null;
+    if (['AET', 'PEN', 'ET', 'BT', 'P'].includes(st)) return {...o, st: 'alarg', v: v || null};
+    if (v && v.estado === 'FINISHED') { if (bf && (bf.gl !== v.gl || bf.gv !== v.gv)) return {...o, st: 'choque'}; return {...o, st: 'fin', fin: true, v, fuente: v.fuente || 'API-Football', hora: v.auto}; }
+    if (bf) return {...o, st: 'fin', fin: true, v: bf, fuente: 'football-data.org', hora: genT()};
+    if (v && v.gl != null) { const viejo = !x.vivoManual && v.auto && Date.now() - Date.parse(v.auto) > 15 * 60e3; return {...o, st: viejo ? 'viejo' : 'vivo', v, fuente: x.vivoManual ? T('cargado por vos', 'entered by you') : v.fuente || 'API-Football', hora: v.auto}; }
+    return {...o, st: p && Date.parse(p.f) < Date.now() - 15 * 60e3 ? 'sinconf' : 'prog'};
+  }
+  const EST = () => ({ok: [T('Se cumplió', 'Met'), 'ok'], okp: [T('Se dio, falta el final', 'Met so far'), 'ok'], no: [T('No se cumplió', 'Not met'), 'no'], nop: [T('Ya no se da, falta el final', 'Cannot be met now'), 'no'], pend: [T('Pendiente', 'Pending'), ''], anul: [T('Anulada', 'Void'), 'av'], nv: [T('No verificable', 'Cannot verify'), 'av']});
+  function estadoCond(q, h) {
+    if (h.st === 'anul') return 'anul'; if (h.st === 'choque' || h.st === 'alarg') return 'nv'; if (!h.v) return 'pend';
+    const c = J.condicion(q, h.v, h.fin); if (c === undefined) return 'nv'; if (c === null) return 'pend';
+    return h.fin ? (c ? 'ok' : 'no') : c ? 'okp' : 'nop';
+  }
+  /* la estimación previa se congela al empezar el partido: una actualización posterior de la base no la mueve */
+  function previaDe(x, s, ini) {
+    let M; try { M = JSON.parse(lee(KE) || '{}') || {}; } catch (e) { M = {}; }
+    const I = s.A.map((q) => q.key).sort(), k = x.id + '#' + I.join('+'), ya = M[k]; if (ini && ya) return ya;
+    const o = {p: x.p, i: Object.fromEntries(s.A.map((q) => [q.key, q.p])), t: genT(), post: !!ini};
+    if (x.p != null && (!ya || ya.p !== o.p || ya.t !== o.t)) { M[k] = o; const K1 = Object.keys(M); if (K1.length > 120) delete M[K1[0]]; guarda(KE, JSON.stringify(M)); }
+    return o;
+  }
+  function lectura() {
+    const L = J.leer(), A0 = L.filter((x) => J.conModelo(x) && nombre(x).length);
+    const R = A0.map((x) => { const s = J.sels(x), h = hechos(x), ini = !!h.v || (h.p && Date.parse(h.p.f) <= Date.now()), e = previaDe(x, s, ini); return {x, s, h, e, p: e.p, C: s.A.map((q) => ({q, k: estadoCond(q, h)}))}; });
+    const n = {ok: 0, okp: 0, no: 0, nop: 0, pend: 0, anul: 0, nv: 0}; for (const r of R) for (const c of r.C) n[c.k]++;
+    return {L, R, n, N: R.reduce((a, r) => a + r.C.length, 0), fuera: L.filter((x) => !A0.includes(x)), total: R.length && R.every((r) => r.p != null) ? R.reduce((a, r) => a * r.p, 1) : null, vivo: R.some((r) => r.h.v)};
   }
   const txt = (r) => r.s.A.map((q, i) => (i ? minus(q.txt) : q.txt)).join(T(' y ', ' and '));
+  const cuenta1 = (n) => [[n.ok + n.okp, T('se dieron', 'met'), 'ok'], [n.pend, T('pendientes', 'pending'), ''], [n.no + n.nop, T('no se dieron', 'not met'), 'no'], [n.anul, T('anuladas', 'void'), 'av'], [n.nv, T('no verificables', 'cannot verify'), 'av']];
+  function resumenTxt(B) {
+    const n = B.n; if (!B.N) return '';
+    if (n.no) return T('Hay una condición que no se cumplió: la boleta completa no se da.', 'One condition was not met: the whole slip fails.');
+    if (n.nop) return T('Hay una condición que ya no se puede dar con el marcador actual. Se confirma al final.', 'One condition can no longer be met. Confirmed at full time.');
+    if (n.anul) return T('Hay una condición anulada. Qué pasa con la boleta depende de las reglas de quien la emitió.', 'One condition is void. The outcome depends on the issuer’s rules.');
+    if (n.ok === B.N) return T('Se cumplieron todas.', 'All met.');
+    return '';
+  }
   function boleta() {
     const B = lectura(), cap = U.cap && A.boleta ? `<section class="sx-cap" id="sx-cap"><h2>${T('Subir una captura', 'Upload a screenshot')}</h2>${A.boleta.bloque()}</section>` : '';
     const bCap = A.boleta ? `<button type="button" class="btn" data-sx-cap="1" aria-expanded="${!!U.cap}">${U.cap ? T('Cerrar la captura', 'Close screenshot') : T('Subir captura', 'Upload screenshot')}</button>` : '';
-    if (!B.L.length) return `<section class="sx"><h1>${T('Mi boleta', 'My slip')}</h1><p class="sx-va">${T('Sumá selecciones desde Partidos o subí la captura de una boleta. Acá vas a ver qué probabilidad tiene de cumplirse entera.', 'Add picks from Matches or upload a slip screenshot. You will see the probability of the whole slip here.')}</p><div class="sx-ac"><a class="btn pri" href="#partidos">${T('Elegir partidos', 'Pick matches')}</a>${bCap}</div>${cap}${pie()}</section>`;
-    const pend = B.R.filter((r) => r.p != null && !fin(r.x)), floja = pend.length && B.R.length > 1 ? pend.reduce((a, r) => (r.p < a.p ? r : a)) : null;
-    const sin = floja && B.total != null && floja.p > 0 ? B.R.reduce((a, r) => (r === floja ? a : a * r.p), 1) : null;
-    const ind = B.R.every((r) => r.s.A.every((q) => q.p != null)) ? B.R.reduce((a, r) => a * r.s.A.reduce((b, q) => b * q.p, 1), 1) : null, varias = B.R.some((r) => r.s.A.length > 1);
-    const li = (r) => { const x = r.x, v = x.vivo, api = vivoOk(x) && !fin(x) ? apiDe(x.id) : null;
-      return `<li class="sx-b"><div class="sx-bh"><span class="sx-bp">${esc(x.t)}</span><b>${fin(x) ? (r.p >= 0.5 ? T('Se cumplió', 'Won') : T('No se cumplió', 'Lost')) : pc(r.p)}</b></div>
-        ${vivoOk(x) ? `<p class="sx-bv">${fin(x) ? T('Terminó', 'Full time') : `<span class="vivo">${v.estado === 'PAUSED' ? T('Entretiempo', 'Half-time') : v.min + "'"}</span>`} ${v.gl} – ${v.gv}<span> · ${T('antes del partido era', 'pre-match')} ${pc(x.p)}</span></p>` : `<p class="sx-bv">${(() => { const p = S.byId && S.byId.get(Number(x.id)); return p ? mayus(new Date(p.f).toLocaleDateString(loc(), {weekday: 'short', day: 'numeric', month: 'short'})) + ' · ' + hora(p.f) : ''; })()}</p>`}
-        <ul>${r.s.A.map((q) => { const va = J.vaVa(q, x); return `<li><span>${esc(q.txt)}${va ? `<small>${va}</small>` : ''}</span>${r.s.A.length > 1 ? `<em>${pcV(vivoOk(x) ? q.pv : q.p, vivoOk(x))}</em>` : ''}<button type="button" class="sx-x" data-sx-quitar="${esc(x.id + '|' + q.key)}" aria-label="${esc(T('Quitar ', 'Remove ') + q.txt + ', ' + x.t)}">×</button></li>`; }).join('')}</ul>
-        ${r === floja ? `<p class="sx-fj">${T('La más floja de la boleta', 'Weakest pick')}</p>` : ''}${api ? `<button type="button" class="btn" data-sx-vivo="${api}">${T('Ver en vivo', 'Watch live')}</button>` : ''}</li>`; };
-    const n = B.total == null ? null : 100 * B.total;
+    if (!B.L.length) return `<section class="sx"><h1>${T('Mi boleta', 'My slip')}</h1><p class="sx-va">${T('Sumá condiciones desde Partidos o subí la captura de una boleta. Acá vas a ver la estimación de antes de los partidos y qué condiciones se van cumpliendo.', 'Add conditions from Matches or upload a slip screenshot. You will see the pre-match estimate and which conditions are met.')}</p><div class="sx-ac"><a class="btn pri" href="#partidos">${T('Elegir partidos', 'Pick matches')}</a>${bCap}</div>${cap}${pie()}</section>`;
+    const ind = B.R.every((r) => r.s.A.every((q) => r.e.i[q.key] != null)) ? B.R.reduce((a, r) => a * r.s.A.reduce((b, q) => b * r.e.i[q.key], 1), 1) : null, varias = B.R.some((r) => r.s.A.length > 1), E = EST();
+    const ts = B.R.map((r) => r.e.t).filter(Boolean).sort()[0];
+    const cab = (r) => { const h = r.h, v = h.v, q = h.p ? mayus(new Date(h.p.f).toLocaleDateString(loc(), {weekday: 'short', day: 'numeric', month: 'short'})) + ' · ' + hora(h.p.f) : '';
+      const f = h.fuente ? `<span> · ${esc(h.fuente)}${h.hora ? ', ' + horaC(h.hora) : ''}</span>` : '';
+      if (h.st === 'anul') return T('Partido anulado o cancelado', 'Match void or cancelled'); if (h.st === 'para') return T('Partido postergado o suspendido: todo queda pendiente', 'Postponed or suspended: everything pending');
+      if (h.st === 'choque') return T('Las dos fuentes traen resultados distintos: no lo damos por cerrado', 'Sources disagree on the score: not settled'); if (h.st === 'alarg') return T('Fue a alargue: el proveedor no separa los 90 minutos, revisalo a mano', 'Extra time: 90-minute figures are not separated, check by hand');
+      if (h.st === 'sinconf') return `${q} · ${T('sin confirmar', 'unconfirmed')}`; if (!v) return q;
+      const m = h.fin ? T('Terminó', 'Full time') : `<span class="vivo">${v.estado === 'PAUSED' ? T('Entretiempo', 'Half-time') : v.min + "'"}</span>`; return `${m} ${v.gl} – ${v.gv}${h.st === 'viejo' ? ' · ' + T('dato demorado', 'delayed data') : ''}${f}`; };
+    const li = (r) => { const x = r.x, api = r.h.st === 'vivo' && !x.vivoManual ? r.h.api : null;
+      return `<li class="sx-b"><div class="sx-bh"><span class="sx-bp">${esc(x.t)}</span></div><p class="sx-bv">${cab(r)}</p>
+        <ul>${r.C.map(({q, k}) => { const va = !r.h.v || r.h.fin || ['nv', 'anul'].includes(k) || q.campo === 'k' ? '' : J.vaVa(q, {vivo: r.h.v}).replace(/ · <b.*$/, ''); return `<li><span>${esc(q.txt)}<small><b class="sx-es ${E[k][1]}">${E[k][0]}</b>${va ? ' · ' + va : ''}</small></span><button type="button" class="sx-x" data-sx-quitar="${esc(x.id + '|' + q.key)}" aria-label="${esc(T('Quitar ', 'Remove ') + q.txt + ', ' + x.t)}">×</button></li>`; }).join('')}</ul>
+        <p class="sx-pre">${T('Estimación previa', 'Pre-match estimate')}${r.C.length > 1 ? T(', todo junto', ', all together') : ''}: <b>${pc(r.p)}</b>${r.e.post ? ` · ${T('sumada con el partido empezado; no usa el marcador', 'added after kick-off; ignores the score')}` : ''}</p>${api ? `<button type="button" class="btn" data-sx-vivo="${api}">${T('Ver en vivo', 'Watch live')}</button>` : ''}</li>`; };
+    const n = B.total == null ? null : 100 * B.total, rt = resumenTxt(B);
     return `<section class="sx"><h1>${T('Mi boleta', 'My slip')}</h1><div class="sx-bg">
-      <aside class="sx-k" aria-label="${T('Resultado de la boleta', 'Slip result')}"><p>${B.vivo ? T('Se cumple entera, ahora', 'Whole slip, right now') : T('Se cumple entera', 'Whole slip')}</p>
+      <aside class="sx-k" aria-label="${T('Resumen de la boleta', 'Slip summary')}">${B.vivo || B.n.anul || B.n.nv ? `<p>${T('Cómo va', 'Progress')}</p><ul class="sx-cu">${cuenta1(B.n).filter(([c], i) => c || i < 2).map(([c, t, k]) => `<li><b class="${k}">${c}</b> ${t}</li>`).join('')}</ul>${rt ? `<p class="sx-rt">${rt}</p>` : ''}` : ''}
+        <p class="sx-kt">${T('Estimación de que se cumpla entera, antes de los partidos', 'Estimate for the whole slip, before the matches')}</p>
         <div class="sx-big">${B.R.length ? pc(B.total) : '—'}</div>
-        ${B.R.length && B.total == null ? `<p>${T('Falta un dato para calcular una de las selecciones. No inventamos el número.', 'Missing data for one pick. We do not make up numbers.')}</p>` : ''}
-        ${B.vivo && B.antes != null ? `<p>${T('Antes de los partidos era', 'Before the matches it was')} <b>${pc(B.antes)}</b>.</p>` : ''}
+        ${ts && B.total != null ? `<p>${T('Calculada con datos del', 'Computed with data from')} ${horaC(ts)}. ${B.vivo ? T('No cambia durante los partidos.', 'It does not change during play.') : ''}</p>` : ''}
+        ${B.R.length && B.total == null ? `<p>${T('Falta un dato para calcular una de las condiciones. No inventamos el número.', 'Missing data for one condition. We do not make up numbers.')}</p>` : ''}
         ${n != null && n >= 1 && n < 99.5 ? `<p>${T(`Más o menos ${nf(n)} de cada 100 como esta.`, `About ${nf(n)} in 100 slips like this.`)}</p>` : ''}
-        ${sin != null && sin - B.total >= 0.005 ? `<p>${T('Sin', 'Without')} «${esc(txt(floja))}» ${T('sube a', 'it rises to')} <b class="ok">${pc(sin)}</b>.</p>` : ''}
-        ${varias && !B.vivo && ind != null && B.antes != null && Math.abs(ind - B.antes) >= 0.005 ? `<p>${T(`Multiplicando cada parte por separado daría ${pc(ind)}. Lo calculamos junto porque dentro de un mismo partido las selecciones están relacionadas.`, `Multiplying each part would give ${pc(ind)}. Picks from one match are related, so we compute them together.`)}</p>` : ''}
+        ${varias && ind != null && B.total != null && Math.abs(ind - B.total) >= 0.005 ? `<p>${T(`Multiplicando cada parte por separado daría ${pc(ind)}. Lo calculamos junto porque dentro de un mismo partido las condiciones están relacionadas.`, `Multiplying each part would give ${pc(ind)}. Conditions from one match are related, so we compute them together.`)}</p>` : ''}
         ${B.fuera.length ? `<p class="no">${T('Sin estimación, no entra en el número', 'No estimate, not included')}: ${B.fuera.map((x) => esc(x.t)).join(', ')}.</p>` : ''}
         <small>${B.R.length > 1 ? T('Entre partidos distintos suponemos que uno no influye en el otro. ', 'Different matches are assumed independent. ') : ''}${T('Es una estimación, no una garantía ni una recomendación.', 'An estimate, not a guarantee nor a recommendation.')}</small></aside>
       <div><ul class="sx-bl">${B.R.map(li).join('')}${B.fuera.map((x) => `<li class="sx-b"><div class="sx-bh"><span class="sx-bp">${esc(x.t)}</span><b>${T('s/d', 'n/a')}</b></div><button type="button" class="btn" data-sx-quitar="${esc(x.id)}">${T('Quitar', 'Remove')}</button></li>`).join('')}</ul>
@@ -230,10 +270,15 @@
   for (const k of RUTAS_PCT) { const f0 = V[k]; if (typeof f0 === 'function') V[k] = function () { return on() && !verPct() ? reservada(T('Sección en prueba', 'Section in testing')) : f0.apply(this, arguments); }; }
   /* En vivo es el monitor de siempre: acá solo se suma la tira con los partidos de la boleta */
   function tira() {
-    const B = lectura(), E = B.R.filter((r) => vivoOk(r.x) && !fin(r.x)); if (!E.length) return '';
-    return `<section class="sx-tira" aria-label="${T('Tu boleta en vivo', 'Your slip, live')}"><a class="sx-tt" href="#jugada"><span>${T('Tu boleta ahora', 'Your slip now')}</span><b>${pc(B.total)}</b></a>${E.map((r) => { const api = apiDe(r.x.id), v = r.x.vivo; return `<button type="button" ${api ? `data-sx-vivo="${api}"` : 'disabled'}><span><b>${esc(r.x.t)}</b> ${v.gl} – ${v.gv} <span class="vivo">${v.estado === 'PAUSED' ? T('ET', 'HT') : v.min + "'"}</span></span><small>${esc(txt(r))}: ${pc(r.p)}</small></button>`; }).join('')}</section>`;
+    const B = lectura(), E = B.R.filter((r) => ['vivo', 'viejo'].includes(r.h.st)); if (!E.length) return '';
+    const Q = EST(), hechas = B.n.ok + B.n.okp;
+    return `<section class="sx-tira" aria-label="${T('Tu boleta en vivo', 'Your slip, live')}"><a class="sx-tt" href="#jugada"><span>${T('Tu boleta', 'Your slip')}</span><b>${T(`${hechas} de ${B.N}`, `${hechas} of ${B.N}`)}</b><small>${T('condiciones dadas', 'conditions met')}</small></a>${E.map((r) => { const api = r.h.api, v = r.h.v; return `<button type="button" ${api ? `data-sx-vivo="${api}"` : 'disabled'}><span><b>${esc(r.x.t)}</b> <span class="sx-nb">${v.gl} – ${v.gv}</span> <span class="vivo">${v.estado === 'PAUSED' ? T('ET', 'HT') : v.min + "'"}</span></span>${r.C.map(({q, k}) => `<small>${esc(q.txt)}: <b class="sx-es ${Q[k][1]}">${Q[k][0]}</b></small>`).join('')}</button>`; }).join('')}</section>`;
   }
-  V.envivo = function (arg) { const h = v0.envivo.call(this, arg); if (!on() || arg) return h; const t = privado() ? tira() : ''; return t ? h.replace('<div class="mo-bar">', t + '<div class="mo-bar">') : h; };
+  V.envivo = function (arg) { const h = v0.envivo.call(this, arg); if (!on() || arg) return h; const t = privado() ? tira() : ''; 
+    const carga = !h.includes('class="mo-act"') && !/mo-vacio[^>]*error/.test(h), nota = `<p class="sx-ata">${T('Ataque AD reparte entre los dos equipos la actividad observada: remates, córners y xG. No es la probabilidad de un gol. Sin lecturas no se muestra.', 'AD attack splits the observed activity between both teams: shots, corners and xG. It is not a goal probability. Without readings it is not shown.')}</p>`;
+    let z = h.replace(/(<div class="mo-hd">[\s\S]*?)<p class="sub">[\s\S]*?<\/p>/, '$1');   /* un solo contador: el del título */
+    if (carga) z = z.replace(/<span class="mo-n[^"]*">[^<]*<\/span>/, `<span class="mo-n mo-n0">${T('Cargando', 'Loading')}</span>`).replace(/(<button[^>]*data-mo-tog="[^"]*"[^>]*>[^<]*)<small>0<\/small>/g, '$1');
+    return z.replace('<div class="mo-bar">', t + '<div class="mo-bar">').replace(/<\/section>\s*$/, nota + '</section>'); };
 
   /* ---------- menú único ---------- */
   const NAV = () => [['partidos', 'ball', T('Partidos', 'Matches')], ['envivo', 'play', T('En vivo', 'Live')], ['jugada', 'layers', T('Mi boleta', 'My slip')], ['historial', 'history', T('Historial', 'History')]].filter(([h]) => privado() || (h !== 'jugada' && h !== 'historial')).concat(privado() ? [] : [['prepartido', 'compare', T('Estadísticas', 'Statistics')], ['mas', 'grid', T('Más', 'More')]]);
@@ -260,9 +305,10 @@
   function enTarjeta() {
     if (!on() || !/^#envivo$/.test(location.hash)) return;
     const c = document.querySelector('#app .mo-c.grande[data-mo-id]'); if (!c || c.querySelector('.sx-sum')) return;
-    const x = filas().find((q) => q.api === Number(c.dataset.moId)), e = x && estado(x), V0 = x && conM(x) ? enV(e) : null; if (e && e.k === 'fin') return;
+    const ab = c.querySelector('.mo-ab:not(.nd) small'); if (ab && !ab.querySelector('.sx-ab')) ab.insertAdjacentHTML('beforeend', `<span class="sx-ab">${T('reparto de la actividad, no probabilidad de gol', 'share of activity, not goal probability')}</span>`);
+    const x = filas().find((q) => q.api === Number(c.dataset.moId)), e = x && estado(x); if (e && e.k === 'fin') return;
     if (!verPct()) return;
-    const h = V0 ? `<p>${T('Cómo puede terminar, según nuestro modelo.', 'How it may end, per our model.')}${privado() ? ' ' + T('Tocá para sumarlo a tu boleta.', 'Tap to add to your slip.') : ''}</p>${opciones(x.p, V0)}` : `<p>${T('En este partido no tenemos estimación en vivo.', 'No live estimate for this match.')}</p>`;
+    const h = x && conM(x) ? `<p>${T('Estimación de antes del partido. No cambia con el marcador.', 'Pre-match estimate. It does not move with the score.')}${privado() ? ' ' + T('Tocá para sumarlo a tu boleta.', 'Tap to add to your slip.') : ''}</p>${opciones(x.p)}` : `<p>${T('En este partido no tenemos estimación.', 'No estimate for this match.')}</p>`;
     const p = c.querySelector('footer.mo-cf'), s = `<section class="sx-sum">${h}</section>`; if (p) p.insertAdjacentHTML('beforebegin', s); else c.insertAdjacentHTML('beforeend', s);
   }
 
@@ -290,7 +336,8 @@
   /* la primera vez que se usa la versión simple, En vivo abre con un solo partido grande y la lista al lado; después manda lo que elija la persona */
   if (on() && !lee('ad_simple_ev')) { guarda('ad_simple_ev', '1'); if (A.monitorVivo && A.monitorVivo.UI) A.monitorVivo.UI.vista = 'enfoque'; }
   /* de vuelta de una prueba, un enlace para reencender; el público nunca lo ve porque nunca tocó el interruptor */
-  A.simple = {on, PADRE, filas, estado, lectura, registros, cerrarCaptura: () => { U.cap = false; }, VERSION: 'AD Analytics simple v1 (2026-12-30)'};
+  A.sinVivoCalc = on;
+  A.simple = {on, hechos, estadoCond, PADRE, filas, estado, lectura, registros, cerrarCaptura: () => { U.cap = false; }, VERSION: 'AD Analytics simple v2 (2026-12-30, V18)'};
   if (!on()) { if (lee(K) === '0') document.addEventListener('DOMContentLoaded', volverASimple); return; }
   function volverASimple() { const s = document.getElementById('side'); if (s && !s.querySelector('[data-sx-modo]')) s.insertAdjacentHTML('beforeend', `<button type="button" class="btn" data-sx-modo="1">${T('Probar la versión simple', 'Try the simple version')}</button>`); }
   let vio = false; const espera = setInterval(() => { const l = !!(A.ligasHoy && A.ligasHoy() && A.agendaTodas && A.agendaTodas()); if (l && !vio) { vio = true; clearInterval(espera); if (/^#(inicio|partidos)?$/.test(location.hash) && !document.querySelector('#app select:focus')) A.rerender(); } }, 400);

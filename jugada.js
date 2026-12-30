@@ -272,7 +272,7 @@
     return D.reduce((s0, x, n) => { if (!okCC(c, o + n)) return s0; const B = binP(n, p1); return s0 + x * B.reduce((a2, y, j) => a2 + (okCC(c1, o + j) && okCC(c2, n - j) ? y : 0), 0); }, 0);
   }
   function pElecVivo(p, k, g, co, am, c1, v, c2) {
-    if (!v || validarV(v).length) return null;
+    if (!v || validarV(v).length || (window.ADX && window.ADX.sinVivoCalc && window.ADX.sinVivoCalc())) return null;   /* V18: la versión simple no recalcula durante el partido */
     const a = pGolVivo(p, k, g, v), b = pCCvivo(p, 'co', co, c1, v, c2), c = am ? pCCvivo(p, 'am', am, '', v) : 1;
     return a == null || b == null || c == null ? null : Math.max(0, Math.min(1, a * b * c));
   }
@@ -418,7 +418,7 @@
     return a == null || b == null ? null : base * a * b;
   }
   const pI = (p, I) => pZ(p, arma(I), null);
-  const pIV = (p, I, V) => pZ(p, arma(I), V);
+  const pIV = (p, I, V) => (V && window.ADX && window.ADX.sinVivoCalc && window.ADX.sinVivoCalc() ? null : pZ(p, arma(I), V));
   function txtI(q, x) { const [l, v] = eq(x.t); if (/^(cl|cv|yl|yv|sl|sv|tl|tv)$/.test(q.campo)) return `${q.campo[1] === 'l' ? l : v}: ${etqCC({c: 'co', y: 'am', s: 'sh', t: 'ot'}[q.campo[0]], q.cod).replace(/^./, (m) => m.toLowerCase())}`; return q.campo === 'k' ? nomK(Number(q.cod), l, v) : q.campo === 'g' ? etq(normG(q.cod)) : etqCC(q.campo, q.cod); }
   /* partidos que están en la base pero sin % del modelo (por ejemplo, equipos con muy pocos datos): se muestran como s/d y no entran en el % conjunto */
   const conModelo = (x) => { const p = partido(x.id); return !!(p && p.m && p.m.p1 != null); };
@@ -543,6 +543,31 @@
   setInterval(leerVivo, 60000); setTimeout(leerVivo, 1500);
   setInterval(() => { if (!document.hidden) leerVivoAF(); }, 60000); setTimeout(leerVivoAF, 2500); window.addEventListener('hashchange', () => setTimeout(leerVivoAF, 300));
   /* lo que ya va de cada condición, con el dato en vivo */
+  /* V18: cada condición contra lo que va del partido, sin probabilidades. true = ya se dio, false = ya no se puede dar, null = falta jugar,
+     undefined = no hay dato para comprobarla. fin: el partido terminó en los 90 minutos. */
+  function condicion(q, v, fin) {
+    const g0 = Number(v.gl), g1 = Number(v.gv), ht = num(v.hl) && num(v.hv), seg = fin || Number(v.min) > 45 || v.estado === 'PAUSED';
+    const cmp = (val, t, n, cerrado) => { if (val == null) return cerrado ? undefined : null;
+      if (cerrado) return t === 'o' ? val > n : t === 'u' ? val < n : t === 'a' ? val >= n : val === n;
+      return t === 'o' ? (val > n ? true : null) : t === 'a' ? (val >= n ? true : null) : t === 'u' ? (val >= n ? false : null) : (val > n ? false : null); };
+    if (q.campo === 'k') return fin ? RS(Number(q.cod)).includes(g0 > g1 ? 0 : g0 === g1 ? 1 : 2) : null;
+    if (q.campo === 'g') {
+      const R = normG(q.cod).split('&').map((c) => {
+        if (c === 'btts') return g0 > 0 && g1 > 0 ? true : fin ? false : null; if (c === 'nbtts') return g0 > 0 && g1 > 0 ? false : fin ? true : null;
+        const d1 = ht ? [Number(v.hl), Number(v.hv)] : null;
+        if (/^R[12]:/.test(c)) { const uno = c[1] === '1', r = c.slice(3), cer = uno ? seg : fin; if (!cer) return null; if (!d1) return undefined; const [a, b] = uno ? d1 : [g0 - d1[0], g1 - d1[1]]; return r === '1' ? a > b : r === 'X' ? a === b : a < b; }
+        const [am, t, n0] = c.split(':'), n = Number(n0); if (!t) return undefined;
+        if (am === 'H1') return cmp(d1 ? d1[0] + d1[1] : seg ? null : g0 + g1, t, n, seg);
+        if (am === 'H2') return seg && !d1 ? (fin ? undefined : null) : cmp(d1 ? g0 + g1 - d1[0] - d1[1] : 0, t, n, fin);
+        return cmp(am === 'T' ? g0 + g1 : am === 'L' ? g0 : g1, t, n, fin); });
+      return R.includes(false) ? false : R.includes(undefined) ? undefined : R.includes(null) ? null : true; }
+    const [t, n0] = String(q.cod).split(':'), n = Number(n0), D = (z) => (num(z) ? Number(z) : null);
+    /* córners por tiempo: solo guardamos el último número visto con la página abierta, así que después del descanso no alcanza para comprobar */
+    if (q.campo === 'c1') { if (!seg) return cmp(D(v.co), t, n, false); const r = cmp(D(v.co1), t, n, false); return r == null ? undefined : r; }
+    if (q.campo === 'c2') return seg ? undefined : null;
+    const m = {co: v.co, am: v.am, cl: v.coL, cv: v.coV, yl: v.amL, yv: v.amV, sl: v.shL, sv: v.shV, tl: v.otL, tv: v.otV};
+    return q.campo in m ? cmp(D(m[q.campo]), t, n, fin) : undefined;
+  }
   function vaVa(q, x) {
     const v = x.vivo; if (!v || !num(v.min)) return '';
     const g0 = Number(v.gl) || 0, g1 = Number(v.gv) || 0, ht = num(v.hl);
@@ -570,7 +595,7 @@
 
   AD.jugada = {
     eleccion(id) { const x = lee().find((q) => String(q.id) === String(id)); return x ? x.k : -1; },
-    leer: lee, total, pElec, pElecVivo, validarV, alMenos, okG, items, sels: (x) => sels(x, partido(x.id)), vaVa, verificar: (g) => verificar(g), guardados: () => leeG(), conModelo: (x) => conModelo(x), refrescar: () => leerVivoAF(), MAX,
+    leer: lee, total, pElec, pElecVivo, validarV, alMenos, okG, items, sels: (x) => sels(x, partido(x.id)), vaVa, condicion, verificar: (g) => verificar(g), guardados: () => leeG(), conModelo: (x) => conModelo(x), refrescar: () => leerVivoAF(), MAX,
     /* guarda la boleta armada en 'ad_analisis_guardados'; no repite la última si es la misma: 'ok' | 'ya' | 'no' */
     guardar() { const g = foto(lee()); if (!g.partidos.length) return 'no'; const G = leeG(), u = G[G.length - 1], f = (q) => q.partidos.map((z) => z.id + ':' + z.acontecimientos.map((a) => a.clave).sort()).sort().join(); if (u && f(u) === f(g)) return 'ya'; G.push(g); return ponG(G) ? 'ok' : 'no'; },
     poner(L) { pon(recalc(L.slice(0, MAX))); barra(); }, VERSION: VERSION_M,

@@ -154,6 +154,7 @@
 
   function panel(p) {
     const pr = pre(p); if (!pr) return '';
+    if (AD.sinVivoCalc && AD.sinVivoCalc()) return `<section class="pan ev"><h3>${ic('play', 16)} ${Lg('Durante el partido', 'During the match')}</h3><p class="nota">${Lg('Mostramos la estimación de antes del partido. El recálculo minuto a minuto queda apagado hasta terminar de validarlo.', 'We show the pre-match estimate. Minute-by-minute recalculation stays off until validated.')}</p></section>`;
     let AUTO = null; try { AUTO = automatico(p, pr); } catch (e) { AUTO = null; }
     const L = leer(p.id), u = L[L.length - 1];
     if (fin(p) && !L.length) return '';
