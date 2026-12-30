@@ -29,8 +29,9 @@
       .then((d) => { AV.d = d; if (location.hash.startsWith('#admin')) A.rerender(); })
       .catch(() => { AV.err = true; if (location.hash.startsWith('#admin')) A.rerender(); });
   }
-  const parte = (id) => (AV.d && AV.d.partes || []).find((p) => p.id === id || (id === 'analytics' && p.id === 'analytic'));
-  const totalAv = () => { const P = (AV.d && AV.d.partes) || []; const w = P.reduce((s, p) => s + (p.peso || 1), 0); return w ? P.reduce((s, p) => s + p.pct * (p.peso || 1), 0) / w : null; };
+  /* 30-dic-2026: estado comprobado por punto; el porcentaje estimado del 8-dic ya no se muestra */
+  const etapa = () => (AV.d && AV.d.etapa) || null;
+  const cuantosAv = (e) => ((etapa() && etapa().puntos) || []).filter((x) => x.e === e).length;
 
   /* ---- piezas de interfaz ---- */
   const DIV = [
@@ -65,9 +66,9 @@
   /* ================= CENTRAL ================= */
   function central() {
     cargarAvance();
-    const tot = totalAv(), P = (AV.d && AV.d.partes) || [];
-    const tarjetas = DIV.slice(1).map((d) => { const p = parte(d.av); return `<a class="adx-div" href="#admin-${d.k}" style="--dc:${d.c}"><b>${d.t}</b><span class="sub">${d.s}</span>
-      ${p ? `${barra(p.pct, d.c, d.t)}<span class="adx-pct">${nf(p.pct)}%</span><small>${esc(p.siguiente || '')}</small>` : `<small>${AV.err ? Lg('No se pudo leer el avance.', 'Could not read progress.') : Lg('Cargando avance…', 'Loading progress…')}</small>`}</a>`; }).join('');
+    const E = etapa(), P = (E && E.puntos) || [];
+    const tarjetas = DIV.slice(1).map((d) => { return `<a class="adx-div" href="#admin-${d.k}" style="--dc:${d.c}"><b>${d.t}</b><span class="sub">${d.s}</span>
+      <small>${d.k !== 'analytics' ? Lg('Fuera de la etapa actual, centrada en AD Analytics.', 'Outside the current stage, focused on AD Analytics.') : E ? `${nf(cuantosAv('listo'))} ${Lg('listos', 'done')} · ${nf(cuantosAv('curso'))} ${Lg('en curso', 'in progress')} · ${nf(cuantosAv('pendiente'))} ${Lg('pendientes', 'pending')}` : AV.err ? Lg('No se pudo leer el avance.', 'Could not read progress.') : Lg('Cargando avance…', 'Loading progress…')}</small></a>`; }).join('');
     const infra = [
       ['GitHub', Lg('Repositorio privado con historial', 'Private repository with history'), estado('on', Lg('Activo', 'Active'))],
       [Lg('Respaldos', 'Backups'), Lg('Copias en la carpeta del proyecto', 'Copies in the project folder'), estado('on', Lg('Activo', 'Active'))],
@@ -77,7 +78,7 @@
       [Lg('Ingreso de administrador', 'Admin sign-in'), Lg('Clave, roles y mínimo privilegio', 'Password, roles, least privilege'), estado('on', Lg('Activo: solo cuentas con rol', 'Active: role accounts only'))],
       [Lg('Dominio propio', 'Own domain'), '—', estado('off', Lg('Pendiente', 'Pending'))]];
     return `${cabecera('')}
-  <div class="adx-kg">${kpi(Lg('Avance total estimado', 'Estimated total progress'), tot == null ? '—' : nf(tot) + '%', AV.d ? Lg('actualizado ', 'updated ') + fmtF(AV.d.actualizado) : '')}
+  <div class="adx-kg">${kpi(Lg('Partes listas de AD Analytics', 'AD Analytics parts done'), E ? `${nf(cuantosAv('listo'))} / ${nf(P.length)}` : '—', E ? Lg('actualizado ', 'updated ') + fmtF(E.actualizado) : '')}
    ${kpi(Lg('Divisiones', 'Divisions'), '3', 'Analytics · Tactical · Creator')}
    ${kpi(Lg('Partidos en la base', 'Matches in database'), nf((S.P || []).length), nf((S.C || []).length) + Lg(' competiciones', ' competitions'))}
    ${kpi(Lg('Gasto en servicios', 'Service spend'), Lg('USD 16 / mes', 'USD 16 / month'), Lg('API-Football Pro desde el 8-dic', 'API-Football Pro since 8 Dec'))}
@@ -87,7 +88,7 @@
   ${sec('adx-infra', Lg('Infraestructura compartida', 'Shared infrastructure'), '', tabla([Lg('Pieza', 'Item'), Lg('Detalle', 'Detail'), Lg('Estado', 'Status')], infra))}
   ${sec('adx-etapas', Lg('Etapas del panel de administración', 'Admin panel stages'), '', tabla([Lg('Etapa', 'Stage'), Lg('Estado', 'Status'), Lg('Qué incluye', 'What it includes')], ETAPAS()))}
   </div>
-  ${P.length ? sec('adx-partes', Lg('Avance por parte', 'Progress by part'), Lg('Estimación del camino a la versión 1.0 pública. Detalle completo en ', 'Estimate of the path to public version 1.0. Full detail in ') + '<a href="#avance">' + Lg('Avance', 'Progress') + '</a>.', barras(P.map((p) => [esc(p.nombre), p.pct, 100]), 'var(--cy)')) : ''}`;
+  ${P.length ? sec('adx-partes', Lg('Avance de AD Analytics', 'AD Analytics progress'), Lg('Estado comprobado de cada parte. Detalle en ', 'Verified status of each part. Detail in ') + '<a href="#avance">' + Lg('Avance', 'Progress') + '</a>.', tabla([Lg('Parte', 'Part'), Lg('Estado', 'Status')], P.map((x) => [esc(x.t), x.e === 'listo' ? estado('on', Lg('Listo', 'Done')) : x.e === 'curso' ? estado('mid', Lg('En curso', 'In progress')) : estado('off', Lg('Pendiente', 'Pending'))]))) : ''}`;
   }
 
   /* ================= AD ANALYTICS ================= */
@@ -239,9 +240,8 @@
       ['SkillCorner Open Data', Lg('MIT con crédito', 'MIT with credit'), estado('mid', Lg('Candidato', 'Candidate'))],
       ['Sportmonks', Lg('Requiere permiso escrito', 'Needs written permission'), estado('off', Lg('Bloqueado', 'Blocked'))],
       ['Ultralytics YOLO', 'AGPL-3.0', estado('off', Lg('Evitar', 'Avoid'))]];
-    const p = parte('tactical');
     return `${cabecera('tactical')}${indice([['adx-t-uso', Lg('Contenido guardado', 'Saved content')], ['adx-t-mod', Lg('Módulos', 'Modules')], ['adx-t-lic', Lg('Fuentes y licencias', 'Sources and licences')], ['adx-t-etapas', Lg('Etapas', 'Stages')]])}
-  ${sec('adx-t-uso', Lg('Contenido guardado en este navegador', 'Content saved in this browser'), p ? Lg('Avance estimado: ', 'Estimated progress: ') + nf(p.pct) + '%. ' + esc(p.siguiente || '') : '',
+  ${sec('adx-t-uso', Lg('Contenido guardado en este navegador', 'Content saved in this browser'), '',
     `<div class="adx-kg">${kpi(Lg('Escenas de pizarra', 'Board scenes'), nf(cuantos(T('escenas'))), '')}${kpi(Lg('Registros de partido', 'Match logs'), nf(cuantos(T('registros'))), '')}${kpi(Lg('Tácticas guardadas', 'Saved tactics'), nf(cuantos(T('tacticas'))), '')}${kpi(Lg('Consultas', 'Queries'), nf(cuantos(T('consultas'))), '')}${kpi(Lg('Aportes a la red', 'Network contributions'), nf(cuantos(T('red_aportes'))), Lg('ejemplo local', 'local example'))}${kpi(Lg('Analistas en la red', 'Network analysts'), '—', Lg('requiere cuentas', 'needs accounts'))}</div>`)}
   ${sec('adx-t-mod', Lg('Módulos', 'Modules'), '', tabla([Lg('Módulo', 'Module'), Lg('Estado', 'Status'), ''], mod.map(([h, t, e]) => [t, e, `<a class="btn adx-abrir" href="${h}">${Lg('Abrir', 'Open')}</a>`])))}
   ${sec('adx-t-lic', Lg('Fuentes y licencias', 'Sources and licences'), Lg('Resumen de ad-tactical/docs/TACTICAL_LICENSES.md.', 'Summary of ad-tactical/docs/TACTICAL_LICENSES.md.'), tabla([Lg('Fuente', 'Source'), Lg('Licencia', 'Licence'), Lg('Estado', 'Status')], lic))}
@@ -263,9 +263,8 @@
       ['Opta, StatsBomb, Sportmonks, API-Football', Lg('Eventos para gráficos reales', 'Events for real charts'), estado('mid', Lg('En investigación; publicar video requiere contrato', 'Researching; video publishing needs a contract'))],
       ['SkillCorner, Second Spectrum, Metrica', Lg('Tracking para reconstrucción', 'Tracking for reconstruction'), estado('mid', Lg('En investigación', 'Researching'))],
       [Lg('Voces sintéticas', 'Synthetic voices'), Lg('Narración', 'Narration'), estado('off', Lg('Pendiente: hoy solo voz real', 'Pending: real voice only today'))]];
-    const p = parte('creator');
     return `${cabecera('creator')}${indice([['adx-c-uso', Lg('Proyectos', 'Projects')], ['adx-c-prov', Lg('Proveedores', 'Providers')], ['adx-c-etapas', Lg('Etapas', 'Stages')]])}
-  ${sec('adx-c-uso', Lg('Proyectos guardados en este navegador', 'Projects saved in this browser'), p ? Lg('Avance estimado: ', 'Estimated progress: ') + nf(p.pct) + '%. ' + esc(p.siguiente || '') : '',
+  ${sec('adx-c-uso', Lg('Proyectos guardados en este navegador', 'Projects saved in this browser'), '',
     `<div class="adx-kg">${kpi(Lg('Proyectos', 'Projects'), nf(P.length), '')}${kpi(Lg('Versiones guardadas', 'Saved versions'), nf(versiones), '')}${kpi(Lg('Última edición', 'Last edit'), fmtF(ult), '')}${kpi(Lg('Videos publicados', 'Published videos'), '—', Lg('requiere cuentas', 'needs accounts'))}</div>
     <h3>${Lg('Por formato', 'By format')}</h3>${barras(Object.entries(porF).sort((a, b) => b[1] - a[1]).map(([f, n], _, a) => [esc(f), n, a[0][1]]), '#8B5CF6')}
     ${L.length ? tabla([Lg('Proyecto', 'Project'), Lg('Formato', 'Format'), Lg('Escenas', 'Scenes'), Lg('Actualizado', 'Updated')], L.map((x) => [esc(x.nombre || '—'), esc(x.formato || '—'), nf(cuantos(x.escenas)), fmtF(x.actualizado)])) : ''}
