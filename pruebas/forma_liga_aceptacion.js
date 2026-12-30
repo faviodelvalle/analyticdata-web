@@ -75,6 +75,16 @@ async function abrir(b, w, h, prev) {   // estas pruebas son del estilo «Curva�
     if (w === 390) { const c = await p.$('.pp-c'); if (c) await c.screenshot({path: '/tmp/pf_pp_390.png'}); }
     await p.close();
   }
+  for (const [w, h] of [[320, 640], [390, 844], [1440, 900]]) {
+    const p = await b.newPage({viewport: {width: w, height: h}}); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+    await p.goto('http://localhost:8777/#partidos'); await p.waitForTimeout(8000);
+    const r = await p.evaluate(() => ({pf: document.querySelectorAll('.ag-e .pf:not(.pf-nd)').length, nd: document.querySelectorAll('.ag-e .pf-nd').length, sobra: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      gol: [...document.querySelectorAll('.ag-e:has(.pf)')].filter((e) => { const g = e.querySelector('.ag-g'), n = e.querySelector('.ag-nm'); return g && Math.abs(g.getBoundingClientRect().top - n.getBoundingClientRect().top) > 6; }).length}));
+    chk(r.pf > 0 && !r.nd, `${w}: Partidos: puesto y termómetro en los partidos con previa, sin llenar de «s/d» los demás (${r.pf})`);
+    chk(!r.gol && r.sobra <= 1, `${w}: Partidos: el gol queda en la línea del nombre y no hay desborde`);
+    chk(!errs.length, `${w}: Partidos sin errores ${errs.join(' | ')}`);
+    await p.close();
+  }
   await b.close();
   console.log(`\n${ok}/${ok + mal} correctas`); process.exit(mal ? 1 : 0);
 })();

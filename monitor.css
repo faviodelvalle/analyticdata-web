@@ -585,3 +585,18 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .pf-ley{margin:4px 0 10px;font-size:12px;line-height:1.5;color:var(--mo-t3,#8C97A6)}.pf-ley b{color:var(--dv-tx,#EEF3FF)}.pf-ley .pf-t{margin:0 4px 0 2px;vertical-align:middle}
 @media(max-width:360px){.pf-t i{display:none}.pf-p,.pf-t span{min-width:0}.pf-t.al span{color:#2EE6A6}.pf-t.me span{color:#F5C451}.pf-t.ba span{color:#FF8A73}.pf-ley .pf-t i{display:inline-block}}
 .mo-eq>span:has(.pf){flex-wrap:wrap;row-gap:2px}.mo-eq>span:has(.pf)>b{flex:0 0 auto;max-width:calc(100% - 30px)}
+.ag-e .pf{gap:4px;margin-left:4px}.ag-e .pf-p{font-size:11px!important;min-width:0}.ag-e .pf-t span{font-size:11px;min-width:2.6em}.ag-e .pf-t i{width:20px;height:5px}
+@media(max-width:480px){.ag-e .pf-t i{display:none}.ag-e .pf-t.al span{color:#2EE6A6}.ag-e .pf-t.me span{color:#F5C451}.ag-e .pf-t.ba span{color:#FF8A73}}
+.ag-e:has(.pf)>.ag-nm{flex:0 1 auto;max-width:calc(100% - 42px)}.ag-e:has(.pf) .ag-g{margin-left:auto}
+.ag-e:has(.pf){flex-wrap:wrap;row-gap:0}.ag-e .pf{order:3;flex-basis:100%;margin:0 0 1px 23px;justify-content:flex-start}.ag-e .ag-g{order:2}
+/* toda la fila lleva al análisis del partido; los botones (estrella, resumen) quedan arriba y no disparan el enlace */
+.mo-f.ir{position:relative;cursor:pointer;transition:border-color .15s,background .15s}
+.mo-f.ir:hover,.mo-f.ir:focus-within{border-color:var(--dv-acento,#00E5FF);background:color-mix(in srgb,var(--mo-c) 88%,#00E5FF)}
+.mo-f-ir{position:absolute;inset:0;border-radius:inherit;z-index:0}.mo-f-ir:focus-visible{outline:2px solid var(--dv-acento,#00E5FF);outline-offset:2px}
+.mo-f.ir>button,.mo-f.ir .mo-lk{position:relative;z-index:1}
+.mo-ch-ir{color:var(--dv-acento,#00E5FF);font-size:20px;font-weight:700;line-height:1}
+.mo-f .mo-cr{width:16px;height:16px;flex:0 0 16px;object-fit:contain}
+.mo-f .pf{margin:0 4px}
+@media(max-width:600px){.mo-f .mo-fe .mo-cr{order:-2}.mo-f .mo-fe:has(.pf){flex-wrap:wrap;row-gap:0}.mo-f .mo-fe b{order:0;flex:0 1 auto;min-width:min-content;white-space:normal;overflow-wrap:normal;line-height:1.2}.mo-f .mo-fe .mo-rj{order:1}
+ .mo-f .pf{order:2;margin-left:auto;gap:3px}.mo-f .pf-t i{display:none}.mo-f .pf-p,.mo-f .pf-t span{font-size:11px!important;min-width:0}
+ .mo-f .pf-t.al span{color:#2EE6A6}.mo-f .pf-t.me span{color:#F5C451}.mo-f .pf-t.ba span{color:#FF8A73}}
