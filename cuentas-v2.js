@@ -224,7 +224,7 @@
   const migas = (t) => `<nav class="migas"><a href="#portada">AnalyticData</a><span>›</span><span>${t}</span></nav>`;
   function avisosDe(base) { return (String(base).match(/<p class="alerta (?:ok|err|info)"[^>]*>[\s\S]*?<\/p>/g) || []).filter((x) => !/no puede conectarse|cannot reach|Conectando|Connecting/.test(x)).join(''); }
   function acceso(arg, base) {
-    const admin = false, modoReal = real();   /* FAVIO 8-dic 11:19 ART: el público nunca ve un ingreso de administrador */
+    const admin = arg === 'admin', modoReal = real();   /* FAVIO 30-dic: dos entradas visibles, usuario y administrador; el rol lo confirma siempre el servidor (rol_usuario + RLS) */
     const m = String(base || '').match(/data-cuform="(\w+)"/), modo = modoReal ? (m ? m[1] : 'ingreso') : (arg === 'registro' ? 'registro' : 'ingreso');
     const reg = modo === 'registro' && !admin, rec = modo === 'recuperar', nueva = modo === 'nueva';
     const ocupado = /Un momento…|One moment…/.test(base || '');
@@ -232,7 +232,7 @@
     const bajada = admin ? Lg('Para el equipo interno. El permiso de administrador lo da el servidor según tu rol: no se puede activar desde la página.', 'For the internal team. Admin permission is granted by the server based on your role.')
       : reg ? Lg('Una sola cuenta para AD Analytics, AD Tactical y AD Creator Studio. Gratis durante el prototipo.', 'One account for all three products. Free during the prototype.')
         : Lg('Seguí tus pronósticos, tu precisión y tu banca en un solo panel.', 'Track your forecasts, accuracy and bankroll in one dashboard.');
-    const tabs = '';
+    const tabs = rec || nueva || reg ? '' : `<nav class="cv2-tabs" aria-label="${Lg('Tipo de ingreso', 'Login type')}"><a href="#cuenta" class="${admin ? '' : 'on'}" ${admin ? '' : 'aria-current="page"'}>${Lg('Usuario', 'User')}</a><a href="#cuenta-admin" class="${admin ? 'on' : ''}" ${admin ? 'aria-current="page"' : ''}>${icono.escudo}<span>${Lg('Administrador', 'Admin')}</span></a></nav>`;
     let form;
     if (modoReal) {
       const fm = admin ? 'ingreso' : modo;
@@ -599,8 +599,10 @@
     const sr = sesReal();
     if (sr && sr.fan_id) {
       if (/data-cuform="nueva"/.test(base)) return acceso('nueva', base);
-      if (arg === 'admin' || sessionStorage.getItem('cv2_ir_admin')) { try { sessionStorage.removeItem('cv2_ir_admin'); } catch (e) { /* nada */ } if (sr.rol) { setTimeout(() => { location.hash = 'admin-usuarios'; }, 0); } }
-      return miCuenta(base);
+      let sinRol = false;
+      if (arg === 'admin' || sessionStorage.getItem('cv2_ir_admin')) { try { sessionStorage.removeItem('cv2_ir_admin'); } catch (e) { /* nada */ } if (sr.rol) { setTimeout(() => { location.hash = 'admin-centro'; }, 0); } else sinRol = true; }
+      const mc = miCuenta(base); if (!sinRol) return mc;
+      return mc.replace(/(<div class="cv2[^"]*">)/, `$1<p class="alerta err" role="alert">${Lg('Esta cuenta no tiene permiso de administrador. Si sos del equipo, ingresá con la cuenta que tiene el rol asignado.', 'This account has no admin role.')}</p>`);
     }
     if (real() && S.cfg.sesion && S.cfg.sesion.real === undefined && CU().sesion()) return base; /* cargando la cuenta */
     if (!real() && sesDemo()) return miCuenta('');
