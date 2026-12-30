@@ -1,4 +1,4 @@
-/* Aceptación · Presión por minuto (presion-lab.js, #admin-presion). Todo con datos de ejemplo.
+/* Aceptación · Presión por minuto (presion-lab.js, #admin-presion). Todo con datos inventados.
    Uso: servir la raíz en 8777 y correr  node pruebas/presion_lab_aceptacion.js   (CAPTURAS=/carpeta opcional; BASE opcional) */
 const {chromium} = require('playwright');
 const BASE = process.env.BASE || 'http://localhost:8777', CAP = process.env.CAPTURAS || '';
@@ -24,6 +24,7 @@ const ANCHOS = process.env.ANCHOS ? process.env.ANCHOS.split(',').map((x) => [+x
     chk(!d.chicos && d.letra >= 11.5, `${w}: controles de 44 px y letra del gráfico legible (${d.chicos}, ${d.letra.toFixed(1)} px)`);
     chk(d.cols === (w >= 1440 ? 2 : 1), `${w}: distribución propia del tamaño (${d.cols} columna/s)`);
     chk(!errs.length && !fuera.length, `${w}: sin errores y sin consultas al proveedor ${errs.join('|')}`);
+    chk(/no empezó/.test(await p.innerText('.prs-res')) && (await p.locator('.prs-crit .falta').count()) === 6, `${w}: sin prueba, el resultado dice que no empezó y los 6 mínimos faltan`);
     if (CAP) await p.screenshot({path: `${CAP}/presion_${w}.png`, fullPage: true});
     if (w === 390) {
       const L = await p.evaluate(() => { const {bloques, ventana, ranking, ejemplos, svg} = ADX.presionLab, E = ejemplos(), s = E[1].presion.serie, r = ranking(E, 10), n = document.createElement('div'); n.innerHTML = svg(E[1], 400);
@@ -42,6 +43,26 @@ const ANCHOS = process.env.ANCHOS ? process.env.ANCHOS.split(',').map((x) => [+x
       for (const r of ['admin-lab', 'admin-centro', 'envivo']) { await p.evaluate((x) => { location.hash = x; }, r); await p.waitForTimeout(700); chk((await p.locator('.prs').count()) === 0 && (await p.innerText('#app')).length > 80, `#${r} sigue funcionando`); }
       chk(!errs.length, 'recorrido completo sin errores ' + errs.join('|'));
     }
+    await c.close();
+  }
+  /* Prueba privada: la base contesta con datos inventados que tienen la forma de prueba_sm_panel() (SQL 019) */
+  const serie = Array.from({length: 95}, (_, i) => ({m: i + 1, l: i % 9 < 5 ? 30 + i % 40 : 0, v: i % 9 >= 5 ? 25 + i % 30 : 0}));
+  const part = (o) => Object.assign({id_af: 1, liga: 39, id_sm: 5, mapa: 'confirmado', verificado: null, cierre: 1, estado: 'actual', serie, eventos: [{m: 30, lado: 'l', tipo: 'gol_penal', jugador: 'Jugador <b>X</b>'}, {m: 40, lado: 'v', tipo: 'var'}], gl: 1, gv: 0, local: 'Equipo Uno', visitante: 'Equipo Dos', local_sm: 'Equipo Uno', visitante_sm: 'Equipo Dos'}, o);
+  const crit = (k, valor, resultado) => ({clave: k, valor, resultado});
+  const panel = {informe: {dictamen: 'no_cumple', partidos: 41, minimo_partidos: 30, criterios: [crit('partidos_con_presion', 0.8999, 'no_cumple'), crit('minutos_con_dato', 0.973, 'cumple'), crit('demora_p95_s', 88, 'cumple'), crit('bien_emparejados', 0.97, 'falta'), crit('consultas_exitosas', 0.998, 'cumple'), crit('uso_del_cupo', 0.09, 'cumple')], utilidad: {conclusion: 'sin_diferencia_clara'}},
+    partidos: [part({}), part({id_af: 2, mapa: 'revisar', local: 'Bayern Múnich', visitante: 'Colonia', local_sm: 'FC Bayern München', visitante_sm: '1. FC Köln', cierre: 0, serie: serie.slice(0, 40)}), part({id_af: 3, id_sm: null, serie: null, mapa: 'sin_pareja'})]};
+  for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [1440, 900]]) {
+    const c = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: CAP ? 2 : 1, locale: 'es-AR'}), p = await c.newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message)); await p.route(/supabase\.co/, (r) => r.abort());
+    await p.goto(BASE + '/index.html#hoy'); await p.waitForFunction(() => window.ADX && ADX.presionLab && ADX.cuenta, null, {timeout: 20000}); await p.waitForTimeout(500);
+    await p.evaluate((d) => { window.__ped = []; ADX.cuenta = Object.assign({}, ADX.cuenta, {estado: () => 'listo', sesion: () => ({fan_id: 'FAN', rol: 'admin', correo: ''}), rest: async (r, o) => { window.__ped.push([r, o && o.cuerpo]); if (r === 'rpc/prueba_sm_panel') return d; if (r === 'rpc/prueba_sm_verificar') { d.partidos.find((x) => x.id_af === o.cuerpo.p_id).verificado = o.cuerpo.p_ok; return null; } throw Object.assign(new Error('404'), {status: 404}); }}); location.hash = 'admin-presion'; }, JSON.parse(JSON.stringify(panel)));
+    await p.waitForFunction(() => /PRUEBA PRIVADA/.test((document.querySelector('.prs') || {}).textContent || ''), null, {timeout: 15000}); await p.waitForTimeout(400);
+    const t = await p.innerText('.prs'), d = await p.evaluate(() => ({sobra: document.documentElement.scrollWidth - document.documentElement.clientWidth, ops: document.querySelectorAll('[data-prs="P"] option').length, chicos: [...document.querySelectorAll('.prs button')].filter((e) => e.getBoundingClientRect().height < 44).length, ev: document.querySelectorAll('.prs-ev').length, inj: document.querySelectorAll('.prs-ev b').length, rk: document.querySelectorAll('.prs-rank li').length, aria: document.querySelector('[data-prsg] svg').getAttribute('aria-label')}));
+    chk(d.sobra <= 0 && !d.chicos && !errs.length, `${w}: prueba privada sin desborde, botones de 44 px y sin errores (${d.sobra}/${d.chicos}) ${errs.join('|')}`);
+    chk(!/EJEMPLO/.test(t) && /No son públicos/.test(t) && !/ejemplo/.test(d.aria) && d.ops === 2 && d.ev === 1 && !d.inj, `${w}: muestra solo los partidos reales con datos y avisa que son privados`);
+    chk(/No conviene contratarlo/.test(t) && /89,9 %/.test(t) && !/90 %\s*No cumple/.test(t) && /ventaja clara/.test(t), `${w}: dictamen, mínimos y utilidad (89,99 % no se redondea a 90)`);
+    chk(d.rk === 2, `${w}: el ranking usa solo los partidos en juego`);
+    if (CAP) await p.screenshot({path: `${CAP}/prueba_${w}.png`, fullPage: true});
+    await p.click('[data-prsok="2"]'); await p.waitForFunction(() => !document.querySelector('[data-prsok]')); chk(await p.evaluate(() => window.__ped.some(([r, c]) => r === 'rpc/prueba_sm_verificar' && c.p_id === 2 && c.p_ok === true)), `${w}: confirmar un emparejamiento lo guarda y lo saca de la lista`);
     await c.close();
   }
   await b.close(); console.log(`\n${ok}/${ok + mal} correctas`); process.exit(mal ? 1 : 0);

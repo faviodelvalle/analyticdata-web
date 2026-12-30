@@ -1,6 +1,7 @@
 /* PRESIÓN POR MINUTO · laboratorio privado de AD Analytics (ZIP V16 y las dos capturas de FAVIO, 30-dic-2026)
-   Pantalla: #admin-presion (solo admin y analista). TODO lo que se ve es un EJEMPLO inventado y rotulado: este archivo no consulta
-   ningún proveedor, no lee la base y no guarda nada. Sirve para aprobar el diseño antes de decidir si se contrata una fuente.
+   Pantalla: #admin-presion (solo admin y analista). Hoy TODO lo que se ve es un EJEMPLO inventado y rotulado. Nunca consulta a un proveedor.
+   Si algún día se hace la prueba de 14 días, pide su resultado a prueba_sm_panel() (la base vuelve a comprobar el rol) y lo muestra acá,
+   en privado. Sin esa función, o sin partidos, sigue con los ejemplos y dice que la prueba no empezó.
    Contrato de datos "ad.presion.v1": {partido, presion: {estado, serie: [{m, l, v}]}, eventos: [{m, lado, tipo, jugador}]}.
    - Índice de 0 a 100. NO es probabilidad de gol. En cada minuto, como máximo un equipo es mayor que cero.
    - null = falta el dato (se ve rayado). 0 = la fuente informó cero (no hay barra). Nada se dibuja después del minuto actual.
@@ -63,6 +64,34 @@
     inventar('Atlético Ejemplo', 'Deportivo Muestra', 54, 991, {gv: 1, sesgo: -0.06, huecos: [20, 21, 22, 23, 41], ev: [{m: 31, lado: 'v', tipo: 'gol', jugador: 'Jugador G'}]}),
     inventar('Unión de Prueba', 'Club Simulado', 96, 7331, {gl: 1, gv: 1, ev: [{m: 12, lado: 'l', tipo: 'gol', jugador: 'Jugador H'}, {m: 12, lado: 'l', tipo: 'amarilla', jugador: 'Jugador H'}, {m: 93, lado: 'v', tipo: 'gol', jugador: 'Jugador I'}]}),
     inventar('Racing Ficticio', 'Sporting Inventado', 8, 555, {})]));
+  /* ---------------- prueba privada del proveedor (solo con cuenta admin o analista) ---------------- */
+  const PR = {estado: 'nada', d: null, t: 0};
+  const rpc = (fn, cuerpo = {}) => CU().rest('rpc/' + fn, {metodo: 'POST', cuerpo});
+  const EVP = {gol: 'gol', gol_penal: 'gol', gol_en_contra: 'gol', amarilla: 'amarilla', roja: 'roja', cambio: 'cambio'};
+  const deBase = (p) => ({ejemplo: false, vivo: !p.cierre, partido: {local: p.local, visitante: p.visitante, gl: p.gl == null ? '—' : p.gl, gv: p.gv == null ? '—' : p.gv, minuto: p.serie.length},
+    presion: {estado: p.estado, serie: p.serie}, eventos: (p.eventos || []).filter((e) => EVP[e.tipo]).map((e) => ({...e, tipo: EVP[e.tipo]}))});
+  function cargar() {
+    if (!rolReal()) { if (CU() && CU().estado && CU().estado() === 'probando' && (PR.re = (PR.re || 0) + 1) <= 20) setTimeout(() => { if (esta()) cargar(); }, 1500); return; }
+    if (PR.estado === 'cargando' || Date.now() - PR.t < 60e3) return;
+    PR.estado = 'cargando'; PR.t = Date.now();
+    rpc('prueba_sm_panel').then((d) => { PR.d = d; PR.estado = 'ok'; }).catch((e) => { PR.estado = /prueba_sm_panel|PGRST202|42883|404/i.test(String(e && e.message) + (e && (e.code || e.status) || '')) ? 'sin_sql' : 'error'; }).then(() => { if (esta()) A.rerender(); });
+  }
+  const reales = () => ((PR.d && PR.d.partidos) || []).filter((p) => Array.isArray(p.serie) && p.serie.length).map(deBase);
+  const fuente = () => { const x = reales(); return x.length ? x : ejemplos(); };
+  const hayReal = () => reales().length > 0;
+  const CRIT = () => ({partidos_con_presion: [Lg('Partidos con presión', 'Matches with pressure'), '≥ 90 %'], minutos_con_dato: [Lg('Minutos con dato', 'Minutes with data'), '≥ 90 %'], demora_p95_s: [Lg('Demora en el 95 % de los casos', 'Delay, 95th percentile'), '≤ 120 s'],
+    bien_emparejados: [Lg('Partidos bien emparejados', 'Matches paired correctly'), '100 %'], consultas_exitosas: [Lg('Consultas exitosas', 'Successful requests'), '≥ 99 %'], uso_del_cupo: [Lg('Uso del cupo en la hora pico', 'Peak-hour quota use'), '≤ 80 %']});
+  function resultado() {
+    const inf = PR.d && PR.d.informe, C = CRIT(), L = S.cfg && S.cfg.lang === 'en' ? 'en-US' : 'es-AR', p1 = (x) => (Math.floor(x * 1000) / 10).toLocaleString(L, {maximumFractionDigits: 1}) + ' %';
+    const RES = {cumple: Lg('Cumple', 'Met'), no_cumple: Lg('No cumple', 'Not met'), falta: Lg('Falta', 'Pending')}, dud = ((PR.d && PR.d.partidos) || []).filter((p) => p.id_sm && p.mapa === 'revisar' && p.verificado == null), u = inf && inf.utilidad;
+    const DIC = {falta_muestra: inf && Lg(`Todavía no se puede decidir: van ${inf.partidos} partidos de ${inf.minimo_partidos} como mínimo.`, `Too early: ${inf.partidos} of at least ${inf.minimo_partidos} matches.`), falta_revisar: Lg('Falta revisar algún emparejamiento para poder decidir.', 'Some pairings still need review.'), no_cumple: Lg('No conviene contratarlo: no cumple todos los mínimos.', 'Do not subscribe: some minimums are not met.'), cumple: Lg('Cumple todos los mínimos técnicos.', 'All technical minimums are met.')};
+    const UT = {falta_muestra: Lg('Todavía hay pocos goles para saberlo.', 'Too few goals to tell.'), mejor_que_remates: Lg('Sí: anticipó mejor que los remates quién marcaba el próximo gol.', 'Yes: it beat shots at telling who scored next.'), sin_diferencia_clara: Lg('No se ve una ventaja clara sobre los remates, que ya tenemos.', 'No clear edge over shots, which we already have.'), peor_que_remates: Lg('No: anticipó peor que los remates, que ya tenemos.', 'No: it did worse than shots, which we already have.')};
+    return `<section class="acx-card prs-res"><h2 class="acx-h">${Lg('Resultado de la prueba', 'Trial result')}</h2>
+      <p role="status"><b>${inf ? DIC[inf.dictamen] || '' : PR.estado === 'error' ? Lg('No se pudo leer el resultado. Se vuelve a intentar al entrar de nuevo.', 'Could not read the result.') : Lg('La prueba de 14 días no empezó.', 'The 14-day trial has not started.')}</b></p>
+      <ul class="prs-crit">${Object.entries(C).map(([k, [t, min]]) => { const c = inf && inf.criterios.find((x) => x.clave === k), e = c ? c.resultado : 'falta', v = !c || c.valor == null ? '—' : k === 'demora_p95_s' ? c.valor + ' s' : p1(c.valor); return `<li class="${e}"><span>${t}<small>${Lg('Mínimo', 'Minimum')} ${min}</small></span><b>${v}</b><em>${RES[e]}</em></li>`; }).join('')}</ul>
+      <p class="acx-nota"><b>${Lg('¿Aporta algo que no tengamos?', 'Does it add anything new?')}</b> ${UT[u ? u.conclusion : 'falta_muestra']}</p>
+      ${dud.length ? `<h3>${Lg('¿Es el mismo partido?', 'Same match?')}</h3><ul class="prs-dud">${dud.map((p) => `<li><span>${esc(p.local)} – ${esc(p.visitante)}<small>${Lg('En el proveedor', 'At the provider')}: ${esc(p.local_sm || '—')} – ${esc(p.visitante_sm || '—')}</small></span><span class="prs-bar"><button type="button" class="prs-btn" data-prsok="${+p.id_af}">${Lg('Sí, es el mismo', 'Yes, same')}</button><button type="button" class="prs-btn" data-prsno="${+p.id_af}">${Lg('No', 'No')}</button></span></li>`).join('')}</ul>` : ''}</section>`;
+  }
   const ESTADOS = () => ({
     normal: [Lg('Con datos', 'With data')],
     desactualizado: [Lg('Desactualizado', 'Stale'), Lg('La fuente dejó de actualizar', 'The source stopped updating'), Lg('El partido sigue, pero el último dato tiene más de 3 minutos. Se muestra lo último recibido.', 'The match goes on but the last reading is over 3 minutes old.')],
@@ -103,7 +132,7 @@
       }
     }
     if (op.sel) g += `<line x1="${x(op.sel)}" x2="${x(op.sel)}" y1="${c0}" y2="${c1}" stroke="#FACC15" stroke-width="1.5"/>`;
-    const t = Lg(`Presión por minuto, datos de ejemplo. ${d.partido.local} hacia arriba, ${d.partido.visitante} hacia abajo, hasta el minuto ${minuto}.`, `Pressure per minute, sample data. ${d.partido.local} up, ${d.partido.visitante} down, up to minute ${minuto}.`);
+    const t = Lg(`Presión por minuto${d.ejemplo === false ? '' : ', datos de ejemplo'}. ${d.partido.local} hacia arriba, ${d.partido.visitante} hacia abajo, hasta el minuto ${minuto}.`, `Pressure per minute${d.ejemplo === false ? '' : ', sample data'}. ${d.partido.local} up, ${d.partido.visitante} down, up to minute ${minuto}.`);
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t)}" data-x0="${x0}" data-paso="${pasoX}"><defs><pattern id="prsRay" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.6" height="6" fill="#5B6675"/></pattern></defs>${g}</svg>`;
   }
   function lectura(d, m) {
@@ -121,14 +150,14 @@
   }
 
   /* ---------------- pantalla ---------------- */
-  const EJ = () => `<span class="acx-badge ej">${Lg('DATOS DE EJEMPLO', 'SAMPLE DATA')}</span>`;
-  const actual = () => ejemplos()[U.prsP || 0] || ejemplos()[0];
+  const EJ = () => `<span class="acx-badge ej">${hayReal() ? Lg('PRUEBA PRIVADA', 'PRIVATE TRIAL') : Lg('DATOS DE EJEMPLO', 'SAMPLE DATA')}</span>`;
+  const actual = () => fuente()[U.prsP || 0] || fuente()[0];
   function vista() {
-    const d = actual(), p = d.partido, E = ESTADOS(), est = E[U.prsE] ? U.prsE : 'normal', e = E[est], ver = est === 'normal' || est === 'desactualizado', n = U.prsN || 10, r = ranking(ejemplos(), n), con = U.prsEv !== false;
+    const d = actual(), p = d.partido, E = ESTADOS(), est = E[U.prsE] ? U.prsE : 'normal', e = E[est], ver = est === 'normal' || est === 'desactualizado', n = U.prsN || 10, F = fuente(), real1 = hayReal(), r = ranking(real1 ? F.filter((x) => x.vivo) : F, n), con = U.prsEv !== false;
     const op = (xs, act) => xs.map(([k, t]) => `<option value="${k}"${String(k) === String(act) ? ' selected' : ''}>${esc(t)}</option>`).join('');
     const faltan = d.presion.serie.filter((f) => f.l == null).length;
-    return `<div class="acx-pag prs"><header class="acx-head"><div><p class="acx-ruta">AD ADMIN · ${Lg('LABORATORIO PRIVADO', 'PRIVATE LAB')}</p><h1>${Lg('Presión por minuto', 'Pressure per minute')}</h1><p class="acx-sub">${Lg('Diseño para aprobar. Los equipos y los números son inventados; todavía no hay ninguna fuente conectada.', 'Design for approval. Teams and numbers are invented; no source is connected yet.')}</p></div><div class="acx-acc">${EJ()}</div></header>
-      <div class="prs-bar"><label>${Lg('Partido de ejemplo', 'Sample match')}<select data-prs="P">${op(ejemplos().map((x, i) => [i, `${x.partido.local} – ${x.partido.visitante} (${x.partido.minuto}′)`]), U.prsP || 0)}</select></label>
+    return `<div class="acx-pag prs"><header class="acx-head"><div><p class="acx-ruta">AD ADMIN · ${Lg('LABORATORIO PRIVADO', 'PRIVATE LAB')}</p><h1>${Lg('Presión por minuto', 'Pressure per minute')}</h1><p class="acx-sub">${real1 ? Lg('Datos reales de la prueba. No son públicos: no los compartas ni los publiques.', 'Real trial data. Not public: do not share or publish it.') : Lg('Diseño para aprobar. Los equipos y los números son inventados; todavía no hay ninguna fuente conectada.', 'Design for approval. Teams and numbers are invented; no source is connected yet.')}</p></div><div class="acx-acc">${EJ()}</div></header>
+      <div class="prs-bar"><label>${real1 ? Lg('Partido', 'Match') : Lg('Partido de ejemplo', 'Sample match')}<select data-prs="P">${op(F.map((x, i) => [i, `${x.partido.local} – ${x.partido.visitante} (${x.partido.minuto}′)`]), U.prsP || 0)}</select></label>
       <label>${Lg('Probar cómo se ve si…', 'Preview state')}<select data-prs="E">${op(Object.entries(E).map(([k, x]) => [k, x[0]]), est)}</select></label></div>
       <div class="prs-lay"><section class="acx-card"><h2 class="acx-h">${Lg('Intensidad ofensiva', 'Attacking intensity')}</h2>
         <div class="prs-marc"><b class="l">${esc(p.local)}</b><div><strong>${p.gl} – ${p.gv}</strong><small>${Lg('Minuto', 'Minute')} ${p.minuto}</small></div><b class="v">${esc(p.visitante)}</b></div>
@@ -140,9 +169,10 @@
         <h3>${Lg('Mapa temporal de intensidad', 'Intensity timeline')}</h3>${calor(d)}` : ''}
         <p class="acx-nota">${Lg('Índice de 0 a 100. No es la probabilidad de marcar un gol.', 'Index from 0 to 100. It is not the probability of scoring.')}</p></section>
       <section class="acx-card"><h2 class="acx-h">${Lg('Ranking de presión', 'Pressure ranking')}</h2><div class="prs-bar" role="group" aria-label="${Lg('Ventana', 'Window')}">${[5, 10, 15].map((k) => `<button type="button" class="prs-btn" data-prsn="${k}" aria-pressed="${k === n}">${Lg('Últimos', 'Last')} ${k}′</button>`).join('')}</div>
+        ${r.si.length || r.no.length ? '' : `<p>${Lg('No hay partidos en juego.', 'No live matches.')}</p>`}
         <ol class="prs-rank">${r.si.map((x, i) => `<li><span class="n">${i + 1}</span><b>${esc(x.eq)}</b><strong>${nf(x.val)}</strong><div class="b"><i style="width:${x.val.toFixed(1)}%"></i></div><small>${Lg('contra', 'vs')} ${esc(x.rival)} · ${x.m}′ · ${x.n}/${n} min</small></li>`).join('')}</ol>
         ${r.no.length ? `<p class="acx-nota">${Lg('Fuera del ranking por tener pocos minutos con dato: ', 'Left out, too few minutes with data: ')}${r.no.map((x) => esc(`${x.p.partido.local} – ${x.p.partido.visitante}`)).join(', ')}.</p>` : ''}
-        <p class="acx-nota">${Lg('Promedio del índice en la ventana. El último número dice cuántos minutos tienen dato; entran los partidos con al menos el 80 %.', 'Index average in the window. The last figure is minutes with data. At least 80 % of minutes needed.')}</p></section></div></div>`;
+        <p class="acx-nota">${Lg('Promedio del índice en la ventana. El último número dice cuántos minutos tienen dato; entran los partidos con al menos el 80 %.', 'Index average in the window. The last figure is minutes with data. At least 80 % of minutes needed.')}</p></section></div>${resultado()}</div>`;
   }
   function dibujar() {
     const c = document.querySelector('[data-prsg]'); if (!c) return;
@@ -175,13 +205,14 @@
         lab.closest('li').after(li);
         if (esta() && innerWidth < 1100) { const box = li.closest('.acx-grupos'), ul = li.closest('.acx-areas'); for (const c of [box, ul]) if (c && c.scrollWidth > c.clientWidth + 1) c.scrollLeft += li.getBoundingClientRect().left - c.getBoundingClientRect().left - 12; }
       }
-      if (esta()) dibujar();
+      if (esta()) { cargar(); dibujar(); }
     } catch (e) { /* nunca rompe la consola */ }
   };
   const refresca = (sel) => { A.rerender(); const n = sel && document.querySelector(sel); if (n) n.focus({preventScroll: true}); };
   document.addEventListener('change', (e) => { const k = e.target.dataset && e.target.dataset.prs; if (!k) return; if (k === 'P') { U.prsP = +e.target.value; U.prsM = 0; } else U.prsE = e.target.value; refresca(`[data-prs="${k}"]`); });
   document.addEventListener('click', (e) => {
-    const t = e.target.closest && e.target.closest('[data-prsev],[data-prsn]'); if (!t) return;
+    const t = e.target.closest && e.target.closest('[data-prsev],[data-prsn],[data-prsok],[data-prsno]'); if (!t) return;
+    if (t.dataset.prsok || t.dataset.prsno) { t.disabled = true; rpc('prueba_sm_verificar', {p_id: +(t.dataset.prsok || t.dataset.prsno), p_ok: !!t.dataset.prsok}).then(() => { PR.t = 0; cargar(); }).catch(() => { t.disabled = false; t.textContent = Lg('No se guardó. Probá de nuevo', 'Not saved. Try again'); }); return; }
     if (t.dataset.prsn) { U.prsN = +t.dataset.prsn; refresca(`[data-prsn="${U.prsN}"]`); } else { U.prsEv = U.prsEv === false; refresca('[data-prsev]'); }
   });
   document.addEventListener('input', (e) => { if (e.target.dataset && e.target.dataset.prsm != null) { U.prsM = +e.target.value; dibujar(); } });
