@@ -115,14 +115,16 @@
     }
     const m = x.p.m, P = [m.p1, m.px, m.p2], k = P.indexOf(Math.max(...P)), q = [T('local', 'home'), T('empate', 'draw'), T('visitante', 'away')];
     let num;
-    if (e.k === 'fin') { const r = e.gl > e.gv ? 0 : e.gl === e.gv ? 1 : 2; num = `<span class="sx-n"><b class="${r === k ? 'ok' : 'no'}">${r === k ? T('Se dio', 'Happened') : T('No se dio', 'Did not')}</b><small>${T('tenía', 'had')} ${q[k]} ${pc(P[k])}</small></span>`; }
-    else num = `<span class="sx-n"><b>${pc(P[k])}</b><small>${q[k]}${e.k !== 'prog' ? ' · ' + T('previa', 'pre-match') : ''}</small></span>`;
+    if (e.k === 'fin') { const r = e.gl > e.gv ? 0 : e.gl === e.gv ? 1 : 2; num = `<span class="sx-n"><b class="${r === k ? 'ok' : 'no'}">${r === k ? T('Se dio', 'Happened') : T('No se dio', 'Did not')}</b><small>${q[k]} ${pc(P[k])}</small></span>`; }
+    else num = `<span class="sx-n"><b>${pc(P[k])}</b><small>${q[k]}<span class="sx-pv"> · ${T('previa', 'pre-match')}</span></small></span>`;
     const det = !ab ? '' : `<div class="sx-d">${e.k === 'fin' ? '' : `<p>${e.k === 'prog' ? T('Estimación de antes del partido.', 'Pre-match estimate.') : T('Estimación de antes del partido. No cambia con el marcador.', 'Pre-match estimate. It does not move with the score.')}${privado() ? ' ' + T('Tocá lo que quieras sumar a tu boleta.', 'Tap to add to your slip.') : ''}</p>${opciones(x.p)}`}${dt}
       <p class="sx-ir"><a class="btn" href="#partido-${x.p.id}">${T('Abrir la ficha del partido', 'Open match page')}</a>${e.k === 'vivo' && x.api ? `<button type="button" class="btn" data-sx-vivo="${x.api}">${T('Ver en vivo', 'Watch live')}</button>` : ''}${e.k !== 'fin' && privado() && elegidas(x.p.id).size ? `<a class="btn pri" href="#jugada">${T('Ver mi boleta', 'See my slip')}</a>` : ''}</p></div>`;
     return `<div class="sx-p${ab ? ' ab' : ''}"><button type="button" class="sx-f" data-sx-ab="${x.id}" aria-expanded="${ab}">${cuerpo}${num}</button>${det}</div>`;
   }
   const pie = () => `<footer class="sx-pie">${verPct() ? `<a href="#historial-ad">${T('Así funciona nuestro modelo', 'How our model performs')}</a>` : ''}<a href="#fuentes">${T('Fuentes de datos', 'Data sources')}</a><a href="#mas">${T('Más funciones', 'More features')}</a></footer>`;
 
+  /* en las listas la forma va como barra, sin número: un % suelto al lado de la estimación se leía como otra probabilidad */
+  const ley = (c = '') => `<p class="pf-ley${c}"><b>7.º</b> ${T('puesto en su liga', 'league position')} · <span class="pf-t me" style="--p:.6"><i aria-hidden="true"></i></span>${T('cómo llega: puntos que sumó en sus últimos 5 partidos (barra llena = ganó los 5). No es una probabilidad.', 'form: points from the last 5 matches (full bar = won all 5). Not a probability.')}</p>`;
   function partidos() {
     if (!S.P) return `<section class="sx"><h1>${T('Partidos', 'Matches')}</h1><p>${T('Cargando partidos…', 'Loading matches…')}</p></section>`;
     const F = filas(), k = clave(masDias(U.dia)), D = F.filter((x) => clave(x.f) === k), M = D.filter((x) => (verPct() ? conM(x) : !!previa(x)));
@@ -139,8 +141,8 @@
       <div class="sx-dias" role="group" aria-label="${T('Día', 'Day')}">${[-1, 0, 1, 2, 3, 4, 5, 6, 7].map((n) => `<button type="button" data-sx-dia="${n}" aria-pressed="${n === U.dia}">${dia(n)}</button>`).join('')}</div>
       <div class="sx-fl"><div class="sx-seg" role="group" aria-label="${T('Qué partidos mostrar', 'Which matches')}"><button type="button" data-sx-todos="0" aria-pressed="${!todos}">${(verPct() ? T('Con estimación', 'With estimate') : T('Con estadísticas', 'With statistics'))} (${M.length})</button><button type="button" data-sx-todos="1" aria-pressed="${todos}">${T('Todos', 'All')} ${cargando ? '· ' + T('cargando', 'loading') : `(${D.length})`}</button></div>
         <label class="sx-sel"><span class="sr">${T('Liga', 'League')}</span><select data-sx-liga="1"><option value="">${T('Todas las ligas', 'All leagues')}</option>${ligas.map(([z, x]) => `<option value="${esc(z)}" ${z === U.lg ? 'selected' : ''}>${esc(x.lg)}${x.pais ? ' · ' + esc(x.pais) : ''}</option>`).join('')}</select></label></div>
-      ${G.map((g) => `<section class="sx-lg"><h2>${esc(g.n)}${g.pais ? ` <small>${esc(g.pais)}</small>` : ''}</h2><div class="sx-ps">${g.L.map(fila).join('')}</div></section>`).join('') || `<p class="sx-va" role="status">${cargando ? T('Cargando partidos…', 'Loading matches…') : todos ? T('No hay partidos para ese día.', 'No matches that day.') : T('Ese día no tenemos estos datos. Tocá «Todos» para ver el resto.', 'No data that day. Tap “All”.')}</p>`}
-      <p class="sx-nota">${verPct() ? T('Número grande: la mayor de las tres estimaciones de nuestro modelo estadístico (local, empate o visitante). Es la de antes del partido y no cambia mientras se juega. No es una garantía ni una recomendación.', 'Big number: our statistical model estimate. It is pre-match and does not move during play. Not a guarantee nor a recommendation.') : T('Tocá un partido para ver sus estadísticas.', 'Tap a match for its statistics.')}</p>${A.pfLeyenda ? A.pfLeyenda() : ''}${pie()}</section>`;
+      ${G.map((g) => `<section class="sx-lg"><h2>${esc(g.n)}${g.pais ? ` <small>${esc(g.pais)}</small>` : ''}${verPct() && g.L.some(conM) ? `<span class="sx-col">${T('Estimación previa', 'Pre-match estimate')}</span>` : ''}</h2><div class="sx-ps">${g.L.map(fila).join('')}</div></section>`).join('') || `<p class="sx-va" role="status">${cargando ? T('Cargando partidos…', 'Loading matches…') : todos ? T('No hay partidos para ese día.', 'No matches that day.') : T('Ese día no tenemos estos datos. Tocá «Todos» para ver el resto.', 'No data that day. Tap “All”.')}</p>`}
+      <p class="sx-nota">${verPct() ? T('Número grande: la mayor de las tres estimaciones de nuestro modelo estadístico (local, empate o visitante). Es la de antes del partido y no cambia mientras se juega. No es una garantía ni una recomendación.', 'Big number: our statistical model estimate. It is pre-match and does not move during play. Not a guarantee nor a recommendation.') : T('Tocá un partido para ver sus estadísticas.', 'Tap a match for its statistics.')}</p>${ley()}${pie()}</section>`;
   }
 
   /* ---------- ficha del partido (V19, tareas 2 y 4): resumen, estadísticas y probabilidades en un solo lugar, con su respaldo.
@@ -355,6 +357,7 @@
     let z = h.replace(/(<div class="mo-hd">[\s\S]*?)<p class="sub">[\s\S]*?<\/p>/, `$1<p class="sx-cob">${T('Partidos en juego de las ligas que seguimos.', 'Matches in play in the leagues we follow.')}</p>`);   /* un solo contador: el del título */
     z = z.replace(/(<input id="moBuscar"[^>]*placeholder=")[^"]*"/, `$1${T('Buscar equipo', 'Search team')}"`);   /* el texto largo se cortaba; la etiqueta completa sigue para el lector de pantalla */
     if (carga) z = z.replace(/<span class="mo-n[^"]*">[^<]*<\/span>/, `<span class="mo-n mo-n0">${T('Cargando', 'Loading')}</span>`).replace(/(<button[^>]*data-mo-tog="[^"]*"[^>]*>[^<]*)<small>0<\/small>/g, '$1');
+    z = z.replace(/<p class="pf-ley">[\s\S]*?<\/p>/, ley(' sx-ley'));
     return z.replace('<div class="mo-bar">', t + '<div class="mo-bar">').replace(/<\/section>\s*$/, nota + '</section>'); };
 
   /* ---------- menú único ---------- */
@@ -377,8 +380,21 @@
   }
   const pintar = () => { document.body.classList.toggle('ad-simple', on()); document.body.classList.toggle('sin-pct', on() && !verPct()); menu(); };
   const d0 = A.despues;
-  A.despues = function (v) { if (typeof d0 === 'function') d0.apply(this, arguments); try { pintar(); enTarjeta(); setTimeout(menu, 60); } catch (e) { console.error(e); } };
+  A.despues = function (v) { if (typeof d0 === 'function') d0.apply(this, arguments); try { pintar(); ordenVivo(); enTarjeta(); setTimeout(menu, 60); } catch (e) { console.error(e); } };
   /* dentro del partido abierto en En vivo: sumar a la boleta sin salir */
+  /* En vivo: primero los partidos y el gráfico; estado de los datos, ranking y leyenda, después. Se mueven, no se borran */
+  function ordenVivo() {
+    if (!on() || !/^#envivo$/.test(location.hash)) return;
+    const m = document.querySelector('#app .mo'); if (!m || m.dataset.sxOrd) return; m.dataset.sxOrd = '1';
+    const fin = m.querySelector('.sx-ata');
+    if (fin) for (const q of ['.sx-ley', '.mo-rk', '.mo-salud']) { const e = m.querySelector(q); if (e) fin.before(e); }
+    m.querySelectorAll('.mo-f .mo-fs').forEach((e) => { const g = /^\s*(\d+)\s*-\s*(\d+)\s*$/.exec(e.textContent); if (g) e.innerHTML = `<b>${g[1]}</b><span> - </span><b>${g[2]}</b>`; });
+    const c = m.querySelector('.mo-c.grande'), pn = c && c.querySelector('.mo-pn'); if (!pn) return;
+    const k3 = c.querySelector(':scope>.mo-k3'); if (k3) pn.after(k3);
+    const X = [...pn.querySelectorAll(':scope>.mo-tm,:scope>.mo-rp,:scope>.mo-tg2'), ...c.querySelectorAll(':scope>.mo-pm,:scope>.mo-fd')]; if (!X.length) return;
+    const d = document.createElement('details'); d.className = 'sx-det'; d.open = !!U.det; d.innerHTML = `<summary>${T('Más de este partido: tramos, repetición y datos', 'More on this match: periods, replay and data')}</summary>`; d.append(...X);
+    d.addEventListener('toggle', () => { U.det = d.open; }); (k3 || pn).after(d);
+  }
   function enTarjeta() {
     if (!on() || !/^#envivo$/.test(location.hash)) return;
     const c = document.querySelector('#app .mo-c.grande[data-mo-id]'); if (!c || c.querySelector('.sx-sum')) return;

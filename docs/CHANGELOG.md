@@ -1,5 +1,10 @@
 # Cambios de AD Analytics
 
+## 2026-12-31 · Vista simple: columnas fijas y En vivo más directo (apagada)
+- Partidos: hora, escudo, puesto, forma, goles y estimación en columnas fijas; si falta un dato, su lugar queda vacío.
+- La forma de los últimos 5 va como barra, sin %, para que no se lea como probabilidad. "Estimación previa" pasa al título de la columna.
+- En vivo: primero el partido y su gráfico; tramos, repetición y datos quedan en "Más de este partido"; estado de los datos, ranking y leyenda, al final. La lista usa las mismas columnas.
+
 ## 2026-12-30 · Cuatro pantallas (versión de prueba, apagada)
 - simple.js y simple.css: Partidos, En vivo, Mi boleta e Historial, y un índice único con el resto de las funciones. Solo se ve con `?simple=1`; sin eso la web es la de siempre. Mapa en docs/SIMPLE_MAPA.md.
 - Mi boleta muestra la estimación de antes de los partidos, con fecha, y qué condiciones se dieron, faltan, se anularon o no se pueden verificar (V18). No recalcula el % en vivo. Solo para la cuenta de administrador.

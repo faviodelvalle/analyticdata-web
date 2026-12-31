@@ -24,6 +24,8 @@ const B = {
         await p.evaluate((z) => { location.hash = z; }, h); await p.waitForTimeout(350); if (h === 'partidos') { const f = p.locator('button.sx-f').first(); if (await f.count()) await f.click(); }
         const r = await p.evaluate(() => ({ov: document.documentElement.scrollWidth - innerWidth, ch: [...document.querySelectorAll('.sx button,.sx .btn,.sx select,.sx-pie a,.sx-mg a,#tabbar a')].filter((e) => { const z = e.getBoundingClientRect(); return z.width && (z.height < 43.5 || z.width < 43.5); }).map((e) => e.outerHTML.slice(0, 80)),
           menus: ['#menu', '#tabbar', '#side'].filter((q) => { const e = document.querySelector(q), z = e.getBoundingClientRect(); return getComputedStyle(e).visibility !== 'hidden' && z.width && z.height; }).length}));
+        if (h === 'partidos') { const c = await p.evaluate(() => { const V = (q) => [...document.querySelectorAll(q)].filter((e) => e.offsetWidth > 1), X = (q) => { const o = new Set(); V(q).forEach((e) => { const f = e.closest('.sx-f').getBoundingClientRect(); o.add(Math.round(f.right - e.getBoundingClientRect().right)); }); return o.size; };
+          return {g: X('.sx-f .sx-g'), p: X('.sx-f .pf-p'), n: X('.sx-f .sx-n'), pct: V('.sx-f .pf-t>span:not(.sr)').length, cort: V('.sx-f .sx-nm').filter((e) => e.scrollWidth > e.clientWidth + 1).length}; }); chk(c.g <= 1 && c.p <= 1 && c.n <= 1 && !c.pct && !c.cort, `${w}px columnas fijas y forma sin % suelto ${JSON.stringify(c)}`); }
         chk(r.ov <= 0 && !r.ch.length && r.menus === 1, `${w}px #${h}: sin desborde, controles de 44 px, un solo menú ${r.ov > 0 || r.ch.length || r.menus !== 1 ? JSON.stringify(r) : ''}`);
       }
       chk(!p.errs.length, `${w}px sin errores ${p.errs.join(' | ')}`); await p.context().close();
