@@ -160,7 +160,7 @@
     return {e, k: 'pend', t: T('Pendiente: todavía no se jugó', 'Pending: not played yet')};
   }
   const tieneStats = (f) => !!(f && Array.isArray(f.stats) && f.stats.length);
-  /* partido terminado con estadísticas guardadas a mitad del juego (31-dic: 14 de 17 fichas): los goles registrados no suman el
+  /* partido terminado con estadísticas guardadas a mitad del juego (31-dic: 13 de 17 fichas): los goles registrados no suman el
      resultado o hay muy pocos pases. No se presentan como finales. */
   function cortadas(f, e) {
     if (!tieneStats(f) || e.k !== 'fin' || e.gl == null) return false;
