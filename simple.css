@@ -107,3 +107,4 @@ body.ad-simple :is(.sx-f,.mo) .pf-p{order:0}body.ad-simple :is(.sx-f,.mo) .pf-t{
 @media(max-width:350px){.sx-f{grid-template-columns:34px minmax(0,1fr) 58px;gap:6px}.sx-f .sx-e{grid-template-columns:20px minmax(0,1fr) 28px 12px;gap:5px}body.ad-simple .sx-f .pf{grid-template-columns:28px;gap:2px;justify-items:end}.sx-nm{font-size:14px}}
 body.ad-simple .sx-fe .pf{display:inline-flex;gap:6px}body.ad-simple .sx-fe .pf-t>span:not(.sr){display:none}
 @media(max-width:480px){.sx-n b:is(.ok,.no){font-size:13px;white-space:nowrap}}
+body.ad-simple .pf-t>.sr,body.ad-simple .pf-p>.sr{left:0}
