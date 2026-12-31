@@ -70,7 +70,7 @@
     {k: 'datos', h: '#admin-datos', t: Lg('Datos y proveedores', 'Data and providers'), s: Lg('API, consumo, frescura, errores y cobertura', 'API, usage, freshness, errors, coverage'), i: IC.dat, r: ['admin', 'analista_interno']},
     {k: 'modelos', h: '#admin-modelos', t: Lg('Modelos y calibración', 'Models and calibration'), s: Lg('Estado, versiones y evaluación', 'Status, versions and evaluation'), i: IC.mod, r: ['admin', 'analista_interno']},
     {k: 'lab', h: '#admin-lab', t: Lg('AD Intelligence Lab', 'AD Intelligence Lab'), s: Lg('Privado: marcadores exactos y modelos experimentales', 'Private: exact scores and experimental models'), i: IC.mod, r: ['admin', 'analista_interno']},
-    {k: 'negocio', h: '#admin-negocio', t: Lg('Panel comercial', 'Business dashboard'), s: Lg('Usuarios, ingresos, gastos y resultado', 'Users, revenue, costs and result'), i: IC.neg, r: ['admin']},
+    {k: 'negocio', h: '#admin-negocio', t: Lg('Business Intelligence', 'Business Intelligence'), s: Lg('Usuarios, ingresos, gastos y resultado', 'Users, revenue, costs and result'), i: IC.neg, r: ['admin']},
     {k: 'simulador', h: '#admin-simulador', t: Lg('Simulador financiero', 'Financial simulator'), s: Lg('Precio, avisos, gastos y equilibrio', 'Price, ads, costs and break-even'), i: IC.mod, r: ['admin']},
     {k: 'registro', h: '#admin-registro', t: Lg('Registro público', 'Public ledger'), s: Lg('Pronósticos, resultados y trazabilidad', 'Forecasts, results and traceability'), i: IC.reg, r: ['admin', 'analista_interno', 'editor']},
     {k: 'contenido', h: '#admin-contenido', t: Lg('Contenido y textos', 'Content and copy'), s: Lg('Edición y publicación', 'Editing and publishing'), i: IC.con, r: ['admin', 'editor', 'analista_interno']},

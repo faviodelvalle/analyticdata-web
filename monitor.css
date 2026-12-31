@@ -305,7 +305,7 @@ a.mo-lk{display:inline-grid;place-items:center;text-decoration:none;color:var(--
 .pl-mer select{min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#0B0F16;color:#EEF3FF;padding:0 10px}
 .pl-grid{display:grid;grid-template-columns:1fr;gap:12px}
 @media(min-width:768px){.pl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:1200px){.pl-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1200px){.pl-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pl-grid .actual{grid-column:span 2}}
 .pl-c{border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px;background:#0B0F16;display:flex;flex-direction:column;gap:6px}
 .pl-c.actual{border-color:var(--dv-acento,#00E5FF)}
 .pl-c header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.pl-c h2{margin:0;font-size:18px}
@@ -647,4 +647,6 @@ button.mo-f-ir{all:unset;position:absolute;inset:0;border-radius:inherit;cursor:
 .mdl-av{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:100px;margin:20px 0;border:1px dashed #4A5568;border-radius:8px;color:#9AA7BD;font:14px Inter,system-ui,sans-serif;text-align:center}.mdl-av small{font-size:12px}
 .mdl{max-width:1160px;margin:0 auto}
 .mdl-ver{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px dashed #F5A524;border-radius:12px;padding:8px 14px;margin:0 0 14px}.mdl-ver p{flex:1 1 240px;margin:0;font-size:14px;color:#FCD34D}.mdl-ver .btn{min-height:44px}
-body[data-ad-plan=gratis] :is([data-mo-tab=ataque],[data-mo-tab=stats],.mo-cam,.mo-tbx,.mo-tbp,.mo-rap,.mo-rk,.mo-act,.sx-pp,.mo-c:has(:is([data-mo-tab=ataque],[data-mo-tab=stats])[aria-selected=true]) .mo-pn){display:none!important}
+body[data-ad-plan=gratis] :is([data-mo-tab=ataque],[data-mo-tab=stats],.mo-cam,.mo-tbx,.mo-tbp,.mo-rap,.mo-rk,.mo-act,.sx-pp,.mo-c:has(:is([data-mo-tab=ataque],[data-mo-tab=stats])[aria-selected=true]) .mo-pn),body[data-ad-plan=plus] .sx-pp{display:none!important}
+
+.pl-grid+#plSin{margin-top:12px}

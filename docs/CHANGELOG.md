@@ -1,5 +1,11 @@
 # Cambios de AD Analytics
 
+## 2026-12-31 · AD Business Intelligence y cuatro niveles (todo apagado)
+- Planes: AD Gratis (Free), AD Plus, AD Pro y AD API para empresas, sin precio publicado, con 10 mercados y descuento por duración preparados. Sin cobros ni botón de pago. Vista previa de AD Plus para el administrador.
+- El panel comercial pasa a llamarse AD Business Intelligence: datos reales de un lado y simulador rotulado del otro. El simulador suma Plus y Pro, pagos de 3, 6 y 12 meses, API para empresas, Ganancias estimadas, comparación de precios y cuentas de 120 a 200.000 suscriptores. Los importes siguen solo en la base privada.
+- SQL 016 (borrador, sin correr): cada suscripción abre solo lo de su plan; antes cualquiera daba Pro.
+- Pruebas: pruebas/rls/planes_local.sh, y ampliadas las de negocio y planes.
+
 ## 2026-12-31 · AD Gratis, AD Pro, panel comercial y simulador (todo apagado)
 - Planes: AD Gratis y AD Pro, con plazos de 1, 3, 6 y 12 meses y precio por definir. Sin cobros, sin publicidad y sin botón de pago. Se quitaron los precios de referencia viejos.
 - modalidades.js: solo el administrador puede mirar la web como la vería cada plan. Los espacios de aviso están vacíos y apagados, y solo existen en Partidos y en la ficha del partido.

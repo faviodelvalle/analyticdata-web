@@ -153,3 +153,8 @@ a.acx-k:hover{border-color:#0E7490}
 .neg-ej{display:grid;grid-template-columns:repeat(12,1fr);text-align:center;color:var(--x-tx3);font-size:12px}
 .neg-tip{color:var(--x-tx2);font-size:13px;margin:8px 0 0;min-height:20px}
 .ngc table.neg-t{width:100%;min-width:0}.ngc table.neg-t thead th{border-bottom-width:1px}.ngc table.neg-t tbody th,.ngc table.neg-t tfoot th{text-align:left;font-weight:500;white-space:normal;color:var(--x-tx);background:none;border-bottom:1px solid var(--x-b);text-transform:none}.neg-t th small{display:block;color:var(--x-tx3);font-weight:400;font-size:12px}.neg-t td{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.neg-t thead th:not(:first-child){text-align:right}.neg-t tfoot :is(th,td){font-weight:700;border-top:1px solid var(--x-b)}
+
+.neg-cmp{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}.neg-cmp article{display:flex;flex-direction:column;gap:8px;border:1px solid var(--borde,#26323f);border-radius:12px;padding:12px}.neg-cmp h3{margin:0;font-size:.95rem;line-height:1.3}.neg-cmp .neg-dl{flex:1}
+.neg-e :is(th,td){padding-left:4px;padding-right:4px}
+.neg-cmp .neg-dl{display:block;margin:0}.neg-cmp .neg-dl div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:4px 0}.neg-cmp dd{white-space:nowrap;flex:none}.neg-cmp dt{min-width:0}
+@media(max-width:350px){:is(.neg-t,#negOut .acx-t) :is(th,td){font-size:11.5px;padding-left:2px;padding-right:2px;letter-spacing:0}.neg-t small{font-size:11px}}

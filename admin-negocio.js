@@ -55,7 +55,7 @@
     const cpr = m.publicidad != null && alt ? m.publicidad / alt : null;
     const meses = Array.from({length: 12}, (_, i) => { const x = new Date(Date.now() - 3 * 36e5); x.setUTCDate(1); x.setUTCMonth(x.getUTCMonth() - i); return x.toISOString().slice(0, 7); });
     const F = ((d && d.registro) || []).filter((f) => f.mes === D.mes);
-    return `<div class="acx-pag ngc">${cabeza('Panel comercial', 'Cada número dice de dónde sale. N/D quiere decir que todavía no hay dato.', `<div class="acx-acc"><label class="neg-mes"><span>Mes</span><select data-neg-mes="1">${meses.map((x) => `<option value="${x}" ${x === D.mes ? 'selected' : ''}>${mesT(x)}</option>`).join('')}</select></label><a class="btn" href="#admin-simulador">Abrir el simulador</a></div>`)}
+    return `<div class="acx-pag ngc">${cabeza('AD Business Intelligence', 'Datos reales del negocio. Cada número dice de dónde sale. N/D quiere decir que todavía no hay dato.', `<div class="acx-acc"><label class="neg-mes"><span>Mes</span><select data-neg-mes="1">${meses.map((x) => `<option value="${x}" ${x === D.mes ? 'selected' : ''}>${mesT(x)}</option>`).join('')}</select></label><a class="btn" href="#admin-simulador">Abrir el simulador</a></div>`)}
       <p class="alerta info" role="note"><b>Cobros y publicidad: apagados.</b> ${COPIA ? 'Esta es una copia de prueba, sin conexión con el servidor.' : 'Se encienden solo con la aprobación de FAVIO.'}${D.err === 'sin_sql' ? ' El panel se completa cuando se corra el SQL 020 en Supabase.' : ''}${D.err === 'error' ? ' El servidor no respondió. Probá de nuevo en un minuto.' : ''}</p>
       ${mensaje()}
       ${g('Personas', [
@@ -93,7 +93,8 @@
   function leerNum(t) { let x = String(t).trim().replace(/[\s$]/g, ''); if (x.includes(',')) x = x.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g, ''); return /^\d+(\.\d+)?$/.test(x) ? Number(x) : NaN; }
 
   /* ================= simulador ================= */
-  const GRUPOS = [['Usuarios y suscriptores', ['usuarios', 'suscriptores', 'conversion', 'bajas', 'altas', 'altas_gratis']], ['Precio de AD Pro', ['precio_ars', 'precio_usd', 'exterior', 'devoluciones']], ['Web, Android y iPhone', ['android', 'ios', 'comision', 'comision_ext', 'comision_ext_fija', 'comision_android', 'comision_ios', 'tiendas']], ['Avisos en AD Gratis', ['diarios', 'avisos_dia', 'entrega', 'ecpm']], ['Publicidad que pagamos', ['publicidad', 'cac', 'tope_gasto']], ['Datos e infraestructura', ['api', 'proveedor2', 'base', 'alojamiento', 'costo_gratis', 'costo_pago', 'contador', 'sueldo']], ['Impuestos estimados y cambio', ['iva', 'iibb', 'reserva', 'dolar', 'euro']]];
+  const GRUPOS = [['Usuarios y suscriptores', ['usuarios', 'suscriptores', 'parte_plus', 'conversion', 'bajas', 'altas', 'altas_gratis']], ['Precios de Plus y Pro', ['plus_ars', 'precio_ars', 'plus_usd', 'precio_usd', 'exterior', 'devoluciones']], ['Duración y descuentos', ['parte_3', 'desc_3', 'parte_6', 'desc_6', 'parte_12', 'desc_12']], ['API para empresas', ['empresas', 'precio_empresa']], ['Web, Android y iPhone', ['android', 'ios', 'comision', 'comision_ext', 'comision_ext_fija', 'comision_android', 'comision_ios', 'tiendas']], ['Avisos en AD Gratis', ['diarios', 'avisos_dia', 'entrega', 'ecpm']], ['Publicidad que pagamos', ['publicidad', 'cac', 'tope_gasto']], ['Datos e infraestructura', ['api', 'proveedor2', 'base', 'alojamiento', 'costo_gratis', 'costo_pago', 'contador', 'sueldo']], ['Impuestos estimados y cambio', ['iva', 'iibb', 'ganancias', 'reserva', 'dolar', 'euro']]];
+  const ESC = [120, 1000, 10000, 50000, 100000, 200000];
   const CAMPO = Object.fromEntries(N.CAMPOS.map((c) => [c[0], c]));
   const distinto = () => D.base0 && D.s && N.CAMPOS.some(([k]) => String(D.s[k] ?? '') !== String(D.base0[k] ?? ''));
   const VAC = () => Object.assign(Object.fromEntries(N.CAMPOS.map(([k]) => [k, ''])), {escala: []});
@@ -107,6 +108,7 @@
       <div class="neg-lay"><div class="neg-out" id="negOut" aria-live="polite">${resultados()}</div>
       <form class="neg-in" onsubmit="return false" aria-label="Supuestos">
         <fieldset class="neg-esc"><legend>Usuarios de AD Gratis</legend>${[100, 1000, 10000, 100000, 500000, 1000000].map((n) => `<button type="button" class="btn" data-neg-us="${n}">${nf(n)}</button>`).join('')}<small>Cada botón también calcula los suscriptores con «Registrados que pagan»${s.infra ? ' y ajusta el costo de la base de datos' : ''}.</small></fieldset>
+        <fieldset class="neg-esc"><legend>Suscriptores pagos</legend>${ESC.map((n) => `<button type="button" class="btn" data-neg-su="${n}">${nf(n)}</button>`).join('')}<small>Cada botón también calcula cuántos usuarios gratis harían falta.</small></fieldset>
         ${GRUPOS.map(([t, ks], i) => `<details class="acx-card" ${i < 2 || innerWidth >= 1100 ? 'open' : ''}><summary>${t}</summary><div class="neg-cs">${ks.map(campo).join('')}</div></details>`).join('')}
         <div class="acx-acc">${COPIA ? '' : `<button type="button" class="btn pri" data-neg-acc="guardar">Guardar esta simulación</button>`}<button type="button" class="btn" data-neg-acc="base" ${D.base0 ? '' : 'disabled'}>Volver a los supuestos del estudio</button><label class="btn neg-arch">Cargar supuestos desde un archivo<input type="file" accept="application/json,.json" data-neg-arch="1"></label></div></form></div></div>`;
   }
@@ -118,7 +120,7 @@
     recae: (a) => `Al llegar a ${nf(a.v)} suscriptores se vuelve a perder plata, por el salto de impuestos.`,
     reposicion: (a) => `Entran ${nf(a.v, 1)} suscriptores por mes y se van ${nf(a.de, 1)}: la base se achica.`,
     recupero: (a) => `Recuperar lo que cuesta un suscriptor lleva ${nf(a.v, 1)} meses y se queda ${nf(a.de, 1)} en promedio.`,
-    regimen: () => 'La facturación pasa el tope del monotributo. Falta sumar Ganancias, que acá no se calcula.',
+    regimen: () => 'La facturación pasa el tope del monotributo. Pasás a IVA y Ganancias, que acá van estimados.',
     regimen_cerca: (a) => `La facturación ya usa el ${pct(a.v)} del tope del monotributo.`};
   function resultados() {
     const s = D.s, mal = N.revisar(s);
@@ -131,10 +133,20 @@
         <div class="acx-card"><h2>Punto de equilibrio</h2><p>${e.n == null ? 'No se llega' : nf(e.n)}</p><small>${e.n == null ? `ni con ${nf(e.max)} suscriptores` : e.n === 0 ? 'los avisos cubren los gastos' : `suscriptores para no perder. Simulás ${nf(s.suscriptores)}`}</small></div></section>
       <section class="acx-card"><h2 class="acx-h">Alertas</h2>${al.lista.length ? `<ul class="acx-at">${al.lista.map((x) => `<li class="${x.nivel === 'mal' ? 'err' : 'warn'}"><b class="neg-niv">${x.nivel === 'mal' ? 'Riesgo' : 'Atención'}</b><span>${AL[x.k](x)}</span></li>`).join('')}</ul>` : '<p class="neg-ok">Sin alertas con estos supuestos.</p>'}</section>
       ${card('Resultado de cada mes, en dólares', grafico(a.meses, d))}
+      ${s.opciones && s.opciones.length ? card('Comparar precios', comparacion(s)) : ''}
+      ${card('De 120 a 200.000 suscriptores', `<div class="scroll"><table class="t neg-t neg-e"><thead><tr><th scope="col">Suscriptores</th><th scope="col">Factura</th><th scope="col">Queda</th><th scope="col">Con avisos</th></tr></thead><tbody>${N.escalones(s, ESC).map((x) => { const v = (y) => (x.sinBase ? 'N/D' : cor(y)); return `<tr><th scope="row">${nf(x.n)}<small>${nf(x.gratis)} registrados</small></th><td>${cor(x.factura)}</td><td>${v(x.queda)}</td><td>${v(x.repone)}</td></tr>`; }).join('')}</tbody></table></div>` + nota(`Dólares por mes (M son millones), con los precios de arriba y ${nf(s.conversion, 1)} % de registrados que pagan. «Queda» no incluye publicidad. «Con avisos» descuenta lo que cuesta reemplazar a los que se van: conseguir ${nf(s.bajas, 1)} % de clientes nuevos cada mes a ${usd(N.num(s.cac))} cada uno. Es una cuenta, no un pronóstico.`))}
       ${card('A tres años, si nada cambia', tabla(['Mes', 'Suscriptores', 'Resultado acumulado'], [6, 12, 24, 36].map((k) => [k, nf(P[k - 1].clientes), usd(P[k - 1].acumulado / d)])))}
       <section class="acx-card"><h2 class="acx-h">De dónde sale</h2><div class="scroll"><table class="t neg-t"><thead><tr><th scope="col">Concepto</th><th scope="col">Por mes</th><th scope="col">Por año</th></tr></thead><tbody>
-        ${fila('Suscripciones', m.suscripciones, `${nf(m.clientes)} suscriptores`)}${si('Devoluciones', m.devoluciones)}${fila('Avisos', m.avisos, `${nf(m.impresiones)} avisos mostrados`)}${fila('Comisiones de cobro', -m.comisiones)}${si('Tiendas de apps', m.tiendas)}${fila('Ingresos Brutos', -m.iibb)}${fila(m.categoria == null ? 'IVA a pagar' : 'Monotributo', -m.impuesto, m.categoria == null ? 'pasa el tope del monotributo' : `categoría ${esc(m.categoria)}`)}${si('Reserva extra', m.reserva)}${fila('Proveedores de datos', -m.datos, 'con IVA')}${fila('Base y alojamiento', -m.infra, 'con IVA')}${si('Costo por usuario', m.porUsuario)}${fila('Publicidad', -m.publicidad, 'con IVA')}${fila('Contador', -m.contador)}${fila('Sueldos', -m.sueldo)}</tbody><tfoot>${fila('Resultado', m.resultado)}</tfoot></table></div>
+        ${fila('Suscripciones', m.suscripciones, `${nf(m.clientes)} suscriptores`)}${m.api ? fila('API para empresas', m.api, `${nf(s.empresas)} empresas, si un proveedor lo permite`) : ''}${si('Devoluciones', m.devoluciones)}${fila('Avisos', m.avisos, `${nf(m.impresiones)} avisos mostrados`)}${fila('Comisiones de cobro', -m.comisiones)}${si('Tiendas de apps', m.tiendas)}${fila('Ingresos Brutos', -m.iibb)}${fila(m.categoria == null ? 'IVA a pagar' : 'Monotributo', -m.impuesto, m.categoria == null ? 'pasa el tope del monotributo' : `categoría ${esc(m.categoria)}`)}${si('Ganancias', m.ganancias)}${si('Reserva extra', m.reserva)}${fila('Proveedores de datos', -m.datos, 'con IVA')}${fila('Base y alojamiento', -m.infra, 'con IVA')}${si('Costo por usuario', m.porUsuario)}${fila('Publicidad', -m.publicidad, 'con IVA')}${fila('Contador', -m.contador)}${fila('Sueldos', -m.sueldo)}</tbody><tfoot>${fila('Resultado', m.resultado)}</tfoot></table></div>
         ${nota(`Costo estimado por registro: ${usd(N.num(s.cac) * N.num(s.conversion) / 100)}. Por año repite el mismo mes 12 veces; «En 12 meses» suma las bajas y las altas. Los impuestos son una estimación: los confirma el contador. ${s.infra ? 'Si escribís los usuarios a mano, revisá también el costo de la base de datos: solo lo ajustan los botones.' : 'El costo de infraestructura no sube solo con los usuarios: cambialo a mano.'}`)}</section>`;
+  }
+  const cor = (y) => { const a = Math.abs(y); return (y < 0 ? '−' : '') + (a >= 1e6 ? nf(a / 1e6, 2) + ' M' : nf(Math.round(a))); };
+  const usd2 = (x) => (x == null || !Number.isFinite(x) ? '—' : `${x < 0 ? '−' : ''}USD ${nf(Math.abs(x), 2)}`);
+  function comparacion(s) {
+    const f = N.comparar(s, s.opciones, s.meta_usd);
+    const L = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`, no = (n) => (n == null ? 'No se llega' : nf(n));
+    return `<div class="neg-cmp">${f.map((x, i) => `<article><h3>${esc(x.t)}</h3><dl class="neg-dl">${L('Deja cada cliente por mes', usd2(x.deja))}${L('Clientes para no perder', no(x.minimo))}${s.meta_usd ? L(`Clientes para que queden ${usd(s.meta_usd)} por mes`, no(x.meta)) : ''}${L('Tope para conseguir un cliente', usd2(x.maximo))}</dl><button type="button" class="btn" data-neg-op="${i}" aria-label="Usar ${esc(x.t)}">Usar en el simulador</button></article>`).join('')}</div>`
+      + nota('Precios experimentales, sin aprobar y sin cobrar. Las cuentas no incluyen publicidad. El ingreso por empresas está condicionado: hoy ningún proveedor nos permite revender sus datos. El tope es lo máximo que podés pagar en avisos por un cliente sin perder con él, según cuánto se queda.');
   }
   function grafico(M, d) {
     const v = M.map((m) => m.resultado / d), ch = innerWidth < 768, W = ch ? 330 : 640, H = 190, mx = Math.max(0, ...v), mn = Math.min(0, ...v), rango = mx - mn || 1, alto = H - 44, y = (x) => 22 + (mx - x) / rango * alto, bw = W / 12, an = ch ? 16 : 24, y0 = y(0);
@@ -145,7 +157,7 @@
   }
 
   /* ================= eventos ================= */
-  const pinta = () => { const o = document.getElementById('negOut'); if (o) { const ab = !!o.querySelector('details[open]'); o.innerHTML = resultados(); if (ab) { const x = o.querySelector('details'); if (x) x.open = true; } } };
+  const pinta = () => { const o = document.getElementById('negOut'); if (o) { const ab = !!o.querySelector('.neg-fig details[open]'); o.innerHTML = resultados(); if (ab) { const x = o.querySelector('.neg-fig details'); if (x) x.open = true; } } };
   const valores = () => { for (const i of document.querySelectorAll('[data-neg-s]')) i.value = D.s[i.dataset.negS] ?? ''; };
   document.addEventListener('input', (ev) => { const k = ev.target.dataset && ev.target.dataset.negS; if (!k || !D.s) return; D.s[k] = ev.target.value === '' ? null : Number(ev.target.value); pinta(); });
   document.addEventListener('change', (ev) => {
@@ -163,8 +175,10 @@
     catch (e) { decir('warn', 'No se pudo cargar. No se guardó nada.'); A.rerender(); }
   });
   document.addEventListener('click', async (ev) => {
-    const t = ev.target.closest && ev.target.closest('[data-neg-us],[data-neg-acc],[data-neg-quitar]'); if (!t) return;
+    const t = ev.target.closest && ev.target.closest('[data-neg-us],[data-neg-su],[data-neg-op],[data-neg-acc],[data-neg-quitar]'); if (!t) return;
     if (t.dataset.negUs) { D.s.usuarios = +t.dataset.negUs; const c = N.num(D.s.conversion); if (Number.isFinite(c)) D.s.suscriptores = Math.round(D.s.usuarios * c / 100); const bs = N.baseSegun(D.s); if (bs != null) D.s.base = bs; valores(); pinta(); return; }
+    if (t.dataset.negSu) { const c = N.num(D.s.conversion); D.s.suscriptores = +t.dataset.negSu; if (c > 0) D.s.usuarios = Math.round(D.s.suscriptores * 100 / c); const bs = N.baseSegun(D.s); if (bs != null) D.s.base = bs; valores(); pinta(); return; }
+    if (t.dataset.negOp) { Object.assign(D.s, copiaDe(D.s.opciones[+t.dataset.negOp].c)); valores(); pinta(); const c = document.querySelector('.neg-tres'); if (c) c.scrollIntoView({block: 'center'}); return; }
     if (t.dataset.negQuitar) { const mo = prompt('¿Por qué lo quitás? Queda en la auditoría.'); if (!mo || mo.trim().length < 3) return; try { await rpc('admin_negocio_quitar', {p_id: +t.dataset.negQuitar, p_motivo: mo.trim()}); decir('info', 'Quitado.'); await cargar(true); } catch (e) { decir('warn', 'No se pudo quitar.'); A.rerender(); } return; }
     if (t.dataset.negAcc === 'base' && D.base0) { D.s = copiaDe(D.base0); valores(); pinta(); return; }
     if (t.dataset.negAcc === 'guardar') { if (N.revisar(D.s).length) { decir('warn', 'Completá los supuestos antes de guardar.'); A.rerender(); return; } try { await rpc('admin_negocio_escenario', {p_nombre: 'guardado', p_datos: D.s}); decir('info', 'Simulación guardada.'); } catch (e) { decir('warn', falta(e) ? 'Para guardar falta correr el SQL 020 en Supabase.' : 'No se pudo guardar.'); } A.rerender(); }

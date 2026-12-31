@@ -5,7 +5,7 @@ const N = require('../negocio-calculo.js'), V = require('./v20/motor.js');
 let ok = 0, mal = 0; const chk = (c, m) => { c ? ok++ : mal++; console.log(c ? 'OK  ' : 'MAL ', m); };
 let x = 7; const az = (a, b) => { x = (x * 48271) % 2147483647; return a + (b - a) * x / 2147483647; }, ent = (a, b) => Math.floor(az(a, b));
 /* del formato V20 al nuestro: la venta web va por "exterior" (USD, sin IVA) y los costos fijos por alojamiento */
-const pasar = (v) => ({usuarios: v.mau - v.paid, suscriptores: v.paid, precio_ars: 0, precio_usd: v.price, exterior: 100, diarios: v.daily * 100, avisos_dia: v.ads, entrega: v.delivery * 100, ecpm: v.ecpm, publicidad: v.weeklyAd * 52 / 12, cac: 0, conversion: 0, bajas: 0, altas: 0, altas_gratis: 0,
+const pasar = (v) => ({usuarios: v.mau - v.paid, suscriptores: v.paid, parte_plus: 0, plus_ars: 0, plus_usd: 0, parte_3: 0, parte_6: 0, parte_12: 0, desc_3: 0, desc_6: 0, desc_12: 0, empresas: 0, precio_empresa: 0, ganancias: 0, precio_ars: 0, precio_usd: v.price, exterior: 100, diarios: v.daily * 100, avisos_dia: v.ads, entrega: v.delivery * 100, ecpm: v.ecpm, publicidad: v.weeklyAd * 52 / 12, cac: 0, conversion: 0, bajas: 0, altas: 0, altas_gratis: 0,
   devoluciones: v.refunds * 100, android: v.android * 100, ios: v.ios * 100, comision: 0, comision_ext: v.webFee * 100, comision_ext_fija: 0, comision_android: v.androidFee * 100, comision_ios: v.iosFee * 100, tiendas: v.storeAnnual, costo_gratis: v.freeCost, costo_pago: v.paidCost, reserva: v.reserve * 100,
   api: 0, proveedor2: 0, base: 0, alojamiento: v.fixed, contador: 0, sueldo: 0, iva: 0, iibb: 0, dolar: 1, euro: 1, tope_gasto: '', escala: [{letra: '-', tope: 1e15, cuota: 0}]});
 const cerca = (a, b) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b));

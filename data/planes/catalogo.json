@@ -1,31 +1,19 @@
 {
-  "version": 2,
+  "version": 3,
   "estado": "borrador",
   "cobros": false,
   "beta": true,
-  "nota": "Planes AD Gratis (free) y AD Pro (pro). Los precios se definen y aprueban antes de publicarlos: null = por definir. No se cobra nada ni hay publicidad. Cada mercado tiene su propio precio, sin conversión automática de moneda.",
+  "publicidad": false,
+  "nota": "Cuatro niveles apagados: free (AD Gratis), plus (AD Plus), pro (AD Pro) y api (AD API, para empresas). Un precio que no figura está por definir. Los precios se aprueban antes de escribirlos acá. Cada mercado tiene el suyo, sin conversión automática. descuentos: porcentaje por duración; null = sin definir.",
   "precios": [
-    {"mercado": "GLOBAL", "moneda": "USD", "plan": "free", "meses": 1, "monto_menor": 0},
-    {"mercado": "GLOBAL", "moneda": "USD", "plan": "pro", "meses": 1, "monto_menor": null},
-    {"mercado": "GLOBAL", "moneda": "USD", "plan": "pro", "meses": 3, "monto_menor": null},
-    {"mercado": "GLOBAL", "moneda": "USD", "plan": "pro", "meses": 6, "monto_menor": null},
-    {"mercado": "GLOBAL", "moneda": "USD", "plan": "pro", "meses": 12, "monto_menor": null},
-    {"mercado": "AR", "moneda": "ARS", "plan": "pro", "meses": 1, "monto_menor": null},
-    {"mercado": "AR", "moneda": "ARS", "plan": "pro", "meses": 3, "monto_menor": null},
-    {"mercado": "AR", "moneda": "ARS", "plan": "pro", "meses": 6, "monto_menor": null},
-    {"mercado": "AR", "moneda": "ARS", "plan": "pro", "meses": 12, "monto_menor": null},
-    {"mercado": "BR", "moneda": "BRL", "plan": "pro", "meses": 1, "monto_menor": null},
-    {"mercado": "BR", "moneda": "BRL", "plan": "pro", "meses": 3, "monto_menor": null},
-    {"mercado": "BR", "moneda": "BRL", "plan": "pro", "meses": 6, "monto_menor": null},
-    {"mercado": "BR", "moneda": "BRL", "plan": "pro", "meses": 12, "monto_menor": null},
-    {"mercado": "PY", "moneda": "PYG", "plan": "pro", "meses": 1, "monto_menor": null},
-    {"mercado": "PY", "moneda": "PYG", "plan": "pro", "meses": 3, "monto_menor": null},
-    {"mercado": "PY", "moneda": "PYG", "plan": "pro", "meses": 6, "monto_menor": null},
-    {"mercado": "PY", "moneda": "PYG", "plan": "pro", "meses": 12, "monto_menor": null}
+    {"mercado": "GLOBAL", "moneda": "USD", "plan": "free", "meses": 1, "monto_menor": 0}
   ],
+  "descuentos": {"3": null, "6": null, "12": null},
+  "mercados": {"GLOBAL": "USD", "AR": "ARS", "BR": "BRL", "PY": "PYG", "MX": "MXN", "UY": "UYU", "CL": "CLP", "CO": "COP", "PE": "PEN", "ES": "EUR"},
   "capacidades": {
     "free": ["marcador", "transparencia", "lectura", "favoritos"],
-    "pro": ["marcador", "transparencia", "lectura", "favoritos", "monitor", "filtros_guardados", "alertas", "historial_profundo", "comparador", "sin_avisos"]
-  },
-  "publicidad": false
+    "plus": ["marcador", "transparencia", "lectura", "favoritos", "sin_avisos", "monitor", "alertas"],
+    "pro": ["marcador", "transparencia", "lectura", "favoritos", "sin_avisos", "monitor", "alertas", "filtros_guardados", "historial_profundo", "comparador"],
+    "api": ["api_indicadores"]
+  }
 }

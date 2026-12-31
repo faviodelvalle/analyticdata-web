@@ -18,14 +18,16 @@ const PASARELAS = /mercadopago|stripe|paypal|checkout|pagos?\.|payment/i;
     chk(r.h1 === 'Planes' && r.beta, `${w}: página Planes con aviso de beta gratuita`);
     chk(/por definir/i.test(r.pro), `${w}: AD Pro sin precio publicado "${r.pro}"`);
     chk(await p.evaluate(() => [...document.querySelectorAll('[data-pl-meses]')].map((e) => e.dataset.plMeses).join()) === '1,3,6,12', `${w}: plazos de 1, 3, 6 y 12 meses`);
-    chk(await p.evaluate(() => !!document.querySelector('[aria-label="AD Gratis"]') && /Sin anuncios/.test(document.querySelector('[aria-label="AD Pro"]').innerText) && ADX.planes.catalogo().publicidad === false && ADX.planes.catalogo().cobros === false), `${w}: AD Gratis y AD Pro a la vista, cobros y publicidad apagados`);
+    chk(await p.evaluate(() => ['AD Gratis', 'AD Plus', 'AD Pro', 'AD API'].every((x) => document.querySelector(`[aria-label="${x}"]`)) && /Sin anuncios/.test(document.querySelector('[aria-label="AD Pro"]').innerText) && ADX.planes.catalogo().publicidad === false && ADX.planes.catalogo().cobros === false), `${w}: los cuatro niveles a la vista, cobros y publicidad apagados`);
     /* la cuenta del ahorro se prueba con precios INVENTADOS, solo en memoria */
-    await p.evaluate(() => { const c = ADX.planes.catalogo(); for (const [m, v] of [[1, 1900], [3, 4900], [12, 17900]]) c.precios.find((x) => x.plan === 'pro' && x.mercado === 'GLOBAL' && x.meses === m).monto_menor = v; });
+    await p.evaluate(() => { const c = ADX.planes.catalogo(); for (const [m, v] of [[1, 1900], [3, 4900], [12, 17900]]) c.precios.push({plan: 'pro', mercado: 'GLOBAL', moneda: 'USD', meses: m, monto_menor: v}); c.precios.push({plan: 'plus', mercado: 'GLOBAL', moneda: 'USD', meses: 1, monto_menor: 1000}); c.descuentos[6] = 25; });
     chk(r.act === 0 && r.form === 0, `${w}: ningún botón de pago activo ni campo de tarjeta`);
     chk(r.ant, `${w}: la página anterior de planes sigue (desplegable)`);
     await p.$eval('[data-pl-meses="3"]', (e) => e.click()); await p.waitForTimeout(300);
     const t3 = await p.evaluate(() => document.querySelector('[aria-label="AD Pro"]').innerText);
     chk(/USD 49/.test(t3) && /14,04 %/.test(t3), `${w}: trimestral USD 49 con ahorro 14,04 %`);
+    await p.$eval('[data-pl-meses="6"]', (e) => e.click()); await p.waitForTimeout(300); const t6 = await p.evaluate(() => [document.querySelector('[aria-label="AD Plus"]').innerText, document.querySelector('[aria-label="AD Pro"]').innerText]);
+    chk(/USD 45/.test(t6[0]) && /25 %/.test(t6[0]), `${w}: Plus de 6 meses calculado con el descuento, USD 45 y 25 % menos`);
     await p.$eval('[data-pl-meses="12"]', (e) => e.click()); await p.waitForTimeout(300);
     const t12 = await p.evaluate(() => document.querySelector('[aria-label="AD Pro"]').innerText);
     chk(/USD 179/.test(t12) && /21,49 %/.test(t12), `${w}: anual USD 179 con ahorro 21,49 %`);
