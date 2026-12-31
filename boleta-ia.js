@@ -329,7 +329,8 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
     const tit = d.manual ? `<h3 class="cv2-cap-t">${Lg('Armá tu boleta', 'Build your slip')}</h3><p class="cv2-sub">${Lg('Elegí los partidos y el mercado de cada selección. Si ya tenemos la cuota la completamos; si no, escribila. El % AD y la cuota teórica se calculan al instante, simple o combinada.', 'Pick the matches and the market of each pick. Known odds are filled in; otherwise type them. AD % and fair odds update instantly.')}</p>`
       : `<h3 class="cv2-cap-t">${Lg('Revisá lo que leí', 'Check what I read')}${d.capturas > 1 ? ` <small class="bol-ncap">${Lg(`${d.capturas} capturas, una boleta`, `${d.capturas} screenshots, one slip`)}</small>` : ''}</h3>${B.aviso ? `<p class="alerta info" role="status">${esc(B.aviso)}</p>` : ''}<p class="cv2-sub">${Lg('Corregí lo que esté mal antes de agregarla: partido de nuestra base, acontecimiento y cuota de cada selección.', 'Fix anything wrong before adding it.')}</p>`;
     const vacio = !d.partidos.length;
-    return `<section class="bol" id="bol-rev">${intro}${tit}${filas}${selAgregar(d)}${vacio ? `<div class="fila-btn"><button type="button" class="btn" data-bolno="1">${Lg('Cancelar', 'Cancel')}</button></div>` : tot + conf}</section>`;
+    const usar = !vacio && A.simple && A.simple.on() ? `<div class="fila-btn"><button type="button" class="btn pri" data-bolusar="1">${Lg('Usar como mi boleta', 'Use as my slip')}</button><button type="button" class="btn" data-bolno="1">${Lg('Descartar', 'Discard')}</button></div><p class="cv2-sub">${Lg('No hace falta cargar el importe. Si querés llevar la plata, completá lo de abajo.', 'No stake needed. To track money, fill in the form below.')}</p>` : '';
+    return `<section class="bol" id="bol-rev">${intro}${tit}${filas}${selAgregar(d)}${vacio ? `<div class="fila-btn"><button type="button" class="btn" data-bolno="1">${Lg('Cancelar', 'Cancel')}</button></div>` : usar + tot + conf}</section>`;
   }
 
   /* ---------- agregar a la banca con el formulario de banca.js ---------- */
@@ -357,6 +358,23 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
     if (despues > antes) { U.bol = null; U.bkAviso = (U.bkAviso ? U.bkAviso + ' ' : '') + Lg('Boleta agregada a tu banca.', 'Slip added.'); A.rerender(); }
   }
 
+  /* ---------- usar la captura como Mi boleta (versión simple, 30-dic): sin importe ni banca ---------- */
+  function usarBoleta() {
+    const d = U.bol && U.bol.d, J = A.jugada; if (!d || !J || !J.poner) return;
+    const L = [], fuera = [];
+    for (const pt of d.partidos) {
+      const act = pt.sels.filter((s) => s.on !== false); if (!act.length) continue;
+      const nom = `${pt.local} - ${pt.visitante}`, z = pt.id && act.every((s) => s.cods.length) ? xDe(pt, act.flatMap((s) => s.cods)) : null;
+      if (!z || z.choque || L.some((x) => String(x.id) === String(pt.id))) { fuera.push(nom); continue; }
+      const {x, p} = z; x.id = String(p.id); x.c = String(p.c); if (act.length === 1 && act[0].cuota > 1 && !act[0].cAuto) x.casa = act[0].cuota; L.push(x);
+    }
+    if (!L.length) { alert(Lg('Falta elegir el partido o la selección. Corregí lo marcado y probá de nuevo.', 'Pick the match or selection first.')); return; }
+    if (L.length > J.MAX) { alert(Lg(`Mi boleta admite hasta ${J.MAX} partidos y esta tiene ${L.length}. Quitá algunos y probá de nuevo.`, `My slip takes up to ${J.MAX} matches.`)); return; }
+    if (fuera.length && !confirm(Lg(`No puedo calcular: ${fuera.join(', ')}. ¿Seguir sin ${fuera.length === 1 ? 'ese partido' : 'esos partidos'}? El porcentaje no los va a incluir.`, `Cannot compute: ${fuera.join(', ')}. Continue without them?`))) return;
+    if (J.leer().length && !confirm(Lg('Ya tenés una boleta armada. ¿La reemplazo por esta?', 'Replace your current slip?'))) return;
+    J.poner(L); U.bol = null; if (A.simple) A.simple.cerrarCaptura(); A.rerender(); J.refrescar();
+  }
+
   /* ---------- eventos ---------- */
   const ij = (s) => s.split('.').map(Number);
   document.addEventListener('change', (e) => {
@@ -378,11 +396,12 @@ Respondé SOLO con este JSON: {"es_boleta": true, "partidos": [{"local": "…", 
     else if (t.dataset.bolfecha) d.fecha = t.value;
   });
   document.addEventListener('click', (e) => {
-    const t = e.target.closest && e.target.closest('[data-bolok],[data-bolno],[data-bolcancel],[data-bolarmar],[data-bolsel],[data-bolqp]'); if (!t) return;
+    const t = e.target.closest && e.target.closest('[data-bolusar],[data-bolok],[data-bolno],[data-bolcancel],[data-bolarmar],[data-bolsel],[data-bolqp]'); if (!t) return;
     const d = U.bol && U.bol.d;
     if (t.dataset.bolarmar) { U.bol = {est: 'rev', d: {partidos: [], manual: true, cuota_total: null, importe: null, estado: 'pendiente', fecha: hoyL()}}; A.rerender(); setTimeout(() => { const x = document.querySelector('[data-boladd]'); if (x) x.focus(); }, 0); return; }
     if (t.dataset.bolsel != null && d) { d.partidos[Number(t.dataset.bolsel)].sels.push({texto: '', cods: [], cuota: null}); d.cuota_total = null; A.rerender(); return; }
     if (t.dataset.bolqp != null && d) { d.partidos.splice(Number(t.dataset.bolqp), 1); d.cuota_total = null; if (!d.partidos.length && !d.manual) U.bol = null; A.rerender(); return; }
+    if (t.dataset.bolusar) { usarBoleta(); return; }
     if (t.dataset.bolok) agregar();
     else if (t.dataset.bolno) { U.bol = null; A.rerender(); }
     else if (t.dataset.bolcancel && ctl) ctl.abort();

@@ -272,7 +272,7 @@
     return D.reduce((s0, x, n) => { if (!okCC(c, o + n)) return s0; const B = binP(n, p1); return s0 + x * B.reduce((a2, y, j) => a2 + (okCC(c1, o + j) && okCC(c2, n - j) ? y : 0), 0); }, 0);
   }
   function pElecVivo(p, k, g, co, am, c1, v, c2) {
-    if (!v || validarV(v).length) return null;
+    if (!v || validarV(v).length || (window.ADX && window.ADX.sinVivoCalc && window.ADX.sinVivoCalc())) return null;   /* V18: la versión simple no recalcula durante el partido */
     const a = pGolVivo(p, k, g, v), b = pCCvivo(p, 'co', co, c1, v, c2), c = am ? pCCvivo(p, 'am', am, '', v) : 1;
     return a == null || b == null || c == null ? null : Math.max(0, Math.min(1, a * b * c));
   }
@@ -343,7 +343,7 @@
     S.ui.bjVista = 'partidos'; pon(recalc(L)); if (!/^#jugada/.test(location.hash)) location.hash = 'jugada'; else AD.rerender(); barra(); pulso();
   }
   const btnEj = () => `<button type="button" class="btn bj-ej" data-bjej="ej1">${Lg('Ejemplo: Barça-City + Villa-PSG', 'Example: Barça-City + Villa-PSG')}</button><button type="button" class="btn bj-ej" data-bjej="ej2">${Lg('Ticket 1: 3 partidos, 7 condiciones', 'Ticket 1: 3 matches, 7 conditions')}</button><button type="button" class="btn bj-ej" data-bjej="ej3">${Lg('Ticket 2: 4 partidos, 6 condiciones', 'Ticket 2: 4 matches, 6 conditions')}</button><button type="button" class="btn bj-ej" data-bjej="ej4">${Lg('Ticket V3: 4 partidos, 13 condiciones (3,54)', 'Ticket V3: 4 matches, 13 conditions (3.54)')}</button>`;
-  const recalc = (L) => { let cambio = false; for (const x of L) { const p = partido(x.id), A = items(x).filter((q) => q.on), q = !A.length ? 1 : p ? pI(p, A) : null; if (q == null && x.p !== null) { x.p = null; cambio = true; } if (q != null && Math.abs(q - x.p) > 1e-9) { x.p = q; cambio = true; } if (x.vivo) { const pv = !A.length ? 1 : p ? pIV(p, A, x.vivo) : null; if (pv !== x.pv) { x.pv = pv; cambio = true; } } else if (x.pv != null) { delete x.pv; cambio = true; } } if (cambio) pon(L); return L; };
+  const recalc = (L) => { let cambio = false; for (const x of L) { const p = partido(x.id), A = items(x).filter((q) => q.on), q = !A.length ? 1 : p ? pI(p, A) : null; if (q == null && x.p !== null) { x.p = null; cambio = true; } if (q != null && !(Math.abs(q - x.p) <= 1e-9)) { x.p = q; cambio = true; } if (x.vivo) { const pv = !A.length ? 1 : p ? pIV(p, A, x.vivo) : null; if (pv !== x.pv) { x.pv = pv; cambio = true; } } else if (x.pv != null) { delete x.pv; cambio = true; } } if (cambio) pon(L); return L; };
   /* al menos k aciertos de n partidos independientes (vista de sistema) */
   const alMenos = (P) => (AD.prob ? AD.prob.alMenos(P) : alMenos0(P));
   const alMenos0 = (P) => { let d = [1]; for (const p of P) { const n = new Array(d.length + 1).fill(0); d.forEach((v, i) => { n[i] += v * (1 - p); n[i + 1] += v * p; }); d = n; } const o = []; let acc = 0; for (let k = d.length - 1; k >= 0; k--) { acc += d[k]; o[k] = acc; } return o; };
@@ -418,7 +418,7 @@
     return a == null || b == null ? null : base * a * b;
   }
   const pI = (p, I) => pZ(p, arma(I), null);
-  const pIV = (p, I, V) => pZ(p, arma(I), V);
+  const pIV = (p, I, V) => (V && window.ADX && window.ADX.sinVivoCalc && window.ADX.sinVivoCalc() ? null : pZ(p, arma(I), V));
   function txtI(q, x) { const [l, v] = eq(x.t); if (/^(cl|cv|yl|yv|sl|sv|tl|tv)$/.test(q.campo)) return `${q.campo[1] === 'l' ? l : v}: ${etqCC({c: 'co', y: 'am', s: 'sh', t: 'ot'}[q.campo[0]], q.cod).replace(/^./, (m) => m.toLowerCase())}`; return q.campo === 'k' ? nomK(Number(q.cod), l, v) : q.campo === 'g' ? etq(normG(q.cod)) : etqCC(q.campo, q.cod); }
   /* partidos que están en la base pero sin % del modelo (por ejemplo, equipos con muy pocos datos): se muestran como s/d y no entran en el % conjunto */
   const conModelo = (x) => { const p = partido(x.id); return !!(p && p.m && p.m.p1 != null); };
@@ -543,6 +543,31 @@
   setInterval(leerVivo, 60000); setTimeout(leerVivo, 1500);
   setInterval(() => { if (!document.hidden) leerVivoAF(); }, 60000); setTimeout(leerVivoAF, 2500); window.addEventListener('hashchange', () => setTimeout(leerVivoAF, 300));
   /* lo que ya va de cada condición, con el dato en vivo */
+  /* V18: cada condición contra lo que va del partido, sin probabilidades. true = ya se dio, false = ya no se puede dar, null = falta jugar,
+     undefined = no hay dato para comprobarla. fin: el partido terminó en los 90 minutos. */
+  function condicion(q, v, fin) {
+    const g0 = Number(v.gl), g1 = Number(v.gv), ht = num(v.hl) && num(v.hv), seg = fin || Number(v.min) > 45 || v.estado === 'PAUSED';
+    const cmp = (val, t, n, cerrado) => { if (val == null) return cerrado ? undefined : null;
+      if (cerrado) return t === 'o' ? val > n : t === 'u' ? val < n : t === 'a' ? val >= n : val === n;
+      return t === 'o' ? (val > n ? true : null) : t === 'a' ? (val >= n ? true : null) : t === 'u' ? (val >= n ? false : null) : (val > n ? false : null); };
+    if (q.campo === 'k') return fin ? RS(Number(q.cod)).includes(g0 > g1 ? 0 : g0 === g1 ? 1 : 2) : null;
+    if (q.campo === 'g') {
+      const R = normG(q.cod).split('&').map((c) => {
+        if (c === 'btts') return g0 > 0 && g1 > 0 ? true : fin ? false : null; if (c === 'nbtts') return g0 > 0 && g1 > 0 ? false : fin ? true : null;
+        const d1 = ht ? [Number(v.hl), Number(v.hv)] : null;
+        if (/^R[12]:/.test(c)) { const uno = c[1] === '1', r = c.slice(3), cer = uno ? seg : fin; if (!cer) return null; if (!d1) return undefined; const [a, b] = uno ? d1 : [g0 - d1[0], g1 - d1[1]]; return r === '1' ? a > b : r === 'X' ? a === b : a < b; }
+        const [am, t, n0] = c.split(':'), n = Number(n0); if (!t) return undefined;
+        if (am === 'H1') return cmp(d1 ? d1[0] + d1[1] : seg ? null : g0 + g1, t, n, seg);
+        if (am === 'H2') return seg && !d1 ? (fin ? undefined : null) : cmp(d1 ? g0 + g1 - d1[0] - d1[1] : 0, t, n, fin);
+        return cmp(am === 'T' ? g0 + g1 : am === 'L' ? g0 : g1, t, n, fin); });
+      return R.includes(false) ? false : R.includes(undefined) ? undefined : R.includes(null) ? null : true; }
+    const [t, n0] = String(q.cod).split(':'), n = Number(n0), D = (z) => (num(z) ? Number(z) : null);
+    /* córners por tiempo: solo guardamos el último número visto con la página abierta, así que después del descanso no alcanza para comprobar */
+    if (q.campo === 'c1') { if (!seg) return cmp(D(v.co), t, n, false); const r = cmp(D(v.co1), t, n, false); return r == null ? undefined : r; }
+    if (q.campo === 'c2') return seg ? undefined : null;
+    const m = {co: v.co, am: v.am, cl: v.coL, cv: v.coV, yl: v.amL, yv: v.amV, sl: v.shL, sv: v.shV, tl: v.otL, tv: v.otV};
+    return q.campo in m ? cmp(D(m[q.campo]), t, n, fin) : undefined;
+  }
   function vaVa(q, x) {
     const v = x.vivo; if (!v || !num(v.min)) return '';
     const g0 = Number(v.gl) || 0, g1 = Number(v.gv) || 0, ht = num(v.hl);
@@ -570,7 +595,10 @@
 
   AD.jugada = {
     eleccion(id) { const x = lee().find((q) => String(q.id) === String(id)); return x ? x.k : -1; },
-    leer: lee, total, pElec, pElecVivo, validarV, alMenos, okG, items, sels: (x) => sels(x, partido(x.id)), VERSION: VERSION_M,
+    leer: lee, total, pElec, pElecVivo, validarV, alMenos, okG, items, sels: (x) => sels(x, partido(x.id)), vaVa, condicion, verificar: (g) => verificar(g), guardados: () => leeG(), conModelo: (x) => conModelo(x), refrescar: () => leerVivoAF(), MAX,
+    /* guarda la boleta armada en 'ad_analisis_guardados'; no repite la última si es la misma: 'ok' | 'ya' | 'no' */
+    guardar() { const g = foto(lee()); if (!g.partidos.length) return 'no'; const G = leeG(), u = G[G.length - 1], f = (q) => q.partidos.map((z) => z.id + ':' + z.acontecimientos.map((a) => a.clave).sort()).sort().join(); if (u && f(u) === f(g)) return 'ya'; G.push(g); return ponG(G) ? 'ok' : 'no'; },
+    poner(L) { pon(recalc(L.slice(0, MAX))); barra(); }, VERSION: VERSION_M,
     /* fuente única de goles para todas las pantallas (83 vs 84 %): la misma grilla del modelo, ajustada al 1X2 */
     golesModelo(p, cod) { return pElec(p, -1, cod); }
   };
@@ -2005,7 +2033,7 @@ ${Object.entries(lab).map(([k, t]) => `${k} = ${t}`).join('\n')}`;
       L.push(nuevo(p.id, {agt: `${nomE(p.l)} - ${nomE(p.v)}`, agl: String(p.l), agv: String(p.v), agc: String(p.c)})); S.ui.bjAdd = false; S.ui.bjVista = 'partidos'; S.ui.bjTab = S.ui.bjTab || {}; S.ui.bjTab[String(p.id)] = 'res';
       listo(L, p.id); setTimeout(() => { const c = document.querySelector(`[data-bjcard="${p.id}"]`); if (c) c.scrollIntoView({block: 'start'}); }, 0); return;
     }
-    if (d.bjsave) { const g = foto(L); if (!g.partidos.length) return; const G = leeG(); G.push(g); if (ponG(G)) alert(Lg(`Análisis guardado (${g.id}). Lo ves abajo en "Mis análisis guardados".`, `Analysis saved (${g.id}). See it below in "My saved analyses".`)); else alert(Lg('No se pudo guardar en este navegador.', 'Could not save in this browser.')); AD.rerender(); return; }
+    if (d.bjsave) { const g = foto(L); if (!g.partidos.length) return; const G = leeG(); G.push(g); if (ponG(G)) alert(AD.simple && AD.simple.on() ? Lg('Boleta guardada. La ves en Historial.', 'Slip saved. See it in History.') : Lg(`Análisis guardado (${g.id}). Lo ves abajo en "Mis análisis guardados".`, `Analysis saved (${g.id}). See it below in "My saved analyses".`)); else alert(Lg('No se pudo guardar en este navegador.', 'Could not save in this browser.')); AD.rerender(); return; }
     if (d.bjrest) { const g = leeG().find((z) => z.id === d.bjrest); if (!g) return; if (L.length && !confirm(Lg('Esto reemplaza tu análisis actual por el guardado. ¿Seguir?', 'This replaces your current analysis with the saved one. Continue?'))) return;
       const N = g.partidos.map((q) => { const p = partido(q.id); return p ? {id: String(q.id), p: 1, t: q.partido, l: String(p.l), v: String(p.v), c: String(p.c), ...q.eleccion, casa: q.cuota_comercial || undefined} : null; }).filter(Boolean);
       S.ui.bjVista = 'partidos'; pon(recalc(N)); AD.rerender(); barra(); return; }

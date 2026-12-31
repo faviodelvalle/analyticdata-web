@@ -22,7 +22,7 @@
   const EST = {NS: 'Programado', TBD: 'A confirmar', '1H': 'Primer tiempo', HT: 'Entretiempo', '2H': 'Segundo tiempo', ET: 'Alargue', BT: 'Descanso del alargue',
     P: 'Penales', SUSP: 'Suspendido', INT: 'Interrumpido', FT: 'Finalizado', AET: 'Final con alargue', PEN: 'Final por penales', PST: 'Postergado',
     CANC: 'Cancelado', ABD: 'Abandonado', AWD: 'Adjudicado', WO: 'Sin presentación', LIVE: 'En juego'};
-  const BASE_C = {39: 'PL', 140: 'PD', 135: 'SA', 78: 'BL1', 61: 'FL1', 71: 'BSA', 2: 'CL'};
+  const BASE_C = {39: 'PL', 140: 'PD', 135: 'SA', 78: 'BL1', 61: 'FL1', 71: 'BSA', 2: 'CL', 40: 'ELC', 88: 'DED', 94: 'PPL'};   /* 30-dic: Championship, Eredivisie y Primeira también se enlazan con nuestra base */
 
   let LH = null, cargando = false, ultimaCarga = 0;
   function cargar(forzar) {
@@ -280,7 +280,7 @@
     const fecha = tab[2] == null ? '' : ref.toLocaleDateString(loc(), {weekday: 'long', day: 'numeric', month: 'long'});
     return `<nav class="migas"><a href="#partidos">Partidos</a><span>›</span><span>${esc(titulo)}</span></nav>
       <h1>${esc(titulo)}</h1>
-      <p class="sub">${fecha ? esc(fecha) + ', en tu hora local. ' : ''}${nf(lista.length)} partidos de ${nf(new Set(lista.map((p) => p.lg)).size)} ${todas ? 'competiciones' : 'ligas principales que siguen en competencia'}. Fuente: API-Football.</p>
+      <p class="sub">${fecha ? esc(fecha) + ', en tu hora local. ' : ''}${nf(lista.length)} ${lista.length === 1 ? 'partido' : 'partidos'} de ${((n) => `${nf(n)} ${n === 1 ? (todas ? 'competición' : 'liga principal que sigue en competencia') : todas ? 'competiciones' : 'ligas principales que siguen en competencia'}`)(new Set(lista.map((p) => p.lg)).size)}. Fuente: API-Football.</p>
       <p class="lh-fr ${frC}" id="lhFresca" role="status"><span>${esc(frA)}</span> <small>${esc(frB)}</small></p>
       <nav class="lh-tabs" aria-label="Elegir día">${TABS.map((t) => `<a href="#hoy${t[0] ? '-' + t[0] : ''}" aria-current="${t === tab ? 'page' : 'false'}">${esc(t[1])}</a>`).join('')}</nav>
       ${alcance}

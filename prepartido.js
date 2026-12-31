@@ -52,7 +52,7 @@
   }
   let tRep = null;
   const repintarPronto = () => { clearTimeout(tRep); tRep = setTimeout(repintar, 250); };
-  const enRuta = () => /^#prepartido/.test(location.hash);
+  const enRuta = () => /^#prepartido/.test(location.hash) || !!(A.simple && A.simple.on() && /^#(partido|ficha)-/.test(location.hash));
   function repintar() { if (enRuta() && A.rerender) A.rerender(); }
 
   /* ---------- cálculos propios (frecuencias observadas) ---------- */
@@ -449,6 +449,8 @@
     guardar(); A.rerender();
   });
 
+  /* una sola tarjeta, para la ficha del partido */
+  A.ppTarjeta = (id) => { agenda(); const p = AG && AG.partidos && AG.partidos.find((q) => q.id === Number(id)); if (!p) return ''; pedirEquipo(p.l[0]); pedirEquipo(p.v[0]); return tarjeta(p).replace(/<footer class="mo-cf">[\s\S]*?<\/footer>/, ''); };
   A.V.prepartido = vista;
   A.prepartidoPerfil = perfil;   // para pruebas
   A.ppPromedio = promedio; A.ppProm = PROM; A.ppH2H = h2h; A.ppWilson = wilson; A.ppFrecuencia = frecuencia; A.ppMercados = MERCADOS; A.ppExcluido = excluido;
