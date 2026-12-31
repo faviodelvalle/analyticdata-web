@@ -7,10 +7,10 @@ Estado: versión de prueba, **apagada** para todos. Se enciende en un navegador 
 |---|---|---|
 | 1 | Partidos | Partidos |
 | 2 | En vivo | En vivo |
-| 3 | Mi boleta | Estadísticas (`#prepartido`) |
+| 3 | Mi boleta | Historial (solo el de AD) |
 | 4 | Historial | Más funciones |
 
-Mi boleta e Historial quedan solo para la cuenta del dueño hasta tener respuesta legal.
+Mi boleta y Mi historial quedan solo para la cuenta del dueño hasta tener respuesta legal. El perfil sigue arriba.
 
 ## Qué se unió
 | Pantalla nueva | Reúne | La vista anterior sigue en |
@@ -24,7 +24,7 @@ Mi boleta e Historial quedan solo para la cuenta del dueño hasta tener respuest
 No se borró ninguna función: todas las direcciones anteriores siguen abriendo.
 
 ## Qué no ve el público en «Más funciones»
-Destacados del analista, constructor de escenarios, análisis detallado, desafío, banca, seguimiento y ROI, rendimiento, análisis guardados, perfil y portal personales, Research Lab. Salen del menú, no son un control de seguridad: quien escribe la dirección las abre igual que hoy, salvo Mi boleta e Historial.
+Destacados del analista, constructor de escenarios, análisis detallado, desafío, banca, seguimiento y ROI, rendimiento, análisis guardados, perfil y portal personales, Research Lab. Salen del menú, no son un control de seguridad: quien escribe la dirección las abre igual que hoy, salvo Mi boleta y Mi historial. Research Lab, modelos, motor y avance están en el grupo «Administrador».
 
 ## Seguimiento de la boleta (V18, tarea 4)
 - El porcentaje es el de antes del partido, con la fecha de los datos. Se congela al empezar y no cambia con el marcador.
@@ -39,9 +39,16 @@ Destacados del analista, constructor de escenarios, análisis detallado, desafí
 - El índice de ataque se rotula como reparto de actividad, no probabilidad de gol. Sin lecturas no se dibuja.
 - Diferencia con la V18: propone Partidos, Mi análisis, Evidencia y Cuenta; se mantuvo el diseño ya aprobado, con En vivo como pantalla propia.
 
-## ¿Se cumplen los porcentajes? (`#espejo`, 31-dic-2026)
-- Muestra, cada 100 partidos, qué porcentaje dimos y qué pasó. El gráfico, Brier, Wilson y la tabla por liga siguen completos en «Ver detalle técnico».
-- «Publicados» dice «Dijimos»; «Reconstruidos» dice «El modelo daba», porque esos porcentajes se calcularon después.
+## Historial (V19)
+- **Mi historial** (`#historial`, privado): boletas y registros guardados en el navegador del dueño.
+- **Historial AD** (`#historial-ad`, público): «Así funciona nuestro modelo» (`#espejo`) y «Partido por partido» (`#prueba`). Los dos historiales nunca se suman.
+- «Así funciona nuestro modelo» muestra primero lo publicado. Publicados y Publicados 24 h antes dicen «Estimamos»; Reconstruidos dice «Habría estimado», porque se calculó después. Partidos, acierto, Brier, mejora y barras salen de `calibracion_espejo.json`; los fallos más grandes, del registro. Lo técnico sigue entero en «Ver detalle técnico».
+
+## Ficha del partido (V19)
+- `#partido-<id>` y `#ficha-<id>`: Resumen, Estadísticas (incluye la tarjeta de Prepartido) y Probabilidades. La ficha de siempre, con sus 14 secciones, está en `/completa`; los enlaces con sección (`/corners`) abren la completa.
+- «De dónde salen estos datos»: estado (definitivo, provisorio, pendiente, anulado, sin confirmar), fuente y fecha, versión del modelo, muestra, incertidumbre y qué falta.
+- Probabilidades compara la estimación con la frecuencia observada en estimaciones parecidas, con muestra y margen.
+- Si un partido terminó y sus estadísticas quedaron a mitad del juego (goles que no suman el resultado o menos de 300 pases), se avisa y no se muestran como finales.
 
 ## Reglas de los números
 - Los porcentajes son estadística: siempre con «no es una garantía ni una recomendación».

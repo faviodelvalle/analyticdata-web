@@ -5,7 +5,8 @@
 - Mi boleta muestra la estimación de antes de los partidos, con fecha, y qué condiciones se dieron, faltan, se anularon o no se pueden verificar (V18). No recalcula el % en vivo. Solo para la cuenta de administrador.
 - jugada.js: una boleta cargada desde una captura quedaba sin % (recalc no completaba el valor que faltaba). Corregido.
 - ligas-hoy.js: también se enlazan con nuestra base los partidos de Championship, Eredivisie y Portugal.
-- 31-dic: Espejo de calibración en palabras simples (solo en la versión simple); #hoy dice «1 liga» y no «1 ligas».
+- V19 (31-dic, solo en la versión simple): «Así funciona nuestro modelo», Mi historial separado de Historial AD, ficha del partido con Resumen, Estadísticas y Probabilidades y el respaldo de cada dato; laboratorio en el grupo Administrador. `calibracion_espejo.py` suma aciertos y versión del modelo.
+- 31-dic: #hoy dice «1 liga» y no «1 ligas».
 - Prueba: pruebas/simple_aceptacion.js.
 
 - 2026-12-21 19:50 UTC · Pruebas: `pruebas/ficha_partido_aceptacion.js` ya no se corta en el paso 7 (iPhone) cuando el partido del 8-dic no figura en Inicio; entra por enlace y sigue. Quedan 7 controles que dependen de los datos de API-Football de ese día (cuotas, bajas, jugadores), que ya rotaron: hace falta pasar la prueba a un partido vigente. Sin cambios en la web.

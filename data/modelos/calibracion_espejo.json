@@ -1,5 +1,6 @@
 {
- "generado": "2026-12-31T01:43:54Z",
+ "modelo": "v2 (producción)",
+ "generado": "2026-12-31T02:32:38Z",
  "metodo": "Calibración por clase con Wilson 95 %; línea de base = frecuencia de la liga con partidos anteriores (suavizado +1); Δ pareado con IC por bloques competición × semana.",
  "fuentes": {
   "publicado": {
@@ -7,6 +8,11 @@
    "tipo": "sellado",
    "actualizado": "2026-12-31T01:43:44Z",
    "n": 287,
+   "aciertos": 128,
+   "aciertos_wilson95": [
+    0.3896,
+    0.5038
+   ],
    "brier": 0.6189,
    "brier_base_liga": 0.6563,
    "brier_azar": 0.6667,
@@ -469,6 +475,11 @@
    "tipo": "sellado",
    "actualizado": "2026-12-31T01:43:44Z",
    "n": 253,
+   "aciertos": 116,
+   "aciertos_wilson95": [
+    0.3982,
+    0.5201
+   ],
    "brier": 0.6143,
    "brier_base_liga": 0.6573,
    "brier_azar": 0.6667,
@@ -931,6 +942,11 @@
    "tipo": "backtest",
    "desde": "2025-07-01",
    "n": 4692,
+   "aciertos": 2359,
+   "aciertos_wilson95": [
+    0.4885,
+    0.5171
+   ],
    "brier": 0.5975,
    "brier_base_liga": 0.6484,
    "brier_azar": 0.6667,

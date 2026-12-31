@@ -108,7 +108,7 @@
     const dt = ab ? datos(x) : '';
     if (!conM(x)) {
       const n0 = verPct() ? `<span class="sx-n"><small>${T('sin estimación', 'no estimate')}</small></span>` : '<span></span>';
-      if (previa(x)) return `<div class="sx-p${ab ? ' ab' : ''}"><button type="button" class="sx-f" data-sx-ab="${x.id}" aria-expanded="${ab}">${cuerpo}${n0}</button>${ab ? `<div class="sx-d">${dt}<p class="sx-ir"><a class="btn" href="#prepartido">${T('Más estadísticas', 'More statistics')}</a>${e.k === 'vivo' ? `<button type="button" class="btn" data-sx-vivo="${x.api}">${T('Ver en vivo', 'Watch live')}</button>` : ''}</p></div>` : ''}</div>`;
+      if (previa(x)) return `<div class="sx-p${ab ? ' ab' : ''}"><button type="button" class="sx-f" data-sx-ab="${x.id}" aria-expanded="${ab}">${cuerpo}${n0}</button>${ab ? `<div class="sx-d">${dt}<p class="sx-ir"><a class="btn" href="#ficha-${x.api}">${T('Abrir la ficha del partido', 'Open match page')}</a>${e.k === 'vivo' ? `<button type="button" class="btn" data-sx-vivo="${x.api}">${T('Ver en vivo', 'Watch live')}</button>` : ''}</p></div>` : ''}</div>`;
       const fi = x.api && A.fichaAF && A.fichaAF(x.api), h = x.p && verPct() ? '#partido-' + x.p.id : fi ? '#ficha-' + x.api : e.k === 'vivo' ? '#envivo' : '';
       const n = n0;
       return `<div class="sx-p">${h ? `<a class="sx-f" href="${h}">${cuerpo}${n}</a>` : `<div class="sx-f">${cuerpo}${n}</div>`}</div>`;
@@ -118,10 +118,10 @@
     if (e.k === 'fin') { const r = e.gl > e.gv ? 0 : e.gl === e.gv ? 1 : 2; num = `<span class="sx-n"><b class="${r === k ? 'ok' : 'no'}">${r === k ? T('Se dio', 'Happened') : T('No se dio', 'Did not')}</b><small>${T('tenía', 'had')} ${q[k]} ${pc(P[k])}</small></span>`; }
     else num = `<span class="sx-n"><b>${pc(P[k])}</b><small>${q[k]}${e.k !== 'prog' ? ' · ' + T('previa', 'pre-match') : ''}</small></span>`;
     const det = !ab ? '' : `<div class="sx-d">${e.k === 'fin' ? '' : `<p>${e.k === 'prog' ? T('Estimación de antes del partido.', 'Pre-match estimate.') : T('Estimación de antes del partido. No cambia con el marcador.', 'Pre-match estimate. It does not move with the score.')}${privado() ? ' ' + T('Tocá lo que quieras sumar a tu boleta.', 'Tap to add to your slip.') : ''}</p>${opciones(x.p)}`}${dt}
-      <p class="sx-ir"><a class="btn" href="#partido-${x.p.id}">${T('Ver el análisis completo', 'Full analysis')}</a>${e.k === 'vivo' && x.api ? `<button type="button" class="btn" data-sx-vivo="${x.api}">${T('Ver en vivo', 'Watch live')}</button>` : ''}${e.k !== 'fin' && privado() && elegidas(x.p.id).size ? `<a class="btn pri" href="#jugada">${T('Ver mi boleta', 'See my slip')}</a>` : ''}</p></div>`;
+      <p class="sx-ir"><a class="btn" href="#partido-${x.p.id}">${T('Abrir la ficha del partido', 'Open match page')}</a>${e.k === 'vivo' && x.api ? `<button type="button" class="btn" data-sx-vivo="${x.api}">${T('Ver en vivo', 'Watch live')}</button>` : ''}${e.k !== 'fin' && privado() && elegidas(x.p.id).size ? `<a class="btn pri" href="#jugada">${T('Ver mi boleta', 'See my slip')}</a>` : ''}</p></div>`;
     return `<div class="sx-p${ab ? ' ab' : ''}"><button type="button" class="sx-f" data-sx-ab="${x.id}" aria-expanded="${ab}">${cuerpo}${num}</button>${det}</div>`;
   }
-  const pie = () => `<footer class="sx-pie">${verPct() ? `<a href="#prueba">${T('Así nos fue', 'Track record')}</a>` : ''}<a href="#fuentes">${T('Fuentes de datos', 'Data sources')}</a><a href="#mas">${T('Más funciones', 'More features')}</a></footer>`;
+  const pie = () => `<footer class="sx-pie">${verPct() ? `<a href="#historial-ad">${T('Así funciona nuestro modelo', 'How our model performs')}</a>` : ''}<a href="#fuentes">${T('Fuentes de datos', 'Data sources')}</a><a href="#mas">${T('Más funciones', 'More features')}</a></footer>`;
 
   function partidos() {
     if (!S.P) return `<section class="sx"><h1>${T('Partidos', 'Matches')}</h1><p>${T('Cargando partidos…', 'Loading matches…')}</p></section>`;
@@ -142,6 +142,74 @@
       ${G.map((g) => `<section class="sx-lg"><h2>${esc(g.n)}${g.pais ? ` <small>${esc(g.pais)}</small>` : ''}</h2><div class="sx-ps">${g.L.map(fila).join('')}</div></section>`).join('') || `<p class="sx-va" role="status">${cargando ? T('Cargando partidos…', 'Loading matches…') : todos ? T('No hay partidos para ese día.', 'No matches that day.') : T('Ese día no tenemos estos datos. Tocá «Todos» para ver el resto.', 'No data that day. Tap “All”.')}</p>`}
       <p class="sx-nota">${verPct() ? T('Número grande: la mayor de las tres estimaciones de nuestro modelo estadístico (local, empate o visitante). Es la de antes del partido y no cambia mientras se juega. No es una garantía ni una recomendación.', 'Big number: our statistical model estimate. It is pre-match and does not move during play. Not a guarantee nor a recommendation.') : T('Tocá un partido para ver sus estadísticas.', 'Tap a match for its statistics.')}</p>${A.pfLeyenda ? A.pfLeyenda() : ''}${pie()}</section>`;
   }
+
+  /* ---------- ficha del partido (V19, tareas 2 y 4): resumen, estadísticas y probabilidades en un solo lugar, con su respaldo.
+     La ficha completa de siempre, con sus 14 secciones, sigue en #partido-<id>/completa y #ficha-<id>/completa. ---------- */
+  const F0 = {};
+  const deBase = (id) => { const x = filas().find((q) => q.p && q.p.id === Number(id)); if (x) return x; const p = S.byId && S.byId.get(Number(id)); return p ? {id: 'b' + p.id, p, api: (A.idApiDeBase && A.idApiDeBase(p.id)) || null, f: p.f, lg: compB(p.c).n, pais: '', L: eqB(p.l), W: eqB(p.v)} : null; };
+  const deApi = (id) => filas().find((q) => q.api === Number(id)) || null;
+  const fh = (t) => { const d = new Date(t); return isFinite(d) ? d.toLocaleString(loc(), {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}) : 's/d'; };
+  function situacion(x) {   /* definitivo, provisorio, pendiente o anulado: siempre dicho con palabras */
+    const e = estado(x), v = x.api && A.vivoAF && A.vivoAF(x.api), sp = (x.p && x.p.st) || '', sa = (v && v.estado) || (x.q && x.q.st) || '';
+    if (VOID.has(sp) || VOID.has(sa)) return {e, k: 'anul', t: T('Anulado o decidido fuera de la cancha', 'Void or awarded')};
+    if (PARA.has(sp) || PARA.has(sa) || e.k === 'parado') return {e, k: 'pend', t: T('Pendiente: postergado o suspendido', 'Pending: postponed or suspended')};
+    if (x.p && x.p.dif) return {e, k: 'nv', t: T('Sin confirmar: las fuentes no coinciden en el marcador', 'Unconfirmed: sources disagree on the score')};
+    if (e.k === 'fin') return {e, k: 'def', t: T('Definitivo: partido terminado', 'Final')};
+    if (e.k === 'vivo') return {e, k: 'prov', t: T('Provisorio: se está jugando', 'Provisional: in play')};
+    if (e.k === 'sinconf') return {e, k: 'nv', t: T('Sin confirmar: falta el resultado del proveedor', 'Unconfirmed: awaiting the provider')};
+    return {e, k: 'pend', t: T('Pendiente: todavía no se jugó', 'Pending: not played yet')};
+  }
+  const tieneStats = (f) => !!(f && Array.isArray(f.stats) && f.stats.length);
+  /* partido terminado con estadísticas guardadas a mitad del juego (31-dic: 14 de 17 fichas): los goles registrados no suman el
+     resultado o hay muy pocos pases. No se presentan como finales. */
+  function cortadas(f, e) {
+    if (!tieneStats(f) || e.k !== 'fin' || e.gl == null) return false;
+    const g = (f.ev || []).filter((z) => z[3] === 'Goal' && z[4] !== 'Missed Penalty').length, p = f.stats.find((z) => z[0] === 'Total passes'), n = p ? (Number(p[1]) || 0) + (Number(p[2]) || 0) : null;
+    return g < e.gl + e.gv || (n != null && n < 300);
+  }
+  function respaldo(x, st) {
+    const f = x.api && A.fichaAF && A.fichaAF(x.api), v = x.api && A.vivoAF && A.vivoAF(x.api), m = verPct() && x.p && x.p.m, hay = conM(x), pv = previa(x), D = [], falta = [];
+    D.push([T('Estado del partido', 'Match status'), st.t]);
+    if (x.p) D.push([T('Calendario y resultado', 'Fixture and result'), `football-data.org, ${T('datos del', 'data as of')} ${horaC(genT())}`]);
+    if (v || f || x.q) D.push([x.p ? T('Estadísticas y en vivo', 'Statistics and live') : T('Partido y estadísticas', 'Match and statistics'), `API-Football${(v && v.actualizado) || (f && f.act) || (f && f.prev && f.prev.t) ? `, ${T('datos del', 'data as of')} ${horaC((v && v.actualizado) || f.act || f.prev.t)}` : ''}`]);
+    if (hay) { D.push([T('Modelo', 'Model'), m.mod === 'v2' || (m.e && !m.mod) ? T('v2: fuerza de ataque y defensa, Elo y momento', 'v2: attack and defence strength, Elo and form') : m.mod === 'comb' ? T('Combinado anterior', 'Previous blend') : T('Poisson, el anterior al v2', 'Poisson, prior to v2')]);
+      if (m.nl != null) D.push([T('Muestra de la estimación', 'Estimate sample'), T(`${m.nl} partidos anteriores de ${esc(x.L.n)} y ${m.nv} de ${esc(x.W.n)}${Math.min(m.nl, m.nv) < 10 ? '. Son pocos: tomala con más cuidado' : ''}`, `${m.nl} previous matches of ${esc(x.L.n)} and ${m.nv} of ${esc(x.W.n)}`)]);
+      D.push([T('Incertidumbre', 'Uncertainty'), T('No conoce alineaciones, lesiones ni noticias de último momento. Un 60 % también falla 4 de cada 10 veces.', 'It ignores line-ups, injuries and late news. A 60% also fails 4 times in 10.')]); }
+    else if (verPct()) falta.push(T('estimación del modelo', 'model estimate'));
+    if (!pv) falta.push(T('estadísticas previas de los equipos', 'pre-match team statistics')); else { const n = pv.map((z) => z.r10 && z.r10.n).filter((n) => n != null); if (n.length) D.push([T('Muestra de las estadísticas', 'Statistics sample'), T(`últimos ${n.join(' y ')} partidos de cada equipo`, `last ${n.join(' and ')} matches`)]); if (pv.some((z) => !z.st5 || !Number.isFinite(z.st5.rem))) falta.push(T('remates o córners de alguno de los equipos', 'shots or corners for one team')); }
+    if (['prov', 'def'].includes(st.k) && !tieneStats(f)) falta.push(T('estadísticas de este partido', 'statistics of this match')); else if (cortadas(f, st.e)) falta.push(T('estadísticas finales de este partido (las guardadas quedaron a mitad del juego)', 'final statistics of this match (the stored ones stop mid-game)'));
+    D.push([T('Información incompleta', 'Missing information'), falta.length ? T('Falta: ', 'Missing: ') + falta.join(', ') + '.' : T('No falta nada de lo que mostramos acá.', 'Nothing shown here is missing.')]);
+    return `<details class="sx-rs" ${U.rs ? 'open' : ''}><summary><span>${T('De dónde salen estos datos', 'Where this data comes from')}</span>${falta.length ? `<small class="av">${T('información incompleta', 'incomplete information')}</small>` : ''}</summary><dl>${D.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></details>`;
+  }
+  function frecuencia(x) {   /* diferencia entre lo estimado y lo que ocurrió con estimaciones parecidas */
+    if (!conM(x) || !A.espejoBanda) return '';
+    const P = [x.p.m.p1, x.p.m.px, x.p.m.p2], i = P.indexOf(Math.max(...P)), b = A.espejoBanda('1X2'[i], P[i]); if (!b || !b.rec || !b.rec.n) return '';
+    const r = b.rec, q = [T('al local', 'home'), T('al empate', 'the draw'), T('al visitante', 'away')][i], d = Math.round(100 * r.frecuencia) - Math.round(100 * P[i]);
+    return `<section class="sx-fq"><h2>${T('¿Se cumple un porcentaje como este?', 'Does a percentage like this hold up?')}</h2><p>${T(`Estimamos ${pc(P[i])} ${q}. Cuando el modelo daba entre ${nf(100 * r.desde)} y ${nf(100 * r.hasta)} % ${q}, ocurrió <b>${pc(r.frecuencia)}</b> de las veces: ${nf(r.ocurrio)} de ${nf(r.n)} partidos reconstruidos (margen: ${pc(r.wilson95[0])} a ${pc(r.wilson95[1])}).`, `We estimate ${pc(P[i])} ${q}. When the model gave ${nf(100 * r.desde)}–${nf(100 * r.hasta)}% ${q}, it happened <b>${pc(r.frecuencia)}</b> of the time: ${nf(r.ocurrio)} of ${nf(r.n)} reconstructed matches.`)} ${d === 0 ? T('Sin diferencia con la estimación.', 'No gap with the estimate.') : T(`Diferencia: ${nf(Math.abs(d))} ${Math.abs(d) === 1 ? 'punto' : 'puntos'} ${d > 0 ? 'por encima' : 'por debajo'} de la estimación.`, `Gap: ${nf(Math.abs(d))} points ${d > 0 ? 'above' : 'below'} the estimate.`)}</p>${b.pub && b.pub.n ? `<p>${T(`En los publicados: ${nf(b.pub.ocurrio)} de ${nf(b.pub.n)}${b.pub.n < 100 ? '. Son pocos casos para sacar una conclusión' : ''}.`, `In published ones: ${nf(b.pub.ocurrio)} of ${nf(b.pub.n)}.`)}</p>` : ''}<p><a class="btn" href="#historial-ad">${T('Cómo funciona nuestro modelo', 'How our model performs')}</a></p></section>`;
+  }
+  const TBF = () => [['resumen', T('Resumen', 'Summary')], ['datos', T('Estadísticas', 'Statistics')], ...(verPct() ? [['prob', T('Probabilidades', 'Probabilities')]] : [])];
+  function fichaS(x, ruta) {
+    const st = situacion(x), e = st.e, t = TBF().some(([k]) => k === U.tf) ? U.tf : 'resumen', hay = conM(x), f = x.api && A.fichaAF && A.fichaAF(x.api);
+    const lado = (l) => { const q = l ? x.W : x.L, o = x.api && A.puestoForma ? A.puestoForma(x.api, l, nomApi(x, l)) : null; return `<div class="sx-fe">${escudo(q.e).replace(/(width|height)="20"/g, '$1="48"')}<b>${esc(q.n)}</b>${o && A.pfChip ? A.pfChip(o) : ''}</div>`; };
+    const cen = e.k !== 'prog' && e.gl != null ? `<b class="sx-fm">${e.gl} – ${e.gv}</b><span class="${e.k === 'vivo' ? 'vivo' : ''}">${e.k === 'vivo' ? (e.ht ? T('Entretiempo', 'Half-time') : esc(String(e.min ?? '')) + "'") : e.k === 'fin' ? T('Final', 'Final') : T('Sin confirmar', 'Unconfirmed')}</span>` : `<b class="sx-fm">${hora(x.f)}</b><span>${mayus(new Date(x.f).toLocaleDateString(loc(), {weekday: 'short', day: 'numeric', month: 'short'}))}</span>`;
+    const P3 = () => { const m = x.p.m; return `<ul class="sx-p3">${[[T(`Gana ${x.L.n}`, `${x.L.n} win`), m.p1], [T('Empate', 'Draw'), m.px], [T(`Gana ${x.W.n}`, `${x.W.n} win`), m.p2]].map(([a, p]) => `<li><span>${esc(a)}</span><i aria-hidden="true"><u style="width:${(100 * p).toFixed(1)}%"></u></i><b>${pc(p)}</b></li>`).join('')}</ul><p class="sx-nota">${T('Estimación de antes del partido. No cambia con el marcador y no es una garantía ni una recomendación.', 'Pre-match estimate. It does not move with the score. Not a guarantee nor a recommendation.')}</p>`; };
+    const sin = `<p>${T('En este partido no tenemos estimación del modelo.', 'No model estimate for this match.')}</p>`, bv = e.k === 'vivo' && x.api ? `<button type="button" class="btn pri" data-sx-vivo="${x.api}">${T('Ver en vivo', 'Watch live')}</button>` : '';
+    const nd = `<p>${T('Todavía no tenemos estadísticas previas de este partido.', 'No pre-match statistics yet.')}</p>`;
+    /* lo que pasó en este partido, según el proveedor; lo que no informa no se muestra */
+    const SN = [['Total Shots', T('Remates', 'Shots')], ['Shots on Goal', T('Remates al arco', 'Shots on target')], ['Corner Kicks', T('Córners', 'Corners')], ['Ball Possession', T('Posesión', 'Possession')], ['Fouls', T('Faltas', 'Fouls')], ['Yellow Cards', T('Amarillas', 'Yellow cards')], ['Red Cards', T('Rojas', 'Red cards')], ['expected_goals', T('Goles esperados (xG)', 'Expected goals (xG)')]];
+    const este = () => { if (!tieneStats(f) || !['prov', 'def', 'nv'].includes(st.k)) return ''; if (cortadas(f, e)) return `<p class="sx-corte">${T('Las estadísticas que tenemos de este partido quedaron a mitad del juego. No las mostramos como finales.', 'The statistics we hold stop mid-game. We do not show them as final.')}</p>`; const R = SN.map(([k, n]) => { const s = f.stats.find((z) => z[0] === k); return s && (s[1] != null || s[2] != null) ? [n, s[1], s[2]] : null; }).filter(Boolean); return R.length ? `<table class="sx-tb"><caption>${T('En este partido', 'In this match')}${st.k !== 'def' ? ' · ' + T('provisorio', 'provisional') : ''}</caption><thead><tr><th scope="col">${T('Dato', 'Stat')}</th><th scope="col">${esc(x.L.n)}</th><th scope="col">${esc(x.W.n)}</th></tr></thead><tbody>${R.map(([n, a, b]) => `<tr><th scope="row">${n}</th><td>${esc(String(a ?? 's/d'))}</td><td>${esc(String(b ?? 's/d'))}</td></tr>`).join('')}</tbody></table>` : ''; };
+    const pp = t === 'datos' && x.api && A.ppTarjeta ? A.ppTarjeta(x.api) : '';
+    const H = {resumen: () => `${verPct() ? (hay ? P3() : sin) : ''}${datos(x) || nd}${bv ? `<p class="sx-ir">${bv}</p>` : ''}`,
+      datos: () => { const ok = pp && !/Todavía no tenemos|do not have/.test(pp); return `${este()}${ok ? `<div class="mo pp sx-pp">${pp}</div>` : datos(x) || nd}${bv ? `<p class="sx-ir">${bv}</p>` : ''}`; },
+      prob: () => (hay ? `${privado() && e.k !== 'fin' ? `<p>${T('Estimación de antes del partido. No es una garantía ni una recomendación. Tocá lo que quieras sumar a tu boleta.', 'Pre-match estimate. Not a guarantee nor a recommendation. Tap to add to your slip.')}</p>${opciones(x.p)}` : `${P3()}<h2>${T('Goles', 'Goals')}</h2><div class="sx-os">${GOL().map(([g, n]) => `<div class="sx-o"><span>${n}</span><b>${pc(prob(x.p, null, -1, g))}</b></div>`).join('')}</div>`}${privado() && elegidas(x.p.id).size ? `<p class="sx-ir"><a class="btn pri" href="#jugada">${T('Ver mi boleta', 'See my slip')}</a></p>` : ''}${frecuencia(x)}` : sin)};
+    return `<section class="sx sx-ficha"><p class="sx-volver"><a class="btn" href="#partidos">‹ ${T('Partidos', 'Matches')}</a></p><header class="sx-fh"><p>${esc(x.lg)}${x.pais ? ' · ' + esc(x.pais) : ''}</p><h1 class="sr">${esc(x.L.n)} – ${esc(x.W.n)}</h1><div class="sx-ft">${lado(0)}<div class="sx-fc">${cen}</div>${lado(1)}</div><p class="sx-fs ${st.k}">${st.t}</p></header>
+      <div class="sx-seg sx-tf" role="group" aria-label="${T('Secciones del partido', 'Match sections')}">${TBF().map(([k, n]) => `<button type="button" data-sx-tf="${k}" aria-pressed="${k === t}">${n}</button>`).join('')}</div>
+      <div class="sx-fb">${H[t]()}</div>${respaldo(x, st)}<p class="sx-ir"><a class="btn" href="#${ruta}/completa">${T('Ver todo: alineaciones, córners, tarjetas, historial y más', 'See everything: line-ups, corners, cards, history and more')}</a></p>${A.pfLeyenda && x.api && A.puestoForma && [0, 1].some((l) => A.puestoForma(x.api, l, nomApi(x, l))) ? A.pfLeyenda() : ''}</section>`;
+  }
+  const volverF = (r) => `<p class="sx-volver"><a class="btn" href="#${r}">‹ ${T('Volver al resumen del partido', 'Back to match summary')}</a></p>`;
+  F0.partido = V.partido; F0.ficha = V.ficha;
+  V.partido = function (arg, ...r) { const a = String(arg); if (!on()) return F0.partido.call(this, arg, ...r); const id = a.split('/')[0]; if (a.includes('/')) return volverF('partido-' + id) + F0.partido.call(this, a.endsWith('/completa') ? id : arg, ...r); const x = deBase(id); return x ? fichaS(x, 'partido-' + id) : F0.partido.call(this, arg, ...r); };
+  V.ficha = function (arg, ...r) { const a = String(arg), id = a.split('/')[0]; if (!on()) return F0.ficha.call(this, arg, ...r); if (a.includes('/')) return volverF('ficha-' + id) + F0.ficha.call(this, id, ...r); const x = deApi(id); return x ? fichaS(x, 'ficha-' + id) : F0.ficha.call(this, arg, ...r); };
 
   /* ---------- Mi boleta ---------- */
   const apiDe = (id) => { const x = filas().find((q) => q.p && String(q.p.id) === String(id)); return x ? x.api : null; };
@@ -238,12 +306,18 @@
   function historial() {
     const R = registros(), C = R.filter((r) => (r.r === 'ok' || r.r === 'no') && r.p != null), g = C.filter((r) => r.r === 'ok').length, e = C.reduce((a, r) => a + r.p, 0);
     const ES = {ok: [T('Se cumplió', 'Won'), 'ok'], no: [T('No se cumplió', 'Lost'), 'no'], pend: [T('Pendiente', 'Pending'), ''], sd: [T('Sin verificar', 'Unverified'), ''], otro: [T('Anulada o parcial', 'Void or partial'), '']};
-    return `<section class="sx"><h1>${T('Historial', 'History')}</h1><div class="sx-bg">
+    return `<section class="sx">${cabHist('mio')}<h1>${T('Mi historial', 'My history')}</h1><p class="sx-nota sx-priv">${T('Privado: tus boletas y registros guardados en este navegador. No forma parte del Historial AD.', 'Private: your saved slips and records in this browser. Not part of AD History.')}</p><div class="sx-bg">
       <aside class="sx-k"><p>${T('Boletas cumplidas', 'Slips won')}</p><div class="sx-big">${C.length ? T(`${g} de ${C.length}`, `${g} of ${C.length}`) : '—'}</div>
         ${C.length ? `<p>${T('Lo esperable según los porcentajes era', 'Expected from the percentages')}: <b>${nf(e, 1)}</b>.</p>${C.length < 30 ? `<p>${T('Con menos de 30 boletas todavía no se distingue la habilidad de la suerte.', 'With fewer than 30 slips, skill and luck cannot be told apart.')}</p>` : ''}` : `<p>${T('Cuando termine una boleta guardada, acá vas a ver cuántas cumpliste contra cuántas eran esperables.', 'When a saved slip ends you will see wins against expected wins.')}</p>`}
         <details><summary>${T('Mi capital (opcional)', 'My bankroll (optional)')}</summary><p>${T('Si querés llevar cuánta plata pusiste y cuánto volvió, está en Mi banca. No hace falta para usar la página. Solo mayores de 18.', 'To track money, use My bankroll. It is optional. 18+ only.')}</p><a class="btn" href="#banca">${T('Abrir Mi banca', 'Open My bankroll')}</a></details></aside>
       <div>${R.length ? `<ul class="sx-hl">${R.slice(0, 60).map((r) => `<li><div><b>${esc(r.tit)}</b><span>${esc(r.sub || '')}</span><small>${esc(new Date(String(r.t).length === 10 ? r.t + 'T12:00:00' : r.t).toLocaleDateString(loc(), {day: 'numeric', month: 'short'}))}${r.p != null ? ` · ${T('tenía', 'had')} ${pc(r.p)}` : ''}</small></div><em class="${ES[r.r][1]}">${ES[r.r][0]}</em>${r.id ? `<button type="button" class="btn" data-bjrest="${esc(r.id)}" aria-label="${esc(T('Abrir ', 'Open ') + r.tit)}">${T('Abrir', 'Open')}</button>` : ''}</li>`).join('')}</ul>` : `<p class="sx-va">${T('Todavía no guardaste boletas. Armá una y tocá «Guardar en Historial».', 'No saved slips yet.')}</p><a class="btn pri" href="#jugada">${T('Ir a Mi boleta', 'Go to My slip')}</a>`}
         ${R.some((r) => r.r === 'sd') ? `<p class="sx-nota">${T('«Sin verificar»: tiene córners, tarjetas o remates y todavía no guardamos el dato final para comprobarlos.', '“Unverified”: includes corners, cards or shots without a stored final figure.')}</p>` : ''}</div></div>${pie()}</section>`;
+  }
+
+  /* Historial (V19, tarea 2): el personal es privado; el de AD es público y muestra cómo le fue al modelo. Nunca se suman entre sí. */
+  function cabHist(k) {
+    const ad = k !== 'mio', a = (h, t, s, y) => `<a href="#${h}" ${y ? 'aria-current="page"' : ''}><b>${t}</b><small>${s}</small></a>`;
+    return `${privado() ? `<nav class="sx-hs" aria-label="${T('Qué historial ver', 'Which history')}">${a('historial', T('Mi historial', 'My history'), T('privado', 'private'), !ad)}${verPct() ? a('historial-ad', T('Historial AD', 'AD History'), T('público, cómo le fue al modelo', 'public, model record'), ad) : ''}</nav>` : ad ? `<p class="sx-hp">${T('Historial AD', 'AD History')}</p>` : ''}${ad ? `<nav class="sx-sub" aria-label="${T('Historial AD', 'AD History')}">${[['espejo', 'modelo', T('Cómo funciona', 'How it performs')], ['prueba', 'prueba', T('Partido por partido', 'Match by match')]].map(([h, c, t]) => `<a href="#${h}" ${c === k ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>` : ''}`;
   }
 
   /* ---------- Más funciones: todo lo demás, una sola vez y por tarea ---------- */
@@ -252,10 +326,11 @@
     [T('Analizar un partido', 'Analyse a match'), [['prepartido', T('Prepartido', 'Pre-match')], ['analizador', T('Comparar dos equipos', 'Compare two teams')], ['estadisticas', T('Estadísticas', 'Statistics')], ['mercados', T('Mercados', 'Markets')], ['probabilidades', T('Tabla de probabilidades', 'Probability table')]]],
     [privado() ? T('Más de Mi boleta', 'More on My slip') : T('Simular', 'Simulate'), [['jugada-completa', T('Análisis detallado', 'Detailed analysis')], ['boleta', T('Constructor de escenarios', 'Scenario builder')], ['simulador', T('Simulador histórico', 'Historical simulator')], ['desafio', T('Desafío del finde', 'Weekend challenge')]]],
     [T('Más de Historial', 'More on History'), [['banca', T('Mi banca', 'My bankroll')], ['seguimiento', T('Seguimiento y ROI', 'Tracking and ROI')], ['rendimiento', T('Mi rendimiento', 'My performance')], ['analisis', T('Análisis guardados', 'Saved analyses')], ['mi', T('Mi perfil', 'My profile')], ['portal', T('Mi portal personal', 'My portal')]]],
-    [T('Cómo trabaja el modelo', 'How the model works'), [['prueba', T('Así nos fue', 'Track record')], ['espejo', T('¿Se cumplen los porcentajes?', 'Do percentages hold up?')], ['modelos', T('Modelos y precisión', 'Models and accuracy')], ['lab', 'Research Lab'], ['fuentes', T('Fuentes de datos', 'Data sources')]]],
-    [T('Cuenta', 'Account'), [['cuenta', T('Mi cuenta', 'My account')], ['perfil', T('Perfil y ajustes', 'Profile and settings')], ['planes', T('Planes', 'Plans')], ['ayuda', T('Ayuda', 'Help')], ['portada', T('AnalyticData: la empresa', 'AnalyticData: the company')], ...(rol() ? [['admin-usuarios', T('Roles y usuarios', 'Roles and users')], ['admin', T('Administración', 'Administration')]] : []), ...(A.analisisIA && A.analisisIA.esAdmin() ? [['analisisia', T('Análisis IA con AnalyticData', 'AI analysis')]] : [])]]
+    [T('Cómo trabaja el modelo', 'How the model works'), [['prueba', T('Registro partido por partido', 'Match-by-match record')], ['espejo', T('Así funciona nuestro modelo', 'How our model performs')], ['fuentes', T('Fuentes de datos', 'Data sources')]]],
+    [T('Cuenta', 'Account'), [['cuenta', T('Mi cuenta', 'My account')], ['perfil', T('Perfil y ajustes', 'Profile and settings')], ['planes', T('Planes', 'Plans')], ['ayuda', T('Ayuda', 'Help')], ['portada', T('AnalyticData: la empresa', 'AnalyticData: the company')], ...(A.analisisIA && A.analisisIA.esAdmin() ? [['analisisia', T('Análisis IA con AnalyticData', 'AI analysis')]] : [])]],
+    [T('Administrador: laboratorio y pruebas', 'Administrator: lab and tests'), [['lab', 'Research Lab'], ['modelos', T('Modelos, precisión y experimentos', 'Models, accuracy and experiments')], ['motor', T('Motor de cálculo', 'Calculation engine')], ['avance', T('Avance del proyecto', 'Project progress')], ...(rol() ? [['admin', T('Administración', 'Administration')], ['admin-modelos', T('Control de modelos', 'Model control')], ['admin-datos', T('Salud de los datos', 'Data health')], ['admin-usuarios', T('Roles y usuarios', 'Roles and users')]] : [])]]
   ];
-  const SOLO = ['destacados', 'boleta', 'jugada-completa', 'desafio', 'banca', 'seguimiento', 'rendimiento', 'analisis', 'portal', 'mi', 'lab'];   /* fuera del menú público: recomendación, juego o seguimiento de dinero */
+  const SOLO = ['destacados', 'boleta', 'jugada-completa', 'desafio', 'banca', 'seguimiento', 'rendimiento', 'analisis', 'portal', 'mi', 'lab', 'modelos', 'motor', 'avance'];   /* fuera del menú público: recomendación, juego o seguimiento de dinero */
   const mas = () => `<section class="sx"><h1>${T('Más funciones', 'More features')}</h1><p class="sx-nota">${T('Todo lo que ya tenías sigue acá, una sola vez.', 'Everything you had is still here, listed once.')}</p><div class="sx-mg">${MAS().map(([t, L]) => [t, L.filter(([h]) => V[h.split('-')[0]] && (privado() || !SOLO.includes(h)) && (verPct() || !RUTAS_PCT.includes(h)))]).filter(([, L]) => L.length).map(([t, L]) => `<nav aria-label="${esc(t)}"><h2>${esc(t)}</h2><ul>${L.map(([h, n]) => `<li><a href="#${h}">${esc(n)}</a></li>`).join('')}</ul></nav>`).join('')}</div>
     <div class="sx-ac">${duenio() ? `<button type="button" class="btn pri" data-sx-pub="1">${comoPublico ? T('Volver a verla como vos', 'Back to my view') : T('Verla como la ve el público', 'View as the public')}</button>` : ''}<button type="button" class="btn" data-sx-modo="0">${T('Volver a la versión completa', 'Back to the full version')}</button></div></section>`;
 
@@ -265,9 +340,10 @@
   V.partidos = function (arg) { return on() && !arg ? partidos() : v0.partidos.call(this, arg === 'completa' ? undefined : arg); };
   V.jugada = function (arg) { return on() && !arg ? (privado() ? boleta() : reservada(T('Mi boleta', 'My slip'))) : (arg === 'completa' && on() ? `<p class="sx-volver"><a class="btn" href="#jugada">‹ ${T('Volver a Mi boleta', 'Back to My slip')}</a></p>` : '') + v0.jugada.call(this, arg === 'completa' ? undefined : arg); };
   const reservada = (t) => `<section class="sx"><h1>${t}</h1><p class="sx-va">${T('Esta parte todavía está en prueba privada. Si sos el administrador, ingresá con tu cuenta.', 'This part is still in private testing.')}</p><div class="sx-ac"><a class="btn pri" href="#cuenta">${T('Ingresar', 'Log in')}</a><a class="btn" href="#partidos">${T('Ir a Partidos', 'Go to Matches')}</a></div>${pie()}</section>`;
-  V.historial = () => (privado() ? historial() : reservada(T('Historial', 'History')));
+  V.historial = (arg) => (arg === 'ad' || !privado() ? V.espejo() : historial());
   V.mas = mas;
   for (const k of RUTAS_PCT) { const f0 = V[k]; if (typeof f0 === 'function') V[k] = function () { return on() && !verPct() ? reservada(T('Sección en prueba', 'Section in testing')) : f0.apply(this, arguments); }; }
+  { const f0 = V.prueba; if (typeof f0 === 'function') V.prueba = function () { const h = f0.apply(this, arguments); return on() && !h.includes('class="sx-va"') ? `<div class="sx sx-hc">${cabHist('prueba')}</div>` + h.replace(/^<nav class="migas">[\s\S]*?<\/nav>/, '') : h; }; }
   /* En vivo es el monitor de siempre: acá solo se suma la tira con los partidos de la boleta */
   function tira() {
     const B = lectura(), E = B.R.filter((r) => ['vivo', 'viejo'].includes(r.h.st)); if (!E.length) return '';
@@ -282,8 +358,8 @@
     return z.replace('<div class="mo-bar">', t + '<div class="mo-bar">').replace(/<\/section>\s*$/, nota + '</section>'); };
 
   /* ---------- menú único ---------- */
-  const NAV = () => [['partidos', 'ball', T('Partidos', 'Matches')], ['envivo', 'play', T('En vivo', 'Live')], ['jugada', 'layers', T('Mi boleta', 'My slip')], ['historial', 'history', T('Historial', 'History')]].filter(([h]) => privado() || (h !== 'jugada' && h !== 'historial')).concat(privado() ? [] : [['prepartido', 'compare', T('Estadísticas', 'Statistics')], ['mas', 'grid', T('Más', 'More')]]);
-  const PADRE = {inicio: 'partidos', partido: 'partidos', ficha: 'partidos', hoy: 'partidos', calendario: 'partidos', competicion: 'partidos', competiciones: 'partidos', selecciones: 'partidos', seleccion: 'partidos', buscar: 'partidos', equipo: 'partidos', prepartido: 'partidos', analizador: 'partidos', favoritos: 'partidos', boleta: 'jugada', banca: 'historial', seguimiento: 'historial', rendimiento: 'historial', analisis: 'historial', simulador: 'jugada'};
+  const NAV = () => [['partidos', 'ball', T('Partidos', 'Matches')], ['envivo', 'play', T('En vivo', 'Live')], ['jugada', 'layers', T('Mi boleta', 'My slip')], ['historial', 'history', T('Historial', 'History')]].filter(([h]) => privado() || (h !== 'jugada' && (h !== 'historial' || verPct()))).concat(privado() ? [] : verPct() ? [['mas', 'grid', T('Más', 'More')]] : [['prepartido', 'compare', T('Estadísticas', 'Statistics')], ['mas', 'grid', T('Más', 'More')]]);
+  const PADRE = {inicio: 'partidos', partido: 'partidos', ficha: 'partidos', hoy: 'partidos', calendario: 'partidos', competicion: 'partidos', competiciones: 'partidos', selecciones: 'partidos', seleccion: 'partidos', buscar: 'partidos', equipo: 'partidos', prepartido: 'partidos', analizador: 'partidos', favoritos: 'partidos', boleta: 'jugada', banca: 'historial', seguimiento: 'historial', rendimiento: 'historial', analisis: 'historial', espejo: 'historial', prueba: 'historial', simulador: 'jugada'};
   const cuenta = () => { const n = J.leer().filter((x) => J.items(x).length).length; return n ? `<i class="sx-c">${n}<span class="sr"> ${T('partidos en la boleta', 'matches in the slip')}</span></i>` : ''; };
   let ult = '';
   function menu() {
@@ -293,7 +369,7 @@
     if (m && (!m.querySelector('.sx-n1') || ult !== sg)) { m.querySelectorAll('a').forEach((a) => a.remove()); m.insertAdjacentHTML('afterbegin', li('sx-n1', 20)); }
     if (t && (!t.querySelector('.sx-n1') || ult !== sg)) { t.innerHTML = li('sx-n1', 22); t.dataset.ae = LG(); }
     if (s) { const v = s.querySelector('nav.ae-nav'); if (!v || !v.classList.contains('sx-nav') || ult !== sg) {
-      const h = `<nav class="ae-nav sx-nav" data-nav aria-label="${T('Secciones de AD Analytics', 'AD Analytics sections')}">${li('it', 19)}<hr>${privado() ? `<a class="it" href="#mas">${ic('grid', 19)}<span>${T('Más funciones', 'More features')}</span></a>` : ''}${verPct() ? `<a class="it" href="#prueba">${ic('chart', 19)}<span>${T('Así nos fue', 'Track record')}</span></a>` : ''}<a class="it" href="#cuenta">${ic('user', 19)}<span>${T('Mi cuenta', 'My account')}</span></a></nav>`;
+      const h = `<nav class="ae-nav sx-nav" data-nav aria-label="${T('Secciones de AD Analytics', 'AD Analytics sections')}">${li('it', 19)}<hr>${privado() ? `<a class="it" href="#mas">${ic('grid', 19)}<span>${T('Más funciones', 'More features')}</span></a>` : ''}<a class="it" href="#cuenta">${ic('user', 19)}<span>${T('Mi cuenta', 'My account')}</span></a></nav>`;
       s.querySelectorAll('nav').forEach((n) => n.remove()); s.insertAdjacentHTML('afterbegin', h); } }
     ult = sg;
     document.querySelectorAll('#menu a[href="#jugada"],#tabbar a[href="#jugada"]').forEach((a) => { const c = a.querySelector('.sx-c'), n = cuenta(); if ((c ? c.outerHTML : '') !== n) { if (c) c.remove(); if (n) a.insertAdjacentHTML('beforeend', n); } });
@@ -315,12 +391,13 @@
 
   /* ---------- eventos ---------- */
   document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('[data-sx-dia],[data-sx-todos],[data-sx-ab],[data-sx-vivo],[data-sx-quitar],[data-sx-cap],[data-sx-modo],[data-sx-op],[data-sx-pub],[data-sx-guardar],[data-bjrest]'); if (!b) return;
+    const b = e.target.closest && e.target.closest('[data-sx-dia],[data-sx-todos],[data-sx-ab],[data-sx-vivo],[data-sx-quitar],[data-sx-cap],[data-sx-modo],[data-sx-op],[data-sx-pub],[data-sx-guardar],[data-bjrest],[data-sx-tf]'); if (!b) return;
     const d = b.dataset;
     if (d.sxOp) { setTimeout(() => J.refrescar(), 30); return; }   /* lo suma jugada.js (data-mkadd); acá solo se pide el dato en vivo */
     if (d.bjrest) { if (on() && /^#historial/.test(location.hash)) location.hash = '#jugada'; return; }
     if (d.sxPub) { comoPublico = !comoPublico; U.cap = false; location.hash = '#partidos'; A.rerender(); return; }
     if (d.sxGuardar) { const r = J.guardar(); U.av = r === 'ok' ? T('Guardada. La ves en <a href="#historial">Historial</a>.', 'Saved. See <a href="#historial">History</a>.') : r === 'ya' ? T('Esta boleta ya estaba guardada en <a href="#historial">Historial</a>.', 'Already saved in <a href="#historial">History</a>.') : T('No se pudo guardar en este navegador.', 'Could not save in this browser.'); A.rerender(); U.av = ''; return; }
+    if (d.sxTf) { U.tf = d.sxTf; A.rerender(); return; }
     if (d.sxDia != null) { U.dia = Number(d.sxDia); U.ab = null; U.todos = null; }
     else if (d.sxTodos) U.todos = d.sxTodos === '1';
     else if (d.sxAb) U.ab = U.ab === d.sxAb ? null : d.sxAb;
@@ -332,13 +409,14 @@
       if (!campo || !J.items(L[i]).length) L.splice(i, 1); J.poner(L); }
     A.rerender();
   });
+  document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('sx-rs')) U.rs = e.target.open; }, true);
   document.addEventListener('change', (e) => { const t = e.target; if (t && t.dataset && t.dataset.sxLiga) { U.lg = t.value; A.rerender(); } });
 
   /* la primera vez que se usa la versión simple, En vivo abre con un solo partido grande y la lista al lado; después manda lo que elija la persona */
   if (on() && !lee('ad_simple_ev')) { guarda('ad_simple_ev', '1'); if (A.monitorVivo && A.monitorVivo.UI) A.monitorVivo.UI.vista = 'enfoque'; }
   /* de vuelta de una prueba, un enlace para reencender; el público nunca lo ve porque nunca tocó el interruptor */
   A.sinVivoCalc = on;
-  A.simple = {on, hechos, estadoCond, PADRE, filas, estado, lectura, registros, cerrarCaptura: () => { U.cap = false; }, VERSION: 'AD Analytics simple v2 (2026-12-30, V18)'};
+  A.simple = {on, historial: cabHist, situacion, cortadas, deBase, deApi, hechos, estadoCond, PADRE, filas, estado, lectura, registros, cerrarCaptura: () => { U.cap = false; }, VERSION: 'AD Analytics simple v3 (2026-12-31, V19)'};
   if (!on()) { if (lee(K) === '0') document.addEventListener('DOMContentLoaded', volverASimple); return; }
   function volverASimple() { const s = document.getElementById('side'); if (s && !s.querySelector('[data-sx-modo]')) s.insertAdjacentHTML('beforeend', `<button type="button" class="btn" data-sx-modo="1">${T('Probar la versión simple', 'Try the simple version')}</button>`); }
   let vio = false; const espera = setInterval(() => { const l = !!(A.ligasHoy && A.ligasHoy() && A.agendaTodas && A.agendaTodas()); if (l && !vio) { vio = true; clearInterval(espera); if (/^#(inicio|partidos)?$/.test(location.hash) && !document.querySelector('#app select:focus')) A.rerender(); } }, 400);

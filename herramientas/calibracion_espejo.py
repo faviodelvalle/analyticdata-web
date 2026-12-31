@@ -89,7 +89,9 @@ def resumen(filas, con_liga=True):
         w = wilson(k, n)
         clases.append({'clase': '1X2'[c], 'p_media': round(pm, 4), 'frecuencia': round(k / n, 4), 'wilson95': w,
                        'sesgo_pp': round(100 * (pm - k / n), 1), 'fuera_de_wilson': not (w[0] <= pm <= w[1]), 'bandas': bandas})
-    out = {'n': n, 'brier': round(bm, 4), 'brier_base_liga': round(bb, 4), 'brier_azar': round(2 / 3, 4), 'logloss': round(ll, 4),
+    # acierto: el resultado con más probabilidad fue el que ocurrió (en empate de probabilidades, el primero, igual que ledger.py)
+    ac = sum(r['q'].index(max(r['q'])) == r['k'] for r in filas)
+    out = {'n': n, 'aciertos': ac, 'aciertos_wilson95': wilson(ac, n), 'brier': round(bm, 4), 'brier_base_liga': round(bb, 4), 'brier_azar': round(2 / 3, 4), 'logloss': round(ll, 4),
            'skill_vs_liga': round(1 - bm / bb, 4), 'skill_vs_azar': round(1 - bm / (2 / 3), 4),
            'delta_vs_liga': round(bm - bb, 4), 'ic95_delta_vs_liga': bootstrap(filas) if n >= 30 else None, 'clases': clases}
     if con_liga:
@@ -140,7 +142,11 @@ correccion = {'variable': 'corrección del sesgo por clase (local/visitante)', '
               'entrenamiento_n': len(ent), 'ventana_1': W1, 'ventana_2': W2,
               'estado': 'candidata para revisión de FAVIO' if ok(W1) and ok(W2) else 'rechazada'}
 
-out = {'generado': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+try:
+    MODELO = json.load(open('data/ledger/resumen.json', encoding='utf-8')).get('modelo')
+except OSError:
+    MODELO = None
+out = {'modelo': MODELO, 'generado': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
        'metodo': 'Calibración por clase con Wilson 95 %; línea de base = frecuencia de la liga con partidos anteriores (suavizado +1); Δ pareado con IC por bloques competición × semana.',
        'fuentes': {
            'publicado': {'titulo': 'Publicado: última versión antes del inicio', 'tipo': 'sellado', 'actualizado': U.get('actualizado'), **resumen(pub)},
