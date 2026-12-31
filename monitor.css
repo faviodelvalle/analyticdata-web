@@ -638,3 +638,13 @@ button.mo-f-ir{all:unset;position:absolute;inset:0;border-radius:inherit;cursor:
 .mo-rk-p:focus-visible{outline:2px solid var(--dv-acento,#00E5FF);outline-offset:2px;border-radius:6px}.mo-rk-p small{font-weight:400;color:#8A96A3;font-size:11px}
 .mo-rk-l b{font-size:15px;color:var(--dv-acento,#00E5FF);white-space:nowrap}.mo-rk-l b small{font-size:10px;color:#8A96A3;font-weight:400;margin-left:2px}
 .mo-rk-m{grid-column:2/4;font-size:11px;color:#8A96A3}
+/* ---------- AD Gratis y AD Pro: vista previa del administrador (modalidades.js). Sin vista previa no aplica nada ---------- */
+.mdl-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:1160px;margin:8px auto;padding:8px 14px;border:1px dashed #F5A524;border-radius:12px;color:#FCD34D;font:600 14px Inter,system-ui,sans-serif}
+.mdl-barra b{flex:1 1 100%}@media(max-width:1180px){.mdl-barra{margin:8px 12px}}@media(min-width:600px){.mdl-barra{flex-wrap:nowrap}.mdl-barra b{flex:1 1 auto;white-space:nowrap}}
+.mdl-barra button{min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid #4A5568;background:#12161D;color:#F2F5FA;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.mdl-pro{border:1px solid #2A3A44;border-left:3px solid #00E5FF;border-radius:12px;background:#0B1418;padding:14px;margin:12px 0;font:15px/1.5 Inter,system-ui,sans-serif;color:#F2F5FA}
+.mdl-pro p{margin:4px 0;color:#B9C2D0}.mdl-pro a{display:inline-flex;align-items:center;min-height:44px;color:#00E5FF}
+.mdl-av{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:100px;margin:20px 0;border:1px dashed #4A5568;border-radius:8px;color:#9AA7BD;font:14px Inter,system-ui,sans-serif;text-align:center}.mdl-av small{font-size:12px}
+.mdl{max-width:1160px;margin:0 auto}
+.mdl-ver{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px dashed #F5A524;border-radius:12px;padding:8px 14px;margin:0 0 14px}.mdl-ver p{flex:1 1 240px;margin:0;font-size:14px;color:#FCD34D}.mdl-ver .btn{min-height:44px}
+body[data-ad-plan=gratis] :is([data-mo-tab=ataque],[data-mo-tab=stats],.mo-cam,.mo-tbx,.mo-tbp,.mo-rap,.mo-rk,.mo-act,.sx-pp,.mo-c:has(:is([data-mo-tab=ataque],[data-mo-tab=stats])[aria-selected=true]) .mo-pn){display:none!important}

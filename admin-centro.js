@@ -40,6 +40,7 @@
     con: SVG('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
     cfg: SVG('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),
     aud: SVG('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+    neg: SVG('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>'),
     av: SVG('<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>'),
     ok: SVG('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
     rel: SVG('<circle cx="12" cy="12" r="8.5"/><path d="M12 8v4"/><circle cx="12" cy="15.5" r=".6" fill="currentColor"/>')
@@ -69,6 +70,8 @@
     {k: 'datos', h: '#admin-datos', t: Lg('Datos y proveedores', 'Data and providers'), s: Lg('API, consumo, frescura, errores y cobertura', 'API, usage, freshness, errors, coverage'), i: IC.dat, r: ['admin', 'analista_interno']},
     {k: 'modelos', h: '#admin-modelos', t: Lg('Modelos y calibración', 'Models and calibration'), s: Lg('Estado, versiones y evaluación', 'Status, versions and evaluation'), i: IC.mod, r: ['admin', 'analista_interno']},
     {k: 'lab', h: '#admin-lab', t: Lg('AD Intelligence Lab', 'AD Intelligence Lab'), s: Lg('Privado: marcadores exactos y modelos experimentales', 'Private: exact scores and experimental models'), i: IC.mod, r: ['admin', 'analista_interno']},
+    {k: 'negocio', h: '#admin-negocio', t: Lg('Panel comercial', 'Business dashboard'), s: Lg('Usuarios, ingresos, gastos y resultado', 'Users, revenue, costs and result'), i: IC.neg, r: ['admin']},
+    {k: 'simulador', h: '#admin-simulador', t: Lg('Simulador financiero', 'Financial simulator'), s: Lg('Precio, avisos, gastos y equilibrio', 'Price, ads, costs and break-even'), i: IC.mod, r: ['admin']},
     {k: 'registro', h: '#admin-registro', t: Lg('Registro público', 'Public ledger'), s: Lg('Pronósticos, resultados y trazabilidad', 'Forecasts, results and traceability'), i: IC.reg, r: ['admin', 'analista_interno', 'editor']},
     {k: 'contenido', h: '#admin-contenido', t: Lg('Contenido y textos', 'Content and copy'), s: Lg('Edición y publicación', 'Editing and publishing'), i: IC.con, r: ['admin', 'editor', 'analista_interno']},
     {k: 'config', h: '#admin-config', t: Lg('Configuración', 'Settings'), s: Lg('Parámetros e integraciones', 'Parameters and integrations'), i: IC.cfg, r: ['admin']},
@@ -131,7 +134,7 @@
   const EJ = {activos: 128, altas: 14, vivos: 24, cobertura: 0.83, uso: 0.64, errores: 0.021, evaluables: 36, incidentes: 2, hora: [2, 4, 5, 3, 6, 8, 5, 3, 4, 5, 1, 2, 3, 4, 6, 7, 9, 6, 4, 3, 5, 6, 4, 3]};
 
   /* ---------------- piezas ---------------- */
-  const tipo = (t) => ({real: `<span class="acx-rot real">${Lg('Real', 'Real')}</span>`, est: `<span class="acx-rot est">${Lg('Estimado', 'Estimated')}</span>`, ej: `<span class="acx-rot ej">${Lg('Ejemplo', 'Example')}</span>`, nd: `<span class="acx-rot nd">${Lg('Sin medición', 'Not measured')}</span>`}[t]);
+  const tipo = (t) => ({real: `<span class="acx-rot real">${Lg('Real', 'Real')}</span>`, est: `<span class="acx-rot est">${Lg('Estimado', 'Estimated')}</span>`, ej: `<span class="acx-rot ej">${Lg('Ejemplo', 'Example')}</span>`, nd: `<span class="acx-rot nd">${Lg('Sin medición', 'Not measured')}</span>`, nada: '', mano: `<span class="acx-rot est">${Lg('Cargado a mano', 'Entered by hand')}</span>`, calc: `<span class="acx-rot est">${Lg('Calculado', 'Computed')}</span>`}[t]);
   const kpi = (t, v, s, ti, est = '', h = '') => `<${h ? `a href="${h}"` : 'div'} class="acx-k ${est}"><span class="acx-k-t">${t}${tipo(ti)}</span><b>${v}</b><small>${s}</small></${h ? 'a' : 'div'}>`;
   const card = (t, cuerpo, cls = '', id = '') => `<section class="acx-card ${cls}"${id ? ` id="${id}"` : ''}><h2 class="acx-h">${t}</h2>${cuerpo}</section>`;
   const nota = (t) => `<p class="acx-nota">${t}</p>`;
@@ -153,7 +156,7 @@
     const divAct = dv === '' ? '' : ['analytics', 'tactical', 'creator'].includes(dv.split('/')[0]) ? dv.split('/')[0] : /^intel/.test(dv) ? 'intel' : null;
     return `<aside class="acx-nav" aria-label="${Lg('Administración', 'Administration')}">
       <a class="acx-marca" href="#admin-centro"><b>AD Admin</b><small>${r ? esc(ROL_T()[r] || r) : ''}${real() ? '' : ' · ' + Lg('demostración', 'demo')}</small></a>
-      <div class="acx-grupos">${[['op', Lg('Operación', 'Operations'), ['centro', 'usuarios', 'seguridad', 'datos', 'modelos', 'lab']], ['pub', Lg('Publicación', 'Publishing'), ['registro', 'contenido']], ['sis', Lg('Sistema', 'System'), ['config', 'auditoria']]].map(([g, gt, ks]) => `<p class="acx-g" id="acx-g-${g}">${gt}</p><ul class="acx-areas" aria-labelledby="acx-g-${g}">${AREAS().filter((a) => ks.includes(a.k)).map((a) => { const ok = puedeVer(a.k); return `<li><a href="${a.h}" ${a.k === act ? 'aria-current="page"' : ''} class="${ok ? '' : 'bloq'}" ${ok ? '' : `aria-describedby="acx-bloq"`}>${a.i}<span><b>${a.t}</b><small>${a.s}</small></span></a></li>`; }).join('')}</ul>`).join('')}</div>
+      <div class="acx-grupos">${[['op', Lg('Operación', 'Operations'), ['centro', 'usuarios', 'seguridad', 'datos', 'modelos', 'lab']], ['neg', Lg('Negocio', 'Business'), ['negocio', 'simulador']], ['pub', Lg('Publicación', 'Publishing'), ['registro', 'contenido']], ['sis', Lg('Sistema', 'System'), ['config', 'auditoria']]].map(([g, gt, ks]) => `<p class="acx-g" id="acx-g-${g}">${gt}</p><ul class="acx-areas" aria-labelledby="acx-g-${g}">${AREAS().filter((a) => ks.includes(a.k)).map((a) => { const ok = puedeVer(a.k); return `<li><a href="${a.h}" ${a.k === act ? 'aria-current="page"' : ''} class="${ok ? '' : 'bloq'}" ${ok ? '' : `aria-describedby="acx-bloq"`}>${a.i}<span><b>${a.t}</b><small>${a.s}</small></span></a></li>`; }).join('')}</ul>`).join('')}</div>
       <p class="acx-g" id="acx-g-div">${Lg('División activa', 'Active division')}</p><nav class="acx-div" aria-labelledby="acx-g-div">${DIVS().map(([k, t, s]) => `<a href="#admin${k ? '-' + k : ''}" ${divAct === k ? 'aria-current="page"' : ''} title="${esc(s)}">${esc(t)}</a>`).join('')}</nav>
       <p class="vh" id="acx-bloq">${Lg('Tu rol no tiene acceso a esta área', 'Your role cannot open this area')}</p></aside>`;
   }
@@ -411,6 +414,6 @@
     U._acxT = setTimeout(() => { A.rerender(); const i = document.querySelector('[data-acxaud]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250);
   });
   /* al entrar a la administración se va directo al resumen nuevo (#admin sigue siendo la pestaña Central) */
-  window.ADX = Object.assign(window.ADX, {adminCentro: {AREAS, MATRIZ, medir, rolDe, puedeVer}});
+  window.ADX = Object.assign(window.ADX, {adminCentro: {AREAS, MATRIZ, medir, rolDe, puedeVer, sinAcceso, piezas: {kpi, card, nota, tabla, cabeza}}});
   if (/^#admin/.test(location.hash)) setTimeout(() => A.rerender(), 0);
 })();

@@ -3,6 +3,7 @@
 -- NO EJECUTAR TODAVÍA: primero se prueba en un proyecto de staging. Producción solo con OK escrito de FAVIO.
 -- Es aditivo: no borra ni reescribe tablas. Reusa las que ya existen (rol_usuario, suscripcion, auditoria_admin)
 -- y solo les agrega columnas. Ninguna clave ni contraseña va en este archivo.
+-- Nombres visibles: free = AD Gratis, pro = AD Pro (31-dic-2026). Precios sin definir: null.
 -- Regla central: los permisos se deciden en el servidor (función puede()), nunca en el JavaScript del navegador.
 -- Durante la beta toda persona con cuenta tiene las funciones Pro, sin tarjeta y sin vencimiento comercial.
 -- Los cobros quedan APAGADOS por una restricción de la base: encenderlos exige una migración nueva y aprobada.
@@ -16,7 +17,7 @@ create table if not exists public.plan_catalogo (
   mercado text not null,                                 -- GLOBAL, AR, BR, PY, US...: lo elige un admin, no la IP ni el idioma
   moneda char(3) not null check (moneda ~ '^[A-Z]{3}$'),  -- ISO 4217
   monto_menor bigint check (monto_menor is null or monto_menor >= 0),  -- en unidades menores; null = precio por definir
-  meses int not null check (meses in (1, 3, 12)),
+  meses int not null check (meses in (1, 3, 6, 12)),
   estado text not null default 'borrador' check (estado in ('borrador', 'aprobado', 'retirado')),
   valido_desde timestamptz, valido_hasta timestamptz,
   creado_en timestamptz not null default now(),
@@ -44,12 +45,22 @@ create policy admin_edita on public.plan_catalogo for update to authenticated us
 
 insert into public.plan_catalogo (version, codigo, mercado, moneda, monto_menor, meses, estado) values
   (1, 'free', 'GLOBAL', 'USD', 0, 1, 'borrador'),
-  (1, 'pro', 'GLOBAL', 'USD', 1900, 1, 'borrador'),
-  (1, 'pro', 'GLOBAL', 'USD', 4900, 3, 'borrador'),
-  (1, 'pro', 'GLOBAL', 'USD', 17900, 12, 'borrador'),
+  (1, 'pro', 'GLOBAL', 'USD', null, 1, 'borrador'),
+  (1, 'pro', 'GLOBAL', 'USD', null, 3, 'borrador'),
+  (1, 'pro', 'GLOBAL', 'USD', null, 6, 'borrador'),
+  (1, 'pro', 'GLOBAL', 'USD', null, 12, 'borrador'),
   (1, 'pro', 'AR', 'ARS', null, 1, 'borrador'),
+  (1, 'pro', 'AR', 'ARS', null, 3, 'borrador'),
+  (1, 'pro', 'AR', 'ARS', null, 6, 'borrador'),
+  (1, 'pro', 'AR', 'ARS', null, 12, 'borrador'),
   (1, 'pro', 'BR', 'BRL', null, 1, 'borrador'),
-  (1, 'pro', 'PY', 'PYG', null, 1, 'borrador')
+  (1, 'pro', 'BR', 'BRL', null, 3, 'borrador'),
+  (1, 'pro', 'BR', 'BRL', null, 6, 'borrador'),
+  (1, 'pro', 'BR', 'BRL', null, 12, 'borrador'),
+  (1, 'pro', 'PY', 'PYG', null, 1, 'borrador'),
+  (1, 'pro', 'PY', 'PYG', null, 3, 'borrador'),
+  (1, 'pro', 'PY', 'PYG', null, 6, 'borrador'),
+  (1, 'pro', 'PY', 'PYG', null, 12, 'borrador')
 on conflict do nothing;
 
 -- ---------- 2. capacidades por función y qué plan las incluye ----------
@@ -63,7 +74,7 @@ insert into public.capacidad (codigo, descripcion, privada) values
   ('lectura', 'Lectura AD automática', false), ('favoritos', 'Favoritos propios', true),
   ('monitor', 'Monitor en vivo completo', false), ('filtros_guardados', 'Varios filtros guardados', true),
   ('alertas', 'Alertas personalizadas', true), ('historial_profundo', 'Historial y comparadores avanzados', false),
-  ('comparador', 'Comparador avanzado', false)
+  ('comparador', 'Comparador avanzado', false), ('sin_avisos', 'Sin anuncios', false)
 on conflict (codigo) do nothing;
 create table if not exists public.plan_capacidad (
   codigo_plan text not null check (codigo_plan in ('free', 'pro')),
@@ -73,7 +84,7 @@ create table if not exists public.plan_capacidad (
 insert into public.plan_capacidad (codigo_plan, capacidad) values
   ('free', 'marcador'), ('free', 'transparencia'), ('free', 'lectura'), ('free', 'favoritos'),
   ('pro', 'marcador'), ('pro', 'transparencia'), ('pro', 'lectura'), ('pro', 'favoritos'), ('pro', 'monitor'),
-  ('pro', 'filtros_guardados'), ('pro', 'alertas'), ('pro', 'historial_profundo'), ('pro', 'comparador')
+  ('pro', 'filtros_guardados'), ('pro', 'alertas'), ('pro', 'historial_profundo'), ('pro', 'comparador'), ('pro', 'sin_avisos')
 on conflict do nothing;
 alter table public.capacidad enable row level security;
 alter table public.plan_capacidad enable row level security;
@@ -87,10 +98,10 @@ create table if not exists public.interruptor (
   clave text primary key,
   encendido boolean not null default false,
   cambiado_en timestamptz not null default now(),
-  -- los cobros no se pueden encender desde ningún panel: hace falta una migración nueva aprobada por el director
-  constraint cobros_apagados check (clave <> 'cobros' or encendido = false)
+  -- los cobros y la publicidad no se pueden encender desde ningún panel: hace falta una migración nueva aprobada por el director
+  constraint cobros_apagados check (clave not in ('cobros', 'publicidad') or encendido = false)
 );
-insert into public.interruptor (clave, encendido) values ('beta', true), ('cobros', false), ('planes_visibles', true)
+insert into public.interruptor (clave, encendido) values ('beta', true), ('cobros', false), ('publicidad', false), ('planes_visibles', true)
 on conflict (clave) do nothing;
 alter table public.interruptor enable row level security;
 drop policy if exists leer on public.interruptor;
