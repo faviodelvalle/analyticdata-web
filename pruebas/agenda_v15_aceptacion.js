@@ -30,7 +30,7 @@ function datos() {
       await p.route('**/data/ligas_hoy.json*', (r) => J(r, d.lh)); await p.route('**/data/agenda_todas.json*', (r) => (opt.sinAgenda ? r.fulfill({status: 500, body: ''}) : J(r, d.ag)));
     }
     await p.route('https://media.api-sports.io/**', (r) => r.abort());
-    await p.route(SB + '/**', (r) => { const u = r.request().url(); if (!/vivo_af\?select=\*&inicio/.test(u)) return opt.real ? r.abort() : J(r, []); E.pedidos++; return E.modo === 'red' ? r.abort() : E.modo === '429' ? J(r, {message: 'x'}, 429) : J(r, opt.real ? [] : d.vivo); });
+    await p.route(SB + '/**', (r) => { const u = r.request().url(); if (!/vivo_af\?select=[^&]*&inicio/.test(u)) return opt.real ? r.abort() : J(r, []); E.pedidos++; return E.modo === 'red' ? r.abort() : E.modo === '429' ? J(r, {message: 'x'}, 429) : J(r, opt.real ? [] : d.vivo); });
     await p.goto(BASE + '#hoy'); if (!opt.real) await p.clock.runFor(4000); await p.waitForTimeout(opt.real ? 3500 : 1200);
     const est = () => p.evaluate(() => ({chips: Object.fromEntries([...document.querySelectorAll('[data-lh-est]')].map((x) => [x.dataset.lhEst, +x.querySelector('small').textContent.replace(/\D/g, '')])), alc: [...document.querySelectorAll('[data-lh-alc] small')].map((x) => x.textContent), fr: (document.querySelector('#lhFresca') || {}).innerText, frc: (document.querySelector('#lhFresca') || {}).className, filas: [...document.querySelectorAll('.lh-g .lh-f')].map((x) => +x.dataset.lhId), txt: document.querySelector('#app').innerText, ancho: document.documentElement.scrollWidth}));
     return {c, p, errs, E, est};

@@ -44,7 +44,8 @@
   const SAL = {lecturas: 0, fallos: 0, n429: 0, seguidos: 0, codigo: null, dato: 0, prox: 0};
   function falloVivo(codigo) {
     SAL.fallos++; SAL.seguidos++; SAL.codigo = codigo; if (codigo === 429) SAL.n429++;
-    SAL.prox = Date.now() + Math.min(5, 2 ** (SAL.seguidos - 1)) * 60e3; pintarFresca();
+    SAL.prox = Date.now() + Math.min(5, 2 ** (SAL.seguidos - 1)) * 60e3 * (1 + Math.random() / 4);   /* con azar: si se cae el servidor, no vuelven todos juntos */
+    pintarFresca();
   }
   /* una fila del servidor todavía en NS no pisa un estado que el archivo ya conoce (postergado, terminado...) */
   const filaVieja = (f, p) => f.estado === 'NS' && p.st !== 'NS';
@@ -56,9 +57,9 @@
   function leerVivo() {
     const cfg = window.AD_CUENTAS_CONFIG; if (!cfg || !cfg.url || vafPend || vafOk === false || Date.now() < SAL.prox - 2000) return;
     vafPend = true;
-    const desde = new Date(Date.now() - 4 * 3600e3).toISOString(), hasta = new Date(Date.now() + 15 * 60e3).toISOString();
-    fetch(`${cfg.url}/rest/v1/vivo_af?select=*&inicio=gte.${encodeURIComponent(desde)}&inicio=lte.${encodeURIComponent(hasta)}`, {headers: {apikey: cfg.clave}})
-      .then((r) => { if (r.status === 404) vafOk = false; if (!r.ok) falloVivo(r.status); return r.ok ? r.json() : null; })
+    /* lectura compartida con las demás pantallas (datos-vivo.js); acá interesan los que ya empezaron o empiezan en 15 minutos */
+    window.AD_VIVO.leer()
+      .then((F) => F.filter((f) => !(Date.parse(f.inicio) > Date.now() + 15 * 60e3)), (e) => { if (e === 'red') throw e; if (e === 404) vafOk = false; falloVivo(e); return null; })
       .then((filas) => {
         vafPend = false; if (!Array.isArray(filas)) return; vafOk = true; vafHora = Date.now(); SAL.lecturas++; SAL.seguidos = 0; SAL.codigo = null; SAL.prox = 0;
         for (const f of filas) { const t = Date.parse(f.actualizado); if (t > SAL.dato) SAL.dato = t; }
@@ -193,7 +194,7 @@
     const eq = (e, lado) => `<span class="hy-e${lado ? ' l' : ''}">${lado ? `${nom(e, 0)}${escudo(e[2])}` : `${escudo(e[2])}${nom(e, 1)}`}</span>`;
     const cuerpo = `${eq(p.l, true)}<span class="hy-m${vivo ? ' vivo' : ''}">${centro}<small>${vivo ? '<i class="lh-pt" aria-hidden="true"></i>' : ''}${esc(est)}</small></span>${eq(p.v, false)}`;
     const Lg = ligaDe(p.lg), propia = !!(LH && LH.L.has(p.lg)), q = esc(`${p.l[1]} ${p.v[1]} ${Lg.n || ''} ${pais(Lg.pais || '')}`.toLowerCase());
-    const fv = VAF.get(p.id), conSt = !!(fv && Array.isArray(fv.stats) && fv.stats.length), conCu = !!(fv && fv.cuotas_vivo), ficha = !!(A.fichaAF && A.fichaAF(p.id));
+    const fv = VAF.get(p.id), conSt = !!(fv && Array.isArray(fv.stats) && fv.stats.length), conCu = !!(fv && fv.cuotas_act), ficha = !!(A.fichaAF && A.fichaAF(p.id));
     const marcas = `<span class="lh-dis">${!propia ? (conEstad(p.lg) === false ? '<i>Sin estadísticas del proveedor</i>' : '<i>Agenda y marcador</i>') : conSt ? '<i class="ok">Stats en vivo</i>' : vivo ? '<i>Marcador y eventos</i>' : ficha ? '<i>Previa completa</i>' : ''}${conCu ? '<i class="ok">Cuotas en vivo</i>' : ''}</span>`;
     const datos = `data-lh-id="${p.id}" data-lh-lg="${p.lg}" data-q="${q}"`;
     if (!propia) return vivo ? `<a class="hy lh-f" ${datos} href="#envivo" aria-label="${esc(p.l[1])} contra ${esc(p.v[1])}: abrir En vivo">${cuerpo}<span class="lh-an">En vivo ›</span>${marcas}</a>` : `<div class="hy lh-f" ${datos}>${cuerpo}<span class="lh-an"></span>${marcas}</div>`;

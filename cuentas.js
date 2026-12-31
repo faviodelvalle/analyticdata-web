@@ -257,7 +257,7 @@
 
   /* contador anónimo de uso (sin datos personales: solo la ruta y el día) */
   const vistos = new Set(); const d0 = A.despues;
-  A.despues = (v) => { if (typeof d0 === 'function') d0(v); if (C.estado === 'listo' && v && !vistos.has(v)) { vistos.add(v); pedir('/rest/v1/rpc/contar_uso', {metodo: 'POST', cuerpo: {p_ruta: String(v), p_comp: ''}}).catch(() => {}); } };
+  A.despues = (v) => { if (typeof d0 === 'function') d0(v); if (C.estado === 'listo' && v && !vistos.has(v)) { vistos.add(v); if (window.AD_VIVO && window.AD_VIVO.contar(v)) return; pedir('/rest/v1/rpc/contar_uso', {metodo: 'POST', cuerpo: {p_ruta: String(v), p_comp: ''}}).catch(() => {}); } };
 
   const st = document.createElement('style');
   st.textContent = '#app .cu form{display:grid;gap:6px;max-width:440px}#app .pan form{display:grid;gap:6px}#app .cu input[type=email],#app .cu input[type=password],#app .pan form input[type=text]{display:block;width:100%;min-height:44px;font:16px Inter,system-ui,sans-serif;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--ink);box-sizing:border-box;margin-bottom:6px}#app .cu .btn[type=submit],#app .pan form .btn{justify-self:start;min-height:44px}#app .cu-alt{margin:12px 0;align-items:center}#app .cu-cuenta>.pan,#app .cu-cuenta>.sg2{margin:12px 0}#app .lnk{background:none;border:0;color:var(--acc,#00E5FF);text-decoration:underline;font:inherit;min-height:44px;cursor:pointer;padding:0 4px}';
