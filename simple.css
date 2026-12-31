@@ -108,3 +108,9 @@ body.ad-simple :is(.sx-f,.mo) .pf-p{order:0}body.ad-simple :is(.sx-f,.mo) .pf-t{
 body.ad-simple .sx-fe .pf{display:inline-flex;gap:6px}body.ad-simple .sx-fe .pf-t>span:not(.sr){display:none}
 @media(max-width:480px){.sx-n b:is(.ok,.no){font-size:13px;white-space:nowrap}}
 body.ad-simple .pf-t>.sr,body.ad-simple .pf-p>.sr{left:0;min-width:0}
+.sx-f .sx-nm{grid-column:2}.sx-f .sx-e>:is(img,.sx-noe){grid-column:1}.sx-f .sx-e>*{grid-row:1}
+/* «sin confirmar» y «suspendido» no entran en la columna angosta: si hay alguno, se ensancha en toda la lista y nada se desalinea */
+@media(max-width:480px){.sx:has(.sx-lar) .sx-f{grid-template-columns:52px minmax(0,1fr) 62px}.sx-lar{line-height:1.15}}
+@media(max-width:350px){.sx:has(.sx-lar) .sx-f{grid-template-columns:52px minmax(0,1fr) 54px}}
+@media(max-width:480px){.sx:has(.sx-lar2) .sx-f{grid-template-columns:62px minmax(0,1fr) 62px}.sx-f .sx-nm{-webkit-line-clamp:3}}
+@media(max-width:350px){.sx:has(.sx-lar2) .sx-f{grid-template-columns:62px minmax(0,1fr) 58px}.sx:has(.sx-lar):not(:has(.sx-lar2)) .sx-f{grid-template-columns:52px minmax(0,1fr) 58px}.sx-f .sx-n small{font-size:11px}}
