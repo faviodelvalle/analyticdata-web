@@ -72,7 +72,7 @@
     document.querySelectorAll('.aia-in').forEach((a) => a.setAttribute('aria-current', v === RUTA ? 'page' : 'false'));
     if (v === 'cuenta' || v === 'admin' || v === 'portal') {
       const app = document.getElementById('app');
-      if (app && !app.querySelector('.aia-card')) {
+      if (app && !app.querySelector('.aia-card, .ngc')) {
         const h = `<a class="aia-card aia-in" href="${href}">${ICO}<span><b>${Lg('Análisis IA con AnalyticData', 'AI analysis with AnalyticData')}</b><small>${Lg('Subí la captura de tu boleta y mirá su % y tu ganado/perdido. Solo vos la ves.', 'Upload your slip screenshot and see its % and your won/lost. Only you see it.')}</small></span><span class="aia-fl" aria-hidden="true">›</span></a>`;
         const h1 = app.querySelector('h1');
         if (h1) h1.insertAdjacentHTML('afterend', h); else app.insertAdjacentHTML('afterbegin', h);

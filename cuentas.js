@@ -66,8 +66,13 @@
         S.cfg.fanId = C.perfil.fan_id; S.cfg.sesion = {alias: C.perfil.fan_id, real: true, desde: C.ses.desde};
       }
       if (C.priv && !C.priv.edad_verificada && S.cfg.mayor18) { await rest('identidad_privada?id_privado=eq.' + uid, {metodo: 'PATCH', cuerpo: {edad_verificada: true}}); C.priv.edad_verificada = true; }
-      subir();
+      subir(); marcarDia();
     } catch (e) { C.err = traducir(e); }
+  }
+  /* una vez por día y por cuenta: "esta cuenta entró hoy" (SQL 020). Sin pantallas ni horarios; se borra con "Borrar todos mis datos" */
+  function marcarDia() {
+    const dia = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10), v = C.ses && C.ses.uid + '|' + dia;
+    if (!v || LS.get('ad_dia') === v) return; LS.set('ad_dia', v); rest('rpc/marcar_actividad', {metodo: 'POST', cuerpo: {p_plataforma: window.Capacitor && window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : 'web'}}).catch(() => {});
   }
   async function cargarServidor() {
     if (!C.ses || !C.perfil) return;
