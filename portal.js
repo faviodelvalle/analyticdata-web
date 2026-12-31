@@ -762,6 +762,7 @@
     if (!real() || !CU().rest) return;
     const w = innerWidth, tipo = w < 640 ? 'movil' : w < 1100 ? 'tablet' : 'escritorio', perfil = sesReal() && sesReal().fan_id ? 'registrado' : 'invitado';
     try { sessionStorage.setItem('pt_disp', '1'); } catch (e) { /* nada */ }
+    if (window.AD_VIVO && window.AD_VIVO.contar('disp:' + tipo, perfil)) return;
     CU().rest('rpc/contar_uso', {metodo: 'POST', cuerpo: {p_ruta: 'disp:' + tipo, p_comp: perfil}}).catch(() => {});
   }
   addEventListener('error', (ev) => { try { const L = LSg('ad_err_log', []); L.push({t: new Date().toISOString(), r: location.hash.slice(0, 40), m: String(ev.message || '').slice(0, 160), f: String(ev.filename || '').split('/').pop().slice(0, 40)}); LSp('ad_err_log', L.slice(-50)); if (real() && CU().rest) CU().rest('rpc/contar_uso', {metodo: 'POST', cuerpo: {p_ruta: 'error:' + (location.hash.slice(1).split('-')[0] || 'inicio').slice(0, 30), p_comp: ''}}).catch(() => {}); } catch (e) { /* nada */ } });

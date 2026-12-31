@@ -29,7 +29,8 @@ const chk = (c, m) => { if (c) { ok++; console.log('OK  ', m); } else { mal++; c
   chk(h.sinStats.length === 1, `sin estadísticas no inventa hechos (${h.sinStats.length})`);
   chk([h.gana, h.remonta, h.empate].every((x) => x.length <= 3), 'nunca más de 3 hechos');
   // pronóstico sellado: solo si se selló antes del inicio
-  await p.evaluate(() => window.ADX.monitorVivo.resumen({id: 1, l: 'a', v: 'b', estado: 'FT', gl: 0, gv: 0, stats: [], ev: []}));
+  // el registro (medio MB) se baja solo si el partido es de una liga que pronosticamos: se simula que lo es
+  await p.evaluate(() => { const A = window.ADX, prev = A.idBaseDeApi; A.idBaseDeApi = () => 558794; A.monitorVivo.resumen({id: 1, l: 'a', v: 'b', estado: 'FT', gl: 0, gv: 0, stats: [], ev: []}); A.idBaseDeApi = prev; });
   await p.waitForTimeout(1500);
   const s = await p.evaluate(() => {
     const M = window.ADX.monitorVivo, A = window.ADX, prev = A.idBaseDeApi;

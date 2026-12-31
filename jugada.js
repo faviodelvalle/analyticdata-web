@@ -494,13 +494,15 @@
     return el <= 47 ? Math.max(1, Math.round(el)) : Math.max(46, Math.min(95, Math.round(el - 17)));   // 15' de entretiempo y ~2' de descuento
   };
   const EST_V = new Set(['IN_PLAY', 'PAUSED', 'LIVE', 'FINISHED']);
+  let sinTablaVivo = false;
   async function leerVivo() {
+    if (sinTablaVivo) return;
     const cfg = window.AD_CUENTAS_CONFIG; if (!cfg || !cfg.url || !cfg.clave || typeof fetch !== 'function') return;
     const L = lee(), ids = L.filter((x) => { const p = partido(x.id), t = p && p.f ? new Date(p.f).getTime() : NaN; return Date.now() > t - 15 * 60000 && Date.now() < t + 4 * 3600000; }).map((x) => Number(x.id)).filter(Number.isFinite);
     if (!ids.length) return;
     try {
       const r = await fetch(`${cfg.url}/rest/v1/vivo?select=*&id=in.(${ids.join(',')})`, {headers: {apikey: cfg.clave}});
-      if (!r.ok) { vaErr = r.status; return; }
+      if (!r.ok) { vaErr = r.status; if (r.status === 404) sinTablaVivo = true; return; }   // la tabla "vivo" (SQL 006) no existe hoy: no se insiste cada minuto
       const F = await r.json(); vaErr = null; vaHora = new Date(); F.forEach((f) => VA.set(String(f.id), f));
     } catch (e) { vaErr = 'red'; return; }
     const L2 = lee(); let cambio = false;
@@ -520,7 +522,7 @@
     const cfg = window.AD_CUENTAS_CONFIG, AX = window.ADX; if (!cfg || !cfg.url || !cfg.clave || !AX || !AX.idApiDeBase || typeof fetch !== 'function') return;
     const mapa = {}; for (const x of lee()) { let a = null; try { a = AX.idApiDeBase(x.id); } catch (e) { a = null; } if (a) mapa[a] = String(x.id); }
     const ids = Object.keys(mapa); if (!ids.length) return;
-    let F; try { const r = await fetch(`${cfg.url}/rest/v1/vivo_af?select=id,estado,minuto,extra,gl,gv,hl,hv,rojas_l,rojas_v,corners_l,corners_v,stats,actualizado&id=in.(${ids.join(',')})`, {headers: {apikey: cfg.clave}}); if (!r.ok) { afErr = r.status; return; } F = await r.json(); afErr = null; afHora = new Date(); } catch (e) { afErr = 'red'; return; }
+    let F; try { F = await window.AD_VIVO.porId(ids); afErr = null; afHora = new Date(); } catch (e) { afErr = e; return; }   // lectura compartida (datos-vivo.js)
     const L2 = lee(); let cambio = false;
     for (const r of F) {
       if (!AF_VIVO.has(r.estado) && !AF_FIN.has(r.estado)) continue;

@@ -1,12 +1,12 @@
 {
  "modelo": "v2 (producción)",
- "generado": "2026-12-31T02:32:38Z",
+ "generado": "2026-12-31T10:36:52Z",
  "metodo": "Calibración por clase con Wilson 95 %; línea de base = frecuencia de la liga con partidos anteriores (suavizado +1); Δ pareado con IC por bloques competición × semana.",
  "fuentes": {
   "publicado": {
    "titulo": "Publicado: última versión antes del inicio",
    "tipo": "sellado",
-   "actualizado": "2026-12-31T01:43:44Z",
+   "actualizado": "2026-12-31T07:43:58Z",
    "n": 287,
    "aciertos": 128,
    "aciertos_wilson95": [
@@ -473,7 +473,7 @@
   "t24": {
    "titulo": "Publicado: 24 h antes o más",
    "tipo": "sellado",
-   "actualizado": "2026-12-31T01:43:44Z",
+   "actualizado": "2026-12-31T07:43:58Z",
    "n": 253,
    "aciertos": 116,
    "aciertos_wilson95": [
