@@ -85,7 +85,7 @@
   const escudo = (u) => (u ? `<img src="${esc(u)}" alt="" width="20" height="20" loading="lazy" onerror="this.style.visibility='hidden'">` : '<i class="sx-noe" aria-hidden="true"></i>');
   const equipo = (x, lado, e) => { const q = lado ? x.W : x.L, o = x.api && A.puestoForma ? A.puestoForma(x.api, lado, nomApi(x, lado)) : null, g = lado ? e.gv : e.gl;
     return `<span class="sx-e">${escudo(q.e)}<span class="sx-nm">${esc(q.n)}</span>${o && A.pfChip ? A.pfChip(o) : ''}${e.k !== 'prog' && g != null ? `<b class="sx-g">${g}</b>` : ''}</span>`; };
-  const cuando = (x, e) => (e.k === 'vivo' ? `<span class="sx-t vivo"><b>${e.ht ? T('ET', 'HT') : esc(String(e.min ?? '')) + "'"}</b></span>` : `<span class="sx-t"><b>${hora(x.f)}</b>${e.k === 'fin' ? `<small>${T('Final', 'Final')}</small>` : e.k === 'sinconf' ? `<small>${T('sin confirmar', 'unconfirmed')}</small>` : e.k === 'parado' ? `<small>${T('suspendido', 'suspended')}</small>` : ''}</span>`);
+  const cuando = (x, e) => (e.k === 'vivo' ? `<span class="sx-t vivo"><b>${e.ht ? T('ET', 'HT') : esc(String(e.min ?? '')) + "'"}</b></span>` : `<span class="sx-t"><b>${hora(x.f)}</b>${e.k === 'fin' ? `<small>${T('Final', 'Final')}</small>` : e.k === 'sinconf' ? `<small class="sx-lar">${T('sin confirmar', 'unconfirmed')}</small>` : e.k === 'parado' ? `<small class="sx-lar sx-lar2">${T('suspendido', 'suspended')}</small>` : ''}</span>`);
   const elegidas = (id) => { const x = J.leer().find((q) => String(q.id) === String(id)); return new Set(x ? J.items(x).map((q) => q.key) : []); };
   function opciones(p) {
     const y = elegidas(p.id), l = eqB(p.l).n, v = eqB(p.v).n;
