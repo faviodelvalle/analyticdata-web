@@ -279,7 +279,7 @@ if FIL:
     with open(FIL, 'w', newline='', encoding='utf-8') as fh:
         w = csv.writer(fh); w.writerow(['match_id', 'kickoff_utc', 'competition', 'model', 'p_home', 'p_draw', 'p_away', 'outcome', 'origin'])
         for p in VB:
-            for k, f in (('A', modA), ('E', modE)):
+            for k, f in (('A', modA), ('E', modE)) + ((('B', modB), ('C', modC), ('Em', modEm)) if '--filas-todo' in sys.argv else ()):
                 q = f(p); w.writerow([p['id'], p['f'], p['c'], k, *[round(float(x), 4) for x in q], 'HDA'[res(p)], 'backtest_reconstruido'])
     print('filas escritas en', FIL)
 
