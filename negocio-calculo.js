@@ -82,12 +82,19 @@
     return {lista: L, recupero, vida, deja};
   }
 
+  /* costo mensual de la base según los usuarios por día, entre los escalones del estudio (s.infra, privado). null si no están cargados o se pasa del último */
+  function baseSegun(s) {
+    const T = s && s.infra, u = num(s && s.usuarios) * num(s && s.diarios) / 100; if (!Array.isArray(T) || !T.length || !Number.isFinite(u)) return null;
+    const i = T.findIndex((x) => x.por_dia >= u); if (i < 0) return null; if (!i) return T[0].usd;
+    const a = T[i - 1], b = T[i]; return Math.round(a.usd + (b.usd - a.usd) * (u - a.por_dia) / (b.por_dia - a.por_dia));
+  }
+
   /* resultado real de un mes con lo cargado a mano. null cuando no se cargó nada: nunca un cero inventado */
   function mesReal(filas, m) {
     const F = (filas || []).filter((f) => f.mes === m), s = (re) => { const G = F.filter((f) => re.test(f.clave)); return G.length ? G.reduce((a, f) => a + Number(f.valor) * (f.cambio == null ? 1 : Number(f.cambio)), 0) : null; };
     const ingresos = s(/^ing_/), gastos = s(/^gas_/), avisos = s(/^ing_avisos$/), impresiones = s(/^n_impresiones$/);
     return {estimado: F.some((f) => f.estado === 'estimado'), ingresos, gastos, resultado: ingresos == null && gastos == null ? null : (ingresos || 0) - (gastos || 0), avisos, suscripciones: s(/^ing_suscripciones$/), publicidad: s(/^gas_publicidad$/), api: s(/^gas_api$/), operativos: s(/^gas_(api|infraestructura|impuestos|comisiones|otros)$/), descargas: s(/^n_descargas$/), impresiones, ecpm: avisos != null && impresiones ? avisos / impresiones * 1000 : null};
   }
-  const API = {CAMPOS, OPC, num, revisar, mes, anio, equilibrio, alertas, mesReal};
+  const API = {CAMPOS, OPC, num, revisar, mes, anio, equilibrio, alertas, mesReal, baseSegun};
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else raiz.AD_NEGOCIO = API;
 })(typeof window !== 'undefined' ? window : globalThis);

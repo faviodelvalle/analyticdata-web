@@ -12,6 +12,8 @@ const mes = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 7);
   const a = N.anio(ESC); chk(Math.abs(a.meses[1].clientes - 47) < 1e-9, `mes 2: 50 − 10 % + 2 = 47 (${a.meses[1].clientes})`);
   chk(N.revisar({...ESC, dolar: 0}).join() === 'dolar' && N.revisar({...ESC, precio_ars: ''}).join() === 'precio_ars', 'un supuesto vacío o en cero inválido no se calcula');
   chk(N.alertas({...ESC, tope_gasto: 20}).lista.some((x) => x.k === 'tope'), 'alerta si el gasto pasa el presupuesto');
+  const inf = [{por_dia: 100, usd: 10}, {por_dia: 1000, usd: 10}, {por_dia: 3000, usd: 50}];
+  chk(N.baseSegun({usuarios: 4000, diarios: 50, infra: inf}) === 30 && N.baseSegun({usuarios: 10, diarios: 50, infra: inf}) === 10 && N.baseSegun({usuarios: 9e6, diarios: 50, infra: inf}) === null && N.baseSegun(ESC) === null, 'costo de la base según usuarios por día; fuera del estudio no inventa');
   const r = N.mesReal([], mes); chk(r.resultado === null && r.publicidad === null, 'mes sin cargar: nulo, no cero'); }
 
 async function abrir(b, w, op) {
