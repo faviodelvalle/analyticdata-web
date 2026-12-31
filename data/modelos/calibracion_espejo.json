@@ -1,11 +1,11 @@
 {
- "generado": "2026-12-31T19:43:38Z",
+ "generado": "2026-12-31T22:43:59Z",
  "metodo": "Calibración por clase con Wilson 95 %; línea de base = frecuencia de la liga con partidos anteriores (suavizado +1); Δ pareado con IC por bloques competición × semana.",
  "fuentes": {
   "publicado": {
    "titulo": "Publicado: última versión antes del inicio",
    "tipo": "sellado",
-   "actualizado": "2026-12-31T19:43:35Z",
+   "actualizado": "2026-12-31T22:43:55Z",
    "n": 287,
    "brier": 0.6189,
    "brier_base_liga": 0.6563,
@@ -467,7 +467,7 @@
   "t24": {
    "titulo": "Publicado: 24 h antes o más",
    "tipo": "sellado",
-   "actualizado": "2026-12-31T19:43:35Z",
+   "actualizado": "2026-12-31T22:43:55Z",
    "n": 253,
    "brier": 0.6143,
    "brier_base_liga": 0.6573,
