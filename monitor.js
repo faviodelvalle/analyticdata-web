@@ -103,24 +103,18 @@
   const H = new Map();          // id -> Map(minuto -> stats)
   const MOVIL = () => !!(window.matchMedia && matchMedia('(max-width: 767px)').matches);
   const HT = new Map();         // id -> Map(minuto -> hora en que se guardó la foto) · V9: hora del dato, no del dibujo
-  let leido = 0, histT = '', pend = false, falla = false, sinEq = false;
+  let leido = 0, histT = '', pend = false, falla = false;
   function leer() {
     const cfg = window.AD_CUENTAS_CONFIG; if (!cfg || !cfg.url || pend) return;
     pend = true;
-    const desde = new Date(Date.now() - 4 * 3600e3).toISOString(), hasta = new Date(Date.now() + 3 * 3600e3).toISOString();
-    const sel = 'id,liga,estado,minuto,extra,inicio,l,v,gl,gv,hl,hv,rojas_l,rojas_v,ev,stats,stats_hora,actualizado';
-    const url = (cols) => `${cfg.url}/rest/v1/vivo_af?select=${cols}&inicio=gte.${encodeURIComponent(desde)}&inicio=lte.${encodeURIComponent(hasta)}&limit=1000`;
-    // 'eq' (ids de los equipos, SQL 015) es opcional: si la columna todavía no existe, se lee sin ella
-    fetch(url(sinEq ? sel : sel + ',eq'), {headers: {apikey: cfg.clave}})
-      .then((r) => (r.ok ? r.json() : !sinEq && r.status === 400 ? ((sinEq = true), fetch(url(sel), {headers: {apikey: cfg.clave}}).then((r2) => (r2.ok ? r2.json() : Promise.reject(r2.status)))) : Promise.reject(r.status)))
+    window.AD_VIVO.leer(20e3)   // lectura compartida (datos-vivo.js)
       .then((filas) => {
         falla = false; leido = Date.now();
         for (const f of filas) { alertasDe(R.get(Number(f.id)), f); R.set(Number(f.id), f); }
         const ids = filas.filter((f) => (VIVO.has(f.estado) || (FIN.has(f.estado) && Date.now() - Date.parse(f.inicio) < 3 * 3600e3)) && Array.isArray(f.stats) && f.stats.length).map((f) => f.id);
         if (!ids.length) return null;
         const desdeT = histT || new Date(Date.now() - 4 * 3600e3).toISOString();
-        return fetch(`${cfg.url}/rest/v1/vivo_af_hist?select=id,minuto,stats,t&id=in.(${ids.join(',')})&t=gt.${encodeURIComponent(desdeT)}&order=t&limit=5000`, {headers: {apikey: cfg.clave}})
-          .then((r) => (r.ok ? r.json() : []))
+        return window.AD_VIVO.hist(ids, desdeT)
           .then((hs) => { for (const h of hs) { if (!H.has(h.id)) H.set(h.id, new Map()); H.get(h.id).set(h.minuto, h.stats); if (!HT.has(h.id)) HT.set(h.id, new Map()); HT.get(h.id).set(h.minuto, h.t); if (h.t > histT) histT = h.t; } });
       })
       .catch(() => { falla = true; })
@@ -678,6 +672,8 @@
     }).catch(() => { LED = new Map(); });
     return null;
   }
+  /* el registro pesa medio MB: se baja solo si en pantalla hay un partido de las ligas que pronosticamos */
+  const enBase = (f) => !!(A.idBaseDeApi && A.idBaseDeApi(f.id));
   function selloDe(f) {
     if (!LED || !A.idBaseDeApi) return null;
     const b = A.idBaseDeApi(f.id); if (!b) return null;
@@ -714,10 +710,10 @@
     return out.slice(0, 3);
   }
   function resumen(f) {
-    ledger();
+    const propio = enBase(f); if (propio) ledger();
     const hs = hechos(f), s = selloDe(f);
     let sello;
-    if (!LED) sello = `<p class="mo-pos-n">${T('Buscando el pronóstico sellado…', 'Looking for the sealed forecast…')}</p>`;
+    if (propio && !LED) sello = `<p class="mo-pos-n">${T('Buscando el pronóstico sellado…', 'Looking for the sealed forecast…')}</p>`;
     else if (!s) sello = `<p class="mo-pos-n">${T('Este partido no tenía pronóstico sellado antes del inicio en nuestro registro público (solo cubrimos algunas ligas).', 'This match had no forecast sealed before kick-off in our public record (we only cover some leagues).')}</p>`;
     else {
       const p = s.p_ppm.map((x) => x / 1e6), gl = f.gl ?? 0, gv = f.gv ?? 0, r = gl > gv ? 0 : gl === gv ? 1 : 2, top = p.indexOf(Math.max(...p));
@@ -734,7 +730,7 @@
   /* Celular 21-dic: la referencia muestra cuotas "pre" y "en vivo"; nosotros no mostramos cuotas. En su lugar, la probabilidad
      1 X 2 que el modelo SELLÓ antes del inicio en el registro público (#prueba). No se recalcula ni se mueve durante el partido. */
   function previaModelo(f) {
-    ledger(); const c = selloDe(f); if (!c || !Array.isArray(c.p_ppm)) return '';
+    if (enBase(f)) ledger(); const c = selloDe(f); if (!c || !Array.isArray(c.p_ppm)) return '';
     const q = c.p_ppm.map((x) => x / 1e4), b = q.map(Math.floor); let r = 100 - b.reduce((a, x) => a + x, 0);
     q.map((x, i) => [x - Math.floor(x), i]).sort((a, z) => z[0] - a[0]).forEach(([, i]) => { if (r > 0) { b[i]++; r--; } });
     const hora = new Date(c.forecast_at).toLocaleString(loc(), {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});

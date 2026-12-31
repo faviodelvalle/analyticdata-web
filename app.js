@@ -2232,7 +2232,8 @@ Promise.all(['data/partidos.json', 'data/catalogo.json', 'data/cobertura.json'].
   for (const id of [...S.sel]) if (!S.byId.has(id)) S.sel.delete(id);
   aplicarCombinado(); aplicarCL();
   render();
-  fetch('data/banderas.json').then(r => r.json()).then(F => { S.F = F; rerender(); }).catch(() => {});
+  /* banderas: las simples vienen en la lista; las de dibujo pesado (escudos) son un archivo cada una y se bajan solo si se ven */
+  fetch('data/banderas_lista.json').then(r => r.json()).then(F => { for (const c of F.sueltas) F.svg[c] = `<img src="data/banderas/${c}.svg" alt="" loading="lazy" style="width:100%;height:100%;display:block;object-fit:cover">`; S.F = F; rerender(); }).catch(() => {});
   fetch('data/cuotas.json').then(r => r.json()).then(d => { aplicarCuotas(d); rerender(); }).catch(() => { S.CU = {eventos: [], error: true}; });
  }).catch(err => { $('#app').innerHTML = `<div class="vacio">No se pudieron cargar los datos (${esc(err.message)}).</div>`; });
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('ctxbox')) S.ui.ctxopen = e.target.open; }, true);

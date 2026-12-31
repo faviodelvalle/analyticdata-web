@@ -44,8 +44,7 @@
   function pedirHist(id) {
     const cfg = window.AD_CUENTAS_CONFIG; if (!cfg || !cfg.url || histOk === false) return Promise.resolve();
     const t = histPedido.get(id) || 0; if (Date.now() - t < 55e3) return Promise.resolve(); histPedido.set(id, Date.now());
-    return fetch(`${cfg.url}/rest/v1/vivo_af_hist?id=eq.${Number(id)}&select=minuto,gl,gv,stats,t&order=minuto`, {headers: {apikey: cfg.clave}})
-      .then((r) => { if (r.status === 404 || r.status === 400) histOk = false; return r.ok ? r.json() : null; })
+    return window.AD_VIVO.histDe(id).catch((e) => { if (e === 404 || e === 400) histOk = false; return null; })
       .then((filas) => { if (!Array.isArray(filas)) return; histOk = true; let m = FOTOS.get(id); if (!m) FOTOS.set(id, (m = new Map())); let n = 0;
         for (const f of filas) { const prev = m.get(f.minuto); if (!prev || !prev.srv || JSON.stringify(prev.stats) !== JSON.stringify(f.stats)) { m.set(f.minuto, {gl: f.gl, gv: f.gv, stats: f.stats, srv: true, t: Date.parse(f.t) || Date.now()}); n++; } }
         if (filas.length) for (const [mi, f] of [...m]) if (!f.srv) m.delete(mi);   /* con registro del servidor, las fotos locales (minuto aproximado) se descartan */
@@ -208,8 +207,7 @@
   function pedirCorr(id) {
     const cfg = window.AD_CUENTAS_CONFIG; if (!cfg || !cfg.url || corrOk === false) return;
     const t = corrPedido.get(id) || 0; if (Date.now() - t < 120e3) return; corrPedido.set(id, Date.now());
-    fetch(`${cfg.url}/rest/v1/vivo_af_correccion?id=eq.${Number(id)}&select=recibido,minuto,tipo,campo,antes,despues&order=recibido.desc&limit=50`, {headers: {apikey: cfg.clave}})
-      .then((r) => { if (r.status === 404 || r.status === 400) corrOk = false; return r.ok ? r.json() : null; })
+    window.AD_VIVO.correcciones(id).catch((e) => { if (e === 404 || e === 400) corrOk = false; return null; })
       .then((f) => { if (!Array.isArray(f)) return; corrOk = true; const ant = JSON.stringify(CORR.get(id) || []); CORR.set(id, f); if (JSON.stringify(f) !== ant && location.hash === '#envivo-' + id) A.rerender(); }).catch(() => {});
   }
   const DEF = [['Remates (Total Shots)', 'todos los intentos: al arco, afuera y bloqueados.'], ['Remates al arco (Shots on Goal)', 'los que van entre los tres palos: goles y atajadas.'], ['Remates bloqueados', 'los que frena un jugador de campo antes del arco.'],
