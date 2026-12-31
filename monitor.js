@@ -442,7 +442,8 @@
      observados no se pinta: se marca "sin dato". No hay interpolación ni presión táctica, porque el proveedor no la da. */
   function mapaTramos(f) {
     const ix = indice(f.id); if (!ix || ix.fin < 5) return '';
-    const w = UI.aj.tramo === 10 ? 10 : 5, nT = Math.ceil(ix.fin / w), celdas = [];
+    const w = UI.aj.tramo === 5 ? 5 : 10,   // 10' de entrada: con 5' muchos tramos quedan 0 a 0 (validación con tracking abierto, 31-dic)
+      nT = Math.ceil(ix.fin / w), celdas = [];
     const MX = 2;   // escala fija (Prompt 2): unidades del Índice AD por minuto; 2 o más = color pleno, igual en todos los partidos
     for (let k = 0; k < nT; k++) {
       const a = k * w + 1, b = Math.min(ix.fin, (k + 1) * w); let vis = 0, s0 = 0, s1 = 0, dn = 0, dd = 0;
@@ -454,6 +455,7 @@
     const [cl, cv] = colores();
     const fila = (i, nom, col) => `<div class="mo-tm-f"><span class="mo-tm-n">${esc(nom)}</span>${celdas.map((c) => {
       if (!c.ok) return `<span class="mo-tm-c sd" title="${esc(`${c.a}'–${c.b}': ${T('sin dato', 'no data')}`)}"></span>`;
+      if (c.s[0] + c.s[1] === 0) return `<span class="mo-tm-c nada" title="${esc(`${c.a}'–${c.b}': ${T('sin remates, córners ni xG', 'no shots, corners or xG')}`)}"></span>`;
       const v = c.r[i], g = goles.filter((e) => e.m >= c.a && e.m <= c.b && (e.tipo === 'ec' ? 1 - e.lado : e.lado) === i).length;
       return `<span class="mo-tm-c" style="--c:${col};--a:${(0.12 + 0.88 * Math.min(1, v / MX)).toFixed(2)}" title="${esc(`${c.a}'–${c.b}'${c.abierto ? T(' (en curso)', ' (in progress)') : ''}: ${nf(c.s[i], 1)} u · ${nf(v, 2)} ${T('por minuto', 'per minute')} · ${c.vis}/${c.b - c.a + 1} min ${T('con foto', 'with snapshot')}`)}">${g ? `<b aria-hidden="true">${'●'.repeat(Math.min(g, 3))}</b>` : ''}</span>`;
     }).join('')}</div>`;
@@ -465,7 +467,7 @@
       <div class="mo-tm-g" style="--n:${nT}">${fila(0, f.l, cl)}${fila(1, f.v, cv)}${domF}${eje}</div>
       <p class="sr">${sr}</p>
       <div class="mo-tm-esc" aria-hidden="true"><span>0</span><i style="--c:${cl}"></i><span>${T('≥2 por min', '≥2 per min')}</span></div>
-      <small class="mo-tm-nota">${T('Escala fija para todos los partidos: Índice AD por minuto observado (remates, córners y xG; no es presión). Pases: % del local en el tramo. ● gol. Rayado = sin dato.', 'Fixed scale for every match: AD index per observed minute (shots, corners and xG; not pressure). Passes: home share. ● goal. Striped = no data.')}</small></section>`;
+      <small class="mo-tm-nota">${T('Escala fija para todos los partidos: Índice AD por minuto observado (remates, córners y xG; no es presión). Pases: % del local en el tramo. ● gol. Rayado = sin dato. Borde punteado = tramo sin remates ni córners (no es empate).', 'Fixed scale for every match: AD index per observed minute (shots, corners and xG; not pressure). Passes: home share. ● goal. Striped = no data. Dotted = no shots or corners (not a draw).')}</small></section>`;
   }
   A.mapaTramos = mapaTramos;
   function tablaGrafico(f) {
