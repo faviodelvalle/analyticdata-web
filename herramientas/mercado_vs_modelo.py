@@ -97,7 +97,7 @@ def res(p):
 
 def evaluar():
     P, C, ult = cargar()
-    F = [(p, r, mk) for p, r, mk in emparejar(P, C, ult) if p.get('gl') is not None]
+    F = [(p, r, mk) for p, r, mk in emparejar(P, C, ult) if p.get('st') == 'FINISHED' and p.get('gl') is not None]
     print(f'Partidos terminados con cuota previa emparejada: {len(F)}')
     if not F:
         return
@@ -116,7 +116,7 @@ def sombra_estado(P):
     if not os.path.exists(SOMBRA):
         print('Sombra: todavía sin filas.')
         return
-    fin = {p['id']: p for p in P if p.get('gl') is not None}
+    fin = {p['id']: p for p in P if p.get('st') == 'FINISHED' and p.get('gl') is not None}
     S = [json.loads(x) for x in open(SOMBRA)]
     R = [(s, fin[s['id']]) for s in S if s['id'] in fin]
     print(f'Sombra: {len(S)} congeladas, {len(R)} resueltas (mínimo para decidir: {N_MIN}).')
@@ -164,7 +164,7 @@ def sombra_asc(P):
 def asc_estado(P):
     if not os.path.exists(ASC):
         return
-    fin = {p['id']: p for p in P if p.get('gl') is not None}
+    fin = {p['id']: p for p in P if p.get('st') == 'FINISHED' and p.get('gl') is not None}
     S = [json.loads(x) for x in open(ASC)]
     R = [(s, fin[s['id']]) for s in S if s['id'] in fin]
     print(f'Sombra ascendidos: {len(S)} congelados, {len(R)} resueltos.')
