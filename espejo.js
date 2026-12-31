@@ -47,7 +47,35 @@
     return `<svg class="ep-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T('Calibración por clase: probabilidad del modelo contra frecuencia observada, con Wilson 95 %. La diagonal es la calibración perfecta. Bandas con 5 o más casos.', 'Calibration by class: model probability against observed frequency, with 95% Wilson. The diagonal is perfect calibration. Bands with 5 or more cases.'))}">${g}</svg>`;
   }
 
-  V.espejo = () => {
+  /* 31-dic-2026 (pedido de FAVIO: "no lo entiendo", pero le gusta y quiere conservarlo). Versión simple: qué porcentaje dimos y qué
+     pasó, cada 100 partidos. Lo publicado y lo reconstruido se nombran distinto y no se mezclan. Todo lo técnico queda plegado, entero. */
+  const simple = () => !!(A.simple && A.simple.on && A.simple.on());
+  const c100 = (x) => (x == null || !isFinite(x) ? 's/d' : nf(100 * x, 0));
+  function facil(J) {
+    const F = J.fuentes[ui.f], pub = F.tipo === 'sellado', n = F.n.toLocaleString(loc()), dim = pub ? T('Dijimos', 'We said') : T('El modelo daba', 'Model gave');
+    const Q = {1: T('Gana el local', 'Home win'), X: T('Empate', 'Draw'), 2: T('Gana el visitante', 'Away win')};
+    const R = F.clases.map((c) => ({t: Q[c.clase], p: c.p_media, y: c.frecuencia, w: c.wilson95, n: F.n}));
+    /* cuando el modelo está más seguro: 60 % o más a un equipo (local y visitante juntos, bandas de 60 a 100) */
+    const B = F.clases.filter((c) => c.clase !== 'X').flatMap((c) => c.bandas).filter((b) => b.desde >= 0.599 && b.n), m = B.reduce((a, b) => a + b.n, 0);
+    if (m >= 20) { const y = B.reduce((a, b) => a + b.ocurrio, 0) / m, z = 1.96, d = 1 + z * z / m, ce = (y + z * z / (2 * m)) / d, h = z * Math.sqrt(y * (1 - y) / m + z * z / (4 * m * m)) / d;
+      R.push({t: T('Equipo con 60 % o más', 'Team given 60% or more'), s: T(`${m.toLocaleString(loc())} casos`, `${m.toLocaleString(loc())} cases`), p: B.reduce((a, b) => a + b.n * b.p_media, 0) / m, y, w: [ce - h, ce + h], n: m}); }
+    const lejos = R.filter((r) => r.p < r.w[0] || r.p > r.w[1]), mar = Math.max(...R.slice(0, 3).map((r) => Math.ceil(100 * Math.max(r.y - r.w[0], r.w[1] - r.y))));
+    const frase = lejos.length ? lejos.map((r) => (r.y > r.p ? T(`${r.t}: el modelo se quedó corto, pasó más seguido de lo que daba.`, `${r.t}: the model was too low, it happened more often.`) : T(`${r.t}: el modelo se pasó, pasó menos de lo que daba.`, `${r.t}: the model was too high, it happened less often.`))).join(' ') + (lejos.length < R.length ? ' ' + T('En el resto, los números son muy parecidos.', 'The rest are very close.') : '')
+      : F.n < 300 ? T(`Por ahora se parecen, pero son pocos partidos: una diferencia de hasta ${mar} puede ser azar.`, `So far it matches, but the sample is small: a gap of up to ${mar} may be chance.`)
+      : T('Lo que daba el modelo y lo que pasó son muy parecidos.', 'What the model gave and what happened are very close.');
+    const barra = (r) => `<li><h3>${r.t}${r.s ? ` <small>${r.s}</small>` : ''}</h3><p><span>${dim}</span><i aria-hidden="true"><u style="width:${(100 * r.p).toFixed(1)}%"></u></i><b>${c100(r.p)}</b></p><p class="y"><span>${T('Pasó', 'Happened')}</span><i aria-hidden="true"><u style="width:${(100 * r.y).toFixed(1)}%"></u></i><b>${c100(r.y)}</b></p></li>`;
+    const op = (k, t, s) => (J.fuentes[k] ? `<button type="button" data-ep-f="${k}" aria-pressed="${ui.f === k}"><b>${t}</b><small>${s}</small></button>` : ''), N = (k) => J.fuentes[k].n.toLocaleString(loc());
+    return `<section class="sx epf"><h1>${T('¿Se cumplen nuestros porcentajes?', 'Do our percentages hold up?')}</h1>
+      <p class="epf-l">${T('Si decimos 40 %, tendría que pasar unas 40 veces de cada 100. Acá lo comprobamos.', 'If we say 40%, it should happen about 40 times in 100. Here we check it.')}</p>
+      <div class="epf-op" role="group" aria-label="${T('Qué partidos mirar', 'Which matches')}">${op('publicado', T('Publicados', 'Published'), J.fuentes.publicado ? T(`${N('publicado')} partidos, antes de jugarse`, `${N('publicado')} matches, before kick-off`) : '')}${op('validacion', T('Reconstruidos', 'Reconstructed'), J.fuentes.validacion ? T(`${N('validacion')} partidos ya jugados`, `${N('validacion')} past matches`) : '')}</div>
+      <p class="epf-o">${pub ? T(`Porcentajes que publicamos antes de cada uno de estos ${n} partidos${ui.f === 't24' ? ', con 24 horas de anticipación' : ''}.`, `Percentages we published before each of these ${n} matches.`) : T(`Prueba con ${n} partidos viejos: calculamos después qué porcentaje habría dado el modelo. No los publicamos antes de jugarse.`, `Test on ${n} past matches: computed afterwards. Not published before kick-off.`)}</p>
+      <h2>${T('Cada 100 partidos', 'Per 100 matches')}</h2><ul class="epf-r">${R.map(barra).join('')}</ul>
+      <p class="epf-f">${frase}</p>
+      <p class="sx-nota"><b>${T('¿Para qué sirve?', 'What is it for?')}</b> ${T('Para saber si nuestros porcentajes son creíbles. No dice quién va a ganar un partido.', 'To know whether our percentages can be trusted. It does not say who will win a match.')}</p>
+      <details class="epf-d" ${ui.det ? 'open' : ''}><summary>${T('Ver detalle técnico', 'See technical detail')}</summary>${tecnico().replace(/^<nav[\s\S]*?<\/nav>/, '').replace(/<h1>[\s\S]*?<\/h1>/, '')}</details></section>`;
+  }
+  V.espejo = () => { if (!simple() || D.err || !D.j) return tecnico(); if (!ui.toco) { ui.toco = true; if (D.j.fuentes.publicado) ui.f = 'publicado'; } return facil(D.j); };
+  const tecnico = () => {
     const migas = `<nav class="migas"><a href="#modelos">${T('Modelos y precisión', 'Models and accuracy')}</a><span>›</span><span>${T('Espejo de calibración', 'Calibration mirror')}</span></nav>`;
     const h1 = `<h1>${T('Espejo de calibración', 'Calibration mirror')}</h1>`;
     if (D.err) return `${migas}${h1}<div class="vacio">${T('No se pudo cargar la calibración', 'Could not load calibration')}: ${esc(D.err)}</div>`;
@@ -80,6 +108,7 @@
     </section>`;
   };
 
+  document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('epf-d')) ui.det = e.target.open; }, true);
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-ep-f],[data-ep-cl]'); if (!b) return;
     if (b.dataset.epF) ui.f = b.dataset.epF;
@@ -89,6 +118,12 @@
 
   const st = document.createElement('style');
   st.textContent = `
+.epf{max-width:760px!important}.epf .epf-l{font-size:18px}.epf h2{font-size:18px;margin:20px 0 4px}.epf-op{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 10px}
+.epf-op button{min-height:60px;padding:8px 12px;border-radius:12px;border:1px solid var(--l);background:var(--s);color:inherit;font:500 14px/1.3 Inter,system-ui,sans-serif;text-align:left;cursor:pointer}.epf-op button b,.epf-op button small{display:block}.epf-op button b{font-size:16px}.epf-op button[aria-pressed=true]{border-color:var(--a);box-shadow:inset 0 0 0 1px var(--a)}
+.epf .epf-o{color:var(--m);font-size:14px}.epf-r{list-style:none;margin:0;padding:0}.epf-r li{padding:12px 0;border-top:1px solid var(--l)}.epf-r h3{font-size:16px;margin:0 0 6px}.epf-r h3 small{font-weight:500}
+.epf .epf-r p{display:grid;grid-template-columns:112px minmax(0,1fr) 34px;align-items:center;gap:10px;margin:0 0 4px;font-size:14px}.epf-r p span{color:var(--m)}.epf-r p b{font-size:19px;text-align:right;font-variant-numeric:tabular-nums}
+.epf-r i{display:block;height:10px;border-radius:5px;background:var(--s);overflow:hidden}.epf-r u{display:block;height:100%;border-radius:5px;background:var(--a)}.epf-r .y u{background:var(--ok)}
+.epf .epf-f{font-weight:600;padding:12px 0;border-top:1px solid var(--l)}.epf-d{border-top:1px solid var(--l);margin-top:14px}.epf-d>summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--a)}.epf-d>summary::before{content:'+';width:22px;font-size:20px}.epf-d[open]>summary::before{content:'−'}
 .ep .sub{max-width:72ch}.ep-ks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}@media(min-width:1024px){.ep-ks{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .ep-k{border:1px solid var(--dv-borde,#2A3A5A);border-radius:var(--dv-r-m,12px);background:var(--dv-s1,#111A2E);padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .ep-k small{font-size:12px;color:var(--dv-tx3,#8796B5)}.ep-k b{font-size:24px;font-variant-numeric:tabular-nums}.ep-k span{font-size:12px;color:var(--dv-tx2,#B6C3DE);overflow-wrap:anywhere}

@@ -39,6 +39,10 @@ Destacados del analista, constructor de escenarios, análisis detallado, desafí
 - El índice de ataque se rotula como reparto de actividad, no probabilidad de gol. Sin lecturas no se dibuja.
 - Diferencia con la V18: propone Partidos, Mi análisis, Evidencia y Cuenta; se mantuvo el diseño ya aprobado, con En vivo como pantalla propia.
 
+## ¿Se cumplen los porcentajes? (`#espejo`, 31-dic-2026)
+- Muestra, cada 100 partidos, qué porcentaje dimos y qué pasó. El gráfico, Brier, Wilson y la tabla por liga siguen completos en «Ver detalle técnico».
+- «Publicados» dice «Dijimos»; «Reconstruidos» dice «El modelo daba», porque esos porcentajes se calcularon después.
+
 ## Reglas de los números
 - Los porcentajes son estadística: siempre con «no es una garantía ni una recomendación».
 - Las frecuencias observadas van con su base («7 de 10») y separadas de la estimación del modelo.

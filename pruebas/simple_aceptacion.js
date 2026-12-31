@@ -73,6 +73,18 @@ const B = {
     { const q = await abrir(b, 390, {duenio: true, cuelga: true}); await ir(q, 'envivo'); chk((await q.locator('.mo-n').innerText()) === 'Cargando', 'En vivo mientras carga: «Cargando», no 0'); await q.context().close(); }
     chk(!p.errs.length, 'vivo sin errores ' + p.errs.join(' | ')); await p.context().close();
   },
+  async espejo(b) {   /* calibración en palabras simples: los números salen del archivo, y publicado y reconstruido no se mezclan */
+    const J = JSON.parse(require('fs').readFileSync(__dirname + '/../data/modelos/calibracion_espejo.json', 'utf8')), v = (f) => J.fuentes[f].clases.flatMap((c) => [Math.round(100 * c.p_media), Math.round(100 * c.frecuencia)]).join();
+    await Promise.all([320, 390, 768, 1440].map(async (w) => { const p = await abrir(b, w); await ir(p, 'espejo'); await p.waitForSelector('.epf');
+      const nums = async () => (await p.locator('.epf-r b').allInnerTexts()).slice(0, 6).map(Number).join(), tx = () => p.locator('.epf').innerText();
+      chk(await nums() === v('publicado') && /Dijimos/.test(await tx()) && /publicamos antes/.test(await tx()), `${w}: publicados, con sus números`);
+      await p.locator('.epf-op [data-ep-f=validacion]').click(); const t = await tx(); chk(await nums() === v('validacion') && /El modelo daba/.test(t) && !/Dijimos/.test(t) && /No los publicamos/.test(t), `${w}: reconstruidos, dicho sin confundir`);
+      chk(!/Brier|Wilson/.test(t), `${w}: lo técnico está plegado`); await p.locator('.epf-d>summary').click(); await p.waitForTimeout(200); await p.locator('.epf-d [data-ep-cl="X"]').click(); await p.waitForTimeout(200);
+      chk(/Brier/.test(await tx()) && /Wilson/.test(await tx()) && await p.locator('.epf-d svg.ep-svg').isVisible() && await p.locator('.epf-d a[download]').count() === 1, `${w}: el detalle completo sigue y no se cierra al usarlo`);
+      chk(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && !p.errs.length, `${w}: sin desborde ni errores`);
+      if (w === 390) { await p.evaluate(() => { location.hash = 'envivo'; }); await p.waitForTimeout(600); chk(/ligas que seguimos/.test(await p.locator('.mo-hd').innerText()) && !/en el mundo/.test(await p.locator('.mo-hd').innerText()), 'En vivo: aclara que son las ligas que seguimos'); }
+      await p.context().close(); }));
+  },
   async publico(b) {
     const p = await abrir(b, 390); await ir(p, 'partidos'); chk(!/boleta|historial/i.test(await p.locator('#tabbar').innerText()), 'público: sin Mi boleta ni Historial en el menú'); chk(await p.locator('[data-mkadd]').count() === 0, 'público: nada para sumar');
     await p.evaluate(() => { location.hash = 'jugada'; }); await p.waitForTimeout(250); chk(/prueba privada/.test(await p.locator('#app').innerText()), 'público: #jugada reservada'); await p.evaluate(() => { location.hash = 'historial'; }); await p.waitForTimeout(250); chk(/prueba privada/.test(await p.locator('#app').innerText()), 'público: #historial reservado');

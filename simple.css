@@ -71,3 +71,5 @@ body.ad-simple .mo-enf-l .mo-fe b{order:-1;max-width:100%;overflow:hidden;text-o
 body.ad-simple .mo-n.mo-n0{font-size:14px}
 @media(min-width:1024px){body.ad-simple .mo-tbx{display:inline-flex;align-items:center}body.ad-simple .mo-tbp[data-abierto=false]{display:none}}
 .sx-ab{display:block}
+.mo-hd .sx-cob{margin:0;font-size:14px;color:var(--dv-tx2,#a9b6bd)}
+@media(min-width:1024px){body.ad-simple .mo .mo-bus{flex:0 0 320px}}
