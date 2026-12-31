@@ -163,7 +163,7 @@
   /* partido terminado con estadísticas guardadas a mitad del juego (31-dic: 13 de 17 fichas): los goles registrados no suman el
      resultado o hay muy pocos pases. No se presentan como finales. */
   function cortadas(f, e) {
-    if (!tieneStats(f) || e.k !== 'fin' || e.gl == null) return false;
+    if (!tieneStats(f) || e.k !== 'fin' || e.gl == null || (f.fin_ok && !f.vivoAF)) return false;   /* fin_ok: la carga ya pidió los datos finales */
     const g = (f.ev || []).filter((z) => z[3] === 'Goal' && z[4] !== 'Missed Penalty').length, p = f.stats.find((z) => z[0] === 'Total passes'), n = p ? (Number(p[1]) || 0) + (Number(p[2]) || 0) : null;
     return g < e.gl + e.gv || (n != null && n < 300);
   }
