@@ -281,7 +281,7 @@
     const fecha = tab[2] == null ? '' : ref.toLocaleDateString(loc(), {weekday: 'long', day: 'numeric', month: 'long'});
     return `<nav class="migas"><a href="#partidos">Partidos</a><span>›</span><span>${esc(titulo)}</span></nav>
       <h1>${esc(titulo)}</h1>
-      <p class="sub">${fecha ? esc(fecha) + ', en tu hora local. ' : ''}${nf(lista.length)} partidos de ${nf(new Set(lista.map((p) => p.lg)).size)} ${todas ? 'competiciones' : 'ligas principales que siguen en competencia'}. Fuente: API-Football.</p>
+      <p class="sub">${fecha ? esc(fecha) + ', en tu hora local. ' : ''}${((np, nl) => `${nf(np)} ${np === 1 ? 'partido' : 'partidos'} de ${nf(nl)} ${todas ? (nl === 1 ? 'competición' : 'competiciones') : (nl === 1 ? 'liga principal que sigue en competencia' : 'ligas principales que siguen en competencia')}`)(lista.length, new Set(lista.map((p) => p.lg)).size)}. Fuente: API-Football.</p>
       <p class="lh-fr ${frC}" id="lhFresca" role="status"><span>${esc(frA)}</span> <small>${esc(frB)}</small></p>
       <nav class="lh-tabs" aria-label="Elegir día">${TABS.map((t) => `<a href="#hoy${t[0] ? '-' + t[0] : ''}" aria-current="${t === tab ? 'page' : 'false'}">${esc(t[1])}</a>`).join('')}</nav>
       ${alcance}
