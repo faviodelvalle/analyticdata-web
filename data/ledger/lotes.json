@@ -474,5 +474,12 @@
 "desde": 1291,
 "raiz": "4b30510361824312bb7a0a5d635c6f97bb6b55059c7ab7b4dcfb1c6457547a42",
 "sello_externo": null
+},
+{
+"lote": "2027-01-01T22:43:40Z",
+"n": 5,
+"desde": 1293,
+"raiz": "735e02b987a977a91683c6a98504d3df427b9067fb34dee95549871b5a145ab5",
+"sello_externo": null
 }
 ]
