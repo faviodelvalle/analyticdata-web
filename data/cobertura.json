@@ -35,11 +35,11 @@
  {
   "c": "SA",
   "partidos": 1140,
-  "finalizados": 920,
+  "finalizados": 921,
   "con_cuota": 0,
   "con_stats": 0,
-  "con_descanso": 920,
-  "con_modelo": 851,
+  "con_descanso": 921,
+  "con_modelo": 852,
   "dif_marcador": 0,
   "sin_match_couk": 0
  },
@@ -79,11 +79,11 @@
  {
   "c": "PPL",
   "partidos": 918,
-  "finalizados": 753,
+  "finalizados": 749,
   "con_cuota": 0,
   "con_stats": 0,
-  "con_descanso": 753,
-  "con_modelo": 685,
+  "con_descanso": 749,
+  "con_modelo": 681,
   "dif_marcador": 0,
   "sin_match_couk": 0
  },
